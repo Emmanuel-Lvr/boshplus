@@ -1,0 +1,33 @@
+import { MaterialSymbolsOutlined_400Regular } from '@expo-google-fonts/material-symbols-outlined';
+import {
+  NunitoSans_400Regular,
+  NunitoSans_500Medium,
+  NunitoSans_600SemiBold,
+  NunitoSans_700Bold,
+  NunitoSans_800ExtraBold,
+  NunitoSans_900Black,
+} from '@expo-google-fonts/nunito-sans';
+
+export type FontWeight = '400' | '500' | '600' | '700' | '800' | '900';
+
+/** One loaded font file per weight — React Native does not synthesise weights for custom fonts. */
+export const FONT_ASSETS = {
+  MaterialSymbolsOutlined_400Regular,
+  NunitoSans_400Regular,
+  NunitoSans_500Medium,
+  NunitoSans_600SemiBold,
+  NunitoSans_700Bold,
+  NunitoSans_800ExtraBold,
+  NunitoSans_900Black,
+};
+
+const FAMILY_BY_WEIGHT: Record<FontWeight, keyof typeof FONT_ASSETS> = {
+  '400': 'NunitoSans_400Regular',
+  '500': 'NunitoSans_500Medium',
+  '600': 'NunitoSans_600SemiBold',
+  '700': 'NunitoSans_700Bold',
+  '800': 'NunitoSans_800ExtraBold',
+  '900': 'NunitoSans_900Black',
+};
+
+export const fontFamilyForWeight = (weight: FontWeight) => FAMILY_BY_WEIGHT[weight];
