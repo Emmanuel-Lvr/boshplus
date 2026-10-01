@@ -99,7 +99,7 @@ export default function PremiumScreen() {
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} className="h-11 w-11 items-center justify-center rounded-full">
               <Icon name="close" size={24} color={colors['on-surface-variant']} />
             </Pressable>
-            <Image source={images.mascot} contentFit="contain" style={{ height: 32, width: 32 }} />
+            <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 28, width: 28 }} />
             <Text variant="headline-sm" className="ml-space-xs tracking-tight">
               BoshPlus
             </Text>
@@ -152,7 +152,7 @@ export default function PremiumScreen() {
             </View>
             <View className="h-24 w-24 items-center justify-center">
               <View className="h-20 w-20 items-center justify-center rounded-full p-1.5" style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
-                <Image source={images.premiumOwl} contentFit="contain" style={{ width: '100%', height: '100%' }} />
+                <Image source={images.premium} contentFit="contain" style={{ width: '100%', height: '100%' }} />
               </View>
               <View className="absolute -right-1 -top-1">
                 <Bounce>

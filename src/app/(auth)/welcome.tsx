@@ -68,7 +68,7 @@ export default function WelcomeScreen() {
             colors={['#ffffff', 'rgba(239,246,255,0.7)']}
             style={{ position: 'absolute', width: 224, height: 224, borderRadius: 112, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)' }}
           />
-          <Image source={images.mascot} contentFit="contain" style={{ width: 192, height: 192 }} accessibilityLabel="BoshPlus owl mascot" />
+          <Image source={images.celebrate} contentFit="contain" style={{ width: 208, height: 208 }} accessibilityLabel="BoshPlus owl mascot celebrating" />
 
           <Float style={{ position: 'absolute', top: -4, left: -8 }} duration={3200}>
             <Badge>

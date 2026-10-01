@@ -87,7 +87,7 @@ export default function SignUpScreen() {
           <Icon name="chevron_left" size={24} color={brand.ink} />
         </Pressable>
         <View className="flex-row items-center gap-2 rounded-full py-1 pl-1 pr-3" style={{ backgroundColor: '#F5F7FF', borderWidth: 1, borderColor: '#DDE4FF' }}>
-          <Image source={images.mascot} contentFit="cover" style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff' }} />
+          <Image source={images.mascotAvatar} contentFit="cover" style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff' }} />
           <Text variant="label-sm" weight="900" className="uppercase tracking-wider text-brand-primary" style={{ fontSize: 12 }}>
             BoshPlus
           </Text>

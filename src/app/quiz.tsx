@@ -140,7 +140,7 @@ export default function QuizScreen() {
 
         <View className="flex-row items-center gap-space-md rounded-xl bg-surface-container-low p-space-sm">
           <Image
-            source={images.quizOwl}
+            source={images.tutorAvatar}
             contentFit="contain"
             style={{ height: 56, width: 56, borderRadius: 28, backgroundColor: colors['surface-bright'], padding: 4 }}
           />

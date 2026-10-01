@@ -45,7 +45,7 @@ export default function PaywallScreen() {
             <View className="mb-3">
               <Glow color="rgba(222,224,255,0.7)" size={96} style={{ position: 'absolute', transform: [{ scale: 1.15 }] }} />
               <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-surface-container-low p-2" style={{ boxShadow: shadowSm }}>
-                <Image source={images.mascot} contentFit="contain" style={{ width: '100%', height: '100%' }} />
+                <Image source={images.premium} contentFit="contain" style={{ width: '100%', height: '100%' }} />
               </View>
               <View className="absolute -bottom-1 -right-1 h-8 w-8 items-center justify-center rounded-full bg-secondary-container" style={{ boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
                 <Icon name="key" size={18} color={colors['on-secondary-container']} />

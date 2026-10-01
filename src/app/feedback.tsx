@@ -58,22 +58,19 @@ function LevelUpCard({ onContinue }: { onContinue: () => void }) {
         </Text>
       </View>
 
-      <View className="my-1 h-28 w-28 items-center justify-center">
+      <View className="mt-1 w-full items-center justify-center" style={{ maxWidth: 300 }}>
         <Pulse style={{ position: 'absolute' }}>
-          <Glow color="rgba(255,223,154,0.6)" size={96} />
+          <Glow color="rgba(255,223,154,0.45)" size={150} />
         </Pulse>
-        <View className="h-24 w-24 items-center justify-center rounded-full bg-surface-container p-2" style={{ boxShadow: shadowMd }}>
-          <Image source={images.feedbackBadge} contentFit="contain" style={{ width: '100%', height: '100%' }} />
-        </View>
-        <View className="absolute -top-1 right-2 h-7 w-7 items-center justify-center rounded-full bg-secondary-container" style={{ boxShadow: shadowMd }}>
-          <Icon name="military_tech" size={16} color={colors['on-secondary-container']} />
-        </View>
+        <Image
+          source={images.levelBadge}
+          contentFit="contain"
+          accessibilityLabel={levelUp.title}
+          style={{ width: '100%', aspectRatio: 720 / 531 }}
+        />
       </View>
 
-      <View className="mb-4 mt-2 items-center">
-        <Text variant="headline-lg-mobile" className="text-center">
-          {levelUp.title}
-        </Text>
+      <View className="mb-4 mt-1 items-center">
         <Text variant="body-md" className="mt-1 max-w-xs text-center text-on-surface-variant">
           {levelUp.before}
           <Text variant="body-md" weight="700" className="text-primary">
@@ -167,7 +164,7 @@ function StreakCard() {
       <View className="mb-3 gap-2 rounded-lg bg-surface-container-lowest p-3" style={{ boxShadow: shadowSm }}>
         <View className="flex-row items-start gap-3">
           <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-container-high">
-            <Image source={images.mascot} contentFit="contain" style={{ width: 40, height: 40 }} />
+            <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 34, height: 34 }} />
           </View>
           <View className="min-w-0 flex-1">
             <Text variant="body-md">
@@ -300,7 +297,7 @@ export default function FeedbackScreen() {
             >
               <Icon name="close" size={24} color={colors['on-surface-variant']} />
             </Pressable>
-            <Image source={images.mascot} contentFit="contain" style={{ height: 32, width: 32 }} />
+            <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 28, width: 28 }} />
             <Text variant="headline-sm" className="ml-space-xs tracking-tight">
               BoshPlus
             </Text>

@@ -41,7 +41,7 @@ export default function HomeScreen() {
               </Text>
             </View>
             <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-container">
-              <Image source={images.mascot} contentFit="contain" style={{ height: 40, width: 40 }} accessibilityLabel="Mascot" />
+              <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 34, width: 34 }} accessibilityLabel="Mascot" />
               <View className="absolute -bottom-1 -right-1 h-4 w-4 items-center justify-center rounded-full bg-primary-container">
                 <Icon name="verified" size={10} color={colors['on-primary']} />
               </View>

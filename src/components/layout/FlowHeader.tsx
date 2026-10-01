@@ -31,7 +31,7 @@ export function FlowHeader({ title }: FlowHeaderProps) {
         >
           <Icon name="arrow_back" size={24} color={colors['on-surface']} />
         </Pressable>
-        <Image source={images.mascot} contentFit="contain" style={{ height: 32, width: 32 }} />
+        <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 28, width: 28 }} />
         <Text variant="headline-sm" numberOfLines={1} style={{ maxWidth: 160 }}>
           {title}
         </Text>

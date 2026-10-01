@@ -102,7 +102,7 @@ export default function SubjectsScreen() {
             <Icon name="chevron_left" size={28} color={brand.ink} />
           </Pressable>
           <View className="flex-row items-center gap-2">
-            <Image source={images.mascot} contentFit="cover" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: `${brand.primary}33` }} />
+            <Image source={images.mascotAvatar} contentFit="cover" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: `${brand.primary}33` }} />
             <Text variant="label-md" weight="800" className="uppercase tracking-wider text-brand-ink" style={{ fontSize: 13 }}>
               Step {CURRENT_STEP} of {STEPS}
             </Text>
@@ -136,11 +136,22 @@ export default function SubjectsScreen() {
         </View>
       </ScrollView>
 
+      {/* BlurView does not process className, so its layout is inline. */}
       <BlurView
         intensity={40}
         tint="light"
-        className="absolute bottom-0 left-0 right-0 px-5 pt-3"
-        style={{ backgroundColor: 'rgba(255,255,255,0.85)', borderTopWidth: 1, borderTopColor: brand.border, paddingBottom: Math.max(insets.bottom, 16) + 8 }}
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          backgroundColor: 'rgba(255,255,255,0.85)',
+          borderTopWidth: 1,
+          borderTopColor: brand.border,
+          paddingBottom: Math.max(insets.bottom, 16) + 8,
+        }}
       >
         <View className="mb-3 flex-row items-center justify-between px-1">
           <View className="flex-row items-center gap-1.5">

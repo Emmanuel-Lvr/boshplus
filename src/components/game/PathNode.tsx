@@ -136,7 +136,7 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
             className="absolute -right-5 -top-5 h-11 w-11 rounded-full bg-surface-container-lowest p-0.5"
             style={{ boxShadow: `0 4px 6px rgba(0,0,0,0.1), 0 0 0 2px ${theme.accent}` }}
           >
-            <Image source={images.learnOwl} contentFit="cover" style={{ width: '100%', height: '100%', borderRadius: 9999 }} />
+            <Image source={images.tutorAvatar} contentFit="cover" style={{ width: '100%', height: '100%', borderRadius: 9999 }} />
           </View>
           <View pointerEvents="none" className="absolute items-center" style={{ bottom: -10, left: -40, right: -40 }}>
             <View

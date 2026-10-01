@@ -22,8 +22,8 @@ const now = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minu
 
 function OllieAvatar() {
   return (
-    <View className="mt-1 h-8 w-8 overflow-hidden rounded-full bg-primary-container" style={{ boxShadow: shadowSm }}>
-      <Image source={images.mascot} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+    <View className="mt-1 h-8 w-8 overflow-hidden rounded-full bg-surface-container-high" style={{ boxShadow: shadowSm }}>
+      <Image source={images.tutorAvatar} contentFit="cover" style={{ width: '100%', height: '100%' }} />
     </View>
   );
 }
