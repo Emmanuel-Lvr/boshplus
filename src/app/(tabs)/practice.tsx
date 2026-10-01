@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View } from 'react-native';
 
@@ -12,7 +13,9 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { dailyDrill, examCountdown, practiceHeader, weekly } from '@/data/practice';
-import { useUserStore } from '@/store/user';
+import { resolveMistakes } from '@/data/mistakes';
+import { useMistakesStore } from '@/store/mistakes';
+import { useProgress } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 import { MONO_FONT } from '@/components/ui/CodeBlock';
 
@@ -20,8 +23,16 @@ const BAR_COLOR = { primary: colors['primary-container'], today: colors['seconda
 
 export default function PracticeScreen() {
   const router = useRouter();
-  const { streak, level } = useUserStore();
+  const { streak, level } = useProgress();
   const countdown = useCountdown(dailyDrill.secondsLeft);
+  const mistakeItems = useMistakesStore((m) => m.items);
+  const { mistakeCount, weakest } = useMemo(() => {
+    const entries = resolveMistakes(mistakeItems);
+    const counts = new Map<string, number>();
+    for (const e of entries) counts.set(e.subject.name, (counts.get(e.subject.name) ?? 0) + 1);
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { mistakeCount: entries.length, weakest: top?.[0] };
+  }, [mistakeItems]);
 
   return (
     <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={24}>
@@ -204,12 +215,25 @@ export default function PracticeScreen() {
             tileFg={colors.error}
             tileEdge={colors['error-container']}
             title="My Mistakes"
-            badge={<ModeBadge label="12 to fix" bg={colors.error} fg={colors['on-error']} />}
-            description="Review 12 flagged questions from recent tests until mastered"
+            badge={
+              mistakeCount > 0 ? (
+                <ModeBadge label={`${mistakeCount} to fix`} bg={colors.error} fg={colors['on-error']} />
+              ) : (
+                <ModeBadge label="All clear" bg={colors['surface-container']} fg={colors.primary} />
+              )
+            }
+            description={
+              mistakeCount > 0
+                ? `Review ${mistakeCount} flagged ${mistakeCount === 1 ? 'question' : 'questions'} from your past papers until mastered`
+                : 'Questions you get wrong in past papers collect here for you to practise'
+            }
+            onPress={() => router.push('/mistakes')}
             footer={
-              <Text variant="label-sm" className="mt-2 text-error">
-                Critical revision needed in Calculus II
-              </Text>
+              weakest ? (
+                <Text variant="label-sm" className="mt-2 text-error">
+                  Most to fix in {weakest}
+                </Text>
+              ) : null
             }
           />
           <PracticeModeCard

@@ -17,12 +17,29 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { dailyChallenge, missionTasks, recommended, resumeCourse } from '@/data/home';
-import { useUserStore } from '@/store/user';
+import { dayKey } from '@/lib/progress';
+import { useProgress } from '@/store/user';
 import { colors, game } from '@/theme';
+
+function greeting(now = new Date()) {
+  const h = now.getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { name, streak, level, xp, xpForNextLevel } = useUserStore();
+  const progress = useProgress();
+  const { name, streak, level, xp, xpForNextLevel } = progress;
+  const today = progress.daily[dayKey()];
+  const tasks = missionTasks(today, progress.activeToday);
+  // The button always opens whatever is still left: the lesson first, then the questions.
+  const lessonLeft = tasks[0].status.kind !== 'done';
+  const questionsLeft = tasks[1].status.kind !== 'done';
+  const mission = lessonLeft
+    ? { label: 'Start Lesson', go: () => router.push('/lesson') }
+    : questionsLeft
+      ? { label: 'Answer Questions', go: () => router.push('/quiz') }
+      : { label: 'Mission Complete · Keep Practising', go: () => router.push('/(tabs)/practice') };
   const countdown = useCountdown(dailyChallenge.secondsLeft);
   const levelPct = (xp / xpForNextLevel) * 100;
 
@@ -37,7 +54,7 @@ export default function HomeScreen() {
                 Welcome back
               </Text>
               <Text variant="headline-lg-mobile" numberOfLines={1}>
-                Good morning, {name} 👋
+                {greeting()}, {name} 👋
               </Text>
             </View>
             <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-container">
@@ -98,7 +115,7 @@ export default function HomeScreen() {
               icon="bolt"
               iconSize={16}
               iconColor={colors['on-secondary-container']}
-              label="+150 XP"
+              label={`+${today?.xp ?? 0} XP today`}
               variant="label-md"
               weight="900"
               className="gap-1 rounded-full bg-secondary-container px-2.5 py-1"
@@ -106,11 +123,11 @@ export default function HomeScreen() {
             />
           </View>
           <View className="gap-2.5">
-            {missionTasks.map((t) => (
+            {tasks.map((t) => (
               <TaskRow key={t.id} title={t.title} status={t.status} />
             ))}
           </View>
-          <TactileButton label="Start Mission" trailingIcon="arrow_forward" onPress={() => router.push('/quiz')} />
+          <TactileButton label={mission.label} trailingIcon="arrow_forward" onPress={mission.go} />
         </Card>
 
         {/* 3. Resume progress */}

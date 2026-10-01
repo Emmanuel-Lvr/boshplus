@@ -36,6 +36,7 @@ export default function RootLayout() {
           <Stack.Screen name="feedback" />
           <Stack.Screen name="past-questions" />
           <Stack.Screen name="paper-results" />
+          <Stack.Screen name="mistakes" />
           <Stack.Screen name="premium" />
           <Stack.Screen name="paywall" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         </Stack.Protected>

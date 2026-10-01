@@ -1,53 +1,125 @@
-export const profile = {
-  name: 'Emmanuel',
-  level: 18,
-  totalXp: '14,820 Total XP',
-  streakLine: '12-Day Study Streak - Active Today',
-  xp: 2450,
-  xpForNext: 3000,
-};
+import { papersFor, paperSubjects } from '@/data/past-questions';
+import { addDays, dayKey } from '@/lib/progress';
+import type { Mistake } from '@/store/mistakes';
+import type { PaperResult } from '@/store/papers';
+import type { DayLog, Progress } from '@/store/user';
+import { subjects } from '@/theme';
 
-/** Bar heights are percentages of the tallest bar (Stitch: 52, 81, 42, 69, 100, 81, 60). */
-export const weekActivity = {
-  total: '1,790 XP',
-  days: [
-    { key: 'Mon', pct: 52, tip: 'Mon: 220 XP' },
-    { key: 'Tue', pct: 81, tip: 'Tue: 340 XP' },
-    { key: 'Wed', pct: 42, tip: 'Wed: 180 XP' },
-    { key: 'Thu', pct: 69, tip: 'Thu: 290 XP' },
-    { key: 'Fri', pct: 100, tip: 'Fri: 420 XP (Peak)' },
-    { key: 'Sat', pct: 81, tip: 'Sat (Today): 340 XP 🔥', today: true },
-    { key: 'Sun', pct: 60, tip: 'Sun: 250 XP Goal', future: true },
-  ],
-  initialTip: 'Sat (Today): 340 XP 🔥',
-};
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export const stats = [
-  { icon: 'quiz', color: '#183ce6', value: '428', valueSize: 28, label: 'Questions', sub: '+38 this week', subColor: '#183ce6' },
-  { icon: 'auto_stories', color: '#775a00', value: '46', valueSize: 28, label: 'Lessons Done', sub: '+6 this week', subColor: '#775a00' },
-  { icon: 'schedule', color: '#5e25e1', value: '18h 45m', valueSize: 24, label: 'Study Time', sub: 'GCE A-Level Prep', subColor: '#444656' },
-  { icon: 'target', color: '#3d5afe', value: '85.2%', valueSize: 28, label: 'Avg Score', sub: 'Top 8% in Cohort', subColor: '#183ce6' },
+export interface WeekDay {
+  key: string;
+  /** Bar height as a percentage of the tallest day. */
+  pct: number;
+  tip: string;
+  today?: boolean;
+  future?: boolean;
+}
+
+/** Monday-to-Sunday XP for the current week; days after today are placeholders. */
+export function weekActivity(daily: Record<string, DayLog>, now: Date = new Date()) {
+  const today = dayKey(now);
+  const todayIdx = (now.getDay() + 6) % 7;
+  const xps = DAY_NAMES.map((_, i) => (i <= todayIdx ? daily[addDays(today, i - todayIdx)]?.xp ?? 0 : 0));
+  const max = Math.max(...xps, 1);
+
+  const days: WeekDay[] = DAY_NAMES.map((key, i) => {
+    if (i > todayIdx) return { key, pct: 35, tip: `${key}: upcoming`, future: true };
+    const xp = xps[i];
+    const pct = Math.max(6, Math.round((xp / max) * 100));
+    return i === todayIdx
+      ? { key, pct, today: true, tip: `${key} (Today): ${xp} XP${xp ? ' 🔥' : ''}` }
+      : { key, pct, tip: `${key}: ${xp} XP` };
+  });
+
+  const total = xps.reduce((a, b) => a + b, 0);
+  return { total: `${total.toLocaleString('en-US')} XP`, days, initialTip: days[todayIdx].tip };
+}
+
+function weekTotals(daily: Record<string, DayLog>, now: Date = new Date()) {
+  const today = dayKey(now);
+  const todayIdx = (now.getDay() + 6) % 7;
+  let questions = 0;
+  let lessons = 0;
+  for (let i = 0; i <= todayIdx; i++) {
+    const d = daily[addDays(today, i - todayIdx)];
+    questions += d?.questions ?? 0;
+    lessons += d?.lessons ?? 0;
+  }
+  return { questions, lessons };
+}
+
+export function statTiles(p: Progress) {
+  const week = weekTotals(p.daily);
+  const accuracy = p.questionsAnswered ? `${Math.round((p.questionsCorrect / p.questionsAnswered) * 100)}%` : '—';
+  return [
+    { icon: 'quiz', color: '#183ce6', value: p.questionsAnswered.toLocaleString('en-US'), label: 'Questions', sub: `+${week.questions} this week`, subColor: '#183ce6' },
+    { icon: 'auto_stories', color: '#775a00', value: String(p.lessonsDone), label: 'Lessons Done', sub: `+${week.lessons} this week`, subColor: '#775a00' },
+    { icon: 'local_fire_department', color: '#5e25e1', value: `${p.longestStreak} ${p.longestStreak === 1 ? 'day' : 'days'}`, label: 'Best Streak', sub: `Current: ${p.streak}`, subColor: '#444656' },
+    { icon: 'target', color: '#3d5afe', value: accuracy, label: 'Accuracy', sub: `${p.questionsCorrect.toLocaleString('en-US')} correct`, subColor: '#183ce6' },
+  ];
+}
+
+export interface MasteryRow {
+  name: string;
+  badge: string;
+  weak: boolean;
+  quiz: string;
+  pct: number;
+  fill: string;
+  detailLeft: string;
+  detailRight: string;
+}
+
+/** One row per subject the student has sat a past paper in, scored on their best attempts. */
+export function masteryRows(best: Record<string, PaperResult>, mistakes: Record<string, Mistake>): MasteryRow[] {
+  const rows: MasteryRow[] = [];
+  for (const subject of paperSubjects) {
+    const papers = papersFor(subject.id);
+    const scores = papers.flatMap((p) => (best[p.id] ? [(best[p.id].correct / best[p.id].total) * 100] : []));
+    if (!scores.length) continue;
+    const pct = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    const toFix = Object.values(mistakes).filter((m) => papers.some((p) => p.id === m.paperId)).length;
+    const weak = pct < 50;
+    rows.push({
+      name: subject.name,
+      badge: weak ? (toFix ? `${toFix} to fix` : 'Needs work') : pct >= 80 ? 'Excellent' : pct >= 60 ? 'Good' : 'Improving',
+      weak,
+      quiz: `${pct}% Past papers`,
+      pct,
+      fill: subjects[subject.key].color,
+      detailLeft: 'Papers attempted',
+      detailRight: `${scores.length}/${papers.length} Papers`,
+    });
+  }
+  return rows;
+}
+
+const BADGES = [
+  { icon: 'local_fire_department', label: '7-Day Streak', bg: '#ffdf9a', fg: '#251a00', edge: '#d9a726', target: 7, value: (p: Progress) => p.longestStreak },
+  { icon: 'hotel_class', label: '100 Solved', bg: '#fdc73a', fg: '#6f5400', edge: '#cf9b18', target: 100, value: (p: Progress) => p.questionsAnswered },
+  { icon: 'auto_stories', label: 'First Lesson', bg: '#dee0ff', fg: '#183ce6', edge: '#9fa8da', target: 1, value: (p: Progress) => p.lessonsDone },
+  { icon: 'military_tech', label: 'Quiz Master', bg: '#efecff', fg: '#757688', edge: '#c5c5d9', target: 50, value: (p: Progress) => p.questionsCorrect },
 ];
 
-export const mastery = [
-  { name: 'Computer Science', badge: 'Excellent', quiz: '91% Quiz', pct: 78, fill: '#2848ee', detailLeft: 'Lessons completed', detailRight: '31/40 Lessons (78%)' },
-  { name: 'Mathematics', badge: 'Good', quiz: '78% Quiz', pct: 60, fill: '#3d5afe', detailLeft: 'Lessons completed', detailRight: '24/40 Lessons (60%)' },
-  { name: 'English', badge: 'High', quiz: '86% Quiz', pct: 80, fill: '#fdc73a', detailLeft: 'Lessons completed', detailRight: '28/35 Lessons (80%)' },
-  {
-    name: 'Physics',
-    badge: '2 weak topics',
-    weak: true,
-    quiz: '64% Quiz',
-    pct: 51,
-    fill: '#7748fa',
-    detailLeft: 'Lessons: 18/35 (51%)',
-    detailRight: 'Mastery: Needs Revision',
-  },
-];
+/** Earned badges first, each with progress towards its goal. */
+export function badgeList(p: Progress) {
+  return BADGES.map(({ value, target, ...b }) => {
+    const earned = value(p) >= target;
+    return {
+      ...b,
+      icon: earned ? b.icon : 'lock',
+      bg: earned ? b.bg : '#efecff',
+      fg: earned ? b.fg : '#757688',
+      edge: earned ? b.edge : '#c5c5d9',
+      status: earned ? 'EARNED' : `${value(p)}/${target}`,
+      statusColor: earned ? '#775a00' : '#757688',
+      locked: !earned,
+    };
+  }).sort((a, b) => Number(a.locked) - Number(b.locked));
+}
 
-export const badges = [
-  { icon: 'local_fire_department', label: '7-Day Streak', bg: '#ffdf9a', fg: '#251a00', edge: '#d9a726', status: 'EARNED', statusColor: '#775a00' },
-  { icon: 'hotel_class', label: '100 Solved', bg: '#fdc73a', fg: '#6f5400', edge: '#cf9b18', status: 'EARNED', statusColor: '#775a00' },
-  { icon: 'bolt', label: 'Speed Solver', bg: '#dee0ff', fg: '#183ce6', edge: '#9fa8da', status: 'EARNED', statusColor: '#183ce6' },
-  { icon: 'lock', label: 'Quiz Master', bg: '#efecff', fg: '#757688', edge: '#c5c5d9', status: '17/20', statusColor: '#757688', locked: true },
-];
+export function streakLine(p: Progress) {
+  if (p.streak === 0) return 'Start a streak - finish a quiz today';
+  return `${p.streak}-Day Study Streak - ${p.activeToday ? 'Active Today' : 'Study today to keep it'}`;
+}

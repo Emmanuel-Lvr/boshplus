@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { useUserStore } from '@/store/user';
+import { useStreak } from '@/store/user';
 import { colors } from '@/theme';
 
 export interface FlowHeaderProps {
@@ -18,7 +18,7 @@ export interface FlowHeaderProps {
  */
 export function FlowHeader({ title }: FlowHeaderProps) {
   const router = useRouter();
-  const streak = useUserStore((s) => s.streak);
+  const streak = useStreak();
 
   return (
     <>

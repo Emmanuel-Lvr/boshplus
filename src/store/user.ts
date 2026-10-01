@@ -1,18 +1,191 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
-/** Client-side learner state. Backed by mock values until the backend exists. */
-interface UserState {
-  name: string;
-  streak: number;
-  level: number;
+import { addDays, advanceStreak, dayKey, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
+
+export interface DayLog {
   xp: number;
-  xpForNextLevel: number;
+  questions: number;
+  lessons: number;
 }
 
-export const useUserStore = create<UserState>(() => ({
-  name: 'Emmanuel',
-  streak: 12,
-  level: 18,
-  xp: 2450,
-  xpForNextLevel: 3000,
-}));
+/** What one finished quiz or lesson earned. Read once by the feedback screen. */
+export interface Reward {
+  xp: number;
+  /** Lifetime XP after this reward. */
+  totalXp: number;
+  fromLevel: number;
+  toLevel: number;
+  streak: number;
+  /** True when this was the first activity of the day. */
+  streakExtended: boolean;
+  answered: number;
+  correct: number;
+  source: 'quiz' | 'paper' | 'review' | 'lesson';
+  /** When the reward was earned; lets a quiz that follows a lesson fold it in. */
+  at: number;
+}
+
+interface SessionInput {
+  xp: number;
+  answered: number;
+  correct: number;
+  source: Reward['source'];
+}
+
+interface UserState {
+  name: string;
+  totalXp: number;
+  streak: number;
+  longestStreak: number;
+  /** Local day (`YYYY-MM-DD`) of the last quiz or lesson. */
+  lastActive: string | null;
+  questionsAnswered: number;
+  questionsCorrect: number;
+  lessonsDone: string[];
+  /** Per-day activity for the weekly chart; trimmed to the last 30 days. */
+  daily: Record<string, DayLog>;
+  /** Hand-off to the feedback screen; not persisted. */
+  lastReward: Reward | null;
+  completeSession: (input: SessionInput) => Reward;
+  completeLesson: (id: string, xp: number) => Reward;
+  clearReward: () => void;
+  /** Adds XP outside a study session (for example onboarding): no streak, no daily log. */
+  grantXp: (xp: number) => void;
+  setName: (name: string) => void;
+}
+
+const KEEP_DAYS = 30;
+const LESSON_QUIZ_WINDOW_MS = 30 * 60 * 1000;
+
+function apply(state: UserState, input: SessionInput, extra: { lessonId?: string } = {}) {
+  const today = dayKey();
+  const streak = advanceStreak(state.streak, state.lastActive, today);
+  const totalXp = state.totalXp + input.xp;
+
+  const prev = state.daily[today] ?? { xp: 0, questions: 0, lessons: 0 };
+  const cutoff = addDays(today, -KEEP_DAYS);
+  const daily = Object.fromEntries(Object.entries(state.daily).filter(([k]) => k >= cutoff));
+  daily[today] = {
+    xp: prev.xp + input.xp,
+    questions: prev.questions + input.answered,
+    lessons: prev.lessons + (extra.lessonId ? 1 : 0),
+  };
+
+  const reward: Reward = {
+    xp: input.xp,
+    totalXp,
+    fromLevel: levelFor(state.totalXp),
+    toLevel: levelFor(totalXp),
+    streak,
+    streakExtended: state.lastActive !== today,
+    answered: input.answered,
+    correct: input.correct,
+    source: input.source,
+    at: Date.now(),
+  };
+
+  // A quiz right after a lesson is one session: show a single combined reward.
+  const carry = state.lastReward;
+  if (carry && carry.source === 'lesson' && input.source === 'quiz' && reward.at - carry.at < LESSON_QUIZ_WINDOW_MS) {
+    reward.xp += carry.xp;
+    reward.fromLevel = carry.fromLevel;
+    reward.streakExtended = carry.streakExtended;
+  }
+
+  return {
+    reward,
+    patch: {
+      totalXp,
+      streak,
+      longestStreak: Math.max(state.longestStreak, streak),
+      lastActive: today,
+      questionsAnswered: state.questionsAnswered + input.answered,
+      questionsCorrect: state.questionsCorrect + input.correct,
+      lessonsDone: extra.lessonId && !state.lessonsDone.includes(extra.lessonId) ? [...state.lessonsDone, extra.lessonId] : state.lessonsDone,
+      daily,
+      lastReward: reward,
+    },
+  };
+}
+
+export const useUserStore = create<UserState>()(
+  persist(
+    (set, get) => ({
+      name: 'Student',
+      totalXp: 0,
+      streak: 0,
+      longestStreak: 0,
+      lastActive: null,
+      questionsAnswered: 0,
+      questionsCorrect: 0,
+      lessonsDone: [],
+      daily: {},
+      lastReward: null,
+      completeSession: (input) => {
+        const { reward, patch } = apply(get(), input);
+        set(patch);
+        return reward;
+      },
+      completeLesson: (id, xp) => {
+        // A lesson pays out once; finishing it again still counts as activity for the streak.
+        const first = !get().lessonsDone.includes(id);
+        const { reward, patch } = apply(get(), { xp: first ? xp : 0, answered: 0, correct: 0, source: 'lesson' }, first ? { lessonId: id } : {});
+        set(patch);
+        return reward;
+      },
+      clearReward: () => set({ lastReward: null }),
+      grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp })),
+      setName: (name) => set({ name }),
+    }),
+    {
+      name: 'boshplus-user',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, ...rest }) => rest,
+    },
+  ),
+);
+
+export interface Progress {
+  name: string;
+  totalXp: number;
+  level: number;
+  /** XP earned inside the current level. */
+  xp: number;
+  xpForNextLevel: number;
+  /** Zero once a full day has been missed. */
+  streak: number;
+  longestStreak: number;
+  activeToday: boolean;
+  questionsAnswered: number;
+  questionsCorrect: number;
+  lessonsDone: number;
+  daily: Record<string, DayLog>;
+}
+
+/** The learner's progress with level and streak derived from the stored totals. */
+export function useProgress(): Progress {
+  const s = useUserStore();
+  const today = dayKey();
+  const level = levelFor(s.totalXp);
+  return {
+    name: s.name,
+    totalXp: s.totalXp,
+    level,
+    xp: s.totalXp - xpAtLevel(level),
+    xpForNextLevel: xpToNext(level),
+    streak: liveStreak(s.streak, s.lastActive, today),
+    longestStreak: s.longestStreak,
+    activeToday: s.lastActive === today,
+    questionsAnswered: s.questionsAnswered,
+    questionsCorrect: s.questionsCorrect,
+    lessonsDone: s.lessonsDone.length,
+    daily: s.daily,
+  };
+}
+
+/** Header pill value: cheap selector for components that only need the streak. */
+export function useStreak(): number {
+  return useUserStore((s) => liveStreak(s.streak, s.lastActive, dayKey()));
+}

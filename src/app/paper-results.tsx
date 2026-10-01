@@ -11,6 +11,7 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { exams, getPaper, getPaperSubject } from '@/data/past-questions';
 import { usePapersStore } from '@/store/papers';
+import { useUserStore } from '@/store/user';
 import { colors, game, shadowSm } from '@/theme';
 
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -25,6 +26,8 @@ function verdict(pct: number) {
 export default function PaperResultsScreen() {
   const router = useRouter();
   const last = usePapersStore((s) => s.last);
+  const reward = useUserStore((s) => s.lastReward);
+  const leveledUp = reward?.source === 'paper' && reward.toLevel > reward.fromLevel ? reward.toLevel : null;
   const paper = getPaper(last?.paperId);
 
   if (!last || !paper) return <Redirect href="/past-questions" />;
@@ -45,7 +48,7 @@ export default function PaperResultsScreen() {
       bottomPad={32}
       header={
         <>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close results" onPress={() => router.replace('/past-questions')} className="h-11 w-11 items-center justify-center rounded-full">
+          <Pressable accessibilityRole="button" accessibilityLabel="Close results" onPress={() => router.replace('/(tabs)/practice')} className="h-11 w-11 items-center justify-center rounded-full">
             <Icon name="close" size={24} color={colors['on-surface-variant']} />
           </Pressable>
           <Text variant="headline-sm">Paper Results</Text>
@@ -64,6 +67,14 @@ export default function PaperResultsScreen() {
             <ScoreRing percent={pct} color={v.color} label={`${last.correct}/${last.total}`} />
             <Image source={images.tutor} contentFit="contain" style={{ width: 96, height: 114 }} accessibilityLabel="Professor Ollie" />
           </View>
+          {leveledUp ? (
+            <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1">
+              <Icon name="military_tech" size={16} color={colors['on-secondary-container']} />
+              <Text variant="label-md" weight="800" className="text-on-secondary-container">
+                Level {leveledUp} unlocked!
+              </Text>
+            </View>
+          ) : null}
           <Text variant="headline-lg-mobile" className="text-center">
             {v.title}
           </Text>

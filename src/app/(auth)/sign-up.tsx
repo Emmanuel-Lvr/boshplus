@@ -7,8 +7,11 @@ import Svg, { Path } from 'react-native-svg';
 
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
-import { Pulse } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
+import { SETUP_STEP_XP } from '@/data/onboarding';
+import { useOnboardingStore, useSetupXp } from '@/store/onboarding';
+import { useSessionStore } from '@/store/session';
+import { useUserStore } from '@/store/user';
 import { brand } from '@/theme';
 
 const INPUT_RADIUS = 12;
@@ -72,7 +75,20 @@ export default function SignUpScreen() {
   const [showPassword, setShowPassword] = useState(false);
 
   const strong = password.length >= 8 && /\d/.test(password) && /[A-Za-z]/.test(password);
-  const next = () => router.replace('/(auth)/subjects');
+  const setupXp = useSetupXp();
+
+  const next = () => {
+    // Account created: keep the first name for greetings and pay out the setup XP once.
+    const first = name.trim().split(/\s+/)[0];
+    if (first) useUserStore.getState().setName(first);
+    const onboarding = useOnboardingStore.getState();
+    if (!onboarding.granted) {
+      useUserStore.getState().grantXp(onboarding.earnedSteps.length * SETUP_STEP_XP);
+      onboarding.markGranted();
+    }
+    useSessionStore.getState().signIn();
+    router.replace('/(tabs)');
+  };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
@@ -105,8 +121,16 @@ export default function SignUpScreen() {
             Create your account
           </Text>
           <Text variant="body-md" weight="500" className="text-brand-ink2" style={{ fontSize: 14, lineHeight: 20 }}>
-            Join over 25,000 students preparing for GCE & HND exams in West & Central Africa.
+            Save your plan and keep every XP you earn. It takes under a minute.
           </Text>
+          {setupXp > 0 ? (
+            <View className="mt-1.5 flex-row items-center gap-1.5 self-start rounded-full bg-amber-50 px-2.5 py-1" style={{ borderWidth: 1, borderColor: 'rgba(255,201,60,0.8)' }}>
+              <Icon name="bolt" size={14} color="#775a00" />
+              <Text variant="label-sm" weight="800" style={{ fontSize: 12, letterSpacing: 0, color: '#78350f' }}>
+                +{setupXp} XP waiting for you
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <Pressable accessibilityRole="button" accessibilityLabel="Sign up with Google" onPress={next} className="pt-1">
@@ -175,33 +199,6 @@ export default function SignUpScreen() {
             }
           />
 
-          <View className="gap-1">
-            <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-brand-ink2" style={{ fontSize: 12 }}>
-              Target Exam Curriculum
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              className="h-12 flex-row items-center justify-between px-3.5"
-              style={{ backgroundColor: brand.bgLight, borderWidth: 1, borderColor: brand.border, borderRadius: INPUT_RADIUS }}
-            >
-              <View className="flex-row items-center gap-2">
-                <Pulse>
-                  <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: brand.primary }} />
-                </Pulse>
-                <Text variant="body-md" weight="700" className="text-brand-ink" style={{ fontSize: 14 }}>
-                  GCE Advanced Level (A-Level)
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                <View className="rounded bg-blue-100 px-1.5 py-0.5">
-                  <Text variant="label-sm" weight="900" className="uppercase tracking-wider text-brand-primary" style={{ fontSize: 10 }}>
-                    2025
-                  </Text>
-                </View>
-                <Icon name="expand_more" size={16} color={brand.inkLight} />
-              </View>
-            </Pressable>
-          </View>
         </View>
 
         <View className="flex-row items-start gap-2 px-1 pt-1">

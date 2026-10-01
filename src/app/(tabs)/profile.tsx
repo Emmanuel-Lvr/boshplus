@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
@@ -13,8 +13,10 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { badges, mastery, profile, stats, weekActivity } from '@/data/profile';
-import { useUserStore } from '@/store/user';
+import { badgeList, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
+import { useMistakesStore } from '@/store/mistakes';
+import { usePapersStore } from '@/store/papers';
+import { useProgress, type Progress } from '@/store/user';
 import { colors } from '@/theme';
 
 const CHART_MAX = 112;
@@ -34,8 +36,10 @@ function HatchedBar({ height }: { height: number }) {
   );
 }
 
-function WeeklyChart() {
-  const [tip, setTip] = useState(weekActivity.initialTip);
+function WeeklyChart({ progress }: { progress: Progress }) {
+  const week = useMemo(() => weekActivity(progress.daily), [progress.daily]);
+  const [picked, setTip] = useState<string | null>(null);
+  const tip = picked ?? week.initialTip;
   return (
     <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
       <View className="flex-row items-center justify-between">
@@ -47,7 +51,7 @@ function WeeklyChart() {
         </View>
         <View className="rounded-md bg-surface-container px-2 py-1">
           <Text variant="stats-counter" className="text-primary" style={{ fontSize: 12, lineHeight: 16 }}>
-            {weekActivity.total}
+            {week.total}
           </Text>
         </View>
       </View>
@@ -57,7 +61,7 @@ function WeeklyChart() {
         </Text>
       </View>
       <View className="flex-row items-end gap-2 pt-2" style={{ height: 160 }}>
-        {weekActivity.days.map((d) => {
+        {week.days.map((d) => {
           const h = (d.pct / 100) * CHART_MAX;
           return (
             <Pressable key={d.key} accessibilityRole="button" accessibilityLabel={d.tip} onPress={() => setTip(d.tip)} className="flex-1 items-center justify-end gap-2" style={{ height: '100%' }}>
@@ -92,8 +96,14 @@ function WeeklyChart() {
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { streak, level } = useUserStore();
-  const levelPct = (profile.xp / profile.xpForNext) * 100;
+  const progress = useProgress();
+  const { name, streak, level, xp, xpForNextLevel, totalXp } = progress;
+  const levelPct = (xp / xpForNextLevel) * 100;
+  const bestScores = usePapersStore((st) => st.best);
+  const mistakeItems = useMistakesStore((st) => st.items);
+  const stats = statTiles(progress);
+  const mastery = useMemo(() => masteryRows(bestScores, mistakeItems), [bestScores, mistakeItems]);
+  const badges = badgeList(progress);
 
   return (
     <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={24}>
@@ -115,15 +125,15 @@ export default function ProfileScreen() {
               </View>
               <View>
                 <View className="flex-row items-center gap-1.5">
-                  <Text variant="headline-sm">{profile.name}</Text>
+                  <Text variant="headline-sm">{name}</Text>
                   <View className="rounded-full bg-surface-container px-2 py-0.5">
                     <Text variant="label-sm" weight="700" className="text-primary">
-                      Lv {profile.level}
+                      Lv {level}
                     </Text>
                   </View>
                 </View>
                 <Text variant="body-sm" className="text-on-surface-variant">
-                  {profile.totalXp}
+                  {totalXp.toLocaleString('en-US')} Total XP
                 </Text>
               </View>
             </View>
@@ -145,26 +155,26 @@ export default function ProfileScreen() {
                 <Icon name="local_fire_department" size={18} color={colors.secondary} />
               </View>
               <Text variant="label-md" weight="700" className="flex-1">
-                {profile.streakLine}
+                {streakLine(progress)}
               </Text>
             </View>
-            <Icon name="check_circle" size={18} color={colors.secondary} />
+            {progress.activeToday ? <Icon name="check_circle" size={18} color={colors.secondary} /> : null}
           </View>
 
           <View className="gap-1.5 pt-1">
             <View className="flex-row items-center justify-between">
               <Text variant="label-sm" className="text-on-surface-variant">
-                {profile.xp.toLocaleString('en-US')} / {profile.xpForNext.toLocaleString('en-US')} XP
+                {xp.toLocaleString('en-US')} / {xpForNextLevel.toLocaleString('en-US')} XP
               </Text>
               <Text variant="label-sm" weight="700" className="text-primary">
-                {profile.xpForNext - profile.xp} XP to Level {profile.level + 1}
+                {xpForNextLevel - xp} XP to Level {level + 1}
               </Text>
             </View>
             <ProgressBar value={levelPct} height={12} gloss />
           </View>
         </Surface>
 
-        <WeeklyChart />
+        <WeeklyChart progress={progress} />
 
         {/* Stats grid */}
         <View className="flex-row flex-wrap gap-space-sm">
@@ -175,7 +185,7 @@ export default function ProfileScreen() {
                   <Icon name={s.icon} size={20} color={s.color} />
                 </View>
                 <View>
-                  <Text variant="display-hero" weight="900" style={{ fontSize: s.valueSize, lineHeight: 32, letterSpacing: 0 }}>
+                  <Text variant="display-hero" weight="900" style={{ fontSize: 28, lineHeight: 32, letterSpacing: 0 }}>
                     {s.value}
                   </Text>
                   <Text variant="label-md" className="mt-0.5">
@@ -195,9 +205,22 @@ export default function ProfileScreen() {
           <View>
             <Text variant="headline-sm">Subject Mastery & Performance</Text>
             <Text variant="body-sm" className="text-on-surface-variant">
-              Curriculum readiness across enrolled subjects
+              Your best past-paper scores by subject
             </Text>
           </View>
+          {mastery.length === 0 ? (
+            <View className="flex-row items-center gap-space-sm rounded-lg bg-surface-container-low p-space-sm">
+              <Icon name="history_edu" size={24} color={colors.primary} />
+              <Text variant="body-sm" className="flex-1 text-on-surface-variant">
+                Sit a past paper and your subject mastery will show up here.
+              </Text>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/past-questions')}>
+                <Text variant="label-md" weight="700" className="text-primary">
+                  Start
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
           <View className="gap-space-md">
             {mastery.map((m) => (
               <View key={m.name} className="gap-1.5">
@@ -230,12 +253,7 @@ export default function ProfileScreen() {
 
         {/* Badges */}
         <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-          <View className="flex-row items-center justify-between">
-            <Text variant="headline-sm">Recent Badges</Text>
-            <Text variant="label-md" weight="700" className="text-primary">
-              View All (14) →
-            </Text>
-          </View>
+          <Text variant="headline-sm">Badges</Text>
           <View className="flex-row gap-2 pt-1">
             {badges.map((b) => (
               <View key={b.label} className="flex-1 items-center gap-1" style={{ opacity: b.locked ? 0.75 : 1 }}>
@@ -255,7 +273,7 @@ export default function ProfileScreen() {
 
         <View className="pt-1">
           <TactileButton
-            label="Generate AI Study Plan (+25 XP)"
+            label="Generate AI Study Plan"
             bgColor={colors['tertiary-container']}
             edgeColor={colors.tertiary}
             radius={12}

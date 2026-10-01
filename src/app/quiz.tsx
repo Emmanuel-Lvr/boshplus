@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -11,9 +11,12 @@ import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
+import { reviewBatch } from '@/data/mistakes';
 import { exams, getPaper, getPaperSubject } from '@/data/past-questions';
 import { quizQuestions, quizSession } from '@/data/quiz';
+import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
+import { useStreak, useUserStore } from '@/store/user';
 import { colors } from '@/theme';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -22,13 +25,32 @@ const mmss = (total: number) => `${String(Math.floor(total / 60)).padStart(2, '0
 
 export default function QuizScreen() {
   const router = useRouter();
-  const { paper: paperId } = useLocalSearchParams<{ paper?: string }>();
-  const paper = getPaper(paperId);
+  const { paper: paperId, mode, subject: subjectFilter } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string }>();
+  const reviewMode = mode === 'mistakes';
+  const paper = reviewMode ? undefined : getPaper(paperId);
   const finishPaper = usePapersStore((s) => s.finish);
+  const { record, clear, setLastReview } = useMistakesStore.getState();
+  const streak = useStreak();
+  const completeSession = useUserStore((s) => s.completeSession);
 
-  const questions = paper ? paper.questions : quizQuestions;
+  // The review batch is fixed when the session starts, so clearing a question mid-session
+  // does not shift the list under the student.
+  const [reviewItems] = useState(() => (reviewMode ? reviewBatch(useMistakesStore.getState().items, subjectFilter) : []));
+
+  const questions = reviewMode ? reviewItems.map((e) => e.question) : paper ? paper.questions : quizQuestions;
   const session = useMemo(() => {
-    if (!paper) return { ...quizSession, paperMode: false as const };
+    if (reviewMode) {
+      const only = subjectFilter ? reviewItems[0]?.subject.name : undefined;
+      return {
+        ...quizSession,
+        title: 'Fix My Mistakes',
+        subjectLabel: `MISTAKE BANK · ${only ? only.toUpperCase() + ' · ' : ''}${reviewItems.length} TO FIX`,
+        startNumber: 1,
+        total: questions.length,
+        runningXp: 0,
+      };
+    }
+    if (!paper) return { ...quizSession, startNumber: 1, total: questions.length, runningXp: 0 };
     const subject = getPaperSubject(paper.subjectId);
     const exam = exams.find((e) => e.id === subject.exam)!;
     return {
@@ -38,9 +60,8 @@ export default function QuizScreen() {
       startNumber: 1,
       total: questions.length,
       runningXp: 0,
-      paperMode: true as const,
     };
-  }, [paper, questions.length]);
+  }, [paper, reviewMode, reviewItems, subjectFilter, questions.length]);
 
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -49,12 +70,14 @@ export default function QuizScreen() {
   const [answers, setAnswers] = useState<number[]>([]);
   const [elapsed, setElapsed] = useState(0);
 
-  // Paper mode runs a real timer; it is soft, so reaching zero never ends the paper.
+  // The timer is soft: reaching zero in a paper never ends it.
   useEffect(() => {
-    if (!session.paperMode) return;
     const id = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(id);
-  }, [session.paperMode]);
+  }, []);
+
+  // Nothing to review (for example, opened from a stale link): go back to the bank.
+  if (reviewMode && questions.length === 0) return <Redirect href="/mistakes" />;
 
   const question = questions[index];
   const isLast = index === questions.length - 1;
@@ -66,8 +89,9 @@ export default function QuizScreen() {
   const correctSoFar = answers.filter((a, i) => a === questions[i].correct).length + (checked && selected === question.correct ? 1 : 0);
   const accuracy = answered ? Math.round((correctSoFar / answered) * 100) : 0;
   const remaining = paper ? Math.max(0, paper.durationMin * 60 - elapsed) : 0;
-  const timerText = paper ? mmss(remaining) : session.timer;
-  const speedText = paper ? (answered ? `${Math.max(1, Math.round(elapsed / answered))}s` : '—') : session.tutor.speed;
+  const timerText = paper ? mmss(remaining) : mmss(elapsed);
+  const speedText = answered ? `${Math.max(1, Math.round(elapsed / answered))}s` : '—';
+  const targetXp = paper || reviewMode ? session.total * 10 : questions.reduce((sum, q) => sum + q.xp, 0);
   const tip = question.tip ?? session.tutor.quote.replace(/^"|"$/g, '');
 
   const tileState = (i: number): AnswerState => {
@@ -80,18 +104,35 @@ export default function QuizScreen() {
   const onCheck = () => {
     if (selected === null) return;
     setChecked(true);
-    if (selected === question.correct) setEarnedXp((xp) => xp + question.xp);
+    const right = selected === question.correct;
+    if (right) setEarnedXp((xp) => xp + question.xp);
+    // Wrong answers go into the mistake bank; a right answer in review clears the question.
+    if (reviewMode) {
+      const entry = reviewItems[index];
+      if (right) clear(entry.mistake.key);
+      else record(entry.paper.id, entry.question.id, selected);
+    } else if (paper && !right) {
+      record(paper.id, question.id, selected);
+    }
   };
 
   const onContinue = () => {
     if (selected === null) return;
     const nextAnswers = [...answers, selected];
     if (isLast) {
-      if (paper) {
+      if (reviewMode) {
+        const fixed = nextAnswers.filter((a, i) => a === questions[i].correct).length;
+        completeSession({ xp: fixed * 10, answered: questions.length, correct: fixed, source: 'review' });
+        setLastReview({ fixed, total: questions.length });
+        router.replace('/mistakes');
+      } else if (paper) {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
+        completeSession({ xp: correct * 10, answered: questions.length, correct, source: 'paper' });
         finishPaper({ paperId: paper.id, correct, total: questions.length, answers: nextAnswers, seconds: elapsed });
         router.replace('/paper-results');
       } else {
+        const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
+        completeSession({ xp: earnedXp, answered: questions.length, correct, source: 'quiz' });
         router.replace('/feedback');
       }
       return;
@@ -113,7 +154,7 @@ export default function QuizScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Exit quiz"
-              onPress={() => Alert.alert('Leave quiz?', 'Your progress in this session will be lost.', [{ text: 'Stay', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => router.back() }])}
+              onPress={() => Alert.alert(reviewMode ? 'Leave review?' : 'Leave quiz?', reviewMode ? 'Questions you already got right stay cleared.' : 'Your progress in this session will be lost.', [{ text: 'Stay', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => router.back() }])}
               className="h-10 w-10 items-center justify-center rounded-full bg-surface-container"
             >
               <Icon name="close" size={20} color={colors['on-surface']} />
@@ -149,31 +190,21 @@ export default function QuizScreen() {
               <Icon name="insights" size={16} color={colors.primary} />
               {/* Stitch sets only the font family here (`font-label-sm text-xs`): 12px, no tracking. */}
               <Text variant="label-sm" weight="500" className="flex-1 text-on-surface-variant" style={{ fontSize: 12, letterSpacing: 0 }} numberOfLines={1}>
-                {session.paperMode ? (
-                  answered ? (
-                    <>
-                      Pace:{' '}
-                      <Text variant="label-sm" weight="700" className="text-on-surface" style={{ fontSize: 12, letterSpacing: 0 }}>
-                        {accuracy}% Accuracy
-                      </Text>{' '}
-                      ({Math.round((accuracy / 100) * session.total)}/{session.total} projected)
-                    </>
-                  ) : (
-                    'Pace: answer a question to start'
-                  )
-                ) : (
+                {answered ? (
                   <>
                     Pace:{' '}
                     <Text variant="label-sm" weight="700" className="text-on-surface" style={{ fontSize: 12, letterSpacing: 0 }}>
-                      {session.pace.accuracy}% Accuracy
+                      {accuracy}% Accuracy
                     </Text>{' '}
-                    ({session.pace.projected} projected)
+                    ({Math.round((accuracy / 100) * session.total)}/{session.total} projected)
                   </>
+                ) : (
+                  'Pace: answer a question to start'
                 )}
               </Text>
             </View>
             <Text variant="label-sm" weight="800" className="text-secondary" style={{ fontSize: 12, letterSpacing: 0 }}>
-              +{session.paperMode ? session.total * 10 : session.pace.targetXp} XP Target
+              +{targetXp} XP Target
             </Text>
           </View>
         </View>
@@ -201,7 +232,7 @@ export default function QuizScreen() {
           <View className="flex-row items-center gap-0.5 rounded-full bg-secondary-fixed/50 px-2 py-0.5">
             <Icon name="local_fire_department" size={14} color={colors.secondary} />
             <Text variant="label-sm" weight="700" className="text-secondary">
-              {` ${session.streak} STREAK`}
+              {` ${streak} STREAK`}
             </Text>
           </View>
         </View>
@@ -235,7 +266,7 @@ export default function QuizScreen() {
         <View className="gap-space-sm pt-space-xs">
           {question.options.map((text, i) => (
             <AnswerTile
-              key={`${question.id}-${i}`}
+              key={`${index}-${i}`}
               letter={LETTERS[i]}
               text={text}
               state={tileState(i)}

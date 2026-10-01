@@ -1,6 +1,7 @@
 import type { CodeLine } from '@/components/ui/CodeBlock';
 
 export const lesson = {
+  id: 'oop-inheritance',
   number: 7,
   total: 12,
   percent: 58,

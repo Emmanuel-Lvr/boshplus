@@ -1,10 +1,22 @@
 import type { TaskStatus } from '@/components/game/TaskRow';
+import type { DayLog } from '@/store/user';
 
-export const missionTasks: { id: string; title: string; status: TaskStatus }[] = [
-  { id: 'lesson', title: 'Complete 1 Lesson', status: { kind: 'done', statusLabel: 'Done' } },
-  { id: 'questions', title: 'Answer 20 questions', status: { kind: 'progress', current: 14, total: 20 } },
-  { id: 'streak', title: 'Keep streak alive', status: { kind: 'done', statusLabel: 'Saved' } },
-];
+export const MISSION_QUESTIONS = 10;
+
+/** Today's mission, scored from what the student has actually done today. */
+export function missionTasks(today: DayLog | undefined, activeToday: boolean): { id: string; title: string; status: TaskStatus }[] {
+  const lessons = today?.lessons ?? 0;
+  const questions = Math.min(today?.questions ?? 0, MISSION_QUESTIONS);
+  return [
+    { id: 'lesson', title: 'Complete 1 Lesson', status: lessons >= 1 ? { kind: 'done', statusLabel: 'Done' } : { kind: 'progress', current: 0, total: 1 } },
+    {
+      id: 'questions',
+      title: `Answer ${MISSION_QUESTIONS} questions`,
+      status: questions >= MISSION_QUESTIONS ? { kind: 'done', statusLabel: 'Done' } : { kind: 'progress', current: questions, total: MISSION_QUESTIONS },
+    },
+    { id: 'streak', title: 'Keep streak alive', status: activeToday ? { kind: 'done', statusLabel: 'Saved' } : { kind: 'progress', current: 0, total: 1 } },
+  ];
+}
 
 export const resumeCourse = {
   subjectLabel: 'Computer Science · GCE A/L',

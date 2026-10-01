@@ -10,11 +10,10 @@ import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { csTheme, learnSubject, pathNodes } from '@/data/learn';
-import { useUserStore } from '@/store/user';
+import { useProgress } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 
 function SubjectStrip() {
-  const router = useRouter();
   const [unit, setUnit] = useState('u2');
   const s = learnSubject;
 
@@ -25,14 +24,6 @@ function SubjectStrip() {
     >
       <View className="mb-space-xs flex-row items-center justify-between gap-space-sm">
         <View className="min-w-0 flex-1 flex-row items-center gap-space-sm">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => router.back()}
-            className="h-10 w-10 items-center justify-center rounded-xl bg-surface-container"
-          >
-            <Icon name="arrow_back_ios_new" size={20} color={colors.primary} />
-          </Pressable>
           <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: `${csTheme.accent}26` }}>
             <Icon name="terminal" size={22} color={csTheme.ink} />
           </View>
@@ -159,7 +150,7 @@ function LearnPath({ onNodePress }: { onNodePress: () => void }) {
 
 export default function LearnScreen() {
   const router = useRouter();
-  const { streak, level } = useUserStore();
+  const { streak, level } = useProgress();
   const { nextUp } = learnSubject;
 
   return (

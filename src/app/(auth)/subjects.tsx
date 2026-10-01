@@ -10,12 +10,9 @@ import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { Pulse } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { onboardingSubjects, type OnboardingSubject } from '@/data/onboarding';
-import { useSessionStore } from '@/store/session';
+import { ACCOUNT_ROUTE, journeySteps, onboardingSubjects, type OnboardingSubject } from '@/data/onboarding';
+import { useOnboardingStore } from '@/store/onboarding';
 import { brand } from '@/theme';
-
-const STEPS = 5;
-const CURRENT_STEP = 3;
 
 function SubjectCard({ subject, selected, onToggle }: { subject: OnboardingSubject; selected: boolean; onToggle: () => void }) {
   return (
@@ -82,17 +79,20 @@ function SubjectCard({ subject, selected, onToggle }: { subject: OnboardingSubje
 export default function SubjectsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const signIn = useSessionStore((s) => s.signIn);
   const [selected, setSelected] = useState<string[]>(['math', 'cs']);
+  const path = useOnboardingStore((s) => s.path);
+  const level = useOnboardingStore((s) => s.level);
+  const status = useOnboardingStore((s) => s.status);
+  const steps = journeySteps({ path, level, status });
+  // The account screen follows, so it counts as the last step.
+  const STEPS = steps.length + 1;
+  const CURRENT_STEP = steps.indexOf('subjects') + 1;
 
   const toggle = (id: string) => {
     Haptics.selectionAsync();
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   };
-  const finish = () => {
-    signIn();
-    router.replace('/(tabs)');
-  };
+  const finish = () => router.push(ACCOUNT_ROUTE as never);
 
   return (
     <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
@@ -160,12 +160,6 @@ export default function SubjectsScreen() {
             </Pulse>
             <Text variant="body-md" weight="800" className="text-brand-ink" style={{ fontSize: 14 }}>
               {selected.length} {selected.length === 1 ? 'subject' : 'subjects'} selected
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1" style={{ borderWidth: 1, borderColor: 'rgba(255,201,60,0.8)', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-            <Text style={{ fontSize: 12 }}>⚡</Text>
-            <Text variant="label-sm" weight="800" style={{ fontSize: 12, letterSpacing: 0, color: '#78350f' }}>
-              +50 XP bonus
             </Text>
           </View>
         </View>

@@ -11,6 +11,7 @@ import { SegmentedProgress } from '@/components/ui/SegmentedProgress';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { lesson, lessonCode, lessonCodeText } from '@/data/lesson';
+import { useUserStore } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 
 type Completion = 'idle' | 'completing' | 'done';
@@ -156,6 +157,9 @@ export default function LessonScreen() {
   const [bookmarked, setBookmarked] = useState(true);
   const [copied, setCopied] = useState(false);
   const [completion, setCompletion] = useState<Completion>('idle');
+  const completeLesson = useUserStore((s) => s.completeLesson);
+  // Read once on entry: the lesson pays out the first time only.
+  const [alreadyDone] = useState(() => useUserStore.getState().lessonsDone.includes(lesson.id));
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -168,6 +172,7 @@ export default function LessonScreen() {
 
   const onComplete = () => {
     if (completion !== 'idle') return;
+    completeLesson(lesson.id, lesson.xp);
     setCompletion('completing');
     timers.current.push(
       setTimeout(() => {
@@ -245,7 +250,7 @@ export default function LessonScreen() {
             >
               <Icon name="celebration" size={22} color={colors['on-secondary-container']} />
               <Text variant="label-lg" className="text-on-secondary-container">
-                +{lesson.xp} XP Earned! Moving to Quiz...
+                {alreadyDone ? 'Lesson complete! Moving to Quiz...' : `+${lesson.xp} XP Earned! Moving to Quiz...`}
               </Text>
             </View>
           ) : completion === 'completing' ? (
@@ -257,7 +262,7 @@ export default function LessonScreen() {
             </View>
           ) : (
             <TactileButton
-              label={`Complete Lesson & Earn +${lesson.xp} XP`}
+              label={alreadyDone ? 'Complete Lesson Again' : `Complete Lesson & Earn +${lesson.xp} XP`}
               tone="pill"
               size="lg"
               radius={12}
@@ -288,7 +293,7 @@ export default function LessonScreen() {
             <View className="flex-row items-center gap-1">
               <Icon name="bolt" size={16} color={colors.secondary} />
               <Text variant="label-md" weight="700" className="text-secondary">
-                +{lesson.xp} XP upon completion
+                {alreadyDone ? 'XP already earned' : `+${lesson.xp} XP upon completion`}
               </Text>
             </View>
           </View>

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
@@ -13,7 +13,9 @@ import { Glow, Pulse } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { levelUp, offline, streakCelebration } from '@/data/feedback';
+import { offline, rewardCopy, streakCopy } from '@/data/feedback';
+import { xpAtLevel, xpToNext } from '@/lib/progress';
+import { useUserStore, type Reward } from '@/store/user';
 import { colors, shadowMd, shadowSm } from '@/theme';
 
 const SHADOW_XL = '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)';
@@ -42,7 +44,9 @@ function Spin({ children, seconds }: { children: React.ReactNode; seconds: numbe
   return <Animated.View style={anim}>{children}</Animated.View>;
 }
 
-function LevelUpCard({ onContinue }: { onContinue: () => void }) {
+function LevelUpCard({ reward, name, onContinue }: { reward: Reward; name: string; onContinue: () => void }) {
+  const copy = rewardCopy(reward, name);
+  const toNext = xpToNext(reward.toLevel) - (reward.totalXp - xpAtLevel(reward.toLevel));
   return (
     <View className="items-center overflow-hidden rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: SHADOW_XL }}>
       <LinearGradient
@@ -50,87 +54,67 @@ function LevelUpCard({ onContinue }: { onContinue: () => void }) {
         pointerEvents="none"
         style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 140 }}
       />
-      <Confetti />
+      {copy.leveledUp ? <Confetti /> : null}
 
       <View className="mb-3 rounded-full bg-primary px-3 py-1" style={{ boxShadow: shadowSm }}>
         <Text variant="label-sm" className="uppercase tracking-wider text-on-primary">
-          {levelUp.tag}
+          {copy.tag}
         </Text>
       </View>
 
-      <View className="mt-1 w-full items-center justify-center" style={{ maxWidth: 300 }}>
+      <View className="mt-1 items-center justify-center" style={{ width: 180, height: 170 }}>
         <Pulse style={{ position: 'absolute' }}>
           <Glow color="rgba(255,223,154,0.45)" size={150} />
         </Pulse>
         <Image
-          source={images.levelBadge}
+          source={copy.leveledUp ? images.celebrate : images.mascot}
           contentFit="contain"
-          accessibilityLabel={levelUp.title}
-          style={{ width: '100%', aspectRatio: 720 / 531 }}
+          accessibilityLabel={copy.title}
+          style={{ width: 170, height: 170 }}
         />
       </View>
 
       <View className="mb-4 mt-1 items-center">
+        <Text variant="headline-md" className="text-center">
+          {copy.title}
+        </Text>
         <Text variant="body-md" className="mt-1 max-w-xs text-center text-on-surface-variant">
-          {levelUp.before}
-          <Text variant="body-md" weight="700" className="text-primary">
-            {levelUp.xp}
-          </Text>
-          {levelUp.after}
+          {copy.body}
         </Text>
       </View>
 
       <View className="mb-space-md w-full gap-2 rounded-xl bg-surface-container-low p-space-sm" style={{ boxShadow: shadowSm }}>
         <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-outline">
-          Spoils of Victory
+          Session summary
         </Text>
-        <View className="flex-row items-center gap-space-sm rounded-lg bg-surface-container-lowest p-2" style={{ boxShadow: shadowSm }}>
-          <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary-fixed">
-            <Icon name="menu_book" size={20} color={colors.primary} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text variant="label-md" numberOfLines={1}>
-              {levelUp.reward.title}
-            </Text>
-            <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-              {levelUp.reward.subtitle}
-            </Text>
-          </View>
-          <Icon name="verified" size={20} color={colors.tertiary} />
-        </View>
-        <View className="flex-row items-center justify-between rounded-lg bg-surface-container-lowest p-2" style={{ boxShadow: shadowSm }}>
-          <View className="flex-row items-center gap-2">
-            <View className="h-9 w-9 items-center justify-center rounded-lg bg-secondary-fixed">
-              <Icon name="diamond" size={20} color={colors.secondary} />
+        {[
+          { icon: 'bolt', bg: 'bg-secondary-fixed', color: colors.secondary, label: 'XP earned', value: `+${reward.xp}` },
+          ...(reward.answered ? [{ icon: 'check_circle', bg: 'bg-primary-fixed', color: colors.primary, label: 'Correct answers', value: `${reward.correct}/${reward.answered}` }] : []),
+          { icon: 'military_tech', bg: 'bg-tertiary-fixed', color: colors.tertiary, label: `To Level ${reward.toLevel + 1}`, value: `${toNext} XP` },
+        ].map((row) => (
+          <View key={row.label} className="flex-row items-center justify-between rounded-lg bg-surface-container-lowest p-2" style={{ boxShadow: shadowSm }}>
+            <View className="flex-row items-center gap-2">
+              <View className={`h-9 w-9 items-center justify-center rounded-lg ${row.bg}`}>
+                <Icon name={row.icon} size={20} color={row.color} />
+              </View>
+              <Text variant="label-md">{row.label}</Text>
             </View>
-            <Text variant="label-md">+50 Bonus Quest Gems</Text>
-          </View>
-          <View className="rounded-full bg-secondary-container px-2 py-0.5">
-            <Text variant="label-sm" weight="900" className="text-on-secondary-container">
-              +50
+            <Text variant="label-md" weight="900">
+              {row.value}
             </Text>
           </View>
-        </View>
+        ))}
       </View>
 
-      <View className="w-full gap-space-sm">
-        <TactileButton label="Claim Rewards & Continue (+50 XP)" tone="tertiary" radius={12} labelWeight="700" trailingIcon="arrow_forward" onPress={onContinue} />
-        <TactileButton
-          label="Share with Class & Study Group"
-          tone="soft"
-          size="md"
-          height={44}
-          edgeSize={3}
-          edgeColor={colors['surface-dim']}
-          leadingIcon="share"
-          labelWeight="700"
-        />
+      <View className="w-full">
+        <TactileButton label="Continue" tone="tertiary" radius={12} labelWeight="700" trailingIcon="arrow_forward" onPress={onContinue} />
       </View>
     </View>
   );
 }
 
-function StreakCard() {
+function StreakCard({ streak, extended, onContinue }: { streak: number; extended: boolean; onContinue: () => void }) {
+  const copy = streakCopy(streak, extended);
   return (
     <View className="overflow-hidden rounded-xl p-space-md" style={{ boxShadow: shadowMd }}>
       <LinearGradient
@@ -147,71 +131,60 @@ function StreakCard() {
             <Icon name="local_fire_department" size={24} color={colors['on-secondary-container']} />
           </View>
           <View>
-            <Text variant="headline-sm">{streakCelebration.title}</Text>
+            <Text variant="headline-sm">{copy.title}</Text>
             <Text variant="label-sm" weight="800" className="uppercase text-secondary">
-              {streakCelebration.subtitle}
+              {copy.subtitle}
             </Text>
           </View>
         </View>
         <View className="flex-row items-center gap-1 rounded-full bg-secondary-fixed px-2.5 py-1">
           <Text variant="stats-counter" className="text-on-secondary-fixed">
-            14
+            {streak}
           </Text>
           <Icon name="whatshot" size={16} color={colors['on-secondary-fixed']} />
         </View>
       </View>
 
-      <View className="mb-3 gap-2 rounded-lg bg-surface-container-lowest p-3" style={{ boxShadow: shadowSm }}>
+      <View className="mb-space-md gap-2 rounded-lg bg-surface-container-lowest p-3" style={{ boxShadow: shadowSm }}>
         <View className="flex-row items-start gap-3">
           <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-container-high">
             <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 34, height: 34 }} />
           </View>
           <View className="min-w-0 flex-1">
             <Text variant="body-md">
-              You are in the{' '}
+              {streak >= 2 ? `${streak} days in a row` : 'Day one is done'} -{' '}
               <Text variant="body-md" weight="700" className="text-secondary">
-                top 5%
+                small steps every day
               </Text>{' '}
-              of most consistent students in Cameroon this week!
+              are what get you exam-ready.
             </Text>
             <Text variant="body-sm" className="mt-0.5 text-on-surface-variant">
-              {streakCelebration.detail}
+              {copy.detail}
             </Text>
           </View>
         </View>
         <View className="mt-1 gap-1.5">
           <View className="flex-row items-center justify-between">
             <Text variant="label-sm" className="text-outline">
-              Milestone 7d
+              {copy.reached ? `Milestone ${copy.reached}d` : 'Start'}
             </Text>
             <Text variant="label-sm" weight="700" className="text-secondary">
-              14 Days (Achieved)
+              {streak} {streak === 1 ? 'Day' : 'Days'}
             </Text>
             <Text variant="label-sm" className="text-outline">
-              Next: 21d
+              Next: {copy.next}d
             </Text>
           </View>
           <View className="h-3 overflow-hidden rounded-full bg-surface-container-high p-0.5">
-            <View className="h-full w-full rounded-full bg-secondary-fixed-dim" />
+            <View className="h-full rounded-full bg-secondary-fixed-dim" style={{ width: `${Math.max(copy.pct, 8)}%` }} />
           </View>
-        </View>
-      </View>
-
-      <View className="mb-space-md flex-row items-center justify-between rounded-lg bg-surface-container p-2.5" style={{ boxShadow: shadowSm }}>
-        <View className="flex-row items-center gap-2">
-          <Icon name="shield" size={20} color={colors.primary} />
-          <Text variant="label-md">Streak Shield Active</Text>
-        </View>
-        <View className="rounded-full bg-primary-fixed px-2 py-0.5">
-          <Text variant="label-sm" weight="700" className="text-on-primary-fixed">
-            1 Shield Banked 🛡️
-          </Text>
         </View>
       </View>
 
       <TactileButton
         label="Keep Fire Burning"
         size="md"
+        onPress={onContinue}
         radius={12}
         bgColor={colors['secondary-fixed-dim']}
         fgColor={colors['on-secondary-fixed']}
@@ -280,6 +253,17 @@ function OfflineCard() {
 
 export default function FeedbackScreen() {
   const router = useRouter();
+  const reward = useUserStore((st) => st.lastReward);
+  const name = useUserStore((st) => st.name);
+  const clearReward = useUserStore((st) => st.clearReward);
+
+  // Opened without finishing anything (for example from a stale link): nothing to celebrate.
+  if (!reward) return <Redirect href="/(tabs)" />;
+
+  const done = () => {
+    clearReward();
+    router.replace('/(tabs)');
+  };
 
   return (
     <Screen
@@ -292,7 +276,7 @@ export default function FeedbackScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close"
-              onPress={() => router.replace('/(tabs)')}
+              onPress={done}
               className="h-11 w-11 items-center justify-center rounded-full"
             >
               <Icon name="close" size={24} color={colors['on-surface-variant']} />
@@ -309,8 +293,8 @@ export default function FeedbackScreen() {
       }
     >
       <View className="mt-2 gap-space-lg px-margin pt-4">
-        <LevelUpCard onContinue={() => router.replace('/(tabs)')} />
-        <StreakCard />
+        <LevelUpCard reward={reward} name={name} onContinue={done} />
+        <StreakCard streak={reward.streak} extended={reward.streakExtended} onContinue={done} />
         <OfflineCard />
       </View>
     </Screen>

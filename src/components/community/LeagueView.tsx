@@ -12,7 +12,7 @@ import { Bounce } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { league, leagueRows, leagueYou, podium } from '@/data/community';
-import { useUserStore } from '@/store/user';
+import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
 
 function Divider({ label, color }: { label: string; color: string }) {
@@ -95,7 +95,7 @@ function PodiumColumn({
 
 export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => void }) {
   const router = useRouter();
-  const { streak, level } = useUserStore();
+  const { streak, level } = useProgress();
   const [scope, setScope] = useState(league.activeScope);
   const [visible, setVisible] = useState(true);
   const { first, second, third } = podium;
