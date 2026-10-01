@@ -7,6 +7,8 @@ export interface QuizQuestion {
   /** Plain string segments; `code` segments render in monospace, `bold` segments in bold. */
   explanation: { text: string; style?: 'bold' | 'code' }[];
   xp: number;
+  /** Short nudge shown in Professor Ollie's box and by the Hint button. */
+  tip?: string;
 }
 
 export const quizSession = {
@@ -34,6 +36,7 @@ export const quizQuestions: QuizQuestion[] = [
     ],
     correct: 1,
     xp: 10,
+    tip: 'Data integrity is key! Think about access modifiers.',
     explanation: [
       { text: 'Encapsulation', style: 'bold' },
       {
@@ -51,6 +54,7 @@ export const quizQuestions: QuizQuestion[] = [
     options: ['implements', 'extends', 'inherits', 'super'],
     correct: 1,
     xp: 10,
+    tip: 'Which word links a child class to its parent?',
     explanation: [
       { text: 'extends', style: 'code' },
       { text: ' declares that a class is a subclass of another, so it inherits the parent’s fields and methods.' },
@@ -67,6 +71,7 @@ export const quizQuestions: QuizQuestion[] = [
     ],
     correct: 1,
     xp: 10,
+    tip: 'Same call, different behaviour. That is the clue.',
     explanation: [
       { text: 'Polymorphism', style: 'bold' },
       { text: ' lets one interface (a method name) have many implementations, chosen by the object’s actual type at run time.' },

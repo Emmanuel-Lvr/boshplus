@@ -163,6 +163,28 @@ export default function PracticeScreen() {
             }
           />
           <PracticeModeCard
+            icon="history_edu"
+            tileBg={colors['secondary-container']}
+            tileFg={colors['on-secondary-container']}
+            tileEdge={colors['secondary-fixed-dim']}
+            title="Past Questions"
+            badge={<ModeBadge label="NEW" bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} bold />}
+            description="Real GCE & HND exam questions by year, marked instantly with a review of your mistakes"
+            onPress={() => router.push('/past-questions')}
+            footer={
+              <View className="mt-2.5 flex-row items-center gap-3">
+                <View className="flex-row items-center gap-1">
+                  <Icon name="school" size={15} color={colors.primary} />
+                  <Text variant="label-sm" className="text-on-surface-variant">O/L · A/L · HND</Text>
+                </View>
+                <View className="flex-row items-center gap-1">
+                  <Icon name="calendar_clock" size={15} color={colors.secondary} />
+                  <Text variant="label-sm" className="text-on-surface-variant">By year</Text>
+                </View>
+              </View>
+            }
+          />
+          <PracticeModeCard
             icon="style"
             tileBg={colors['tertiary-fixed']}
             tileFg={colors.tertiary}
