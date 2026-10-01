@@ -1,5 +1,7 @@
 /** Images exported from the Stitch design. Keep every `require` static so Metro can bundle them. */
 export const images = {
+  /** The BoshPlus brand mark (owl with cap and book). Used beside the wordmark in headers. */
+  logo: require('../assets/images/logo.png'),
   /** Main mascot, full pose; `mascotAvatar` is the head-and-cap crop for headers and avatars (24–56 pt). */
   mascot: require('../assets/images/mascot/mascot.png'),
   mascotAvatar: require('../assets/images/mascot/mascot-avatar.png'),

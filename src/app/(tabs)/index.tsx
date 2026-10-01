@@ -16,7 +16,8 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
-import { dailyChallenge, missionTasks, recommended, resumeCourse } from '@/data/home';
+import { primaryCourse } from '@/content';
+import { dailyChallenge, missionTasks, recommendationsFor, resumeFor } from '@/data/home';
 import { dayKey } from '@/lib/progress';
 import { useProgress } from '@/store/user';
 import { colors, game } from '@/theme';
@@ -31,12 +32,15 @@ export default function HomeScreen() {
   const progress = useProgress();
   const { name, streak, level, xp, xpForNextLevel } = progress;
   const today = progress.daily[dayKey()];
+  const course = primaryCourse();
+  const resumeCourse = resumeFor(course, progress.lessonIds);
+  const recommended = recommendationsFor(course, progress.lessonIds, progress.scores);
   const tasks = missionTasks(today, progress.activeToday);
   // The button always opens whatever is still left: the lesson first, then the questions.
   const lessonLeft = tasks[0].status.kind !== 'done';
   const questionsLeft = tasks[1].status.kind !== 'done';
   const mission = lessonLeft
-    ? { label: 'Start Lesson', go: () => router.push('/lesson') }
+    ? { label: 'Start Lesson', go: () => router.push(resumeCourse.lessonId ? { pathname: '/lesson', params: { id: resumeCourse.lessonId } } : '/learn') }
     : questionsLeft
       ? { label: 'Answer Questions', go: () => router.push('/quiz') }
       : { label: 'Mission Complete · Keep Practising', go: () => router.push('/(tabs)/practice') };
@@ -137,7 +141,7 @@ export default function HomeScreen() {
             <View className="absolute bottom-0 left-0 top-0 w-1.5" style={{ backgroundColor: resumeCourse.accent }} />
             <View className="flex-row items-center justify-between pl-1">
               <Pill
-                icon="terminal"
+                icon={course.icon}
                 iconColor={resumeCourse.tintText}
                 label={resumeCourse.subjectLabel}
                 weight="900"
@@ -169,13 +173,13 @@ export default function HomeScreen() {
                 </Text>
               </View>
               <TactileButton
-                label="Continue"
+                label={resumeCourse.lessonId ? 'Continue' : 'Browse'}
                 tone="pill"
                 size="sm"
                 fullWidth={false}
                 labelWeight="800"
                 trailingIcon="play_arrow"
-                onPress={() => router.push('/lesson')}
+                onPress={() => router.push(resumeCourse.lessonId ? { pathname: '/lesson', params: { id: resumeCourse.lessonId } } : '/learn')}
               />
             </View>
           </Card>
@@ -200,7 +204,7 @@ export default function HomeScreen() {
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}
           >
             {recommended.map((r) => (
-              <Pressable key={r.id} accessibilityRole="button" style={{ width: 240 }}>
+              <Pressable key={r.id} accessibilityRole="button" style={{ width: 240 }} onPress={() => router.push(r.href)}>
                 <Card lipSize={3} className="justify-between gap-3 p-3.5">
                   <View className="gap-2">
                     <View className="flex-row items-center justify-between">
@@ -212,7 +216,7 @@ export default function HomeScreen() {
                       <View className="flex-row items-center gap-1">
                         <Icon name="bolt" size={14} color={colors.secondary} />
                         <Text variant="label-sm" weight="800" className="text-secondary">
-                          +{r.xp} XP
+                          {r.xp ? `+${r.xp} XP` : r.tag}
                         </Text>
                       </View>
                     </View>
@@ -269,15 +273,19 @@ export default function HomeScreen() {
                 +{dailyChallenge.xp} XP
               </Text>
             </View>
-            <Text variant="label-sm" weight="700" className="text-outline-variant">
-              |
-            </Text>
-            <View className="flex-row items-center gap-1">
-              <Icon name="local_fire_department" size={18} color={game.orange} />
-              <Text variant="label-sm" weight="700">
-                +{dailyChallenge.streakBonus} Streak Bonus
-              </Text>
-            </View>
+            {dailyChallenge.streakBonus ? (
+              <>
+                <Text variant="label-sm" weight="700" className="text-outline-variant">
+                  |
+                </Text>
+                <View className="flex-row items-center gap-1">
+                  <Icon name="local_fire_department" size={18} color={game.orange} />
+                  <Text variant="label-sm" weight="700">
+                    +{dailyChallenge.streakBonus} Streak Bonus
+                  </Text>
+                </View>
+              </>
+            ) : null}
           </View>
           <TactileButton
             label="Accept Challenge"

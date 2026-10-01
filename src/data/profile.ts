@@ -1,3 +1,4 @@
+import { courseStats, type Course, type Score } from '@/content';
 import { papersFor, paperSubjects } from '@/data/past-questions';
 import { addDays, dayKey } from '@/lib/progress';
 import type { Mistake } from '@/store/mistakes';
@@ -122,4 +123,21 @@ export function badgeList(p: Progress) {
 export function streakLine(p: Progress) {
   if (p.streak === 0) return 'Start a streak - finish a quiz today';
   return `${p.streak}-Day Study Streak - ${p.activeToday ? 'Active Today' : 'Study today to keep it'}`;
+}
+
+/** A mastery row for a course, from the student's lesson quiz scores. Null until a lesson quiz is taken. */
+export function courseMasteryRow(course: Course, doneIds: string[], scores: Record<string, Score>): MasteryRow | null {
+  const stats = courseStats(course, doneIds, scores);
+  if (stats.avg === null) return null;
+  const weak = stats.avg < 50;
+  return {
+    name: `${course.subject} (${course.levelTag})`,
+    badge: weak ? 'Needs work' : stats.avg >= 80 ? 'Excellent' : stats.avg >= 60 ? 'Good' : 'Improving',
+    weak,
+    quiz: `${stats.avg}% Lesson quizzes`,
+    pct: stats.percent,
+    fill: course.theme.accent,
+    detailLeft: 'Lessons completed',
+    detailRight: `${stats.done}/${stats.total} Lessons`,
+  };
 }

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Text as RNText, View } from 'react-native';
+import { Pressable, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
@@ -36,7 +36,7 @@ export default function JourneyIntroScreen() {
   return (
     <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
       <View className="h-16 flex-row items-center justify-center gap-space-sm">
-        <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 32, width: 32 }} accessibilityLabel="BoshPlus mascot" />
+        <Image source={images.logo} contentFit="contain" style={{ height: 34, width: 34 }} accessibilityLabel="BoshPlus logo" />
         <View>
           <Text variant="headline-sm" className="leading-none tracking-tight text-primary" style={{ lineHeight: 20 }}>
             BoshPlus
@@ -106,6 +106,14 @@ export default function JourneyIntroScreen() {
         <Text variant="label-sm" className="max-w-xs text-center text-on-surface-variant" style={{ letterSpacing: 0.2 }}>
           Your answers shape your lessons, challenges, and tailored study plan.
         </Text>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/(auth)/log-in')} className="min-h-[36px] items-center justify-center">
+          <Text variant="label-md" weight="700" className="text-on-surface-variant">
+            Already have an account?{' '}
+            <Text variant="label-md" weight="800" className="text-primary">
+              Log in
+            </Text>
+          </Text>
+        </Pressable>
       </View>
     </View>
   );

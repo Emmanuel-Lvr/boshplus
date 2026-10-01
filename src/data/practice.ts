@@ -1,18 +1,12 @@
 export const practiceHeader = { title: 'Practice & Master', subtitle: 'Exam prep, daily drills & AI study tools', rank: 'Top 4%' };
 
-export const examCountdown = {
-  exam: 'GCE Advanced Level 2025',
-  daysLeft: 48,
-  note: 'All mock papers cached offline',
-};
-
 export const dailyDrill = {
-  title: 'Comprehensive Drill #142',
+  title: 'Daily Maths Drill',
   difficulty: 'Medium',
-  description: '20 Questions · Covers Pure Math, Physics & CompSci',
-  xp: 200,
-  streakBonus: 20,
-  completed: '1,420 completed',
+  description: '10 Questions · Mixed A-Level Mathematics practice',
+  xp: 100,
+  streakBonus: 0,
+  completed: '',
   secondsLeft: 4 * 3600 + 32 * 60 + 12,
 };
 

@@ -36,6 +36,8 @@ interface SessionInput {
 
 interface UserState {
   name: string;
+  /** Email of the account created on this device. The password is never stored. */
+  email: string | null;
   totalXp: number;
   streak: number;
   longestStreak: number;
@@ -44,6 +46,8 @@ interface UserState {
   questionsAnswered: number;
   questionsCorrect: number;
   lessonsDone: string[];
+  /** Best lesson / unit quiz result, keyed `lesson:<id>` or `unit:<id>`. */
+  scores: Record<string, { correct: number; total: number }>;
   /** Per-day activity for the weekly chart; trimmed to the last 30 days. */
   daily: Record<string, DayLog>;
   /** Hand-off to the feedback screen; not persisted. */
@@ -54,6 +58,9 @@ interface UserState {
   /** Adds XP outside a study session (for example onboarding): no streak, no daily log. */
   grantXp: (xp: number) => void;
   setName: (name: string) => void;
+  setEmail: (email: string) => void;
+  /** Keeps the better of the old and new result for a lesson or unit quiz. */
+  recordScore: (key: string, correct: number, total: number) => void;
 }
 
 const KEEP_DAYS = 30;
@@ -114,6 +121,7 @@ export const useUserStore = create<UserState>()(
   persist(
     (set, get) => ({
       name: 'Student',
+      email: null,
       totalXp: 0,
       streak: 0,
       longestStreak: 0,
@@ -121,6 +129,7 @@ export const useUserStore = create<UserState>()(
       questionsAnswered: 0,
       questionsCorrect: 0,
       lessonsDone: [],
+      scores: {},
       daily: {},
       lastReward: null,
       completeSession: (input) => {
@@ -138,11 +147,18 @@ export const useUserStore = create<UserState>()(
       clearReward: () => set({ lastReward: null }),
       grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp })),
       setName: (name) => set({ name }),
+      setEmail: (email) => set({ email }),
+      recordScore: (key, correct, total) =>
+        set((s) => {
+          const prev = s.scores[key];
+          const better = !prev || correct / total > prev.correct / prev.total;
+          return better ? { scores: { ...s.scores, [key]: { correct, total } } } : s;
+        }),
     }),
     {
       name: 'boshplus-user',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, ...rest }) => rest,
+      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, ...rest }) => rest,
     },
   ),
 );
@@ -161,6 +177,9 @@ export interface Progress {
   questionsAnswered: number;
   questionsCorrect: number;
   lessonsDone: number;
+  /** Ids of finished lessons. */
+  lessonIds: string[];
+  scores: Record<string, { correct: number; total: number }>;
   daily: Record<string, DayLog>;
 }
 
@@ -181,6 +200,8 @@ export function useProgress(): Progress {
     questionsAnswered: s.questionsAnswered,
     questionsCorrect: s.questionsCorrect,
     lessonsDone: s.lessonsDone.length,
+    lessonIds: s.lessonsDone,
+    scores: s.scores,
     daily: s.daily,
   };
 }

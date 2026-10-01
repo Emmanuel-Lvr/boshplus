@@ -16,7 +16,7 @@ export function AppHeader({ streak, level }: AppHeaderProps) {
   return (
     <>
       <View className="flex-row items-center gap-space-xs">
-        <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 28, width: 28 }} accessibilityLabel="BoshPlus mascot" />
+        <Image source={images.logo} contentFit="contain" style={{ height: 32, width: 32 }} accessibilityLabel="BoshPlus logo" />
         <Text variant="headline-sm" className="tracking-tight text-primary">
           BoshPlus
         </Text>

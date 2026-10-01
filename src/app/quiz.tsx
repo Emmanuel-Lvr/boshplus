@@ -13,7 +13,9 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
 import { reviewBatch } from '@/data/mistakes';
 import { exams, getPaper, getPaperSubject } from '@/data/past-questions';
-import { quizQuestions, quizSession } from '@/data/quiz';
+import { dailyPractice, findLesson, findUnit, lessonScoreKey, primaryCourse, unitScoreKey, unitTestQuestions } from '@/content';
+import { quizSession, type QuizQuestion } from '@/data/quiz';
+import { dayKey } from '@/lib/progress';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useStreak, useUserStore } from '@/store/user';
@@ -25,7 +27,7 @@ const mmss = (total: number) => `${String(Math.floor(total / 60)).padStart(2, '0
 
 export default function QuizScreen() {
   const router = useRouter();
-  const { paper: paperId, mode, subject: subjectFilter } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string }>();
+  const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string }>();
   const reviewMode = mode === 'mistakes';
   const paper = reviewMode ? undefined : getPaper(paperId);
   const finishPaper = usePapersStore((s) => s.finish);
@@ -37,7 +39,23 @@ export default function QuizScreen() {
   // does not shift the list under the student.
   const [reviewItems] = useState(() => (reviewMode ? reviewBatch(useMistakesStore.getState().items, subjectFilter) : []));
 
-  const questions = reviewMode ? reviewItems.map((e) => e.question) : paper ? paper.questions : quizQuestions;
+  // Lesson quiz, unit test or daily practice. Fixed when the session starts so it cannot reshuffle mid-quiz.
+  const [study] = useState(() => {
+    if (reviewMode || getPaper(paperId)) return null;
+    const course = primaryCourse();
+    const lessonRef = findLesson(lessonParam);
+    if (lessonRef) {
+      return { title: 'Lesson Quiz', label: `${course.subject} · ${lessonRef.lesson.title}`, questions: lessonRef.lesson.questions, scoreKey: lessonScoreKey(lessonRef.lesson.id), returnTo: '/(tabs)/learn' };
+    }
+    const unitRef = findUnit(unitParam);
+    if (unitRef) {
+      return { title: 'Unit Test', label: `${course.subject} · ${unitRef.unit.title}`, questions: unitTestQuestions(unitRef.unit), scoreKey: unitScoreKey(unitRef.unit.id), returnTo: '/(tabs)/learn' };
+    }
+    const done = useUserStore.getState().lessonsDone;
+    return { title: 'Daily Practice', label: `${course.subject} · Mixed practice`, questions: dailyPractice(course, done, dayKey()), scoreKey: undefined, returnTo: '/(tabs)' };
+  });
+
+  const questions: QuizQuestion[] = reviewMode ? reviewItems.map((e) => e.question) : paper ? paper.questions : study!.questions;
   const session = useMemo(() => {
     if (reviewMode) {
       const only = subjectFilter ? reviewItems[0]?.subject.name : undefined;
@@ -50,7 +68,7 @@ export default function QuizScreen() {
         runningXp: 0,
       };
     }
-    if (!paper) return { ...quizSession, startNumber: 1, total: questions.length, runningXp: 0 };
+    if (!paper) return { ...quizSession, title: study!.title, subjectLabel: study!.label.toUpperCase(), startNumber: 1, total: questions.length, runningXp: 0 };
     const subject = getPaperSubject(paper.subjectId);
     const exam = exams.find((e) => e.id === subject.exam)!;
     return {
@@ -61,7 +79,7 @@ export default function QuizScreen() {
       total: questions.length,
       runningXp: 0,
     };
-  }, [paper, reviewMode, reviewItems, subjectFilter, questions.length]);
+  }, [paper, study, reviewMode, reviewItems, subjectFilter, questions.length]);
 
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -133,7 +151,8 @@ export default function QuizScreen() {
       } else {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
         completeSession({ xp: earnedXp, answered: questions.length, correct, source: 'quiz' });
-        router.replace('/feedback');
+        if (study?.scoreKey) useUserStore.getState().recordScore(study.scoreKey, correct, questions.length);
+        router.replace({ pathname: '/feedback', params: { to: study?.returnTo ?? '/(tabs)' } });
       }
       return;
     }

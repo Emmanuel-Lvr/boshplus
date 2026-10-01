@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
@@ -253,6 +253,7 @@ function OfflineCard() {
 
 export default function FeedbackScreen() {
   const router = useRouter();
+  const { to } = useLocalSearchParams<{ to?: string }>();
   const reward = useUserStore((st) => st.lastReward);
   const name = useUserStore((st) => st.name);
   const clearReward = useUserStore((st) => st.clearReward);
@@ -262,7 +263,7 @@ export default function FeedbackScreen() {
 
   const done = () => {
     clearReward();
-    router.replace('/(tabs)');
+    router.replace((to ?? '/(tabs)') as never);
   };
 
   return (
@@ -281,7 +282,7 @@ export default function FeedbackScreen() {
             >
               <Icon name="close" size={24} color={colors['on-surface-variant']} />
             </Pressable>
-            <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 28, width: 28 }} />
+            <Image source={images.logo} contentFit="contain" style={{ height: 30, width: 30 }} />
             <Text variant="headline-sm" className="ml-space-xs tracking-tight">
               BoshPlus
             </Text>

@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View } from 'react-native';
 
-import { ModeBadge, PracticeModeCard } from '@/components/game/PracticeModeCard';
+import { FooterStat, ModeBadge, PracticeModeCard } from '@/components/game/PracticeModeCard';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
@@ -12,9 +12,11 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
-import { dailyDrill, examCountdown, practiceHeader, weekly } from '@/data/practice';
+import { daysUntilExam, MONTH_NAMES } from '@/data/onboarding';
+import { dailyDrill, practiceHeader, weekly } from '@/data/practice';
 import { resolveMistakes } from '@/data/mistakes';
 import { useMistakesStore } from '@/store/mistakes';
+import { useOnboardingStore } from '@/store/onboarding';
 import { useProgress } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 import { MONO_FONT } from '@/components/ui/CodeBlock';
@@ -26,6 +28,14 @@ export default function PracticeScreen() {
   const { streak, level } = useProgress();
   const countdown = useCountdown(dailyDrill.secondsLeft);
   const mistakeItems = useMistakesStore((m) => m.items);
+  const path = useOnboardingStore((o) => o.path);
+  const gceLevel = useOnboardingStore((o) => o.level);
+  const horizon = useOnboardingStore((o) => o.examHorizon);
+  const examMonth = useOnboardingStore((o) => o.examMonth);
+  const examYear = useOnboardingStore((o) => o.examYear);
+  // Only shown when the student picked an exam date during onboarding and it is still ahead.
+  const daysLeft = path === 'gce' && horizon !== null && horizon !== 'undecided' && examYear !== null ? daysUntilExam(examYear, examMonth) : null;
+  const exam = daysLeft !== null && daysLeft > 0 ? { name: `GCE ${gceLevel === 'o' ? 'Ordinary' : 'Advanced'} Level ${MONTH_NAMES[examMonth]} ${examYear}`, daysLeft } : null;
   const { mistakeCount, weakest } = useMemo(() => {
     const entries = resolveMistakes(mistakeItems);
     const counts = new Map<string, number>();
@@ -55,6 +65,7 @@ export default function PracticeScreen() {
         </View>
 
         {/* Exam countdown */}
+        {exam ? (
         <View className="rounded-xl bg-surface-container-high p-3.5" style={{ boxShadow: shadowSm }}>
           <View className="flex-row items-center justify-between">
             <View className="flex-1 flex-row items-center gap-2.5">
@@ -63,17 +74,17 @@ export default function PracticeScreen() {
               </View>
               <View className="flex-1">
                 <View className="flex-row flex-wrap items-center gap-1.5">
-                  <Text variant="label-lg">{examCountdown.exam}</Text>
+                  <Text variant="label-lg">{exam.name}</Text>
                   <View className="rounded-full bg-error-container px-2 py-0.5">
                     <Text variant="label-sm" className="text-on-error-container">
-                      {examCountdown.daysLeft} Days Left
+                      {exam.daysLeft} {exam.daysLeft === 1 ? 'Day' : 'Days'} Left
                     </Text>
                   </View>
                 </View>
                 <View className="mt-0.5 flex-row items-center gap-1">
                   <Icon name="cloud_done" size={14} color={colors.primary} />
                   <Text variant="body-sm" className="text-on-surface-variant">
-                    {examCountdown.note}
+                    Mock papers ready to practise
                   </Text>
                 </View>
               </View>
@@ -83,6 +94,7 @@ export default function PracticeScreen() {
             </Pressable>
           </View>
         </View>
+        ) : null}
 
         {/* Daily challenge */}
         <View className="overflow-hidden rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}>
@@ -127,16 +139,20 @@ export default function PracticeScreen() {
                 +{dailyDrill.xp} XP
               </Text>
             </View>
-            <View className="flex-row items-center gap-1 rounded-lg bg-surface-container-high px-2.5 py-1">
-              <Icon name="local_fire_department" size={16} color={colors.secondary} />
-              <Text variant="label-md">+{dailyDrill.streakBonus} Streak Bonus</Text>
-            </View>
-            <View className="ml-auto flex-row items-center gap-1">
-              <Icon name="group" size={16} color={colors.primary} />
-              <Text variant="body-sm" className="text-on-surface-variant">
-                {dailyDrill.completed}
-              </Text>
-            </View>
+            {dailyDrill.streakBonus ? (
+              <View className="flex-row items-center gap-1 rounded-lg bg-surface-container-high px-2.5 py-1">
+                <Icon name="local_fire_department" size={16} color={colors.secondary} />
+                <Text variant="label-md">+{dailyDrill.streakBonus} Streak Bonus</Text>
+              </View>
+            ) : null}
+            {dailyDrill.completed ? (
+              <View className="ml-auto flex-row items-center gap-1">
+                <Icon name="group" size={16} color={colors.primary} />
+                <Text variant="body-sm" className="text-on-surface-variant">
+                  {dailyDrill.completed}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <View className="mt-4">
             <TactileButton label="Start Daily Challenge" labelWeight="800" trailingIcon="arrow_forward" onPress={() => router.push('/quiz')} radius={12} />
@@ -150,49 +166,18 @@ export default function PracticeScreen() {
           </Text>
         </View>
 
-        <View className="gap-3.5">
+        <View className="flex-row flex-wrap justify-between gap-y-3">
           <PracticeModeCard
-            icon="quiz"
+            icon="history_edu"
             tileBg={colors['primary-fixed']}
             tileFg={colors.primary}
             tileEdge={colors['primary-fixed-dim']}
-            title="Subject Quizzes"
-            badge={<ModeBadge label="40+ topics" bg={colors['surface-container']} fg={colors.primary} />}
-            description="Timed past-question drills arranged by GCE & HND chapters"
-            onPress={() => router.push('/quiz')}
-            footer={
-              <View className="mt-2.5 flex-row items-center gap-3">
-                <View className="flex-row items-center gap-1">
-                  <Icon name="timer" size={15} color={colors.primary} />
-                  <Text variant="label-sm" className="text-on-surface-variant">15 min avg</Text>
-                </View>
-                <View className="flex-row items-center gap-1">
-                  <Icon name="star" size={15} color={colors.secondary} />
-                  <Text variant="label-sm" className="text-on-surface-variant">+45 XP</Text>
-                </View>
-              </View>
-            }
-          />
-          <PracticeModeCard
-            icon="history_edu"
-            tileBg={colors['secondary-container']}
-            tileFg={colors['on-secondary-container']}
-            tileEdge={colors['secondary-fixed-dim']}
             title="Past Questions"
-            badge={<ModeBadge label="NEW" bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} bold />}
-            description="Real GCE & HND exam questions by year, marked instantly with a review of your mistakes"
+            badge={<ModeBadge label="By year" bg={colors['surface-container']} fg={colors.primary} />}
+            description="Real GCE & HND past papers, marked instantly"
             onPress={() => router.push('/past-questions')}
             footer={
-              <View className="mt-2.5 flex-row items-center gap-3">
-                <View className="flex-row items-center gap-1">
-                  <Icon name="school" size={15} color={colors.primary} />
-                  <Text variant="label-sm" className="text-on-surface-variant">O/L · A/L · HND</Text>
-                </View>
-                <View className="flex-row items-center gap-1">
-                  <Icon name="calendar_clock" size={15} color={colors.secondary} />
-                  <Text variant="label-sm" className="text-on-surface-variant">By year</Text>
-                </View>
-              </View>
+              <FooterStat icon="school" color={colors.primary} label="O/L · A/L · HND" />
             }
           />
           <PracticeModeCard
@@ -201,11 +186,19 @@ export default function PracticeScreen() {
             tileFg={colors.tertiary}
             tileEdge={colors['tertiary-fixed-dim']}
             title="Spaced Repetition"
-            badge={<ModeBadge label="14 due today" bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} />}
-            description="Master key formulas, biological definitions & accounting entries"
+            badge={<ModeBadge label="14 due" bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} />}
+            description="Master formulas & bio definitions"
             footer={
-              <View className="mt-2.5">
-                <ProgressBar value={68} height={8} color={colors.tertiary} trackColor={colors['surface-container-high']} />
+              <View>
+                <View className="mb-1 flex-row items-center justify-between">
+                  <Text variant="label-sm" className="text-on-surface-variant">
+                    Mastery
+                  </Text>
+                  <Text variant="label-sm" weight="800" className="text-tertiary">
+                    68%
+                  </Text>
+                </View>
+                <ProgressBar value={68} height={6} color={colors.tertiary} trackColor={colors['surface-container-high']} />
               </View>
             }
           />
@@ -215,26 +208,10 @@ export default function PracticeScreen() {
             tileFg={colors.error}
             tileEdge={colors['error-container']}
             title="My Mistakes"
-            badge={
-              mistakeCount > 0 ? (
-                <ModeBadge label={`${mistakeCount} to fix`} bg={colors.error} fg={colors['on-error']} />
-              ) : (
-                <ModeBadge label="All clear" bg={colors['surface-container']} fg={colors.primary} />
-              )
-            }
-            description={
-              mistakeCount > 0
-                ? `Review ${mistakeCount} flagged ${mistakeCount === 1 ? 'question' : 'questions'} from your past papers until mastered`
-                : 'Questions you get wrong in past papers collect here for you to practise'
-            }
+            badge={mistakeCount > 0 ? <ModeBadge label={`${mistakeCount} to fix`} bg={colors.error} fg={colors['on-error']} /> : <ModeBadge label="All clear" bg={colors['surface-container']} fg={colors.primary} />}
+            description={mistakeCount > 0 ? 'Review flagged test questions' : 'Wrong answers collect here to practise'}
             onPress={() => router.push('/mistakes')}
-            footer={
-              weakest ? (
-                <Text variant="label-sm" className="mt-2 text-error">
-                  Most to fix in {weakest}
-                </Text>
-              ) : null
-            }
+            footer={weakest ? <FooterStat icon="priority_high" color={colors.error} label={`${weakest} focus`} strong /> : <FooterStat icon="check_circle" color={colors.primary} label="Nothing to fix" />}
           />
           <PracticeModeCard
             icon="workspace_premium"
@@ -243,16 +220,13 @@ export default function PracticeScreen() {
             tileEdge={colors['secondary-fixed-dim']}
             title="GCE & HND Mocks"
             badge={<ModeBadge label="PREMIUM" bg={colors['secondary-container']} fg={colors['on-secondary-container']} bold />}
-            description="Full 3-hour timed simulations with regional leaderboard ranking"
+            description="3-hour timed simulations"
             onPress={() => router.push('/paywall')}
             footer={
-              <View className="mt-2.5 flex-row items-center justify-between">
-                <View className="flex-row items-center gap-1.5">
-                  <Icon name="military_tech" size={15} color={colors.secondary} />
-                  <Text variant="label-sm" className="text-on-surface-variant">Regional Rank #24</Text>
-                </View>
-                <Text variant="label-sm" weight="700" className="text-primary">
-                  Paper 1 & 2 Ready →
+              <View className="flex-row items-center justify-between">
+                <FooterStat icon="military_tech" color={colors.secondary} label="#24" />
+                <Text variant="label-sm" weight="800" className="text-primary" style={{ fontSize: 11 }}>
+                  Papers 1 & 2 →
                 </Text>
               </View>
             }
@@ -262,37 +236,28 @@ export default function PracticeScreen() {
             tileBg={colors['primary-container']}
             tileFg={colors['on-primary']}
             tileEdge={colors.primary}
-            title="Scan a Question"
+            title="Scan Question"
             emoji="📷"
             badge={<ModeBadge label="Instant" bg={colors['surface-container']} fg={colors.primary} />}
-            description="Snap any printed exam question for instant step-by-step AI solution"
+            description="Snap printed exam questions"
             onPress={() => router.push('/scanner')}
-            footer={
-              <View className="mt-2.5 flex-row items-center gap-1">
-                <Icon name="photo_camera" size={14} color={colors.primary} />
-                <Text variant="label-sm" className="text-on-surface-variant">
-                  {' '}Snap formula or diagram
-                </Text>
-              </View>
-            }
+            footer={<FooterStat icon="photo_camera" color={colors.primary} label="AI OCR & Solve" strong />}
           />
           <PracticeModeCard
             icon="smart_toy"
             tileBg={colors.tertiary}
             tileFg={colors['on-tertiary']}
             tileEdge={colors['on-tertiary-fixed']}
-            title="Ask Professor Ollie"
+            title="Prof. Ollie"
             emoji="🤖"
-            badge={<ModeBadge label="Always ready" bg={colors['surface-container-high']} fg={colors.tertiary} />}
-            description="Socratic explanations, exam tips & local real-world analogies"
+            badge={<ModeBadge label="24/7 AI" bg={colors['surface-container-high']} fg={colors.tertiary} />}
+            description="Socratic explanations & analogies"
             onPress={() => router.push('/tutor')}
             footer={
-              <View className="mt-2.5 flex-row">
-                <View className="rounded bg-surface-container px-2 py-0.5">
-                  <Text variant="label-sm" className="text-on-surface-variant">
-                    {'"Explain Le Chatelier\'s Principle"'}
-                  </Text>
-                </View>
+              <View className="items-center rounded bg-surface-container px-1.5 py-0.5">
+                <Text variant="label-sm" className="text-on-surface-variant" numberOfLines={1} style={{ fontSize: 11 }}>
+                  {'"Explain Le Chatelier"'}
+                </Text>
               </View>
             }
           />

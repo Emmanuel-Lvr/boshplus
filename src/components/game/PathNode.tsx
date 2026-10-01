@@ -16,10 +16,11 @@ export interface PathTheme {
 }
 
 export type PathNodeData =
-  | { kind: 'done'; title: string; size: number; dx: number; xp?: number; maxWidth: number; titleSize: number }
+  | { kind: 'done'; title: string; size: number; dx: number; xp?: number; maxWidth: number; titleSize: number; stars?: number }
   | { kind: 'current'; title: string; subtitle: string; dx: number; progressLabel: string }
   | { kind: 'locked'; title: string; dx: number; note?: string; opacity: number }
-  | { kind: 'milestone'; title: string; tag: string };
+  /** `open` can be started, `passed` was completed, `locked` needs the unit's lessons first. */
+  | { kind: 'milestone'; title: string; tag: string; state?: 'locked' | 'open' | 'passed' };
 
 /** Distance from the top of a node's wrapper to the centre of its circle — used to draw the trail through the nodes. */
 export function nodeAnchorY(node: PathNodeData): number {
@@ -37,14 +38,14 @@ export function nodeAnchorY(node: PathNodeData): number {
 
 export const nodeOffsetX = (node: PathNodeData) => ('dx' in node ? node.dx : 0);
 
-const Stars = ({ size }: { size: number }) => (
+const Stars = ({ size, count = 3 }: { size: number; count?: number }) => (
   <View pointerEvents="none" className="absolute left-0 right-0 items-center" style={{ top: size > 13 ? -12 : -10 }}>
     <View
       className="flex-row items-center gap-0.5 rounded-full bg-surface-container-lowest px-2 py-0.5"
       style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
     >
       {[0, 1, 2].map((i) => (
-        <Icon key={i} name="star" size={size} color={colors.secondary} />
+        <Icon key={i} name="star" size={size} color={i < count ? colors.secondary : colors['outline-variant']} />
       ))}
     </View>
   </View>
@@ -75,7 +76,7 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
               </View>
             )}
           </Pressable>
-          <Stars size={node.size === 72 ? 14 : 13} />
+          <Stars size={node.size === 72 ? 14 : 13} count={node.stars} />
         </View>
         <View className="mt-2 items-center" style={{ maxWidth: node.maxWidth }}>
           <Text variant="headline-sm" weight="700" className="text-center" style={{ fontSize: node.titleSize, lineHeight: node.titleSize * 1.25 }}>
@@ -166,7 +167,13 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
 
   if (node.kind === 'locked') {
     return (
-      <View className="items-center pt-2" style={{ transform: [{ translateX: node.dx }], opacity: node.opacity }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${node.title}, locked`}
+        onPress={onPress}
+        className="items-center pt-2"
+        style={{ transform: [{ translateX: node.dx }], opacity: node.opacity }}
+      >
         <View
           className="items-center justify-center rounded-full bg-surface-container-high p-1"
           style={{ width: 66, height: 66, boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}
@@ -185,12 +192,13 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
             </Text>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     );
   }
 
+  const state = node.state ?? 'locked';
   return (
-    <View className="items-center pb-6 pt-2">
+    <Pressable accessibilityRole="button" accessibilityLabel={`${node.title}, ${state}`} onPress={onPress} className="items-center pb-6 pt-2" style={{ opacity: state === 'locked' ? 0.85 : 1 }}>
       <View
         className="items-center justify-center rounded-2xl bg-secondary-container/30 p-2"
         style={{ width: 80, height: 80, boxShadow: '0 6px 0 0 #ddbe6b' }}
@@ -201,7 +209,7 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
         >
           <Icon name="inventory_2" size={36} color={colors['on-secondary-fixed']} />
           <View style={{ position: 'absolute', top: 4, right: 4 }}>
-            <Icon name="lock" size={16} color={colors['on-secondary-fixed-variant']} />
+            <Icon name={state === 'locked' ? 'lock' : state === 'passed' ? 'check_circle' : 'play_circle'} size={16} color={colors['on-secondary-fixed-variant']} />
           </View>
         </LinearGradient>
       </View>
@@ -215,6 +223,6 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
           {node.title}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }

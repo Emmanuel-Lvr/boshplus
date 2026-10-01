@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { images } from '@/assets';
@@ -13,9 +13,11 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { badgeList, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
+import { primaryCourse } from '@/content';
+import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
+import { useSessionStore } from '@/store/session';
 import { useProgress, type Progress } from '@/store/user';
 import { colors } from '@/theme';
 
@@ -102,7 +104,10 @@ export default function ProfileScreen() {
   const bestScores = usePapersStore((st) => st.best);
   const mistakeItems = useMistakesStore((st) => st.items);
   const stats = statTiles(progress);
-  const mastery = useMemo(() => masteryRows(bestScores, mistakeItems), [bestScores, mistakeItems]);
+  const mastery = useMemo(() => {
+    const lessonRow = courseMasteryRow(primaryCourse(), progress.lessonIds, progress.scores);
+    return [...(lessonRow ? [lessonRow] : []), ...masteryRows(bestScores, mistakeItems)];
+  }, [bestScores, mistakeItems, progress.lessonIds, progress.scores]);
   const badges = badgeList(progress);
 
   return (
@@ -205,14 +210,14 @@ export default function ProfileScreen() {
           <View>
             <Text variant="headline-sm">Subject Mastery & Performance</Text>
             <Text variant="body-sm" className="text-on-surface-variant">
-              Your best past-paper scores by subject
+              Your best lesson quiz and past-paper scores
             </Text>
           </View>
           {mastery.length === 0 ? (
             <View className="flex-row items-center gap-space-sm rounded-lg bg-surface-container-low p-space-sm">
               <Icon name="history_edu" size={24} color={colors.primary} />
               <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-                Sit a past paper and your subject mastery will show up here.
+                Finish a lesson quiz or sit a past paper and your subject mastery will show up here.
               </Text>
               <Pressable accessibilityRole="button" onPress={() => router.push('/past-questions')}>
                 <Text variant="label-md" weight="700" className="text-primary">
@@ -283,6 +288,22 @@ export default function ProfileScreen() {
             onPress={() => router.push('/tutor')}
           />
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            Alert.alert('Log out?', 'Your progress stays saved on this device. Log back in with the same email to continue.', [
+              { text: 'Stay', style: 'cancel' },
+              { text: 'Log out', style: 'destructive', onPress: () => useSessionStore.getState().signOut() },
+            ])
+          }
+          className="h-12 flex-row items-center justify-center gap-2 rounded-xl"
+        >
+          <Icon name="logout" size={20} color={colors['on-surface-variant']} />
+          <Text variant="label-lg" className="text-on-surface-variant">
+            Log out
+          </Text>
+        </Pressable>
       </View>
     </Screen>
   );

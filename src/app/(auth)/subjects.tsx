@@ -102,7 +102,7 @@ export default function SubjectsScreen() {
             <Icon name="chevron_left" size={28} color={brand.ink} />
           </Pressable>
           <View className="flex-row items-center gap-2">
-            <Image source={images.mascotAvatar} contentFit="cover" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: `${brand.primary}33` }} />
+            <Image source={images.logo} contentFit="contain" style={{ width: 26, height: 26 }} />
             <Text variant="label-md" weight="800" className="uppercase tracking-wider text-brand-ink" style={{ fontSize: 13 }}>
               Step {CURRENT_STEP} of {STEPS}
             </Text>

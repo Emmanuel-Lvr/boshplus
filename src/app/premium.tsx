@@ -99,7 +99,7 @@ export default function PremiumScreen() {
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} className="h-11 w-11 items-center justify-center rounded-full">
               <Icon name="close" size={24} color={colors['on-surface-variant']} />
             </Pressable>
-            <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 28, width: 28 }} />
+            <Image source={images.logo} contentFit="contain" style={{ height: 30, width: 30 }} />
             <Text variant="headline-sm" className="ml-space-xs tracking-tight">
               BoshPlus
             </Text>
