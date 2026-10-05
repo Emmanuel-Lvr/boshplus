@@ -16,9 +16,12 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
-import { primaryCourse } from '@/content';
-import { dailyChallenge, missionTasks, recommendationsFor, resumeFor } from '@/data/home';
+import { pathInfo } from '@/academic';
+import { getActiveCourse } from '@/content';
+import { DAILY_SECONDS_LEFT, dailyChallengeFor, missionTasks, recommendationsFor, resumeFor, resumeFromPapers, todayFor } from '@/data/home';
 import { dayKey } from '@/lib/progress';
+import { useAcademicProfile } from '@/store/academic';
+import { usePapersStore } from '@/store/papers';
 import { useProgress } from '@/store/user';
 import { colors, game } from '@/theme';
 
@@ -31,20 +34,26 @@ export default function HomeScreen() {
   const router = useRouter();
   const progress = useProgress();
   const { name, streak, level, xp, xpForNextLevel } = progress;
-  const today = progress.daily[dayKey()];
-  const course = primaryCourse();
-  const resumeCourse = resumeFor(course, progress.lessonIds);
-  const recommended = recommendationsFor(course, progress.lessonIds, progress.scores);
-  const tasks = missionTasks(today, progress.activeToday);
+  const profile = useAcademicProfile();
+  const info = pathInfo(profile.path);
+  const bestScores = usePapersStore((st) => st.best);
+  const sessions = usePapersStore((st) => st.sessions);
+  const today = todayFor(progress.daily[dayKey()], profile.path);
+  // The course (lessons) of the student's own path; paths without lessons yet fall back to past papers.
+  const course = getActiveCourse(profile.path, profile.subjects);
+  const resumeCourse = course ? resumeFor(course, progress.lessonIds) : resumeFromPapers(profile.path, profile.subjects, sessions, bestScores);
+  const recommended = recommendationsFor({ path: profile.path, course, doneIds: progress.lessonIds, scores: progress.scores, subjectIds: profile.subjects, best: bestScores });
+  const dailyChallenge = dailyChallengeFor(profile);
+  const tasks = missionTasks(today, progress.activeToday, !!course);
   // The button always opens whatever is still left: the lesson first, then the questions.
-  const lessonLeft = tasks[0].status.kind !== 'done';
-  const questionsLeft = tasks[1].status.kind !== 'done';
+  const lessonLeft = !!course && tasks.find((t) => t.id === 'lesson')?.status.kind !== 'done';
+  const questionsLeft = tasks.find((t) => t.id === 'questions')?.status.kind !== 'done';
   const mission = lessonLeft
-    ? { label: 'Start Lesson', go: () => router.push(resumeCourse.lessonId ? { pathname: '/lesson', params: { id: resumeCourse.lessonId } } : '/learn') }
+    ? { label: 'Start Lesson', go: () => router.push(resumeCourse?.href ?? '/learn') }
     : questionsLeft
       ? { label: 'Answer Questions', go: () => router.push('/quiz') }
       : { label: 'Mission Complete · Keep Practising', go: () => router.push('/(tabs)/practice') };
-  const countdown = useCountdown(dailyChallenge.secondsLeft);
+  const countdown = useCountdown(DAILY_SECONDS_LEFT);
   const levelPct = (xp / xpForNextLevel) * 100;
 
   return (
@@ -55,7 +64,7 @@ export default function HomeScreen() {
           <View className="flex-row items-center justify-between gap-space-sm">
             <View className="min-w-0 flex-1">
               <Text variant="label-sm" className="uppercase tracking-wider text-primary">
-                Welcome back
+                {info.label}
               </Text>
               <Text variant="headline-lg-mobile" numberOfLines={1}>
                 {greeting()}, {name} 👋
@@ -136,12 +145,13 @@ export default function HomeScreen() {
 
         {/* 3. Resume progress */}
         <View className="gap-space-xs">
-          <SectionHeader title="Resume Progress" actionLabel="All Courses" onActionPress={() => router.push('/learn')} />
+          <SectionHeader title="Resume Progress" actionLabel={course ? 'All Courses' : 'All Papers'} onActionPress={() => router.push(course ? '/learn' : '/past-questions')} />
+          {resumeCourse ? (
           <Card className="gap-3 overflow-hidden p-space-md">
             <View className="absolute bottom-0 left-0 top-0 w-1.5" style={{ backgroundColor: resumeCourse.accent }} />
             <View className="flex-row items-center justify-between pl-1">
               <Pill
-                icon={course.icon}
+                icon={resumeCourse.icon}
                 iconColor={resumeCourse.tintText}
                 label={resumeCourse.subjectLabel}
                 weight="900"
@@ -173,16 +183,17 @@ export default function HomeScreen() {
                 </Text>
               </View>
               <TactileButton
-                label={resumeCourse.lessonId ? 'Continue' : 'Browse'}
+                label={resumeCourse.cta}
                 tone="pill"
                 size="sm"
                 fullWidth={false}
                 labelWeight="800"
                 trailingIcon="play_arrow"
-                onPress={() => router.push(resumeCourse.lessonId ? { pathname: '/lesson', params: { id: resumeCourse.lessonId } } : '/learn')}
+                onPress={() => router.push(resumeCourse.href)}
               />
             </View>
           </Card>
+          ) : null}
         </View>
 
         {/* 4. Recommended */}

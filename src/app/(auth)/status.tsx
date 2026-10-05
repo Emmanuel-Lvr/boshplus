@@ -21,7 +21,7 @@ export default function LevelStatusScreen() {
     <OnboardingScreen
       step="status"
       canContinue={status !== null}
-      onContinue={() => router.push(nextJourneyRoute('status', { path: 'gce', level: 'a', status }) as never)}
+      onContinue={() => router.push(nextJourneyRoute('status', { family: 'gce', level: 'a', status }) as never)}
     >
       <View className="mb-space-md flex-row items-center gap-space-sm rounded-xl bg-surface-container-low p-space-sm">
         <View className="relative h-12 w-12 items-center justify-center rounded-full bg-primary-fixed">

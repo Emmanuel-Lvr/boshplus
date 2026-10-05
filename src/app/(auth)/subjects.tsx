@@ -10,80 +10,25 @@ import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { Pulse } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { ACCOUNT_ROUTE, journeySteps, onboardingSubjects, type OnboardingSubject } from '@/data/onboarding';
-import { useOnboardingStore } from '@/store/onboarding';
+import { pathInfo, sanitizeSubjects } from '@/academic';
+import { SubjectCard } from '@/components/onboarding/SubjectCard';
+import { describeSubjectContent } from '@/content/availability';
+import { ACCOUNT_ROUTE, journeySteps, subjectsForDraft } from '@/data/onboarding';
+import { getOnboardingDraft, useDraftPath, useOnboardingStore } from '@/store/onboarding';
 import { brand } from '@/theme';
-
-function SubjectCard({ subject, selected, onToggle }: { subject: OnboardingSubject; selected: boolean; onToggle: () => void }) {
-  return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} accessibilityLabel={subject.title} onPress={onToggle}>
-      {({ pressed }) => (
-        <View
-          className="flex-row items-center justify-between rounded-2xl p-3.5"
-          style={{
-            backgroundColor: selected ? subject.tint : `${subject.tint}66`,
-            borderWidth: selected ? 3 : 2,
-            borderColor: selected ? subject.color : brand.border,
-            transform: [{ translateY: pressed ? 2 : 0 }],
-            boxShadow: pressed ? undefined : `0 3px 0 ${selected ? subject.edge : brand.border}`,
-          }}
-        >
-          <View className="flex-1 flex-row items-center gap-3.5">
-            <View
-              className="h-12 w-12 items-center justify-center rounded-xl"
-              style={
-                selected
-                  ? { backgroundColor: subject.color, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }
-                  : { backgroundColor: subject.tint, borderWidth: 1, borderColor: `${subject.color}33`, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }
-              }
-            >
-              {subject.glyph ? (
-                <Text variant="body-md" weight="900" style={{ fontFamily: 'Menlo', fontSize: subject.glyphSize, color: selected ? '#fff' : subject.color, letterSpacing: -1 }}>
-                  {subject.glyph}
-                </Text>
-              ) : (
-                <Icon name={subject.icon!} size={24} color={selected ? '#ffffff' : subject.iconColor} />
-              )}
-            </View>
-            <View className="flex-1">
-              <View className="flex-row items-center gap-1.5">
-                <Text variant="body-lg" weight="800" className="text-brand-ink" style={{ fontSize: 17, lineHeight: 22 }}>
-                  {subject.title}
-                </Text>
-                {selected && subject.tag ? (
-                  <View className="rounded px-1.5 py-0.5" style={{ backgroundColor: subject.color }}>
-                    <Text variant="label-sm" weight="900" className="uppercase text-white" style={{ fontSize: 10, letterSpacing: 0 }}>
-                      {subject.tag}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text variant="body-sm" weight="600" className="mt-0.5 text-brand-ink2" style={{ fontSize: 13 }}>
-                {subject.blurb}
-              </Text>
-            </View>
-          </View>
-          {selected ? (
-            <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: subject.color }}>
-              <Icon name="check" size={16} color="#ffffff" />
-            </View>
-          ) : (
-            <View className="h-6 w-6 rounded-full bg-white" style={{ borderWidth: 2, borderColor: brand.border }} />
-          )}
-        </View>
-      )}
-    </Pressable>
-  );
-}
 
 export default function SubjectsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [selected, setSelected] = useState<string[]>(['math', 'cs']);
-  const path = useOnboardingStore((s) => s.path);
+  const family = useOnboardingStore((s) => s.family);
   const level = useOnboardingStore((s) => s.level);
   const status = useOnboardingStore((s) => s.status);
-  const steps = journeySteps({ path, level, status });
+  const specialization = useOnboardingStore((s) => s.specialization);
+  const path = useDraftPath();
+  // Only the subjects of the academic path chosen earlier are offered. Nothing is preselected.
+  const available = subjectsForDraft(getOnboardingDraft());
+  const [selected, setSelected] = useState<string[]>(() => sanitizeSubjects(path ?? 'GCE_OL', getOnboardingDraft().subjects, specialization ?? undefined));
+  const steps = journeySteps({ family, level, status });
   // The account screen follows, so it counts as the last step.
   const STEPS = steps.length + 1;
   const CURRENT_STEP = steps.indexOf('subjects') + 1;
@@ -92,7 +37,10 @@ export default function SubjectsScreen() {
     Haptics.selectionAsync();
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   };
-  const finish = () => router.push(ACCOUNT_ROUTE as never);
+  const finish = () => {
+    useOnboardingStore.getState().setSubjects(path ? sanitizeSubjects(path, selected, specialization ?? undefined) : []);
+    router.push(ACCOUNT_ROUTE as never);
+  };
 
   return (
     <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
@@ -126,12 +74,12 @@ export default function SubjectsScreen() {
             Choose your subjects
           </Text>
           <Text variant="body-md" weight="500" className="mt-1.5 text-brand-ink2" style={{ lineHeight: 21 }}>
-            Select at least 1 subject to personalize your daily quests and mock tests.
+            Select at least 1 subject to personalize your daily quests and mock tests. Only your own exam&apos;s subjects are listed.
           </Text>
         </View>
         <View className="gap-3">
-          {onboardingSubjects.map((s) => (
-            <SubjectCard key={s.id} subject={s} selected={selected.includes(s.id)} onToggle={() => toggle(s.id)} />
+          {available.map((s) => (
+            <SubjectCard key={s.id} subject={s} blurb={describeSubjectContent(s)} tag={path ? pathInfo(path).short : undefined} selected={selected.includes(s.id)} onToggle={() => toggle(s.id)} />
           ))}
         </View>
       </ScrollView>

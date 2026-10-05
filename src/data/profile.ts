@@ -1,5 +1,6 @@
 import { courseStats, type Course, type Score } from '@/content';
-import { papersFor, paperSubjects } from '@/data/past-questions';
+import type { AcademicPath } from '@/academic';
+import { getPaperSubjects, papersFor } from '@/data/past-questions';
 import { addDays, dayKey } from '@/lib/progress';
 import type { Mistake } from '@/store/mistakes';
 import type { PaperResult } from '@/store/papers';
@@ -37,21 +38,22 @@ export function weekActivity(daily: Record<string, DayLog>, now: Date = new Date
   return { total: `${total.toLocaleString('en-US')} XP`, days, initialTip: days[todayIdx].tip };
 }
 
-function weekTotals(daily: Record<string, DayLog>, now: Date = new Date()) {
+/** This week's questions and lessons on one academic path. */
+function weekTotals(daily: Record<string, DayLog>, path: AcademicPath, now: Date = new Date()) {
   const today = dayKey(now);
   const todayIdx = (now.getDay() + 6) % 7;
   let questions = 0;
   let lessons = 0;
   for (let i = 0; i <= todayIdx; i++) {
-    const d = daily[addDays(today, i - todayIdx)];
+    const d = daily[addDays(today, i - todayIdx)]?.paths?.[path];
     questions += d?.questions ?? 0;
     lessons += d?.lessons ?? 0;
   }
   return { questions, lessons };
 }
 
-export function statTiles(p: Progress) {
-  const week = weekTotals(p.daily);
+export function statTiles(p: Progress, path: AcademicPath) {
+  const week = weekTotals(p.daily, path);
   const accuracy = p.questionsAnswered ? `${Math.round((p.questionsCorrect / p.questionsAnswered) * 100)}%` : '—';
   return [
     { icon: 'quiz', color: '#183ce6', value: p.questionsAnswered.toLocaleString('en-US'), label: 'Questions', sub: `+${week.questions} this week`, subColor: '#183ce6' },
@@ -72,11 +74,11 @@ export interface MasteryRow {
   detailRight: string;
 }
 
-/** One row per subject the student has sat a past paper in, scored on their best attempts. */
-export function masteryRows(best: Record<string, PaperResult>, mistakes: Record<string, Mistake>): MasteryRow[] {
+/** One row per subject of `path` the student has sat a past paper in, scored on their best attempts. */
+export function masteryRows(path: AcademicPath, best: Record<string, PaperResult>, mistakes: Record<string, Mistake>): MasteryRow[] {
   const rows: MasteryRow[] = [];
-  for (const subject of paperSubjects) {
-    const papers = papersFor(subject.id);
+  for (const subject of getPaperSubjects(path)) {
+    const papers = papersFor(path, subject.id);
     const scores = papers.flatMap((p) => (best[p.id] ? [(best[p.id].correct / best[p.id].total) * 100] : []));
     if (!scores.length) continue;
     const pct = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
@@ -140,4 +142,25 @@ export function courseMasteryRow(course: Course, doneIds: string[], scores: Reco
     detailLeft: 'Lessons completed',
     detailRight: `${stats.done}/${stats.total} Lessons`,
   };
+}
+
+/**
+ * How far along the student is in each subject of `path` (0 to 100) and which subjects are weak,
+ * from their best past-paper scores, lesson quizzes and open mistakes. Feeds the study plan.
+ */
+export function subjectProgress(path: AcademicPath, best: Record<string, PaperResult>, mistakes: Record<string, Mistake>, course: Course | undefined, doneIds: string[], scores: Record<string, Score>) {
+  const progress: Record<string, number> = {};
+  const weak: string[] = [];
+  for (const row of masteryRows(path, best, mistakes)) {
+    const subject = getPaperSubjects(path).find((s) => s.name === row.name);
+    if (!subject) continue;
+    progress[subject.id] = row.pct;
+    if (row.weak) weak.push(subject.id);
+  }
+  if (course) {
+    const stats = courseStats(course, doneIds, scores);
+    progress[course.subjectId] = Math.max(progress[course.subjectId] ?? 0, stats.percent);
+    if (stats.avg !== null && stats.avg < 50 && !weak.includes(course.subjectId)) weak.push(course.subjectId);
+  }
+  return { progress, weak };
 }

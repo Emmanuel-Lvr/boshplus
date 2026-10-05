@@ -627,6 +627,8 @@ const units: Unit[] = [
 
 export const mathsAL: Course = {
   id: 'maths-al',
+  academicPath: 'GCE_AL',
+  subjectId: 'al-math',
   subject: 'Mathematics',
   level: 'GCE Advanced Level',
   levelTag: 'GCE A-Level',

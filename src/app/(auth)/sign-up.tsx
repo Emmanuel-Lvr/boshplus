@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -8,8 +8,9 @@ import { AppleMark, GoogleMark } from '@/components/auth/SocialMarks';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { SETUP_STEP_XP } from '@/data/onboarding';
-import { useOnboardingStore, useSetupXp } from '@/store/onboarding';
+import { draftToProfile, SETUP_STEP_XP } from '@/data/onboarding';
+import { useAcademicStore } from '@/store/academic';
+import { getOnboardingDraft, useDraftPath, useOnboardingStore, useSetupXp } from '@/store/onboarding';
 import { useSessionStore } from '@/store/session';
 import { useUserStore } from '@/store/user';
 import { colors } from '@/theme';
@@ -38,6 +39,8 @@ function SocialButton({ label, mark, dark, onPress }: { label: string; mark: Rea
 export default function SignUpScreen() {
   const router = useRouter();
   const setupXp = useSetupXp();
+  const draftPath = useDraftPath();
+  const hasProfile = useAcademicStore((s) => s.profile !== null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,6 +48,9 @@ export default function SignUpScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [agreed, setAgreed] = useState(false);
+
+  // An account needs an academic path. Someone who lands here without one (and has none saved on this device) starts onboarding.
+  if (!draftPath && !hasProfile) return <Redirect href="/(auth)/journey" />;
 
   const longEnough = password.length >= 8;
   const mismatch = confirm.length > 0 && password !== confirm;
@@ -59,6 +65,12 @@ export default function SignUpScreen() {
     if (!onboarding.granted) {
       user.grantXp(onboarding.earnedSteps.length * SETUP_STEP_XP);
       onboarding.markGranted();
+    }
+    // The wizard's answers become the one academic profile; from here on the app reads only the profile.
+    const profile = draftToProfile(getOnboardingDraft());
+    if (profile) {
+      useAcademicStore.getState().commit(profile);
+      onboarding.clearAnswers();
     }
     useSessionStore.getState().signIn();
     router.replace('/(tabs)');

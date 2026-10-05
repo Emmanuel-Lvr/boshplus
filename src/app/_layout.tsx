@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
 import { FONT_ASSETS } from '@/theme';
 
@@ -14,8 +15,13 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  const sessionHydrated = useSessionStore((s) => s.hydrated);
+  const academicHydrated = useAcademicStore((s) => s.hydrated);
   const signedIn = useSessionStore((s) => s.signedIn);
-  const hydrated = useSessionStore((s) => s.hydrated);
+  const hasProfile = useAcademicStore((s) => s.profile !== null);
+  const hydrated = sessionHydrated && academicHydrated;
+  // The app proper needs a signed-in student AND an academic profile: without one there is no path to show.
+  const ready = signedIn && hasProfile;
 
   useEffect(() => {
     if ((fontsLoaded || fontError) && hydrated) SplashScreen.hideAsync();
@@ -27,20 +33,21 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fcf8ff' } }}>
-        <Stack.Protected guard={signedIn}>
+        <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="quiz" />
           <Stack.Screen name="lesson" />
           <Stack.Screen name="tutor" />
           <Stack.Screen name="scanner" />
           <Stack.Screen name="feedback" />
-          <Stack.Screen name="past-questions" />
           <Stack.Screen name="paper-results" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="premium" />
+          <Stack.Screen name="academic-profile" />
+          <Stack.Screen name="change-path" />
           <Stack.Screen name="paywall" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={!ready}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>

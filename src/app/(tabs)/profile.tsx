@@ -13,8 +13,10 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { primaryCourse } from '@/content';
+import { getSpecialization, pathInfo } from '@/academic';
+import { getActiveCourse } from '@/content';
 import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
+import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useSessionStore } from '@/store/session';
@@ -103,11 +105,15 @@ export default function ProfileScreen() {
   const levelPct = (xp / xpForNextLevel) * 100;
   const bestScores = usePapersStore((st) => st.best);
   const mistakeItems = useMistakesStore((st) => st.items);
-  const stats = statTiles(progress);
+  const profile = useAcademicProfile();
+  const info = pathInfo(profile.path);
+  const specialization = getSpecialization(profile.path, profile.specialization);
+  const stats = statTiles(progress, profile.path);
   const mastery = useMemo(() => {
-    const lessonRow = courseMasteryRow(primaryCourse(), progress.lessonIds, progress.scores);
-    return [...(lessonRow ? [lessonRow] : []), ...masteryRows(bestScores, mistakeItems)];
-  }, [bestScores, mistakeItems, progress.lessonIds, progress.scores]);
+    const course = getActiveCourse(profile.path, profile.subjects);
+    const lessonRow = course ? courseMasteryRow(course, progress.lessonIds, progress.scores) : null;
+    return [...(lessonRow ? [lessonRow] : []), ...masteryRows(profile.path, bestScores, mistakeItems)];
+  }, [profile.path, profile.subjects, bestScores, mistakeItems, progress.lessonIds, progress.scores]);
   const badges = badgeList(progress);
 
   return (
@@ -179,6 +185,44 @@ export default function ProfileScreen() {
           </View>
         </Surface>
 
+        {/* Academic profile: the one place the student's path is shown and changed */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Open academic profile" onPress={() => router.push('/academic-profile')}>
+          <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
+            <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-fixed">
+              <Icon name={info.icon} size={24} color={colors.primary} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text variant="label-sm" className="uppercase tracking-wider text-on-surface-variant">
+                Academic Profile
+              </Text>
+              <Text variant="headline-sm" numberOfLines={1}>
+                {info.label}
+              </Text>
+              {specialization ? (
+                <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
+                  {specialization.title}
+                </Text>
+              ) : null}
+            </View>
+            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
+          </Surface>
+        </Pressable>
+
+        <Pressable accessibilityRole="button" accessibilityLabel="Open community" onPress={() => router.push('/community')}>
+          <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
+            <View className="h-11 w-11 items-center justify-center rounded-xl bg-tertiary-fixed">
+              <Icon name="forum" size={24} color={colors.tertiary} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text variant="headline-sm">Community</Text>
+              <Text variant="body-sm" className="text-on-surface-variant">
+                Student forum and weekly league
+              </Text>
+            </View>
+            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
+          </Surface>
+        </Pressable>
+
         <WeeklyChart progress={progress} />
 
         {/* Stats grid */}
@@ -217,7 +261,7 @@ export default function ProfileScreen() {
             <View className="flex-row items-center gap-space-sm rounded-lg bg-surface-container-low p-space-sm">
               <Icon name="history_edu" size={24} color={colors.primary} />
               <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-                Finish a lesson quiz or sit a past paper and your subject mastery will show up here.
+                Finish a lesson quiz or sit a {info.short} past paper and your subject mastery will show up here.
               </Text>
               <Pressable accessibilityRole="button" onPress={() => router.push('/past-questions')}>
                 <Text variant="label-md" weight="700" className="text-primary">
@@ -285,7 +329,7 @@ export default function ProfileScreen() {
             labelWeight="800"
             leadingIcon="neurology"
             trailingIcon="arrow_forward"
-            onPress={() => router.push('/tutor')}
+            onPress={() => router.push('/academic-profile')}
           />
         </View>
 

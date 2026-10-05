@@ -9,8 +9,10 @@ import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { courseStats, currentLesson, findLesson, primaryCourse, type Course } from '@/content';
+import { pathInfo } from '@/academic';
+import { courseStats, currentLesson, findLesson, getActiveCourse, type Course } from '@/content';
 import { buildPath, currentUnitId, type PathItem } from '@/data/learn';
+import { useAcademicProfile } from '@/store/academic';
 import { useProgress } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 
@@ -149,14 +151,43 @@ function LearnPath({ course, items, onItem }: { course: Course; items: PathItem[
   );
 }
 
+/** Shown for a path whose lessons are not written yet: nothing from another path stands in for them. */
+function NoLessons({ label }: { label: string }) {
+  const router = useRouter();
+  return (
+    <View className="mx-gutter mt-space-lg items-center gap-2 rounded-3xl bg-surface-container-lowest p-space-lg" style={{ borderWidth: 2, borderColor: colors['surface-container-high'] }}>
+      <View className="h-16 w-16 items-center justify-center rounded-3xl bg-primary-fixed">
+        <Icon name="auto_stories" size={34} color={colors.primary} />
+      </View>
+      <Text variant="headline-sm">{label} lessons are on the way</Text>
+      <Text variant="body-md" className="text-center text-on-surface-variant">
+        We are still writing the {label} lesson path. In the meantime you can practise with past papers and daily questions for your level.
+      </Text>
+      <View className="mt-2 w-full">
+        <TactileButton label="Practise past papers" labelWeight="800" trailingIcon="arrow_forward" radius={12} onPress={() => router.push('/past-questions')} />
+      </View>
+    </View>
+  );
+}
+
 export default function LearnScreen() {
   const router = useRouter();
   const { streak, level, lessonIds, scores } = useProgress();
-  const course = primaryCourse();
+  const profile = useAcademicProfile();
+  const course = getActiveCourse(profile.path, profile.subjects);
   const [picked, setPicked] = useState<string | null>(null);
+
+  if (!course) {
+    return (
+      <Screen header={<AppHeader streak={streak} level={level} />}>
+        <NoLessons label={pathInfo(profile.path).short} />
+      </Screen>
+    );
+  }
+
   const unit = picked ?? currentUnitId(course, lessonIds);
   const next = currentLesson(course, lessonIds);
-  const ref = findLesson(next?.id);
+  const ref = findLesson(profile.path, next?.id);
 
   const items = buildPath(course, unit, lessonIds, scores);
   const onItem = ({ action }: PathItem) => {

@@ -9,11 +9,14 @@ import { Icon } from '@/components/ui/Icon';
 import { Glow } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { paywallFeatures } from '@/data/premium';
+import { pathInfo } from '@/academic';
+import { forPath, paywallFeatures } from '@/data/premium';
+import { useAcademicPath } from '@/store/academic';
 import { colors, shadowSm } from '@/theme';
 
 /** Soft paywall: a dimmed backdrop with a bottom sheet. Presented as a transparent modal. */
 export default function PaywallScreen() {
+  const pathLabel = pathInfo(useAcademicPath()).short;
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -55,7 +58,7 @@ export default function PaywallScreen() {
               You&apos;ve unlocked a Premium feature!
             </Text>
             <Text variant="body-md" className="max-w-sm text-center text-on-surface-variant">
-              Full 3-Hour GCE & HND Mock Exams with regional leaderboard rankings are part of{' '}
+              Full 3-Hour {pathLabel} Mock Exams with regional leaderboard rankings are part of{' '}
               <Text variant="body-md" weight="700" className="text-primary">
                 BoshPlus Premium
               </Text>
@@ -71,7 +74,7 @@ export default function PaywallScreen() {
                 </View>
                 <View className="min-w-0 flex-1">
                   <Text variant="label-lg" style={{ lineHeight: 20 }}>
-                    {f.title}
+                    {forPath(f.title, pathLabel)}
                   </Text>
                   <Text variant="body-sm" className="text-on-surface-variant">
                     {f.text}

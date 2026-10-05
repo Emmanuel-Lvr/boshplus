@@ -9,7 +9,8 @@ import { Icon } from '@/components/ui/Icon';
 import { Ping } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { forumCta, forumFilters, forumLive, forumPosts, type ForumPost, type ForumTopic } from '@/data/community';
+import { forumCta, forumFiltersFor, forumLive, getForumPosts, type ForumPost, type ForumTopic } from '@/data/community';
+import { useAcademicPath } from '@/store/academic';
 import { useProgress } from '@/store/user';
 import { colors, shadowMd, shadowSm } from '@/theme';
 
@@ -241,17 +242,19 @@ function PostCard({ post }: { post: ForumPost }) {
 
 export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => void }) {
   const { streak, level } = useProgress();
+  const path = useAcademicPath();
   const [topic, setTopic] = useState<ForumTopic>('all');
   const [query, setQuery] = useState('');
+  const filters = useMemo(() => forumFiltersFor(path), [path]);
 
   const posts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return forumPosts.filter(
+    return getForumPosts(path).filter(
       (p) =>
         (topic === 'all' || p.topics.includes(topic)) &&
         (!q || p.title.toLowerCase().includes(q) || p.body.some((b) => b.text.toLowerCase().includes(q))),
     );
-  }, [topic, query]);
+  }, [path, topic, query]);
 
   return (
     <Screen
@@ -280,7 +283,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 2, gap: 8 }}>
-            {forumFilters.map((f) => {
+            {filters.map((f) => {
               const on = topic === f.id;
               return (
                 <Pressable

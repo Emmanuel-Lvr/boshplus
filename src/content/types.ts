@@ -1,4 +1,5 @@
 import type { PathTheme } from '@/components/game/PathNode';
+import type { PathScoped } from '@/academic';
 import type { QuizQuestion } from '@/data/quiz';
 
 /**
@@ -39,8 +40,10 @@ export interface Unit {
   lessons: Lesson[];
 }
 
-export interface Course {
+export interface Course extends PathScoped {
   id: string;
+  /** Subject id from the subject catalogue (same academic path as the course). */
+  subjectId: string;
   subject: string;
   /** For example "GCE Advanced Level". */
   level: string;

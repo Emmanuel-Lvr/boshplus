@@ -9,7 +9,9 @@ import { Icon } from '@/components/ui/Icon';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { exams, getPaper, getPaperSubject } from '@/data/past-questions';
+import { pathInfo } from '@/academic';
+import { getPaper, getPaperSubject } from '@/data/past-questions';
+import { useAcademicPath } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
 import { useUserStore } from '@/store/user';
 import { colors, game, shadowSm } from '@/theme';
@@ -28,12 +30,14 @@ export default function PaperResultsScreen() {
   const last = usePapersStore((s) => s.last);
   const reward = useUserStore((s) => s.lastReward);
   const leveledUp = reward?.source === 'paper' && reward.toLevel > reward.fromLevel ? reward.toLevel : null;
-  const paper = getPaper(last?.paperId);
+  const path = useAcademicPath();
+  // A result left over from another academic path is not shown.
+  const paper = getPaper(path, last?.paperId);
 
   if (!last || !paper) return <Redirect href="/past-questions" />;
 
-  const subject = getPaperSubject(paper.subjectId);
-  const exam = exams.find((e) => e.id === subject.exam)!;
+  const subject = getPaperSubject(paper);
+  const exam = pathInfo(paper.academicPath);
   const pct = Math.round((last.correct / last.total) * 100);
   const v = verdict(pct);
   const xp = last.correct * 10;
@@ -60,7 +64,7 @@ export default function PaperResultsScreen() {
         <Surface className="items-center gap-space-sm overflow-hidden rounded-2xl bg-surface-container-lowest p-space-lg">
           <View className="rounded-full bg-primary-fixed px-3 py-1">
             <Text variant="label-sm" weight="800" className="tracking-wide text-on-primary-fixed" style={{ textTransform: 'uppercase' }}>
-              {subject.name} · {exam.label} {paper.year}
+              {subject.name} · {exam.short} {paper.year}
             </Text>
           </View>
           <View className="flex-row items-center gap-space-md">

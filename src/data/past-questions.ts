@@ -1,4 +1,4 @@
-import type { SubjectKey } from '@/theme';
+import { getContentForAcademicPath, getSubject, type AcademicPath, type PathScoped, type Subject } from '@/academic';
 
 import type { QuizQuestion } from './quiz';
 
@@ -6,37 +6,17 @@ import type { QuizQuestion } from './quiz';
  * Sample past-paper content. Each subject has one playable sample set; the older years
  * reuse it and are Premium-gated (the paywall opens instead). Real papers plug in here
  * once the backend exists.
+ *
+ * Every paper carries its `academicPath`, and the raw bank below is private: screens can only
+ * reach papers through the path-scoped accessors at the bottom of this file.
  */
 
-export type ExamId = 'gce-ol' | 'gce-al' | 'hnd';
-
-export const exams: { id: ExamId; label: string; full: string }[] = [
-  { id: 'gce-ol', label: 'GCE O/L', full: 'GCE Ordinary Level' },
-  { id: 'gce-al', label: 'GCE A/L', full: 'GCE Advanced Level' },
-  { id: 'hnd', label: 'HND', full: 'Higher National Diploma' },
-];
-
-export interface PaperSubject {
+export interface PastPaper extends PathScoped {
   id: string;
-  exam: ExamId;
-  name: string;
-  /** Fixed subject colour token (same everywhere in the app). */
-  key: SubjectKey;
-  icon: string;
-}
-
-export const paperSubjects: PaperSubject[] = [
-  { id: 'al-math', exam: 'gce-al', name: 'Mathematics', key: 'math', icon: 'functions' },
-  { id: 'al-physics', exam: 'gce-al', name: 'Physics', key: 'physics', icon: 'wifi_tethering' },
-  { id: 'al-cs', exam: 'gce-al', name: 'Computer Science', key: 'compsci', icon: 'terminal' },
-  { id: 'ol-math', exam: 'gce-ol', name: 'Mathematics', key: 'math', icon: 'functions' },
-  { id: 'ol-english', exam: 'gce-ol', name: 'English Language', key: 'english', icon: 'menu_book' },
-  { id: 'hnd-cs', exam: 'hnd', name: 'Computer Science', key: 'compsci', icon: 'terminal' },
-];
-
-export interface PastPaper {
-  id: string;
+  /** Subject id from the subject catalogue; that subject belongs to the same academic path. */
   subjectId: string;
+  /** Subject name, for display and search. */
+  subject: string;
   year: number;
   paper: number;
   title: string;
@@ -99,6 +79,20 @@ const SETS: Record<string, QuizQuestion[]> = {
     q('h4', 'In database transactions, what does the "C" in ACID stand for?', ['Consistency', 'Concurrency', 'Compression', 'Caching'], 0, 'The database must stay valid after a transaction.', 'ACID = Atomicity, Consistency, Isolation, Durability. Consistency keeps the database in a valid state.'),
     q('h5', 'Which sorting algorithm divides the data around a pivot and has average time O(n log n)?', ['Quick sort', 'Bubble sort', 'Insertion sort', 'Selection sort'], 0, 'It partitions around one chosen element.', 'Quick sort partitions around a pivot and sorts each part recursively, averaging O(n log n).'),
   ],
+  'bts-cs': [
+    q('bc1', 'Which OSI layer is responsible for routing packets between different networks?', ['Network layer', 'Data link layer', 'Transport layer', 'Session layer'], 0, 'Think of IP addresses.', 'The Network layer (layer 3) handles logical addressing and routing, for example with IP.'),
+    q('bc2', 'What is the main property of a primary key in a relational table?', ['It uniquely identifies each row', 'It may repeat in every row', 'It must always be a text value', 'It stores the table name'], 0, 'No two rows may share it.', 'A primary key uniquely identifies each record, so its values are unique and never empty.'),
+    q('bc3', 'What does UML stand for?', ['Unified Modeling Language', 'Universal Markup Logic', 'User Module Layout', 'Unified Memory Link'], 0, 'It is used to draw software designs.', 'UML is the Unified Modeling Language, a standard way to draw software designs.'),
+    q('bc4', 'Which UML diagram shows how users interact with the functions of a system?', ['Use case diagram', 'Class diagram', 'Sequence diagram', 'Deployment diagram'], 0, 'Actors and their goals.', 'A use case diagram shows actors (users) and the use cases (functions) they can perform.'),
+    q('bc5', 'What is the decimal value of the binary number 1101?', ['13', '11', '15', '9'], 0, '8 + 4 + 0 + 1.', '1101₂ = 8 + 4 + 0 + 1 = 13.'),
+  ],
+  'bts-accounting': [
+    q('ba1', 'Which line is the accounting equation?', ['Assets = Liabilities + Equity', 'Assets = Liabilities − Equity', 'Equity = Assets + Liabilities', 'Liabilities = Assets + Equity'], 0, 'What the business owns equals what it owes plus the owner\'s stake.', 'The accounting equation is Assets = Liabilities + Equity.'),
+    q('ba2', 'A business buys goods for resale on credit for 50,000 FCFA. Which entry is correct?', ['Debit Purchases, credit Payables', 'Debit Payables, credit Purchases', 'Debit Cash, credit Purchases', 'Debit Sales, credit Payables'], 0, 'The expense is debited; the new debt is credited.', 'Purchases (an expense) increase with a debit, and the amount owed to the supplier (a liability) increases with a credit.'),
+    q('ba3', 'Which statement shows the financial position of a business at a given date?', ['Balance sheet', 'Income statement', 'Cash flow forecast', 'Trial balance only'], 0, 'It lists assets, liabilities and equity.', 'The balance sheet (statement of financial position) lists assets, liabilities and equity at a point in time.'),
+    q('ba4', 'An asset costs 600,000 FCFA with a residual value of 60,000 FCFA and a life of 5 years. What is the yearly straight-line depreciation?', ['108,000 FCFA', '120,000 FCFA', '132,000 FCFA', '540,000 FCFA'], 0, '(Cost − residual value) ÷ life.', '(600,000 − 60,000) ÷ 5 = 108,000 FCFA per year.'),
+    q('ba5', 'Which of these is a current asset?', ['Inventory (stock)', 'Land', 'Buildings', 'Long-term bank loan'], 0, 'It is expected to turn into cash within a year.', 'Inventory is converted to cash within the normal operating cycle. Land and buildings are non-current assets; a long-term loan is a liability.'),
+  ],
 };
 
 const YEARS = [
@@ -116,10 +110,14 @@ function shuffled(questions: QuizQuestion[], seed: number): QuizQuestion[] {
   });
 }
 
-export const pastPapers: PastPaper[] = paperSubjects.flatMap((subject, si) =>
-  YEARS.map(({ year, free }, yi) => ({
+const ALL_PAPERS: PastPaper[] = Object.keys(SETS).flatMap((subjectId, si) => {
+  const subject = getSubject(subjectId);
+  if (!subject) throw new Error(`Past paper set "${subjectId}" has no subject in the catalogue`);
+  return YEARS.map(({ year, free }, yi) => ({
     id: `${subject.id}-${year}-p1`,
+    academicPath: subject.academicPath,
     subjectId: subject.id,
+    subject: subject.name,
     year,
     paper: 1,
     title: 'Multiple Choice',
@@ -127,9 +125,22 @@ export const pastPapers: PastPaper[] = paperSubjects.flatMap((subject, si) =>
     difficulty: (['Medium', 'Hard', 'Easy'] as const)[(si + yi) % 3],
     free,
     questions: shuffled(SETS[subject.id], si + yi),
-  })),
-);
+  }));
+});
 
-export const getPaper = (id?: string) => pastPapers.find((p) => p.id === id);
-export const getPaperSubject = (id: string) => paperSubjects.find((s) => s.id === id)!;
-export const papersFor = (subjectId: string) => pastPapers.filter((p) => p.subjectId === subjectId).sort((a, b) => b.year - a.year);
+/** Every paper of one academic path, newest first. This is the only way to list papers. */
+export const getPastPapers = (path: AcademicPath): PastPaper[] => getContentForAcademicPath(ALL_PAPERS, path).sort((a, b) => b.year - a.year || a.subject.localeCompare(b.subject));
+
+/** One paper by id, or undefined when it does not exist *for this path* (stale links, other-path ids). */
+export const getPaper = (path: AcademicPath, id?: string): PastPaper | undefined => getPastPapers(path).find((p) => p.id === id);
+
+/** The subjects of `path` that have at least one paper. */
+export const getPaperSubjects = (path: AcademicPath): Subject[] => {
+  const ids = new Set(getPastPapers(path).map((p) => p.subjectId));
+  return [...ids].map((id) => getSubject(id)!);
+};
+
+export const papersFor = (path: AcademicPath, subjectId: string): PastPaper[] => getPastPapers(path).filter((p) => p.subjectId === subjectId);
+
+/** The subject a paper belongs to. */
+export const getPaperSubject = (paper: PastPaper): Subject => getSubject(paper.subjectId)!;

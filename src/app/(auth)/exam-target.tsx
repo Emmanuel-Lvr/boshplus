@@ -8,8 +8,9 @@ import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { Icon } from '@/components/ui/Icon';
 import { Pulse } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { daysUntilExam, examMonths, MONTH_NAMES, nextJourneyRoute, pacingFor, SETUP_STEP_XP, type ExamHorizon } from '@/data/onboarding';
-import { useOnboardingStore } from '@/store/onboarding';
+import { pathInfo } from '@/academic';
+import { daysUntilExam, examMonthsFor, MONTH_NAMES, nextJourneyRoute, pacingFor, SETUP_STEP_XP, type ExamHorizon } from '@/data/onboarding';
+import { useDraftPath, useOnboardingStore } from '@/store/onboarding';
 import { colors } from '@/theme';
 
 const HORIZONS: { id: ExamHorizon; label: string }[] = [
@@ -59,7 +60,10 @@ function CountdownRing({ days }: { days: number }) {
 
 export default function ExamTargetScreen() {
   const router = useRouter();
+  const family = useOnboardingStore((s) => s.family);
   const level = useOnboardingStore((s) => s.level);
+  const draftPath = useDraftPath();
+  const examMonths = examMonthsFor(draftPath);
   const status = useOnboardingStore((s) => s.status);
   const horizon = useOnboardingStore((s) => s.examHorizon);
   const month = useOnboardingStore((s) => s.examMonth);
@@ -74,10 +78,11 @@ export default function ExamTargetScreen() {
   // Only years with a session still ahead can be picked.
   const years = [thisYear, thisYear + 1, thisYear + 2].filter((y) => examMonths.some((m) => daysUntilExam(y, m, now) > 0));
 
-  // Sensible default the first time: next year's June session.
+  // Sensible default the first time: this year's June session while it is still ahead, otherwise next year's.
+  const juneOpen = daysUntilExam(thisYear, 5, now) > 0;
   useEffect(() => {
-    if (horizon === null) setExam({ horizon: thisYearOpen ? 'this-year' : 'next-year', month: 5, year: thisYearOpen ? thisYear : thisYear + 1 });
-  }, [horizon, setExam, thisYear, thisYearOpen]);
+    if (horizon === null) setExam({ horizon: juneOpen ? 'this-year' : 'next-year', month: 5, year: juneOpen ? thisYear : thisYear + 1 });
+  }, [horizon, setExam, thisYear, juneOpen]);
 
   const undecided = horizon === 'undecided';
   const year = storedYear ?? thisYear + 1;
@@ -107,7 +112,7 @@ export default function ExamTargetScreen() {
   };
 
   const pacing = pacingFor(days);
-  const track = `GCE ${level === 'o' ? 'O' : 'A'} Level`;
+  const track = draftPath ? pathInfo(draftPath).short : '';
   const trackSub = status === 'retaking' ? 'Retaking' : 'Preparing';
 
   return (
@@ -116,7 +121,7 @@ export default function ExamTargetScreen() {
       canContinue={undecided || days > 0}
       onContinue={() => {
         earn('target');
-        router.push(nextJourneyRoute('target', { path: 'gce', level, status }) as never);
+        router.push(nextJourneyRoute('target', { family, level, status }) as never);
       }}
     >
       <View className="gap-space-md">
@@ -175,7 +180,7 @@ export default function ExamTargetScreen() {
                 <View className="flex-row items-center gap-0.5">
                   <Icon name="edit_calendar" size={14} color={colors.primary} />
                   <Text variant="label-sm" className="text-primary">
-                    Cameroon GCE Board
+                    {draftPath ? pathInfo(draftPath).board : ''}
                   </Text>
                 </View>
               </View>

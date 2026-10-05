@@ -1,17 +1,22 @@
+import { pathInfo, type AcademicProfile } from '@/academic';
+
 export const practiceHeader = { title: 'Practice & Master', subtitle: 'Exam prep, daily drills & AI study tools', rank: 'Top 4%' };
 
-export const dailyDrill = {
-  title: 'Daily Maths Drill',
-  difficulty: 'Medium',
-  description: '10 Questions · Mixed A-Level Mathematics practice',
-  xp: 100,
-  streakBonus: 0,
-  completed: '',
-  secondsLeft: 4 * 3600 + 32 * 60 + 12,
-};
+/** The daily drill card, worded for the student's academic path. */
+export function dailyDrillFor(profile: AcademicProfile) {
+  const info = pathInfo(profile.path);
+  return {
+    title: `Daily ${info.short} Drill`,
+    difficulty: 'Medium',
+    description: `10 Questions · Mixed ${info.label} practice`,
+    xp: 100,
+    streakBonus: 0,
+    completed: '',
+    secondsLeft: 4 * 3600 + 32 * 60 + 12,
+  };
+}
 
 export const weekly = {
-  target: 'Target: 30 questions/day',
   readiness: '86% Readiness',
   /** Bar heights in px as drawn by Stitch (h-10, h-12, h-8, h-11, h-14, h-12, h-3). */
   days: [

@@ -12,11 +12,13 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
-import { daysUntilExam, MONTH_NAMES } from '@/data/onboarding';
-import { dailyDrill, practiceHeader, weekly } from '@/data/practice';
+import { daysUntil, pathInfo } from '@/academic';
+import { MONTH_NAMES } from '@/data/onboarding';
+import { dailyDrillFor, practiceHeader, weekly } from '@/data/practice';
 import { resolveMistakes } from '@/data/mistakes';
+import { tutorSamplePrompt } from '@/data/tutor';
+import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
-import { useOnboardingStore } from '@/store/onboarding';
 import { useProgress } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 import { MONO_FONT } from '@/components/ui/CodeBlock';
@@ -26,23 +28,22 @@ const BAR_COLOR = { primary: colors['primary-container'], today: colors['seconda
 export default function PracticeScreen() {
   const router = useRouter();
   const { streak, level } = useProgress();
+  const profile = useAcademicProfile();
+  const info = pathInfo(profile.path);
+  const dailyDrill = dailyDrillFor(profile);
   const countdown = useCountdown(dailyDrill.secondsLeft);
   const mistakeItems = useMistakesStore((m) => m.items);
-  const path = useOnboardingStore((o) => o.path);
-  const gceLevel = useOnboardingStore((o) => o.level);
-  const horizon = useOnboardingStore((o) => o.examHorizon);
-  const examMonth = useOnboardingStore((o) => o.examMonth);
-  const examYear = useOnboardingStore((o) => o.examYear);
-  // Only shown when the student picked an exam date during onboarding and it is still ahead.
-  const daysLeft = path === 'gce' && horizon !== null && horizon !== 'undecided' && examYear !== null ? daysUntilExam(examYear, examMonth) : null;
-  const exam = daysLeft !== null && daysLeft > 0 ? { name: `GCE ${gceLevel === 'o' ? 'Ordinary' : 'Advanced'} Level ${MONTH_NAMES[examMonth]} ${examYear}`, daysLeft } : null;
+  // Shown only when the student set an exam date and it is still ahead.
+  const daysLeft = profile.examDate ? daysUntil(profile.examDate) : null;
+  const examDate = profile.examDate ? new Date(`${profile.examDate}T00:00:00`) : null;
+  const exam = daysLeft !== null && daysLeft > 0 && examDate ? { name: `${info.label} ${MONTH_NAMES[examDate.getMonth()]} ${examDate.getFullYear()}`, daysLeft } : null;
   const { mistakeCount, weakest } = useMemo(() => {
-    const entries = resolveMistakes(mistakeItems);
+    const entries = resolveMistakes(profile.path, mistakeItems);
     const counts = new Map<string, number>();
     for (const e of entries) counts.set(e.subject.name, (counts.get(e.subject.name) ?? 0) + 1);
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
     return { mistakeCount: entries.length, weakest: top?.[0] };
-  }, [mistakeItems]);
+  }, [profile.path, mistakeItems]);
 
   return (
     <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={24}>
@@ -172,12 +173,12 @@ export default function PracticeScreen() {
             tileBg={colors['primary-fixed']}
             tileFg={colors.primary}
             tileEdge={colors['primary-fixed-dim']}
-            title="Past Questions"
+            title="Past Papers"
             badge={<ModeBadge label="By year" bg={colors['surface-container']} fg={colors.primary} />}
-            description="Real GCE & HND past papers, marked instantly"
+            description={`Real ${info.short} past papers, marked instantly`}
             onPress={() => router.push('/past-questions')}
             footer={
-              <FooterStat icon="school" color={colors.primary} label="O/L · A/L · HND" />
+              <FooterStat icon="school" color={colors.primary} label={info.label} />
             }
           />
           <PracticeModeCard
@@ -218,7 +219,7 @@ export default function PracticeScreen() {
             tileBg={colors['secondary-fixed']}
             tileFg={colors.secondary}
             tileEdge={colors['secondary-fixed-dim']}
-            title="GCE & HND Mocks"
+            title={`${info.short} Mocks`}
             badge={<ModeBadge label="PREMIUM" bg={colors['secondary-container']} fg={colors['on-secondary-container']} bold />}
             description="3-hour timed simulations"
             onPress={() => router.push('/paywall')}
@@ -256,7 +257,7 @@ export default function PracticeScreen() {
             footer={
               <View className="items-center rounded bg-surface-container px-1.5 py-0.5">
                 <Text variant="label-sm" className="text-on-surface-variant" numberOfLines={1} style={{ fontSize: 11 }}>
-                  {'"Explain Le Chatelier"'}
+                  {tutorSamplePrompt(profile.path)}
                 </Text>
               </View>
             }
@@ -268,7 +269,7 @@ export default function PracticeScreen() {
             <View>
               <Text variant="headline-sm">Weekly Drill Consistency</Text>
               <Text variant="body-sm" className="text-on-surface-variant">
-                {weekly.target}
+                {`Target: ${profile.studyGoal ?? 30} questions/day`}
               </Text>
             </View>
             <View className="flex-row items-center gap-1 rounded-full bg-surface-container-lowest px-2.5 py-1" style={{ boxShadow: shadowSm }}>

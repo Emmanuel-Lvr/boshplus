@@ -10,6 +10,7 @@ import { SegmentedProgress } from '@/components/ui/SegmentedProgress';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { findLesson } from '@/content';
+import { useAcademicPath } from '@/store/academic';
 import { useUserStore } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 
@@ -18,7 +19,9 @@ type Completion = 'idle' | 'completing' | 'done';
 export default function LessonScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const ref = findLesson(id);
+  const path = useAcademicPath();
+  // A lesson id from another academic path is simply not found.
+  const ref = findLesson(path, id);
   const [audioOn, setAudioOn] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [completion, setCompletion] = useState<Completion>('idle');
@@ -36,7 +39,7 @@ export default function LessonScreen() {
 
   const onComplete = () => {
     if (completion !== 'idle') return;
-    completeLesson(lesson.id, lesson.xp);
+    completeLesson(lesson.id, lesson.xp, path);
     setCompletion('completing');
     timers.current.push(
       setTimeout(() => {

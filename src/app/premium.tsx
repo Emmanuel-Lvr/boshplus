@@ -10,7 +10,9 @@ import { Icon } from '@/components/ui/Icon';
 import { Bounce, Glow } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { planComparison, plans, premiumPerks } from '@/data/premium';
+import { pathInfo } from '@/academic';
+import { forPath, planComparison, plans, premiumPerks } from '@/data/premium';
+import { useAcademicPath } from '@/store/academic';
 import { colors, shadowMd, shadowSm } from '@/theme';
 
 type PlanId = 'yearly' | 'monthly';
@@ -75,6 +77,7 @@ function PayChip({ children }: { children: React.ReactNode }) {
 }
 
 export default function PremiumScreen() {
+  const pathLabel = pathInfo(useAcademicPath()).short;
   const router = useRouter();
   const [plan, setPlan] = useState<PlanId>('yearly');
   const [purchase, setPurchase] = useState<Purchase>('idle');
@@ -122,7 +125,7 @@ export default function PremiumScreen() {
           BoshPlus Premium 🚀
         </Text>
         <Text variant="body-md" className="mt-1 max-w-xs text-center text-on-surface-variant">
-          Unlock your full academic potential and ace your GCE & HND exams.
+          Unlock your full academic potential and ace your {pathLabel} exams.
         </Text>
       </View>
 
@@ -144,7 +147,7 @@ export default function PremiumScreen() {
                 </Text>
               </View>
               <Text variant="headline-sm" className="text-white" style={{ lineHeight: 23 }}>
-                Pass your GCE & HND exams on the first attempt
+                Pass your {pathLabel} exams on the first attempt
               </Text>
               <Text variant="body-sm" className="mt-1 text-on-primary-container" style={{ opacity: 0.9 }}>
                 Join 42,000+ top scorers across Cameroon & West Africa.
@@ -178,7 +181,7 @@ export default function PremiumScreen() {
                 </View>
                 <View className="min-w-0 flex-1">
                   <View className="flex-row flex-wrap items-center gap-1.5">
-                    <Text variant="label-lg">{perk.title}</Text>
+                    <Text variant="label-lg">{forPath(perk.title, pathLabel)}</Text>
                     {perk.tag ? (
                       <View className="rounded px-1.5 py-0.5" style={{ backgroundColor: 'rgba(61,90,254,0.15)' }}>
                         <Text variant="label-sm" className="text-primary" style={{ fontSize: 10 }}>

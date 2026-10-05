@@ -12,10 +12,13 @@ import { Icon } from '@/components/ui/Icon';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
 import { reviewBatch } from '@/data/mistakes';
-import { exams, getPaper, getPaperSubject } from '@/data/past-questions';
-import { dailyPractice, findLesson, findUnit, lessonScoreKey, primaryCourse, unitScoreKey, unitTestQuestions } from '@/content';
+import { pathInfo } from '@/academic';
+import { findLesson, findUnit, lessonIdsForPath, lessonScoreKey, unitScoreKey, unitTestQuestions } from '@/content';
+import { dailyPractice } from '@/content/questions';
+import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { quizSession, type QuizQuestion } from '@/data/quiz';
 import { dayKey } from '@/lib/progress';
+import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useStreak, useUserStore } from '@/store/user';
@@ -28,8 +31,11 @@ const mmss = (total: number) => `${String(Math.floor(total / 60)).padStart(2, '0
 export default function QuizScreen() {
   const router = useRouter();
   const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string }>();
+  const profile = useAcademicProfile();
+  const path = profile.path;
   const reviewMode = mode === 'mistakes';
-  const paper = reviewMode ? undefined : getPaper(paperId);
+  // Papers, lessons and units are looked up inside the student's own path; ids from another path are "not found".
+  const paper = reviewMode ? undefined : getPaper(path, paperId);
   const finishPaper = usePapersStore((s) => s.finish);
   const { record, clear, setLastReview } = useMistakesStore.getState();
   const streak = useStreak();
@@ -37,25 +43,26 @@ export default function QuizScreen() {
 
   // The review batch is fixed when the session starts, so clearing a question mid-session
   // does not shift the list under the student.
-  const [reviewItems] = useState(() => (reviewMode ? reviewBatch(useMistakesStore.getState().items, subjectFilter) : []));
+  const [reviewItems] = useState(() => (reviewMode ? reviewBatch(path, useMistakesStore.getState().items, subjectFilter) : []));
 
   // Lesson quiz, unit test or daily practice. Fixed when the session starts so it cannot reshuffle mid-quiz.
   const [study] = useState(() => {
-    if (reviewMode || getPaper(paperId)) return null;
-    const course = primaryCourse();
-    const lessonRef = findLesson(lessonParam);
+    if (reviewMode || paper || paperId) return null;
+    const lessonRef = findLesson(path, lessonParam);
     if (lessonRef) {
+      const course = lessonRef.course;
       return { title: 'Lesson Quiz', label: `${course.subject} · ${lessonRef.lesson.title}`, questions: lessonRef.lesson.questions, scoreKey: lessonScoreKey(lessonRef.lesson.id), returnTo: '/(tabs)/learn' };
     }
-    const unitRef = findUnit(unitParam);
+    const unitRef = findUnit(path, unitParam);
     if (unitRef) {
-      return { title: 'Unit Test', label: `${course.subject} · ${unitRef.unit.title}`, questions: unitTestQuestions(unitRef.unit), scoreKey: unitScoreKey(unitRef.unit.id), returnTo: '/(tabs)/learn' };
+      return { title: 'Unit Test', label: `${unitRef.course.subject} · ${unitRef.unit.title}`, questions: unitTestQuestions(unitRef.unit), scoreKey: unitScoreKey(unitRef.unit.id), returnTo: '/(tabs)/learn' };
     }
-    const done = useUserStore.getState().lessonsDone;
-    return { title: 'Daily Practice', label: `${course.subject} · Mixed practice`, questions: dailyPractice(course, done, dayKey()), scoreKey: undefined, returnTo: '/(tabs)' };
+    const done = lessonIdsForPath(path, useUserStore.getState().lessonsDone);
+    const questions = dailyPractice({ academicPath: path, subjects: profile.subjects, doneLessonIds: done, seed: dayKey() });
+    return { title: 'Daily Practice', label: `${pathInfo(path).short} · Mixed practice`, questions, scoreKey: undefined, returnTo: '/(tabs)' };
   });
 
-  const questions: QuizQuestion[] = reviewMode ? reviewItems.map((e) => e.question) : paper ? paper.questions : study!.questions;
+  const questions: QuizQuestion[] = reviewMode ? reviewItems.map((e) => e.question) : paper ? paper.questions : (study?.questions ?? []);
   const session = useMemo(() => {
     if (reviewMode) {
       const only = subjectFilter ? reviewItems[0]?.subject.name : undefined;
@@ -68,25 +75,30 @@ export default function QuizScreen() {
         runningXp: 0,
       };
     }
-    if (!paper) return { ...quizSession, title: study!.title, subjectLabel: study!.label.toUpperCase(), startNumber: 1, total: questions.length, runningXp: 0 };
-    const subject = getPaperSubject(paper.subjectId);
-    const exam = exams.find((e) => e.id === subject.exam)!;
+    if (!paper) return { ...quizSession, title: study?.title ?? 'Quiz', subjectLabel: (study?.label ?? '').toUpperCase(), startNumber: 1, total: questions.length, runningXp: 0 };
+    const subject = getPaperSubject(paper);
+    const exam = pathInfo(paper.academicPath);
     return {
       ...quizSession,
       title: 'Past Paper',
-      subjectLabel: `${subject.name} · ${exam.full} ${paper.year} · Paper ${paper.paper}`.toUpperCase(),
+      subjectLabel: `${subject.name} · ${exam.label} ${paper.year} · Paper ${paper.paper}`.toUpperCase(),
       startNumber: 1,
       total: questions.length,
       runningXp: 0,
     };
   }, [paper, study, reviewMode, reviewItems, subjectFilter, questions.length]);
 
-  const [index, setIndex] = useState(0);
+  // An unfinished past paper picks up where the student stopped.
+  const [resume] = useState(() => {
+    const saved = paper ? usePapersStore.getState().sessions[paper.id] : undefined;
+    return saved && saved.answers.length < (paper?.questions.length ?? 0) ? saved : undefined;
+  });
+  const [index, setIndex] = useState(resume?.answers.length ?? 0);
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [earnedXp, setEarnedXp] = useState(0);
-  const [answers, setAnswers] = useState<number[]>([]);
-  const [elapsed, setElapsed] = useState(0);
+  const [answers, setAnswers] = useState<number[]>(resume?.answers ?? []);
+  const [elapsed, setElapsed] = useState(resume?.seconds ?? 0);
 
   // The timer is soft: reaching zero in a paper never ends it.
   useEffect(() => {
@@ -96,6 +108,8 @@ export default function QuizScreen() {
 
   // Nothing to review (for example, opened from a stale link): go back to the bank.
   if (reviewMode && questions.length === 0) return <Redirect href="/mistakes" />;
+  // A paper, lesson or unit that is not part of this academic path (stale link) or has no questions.
+  if (!reviewMode && questions.length === 0) return <Redirect href="/(tabs)/practice" />;
 
   const question = questions[index];
   const isLast = index === questions.length - 1;
@@ -140,22 +154,23 @@ export default function QuizScreen() {
     if (isLast) {
       if (reviewMode) {
         const fixed = nextAnswers.filter((a, i) => a === questions[i].correct).length;
-        completeSession({ xp: fixed * 10, answered: questions.length, correct: fixed, source: 'review' });
+        completeSession({ academicPath: path, xp: fixed * 10, answered: questions.length, correct: fixed, source: 'review' });
         setLastReview({ fixed, total: questions.length });
         router.replace('/mistakes');
       } else if (paper) {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
-        completeSession({ xp: correct * 10, answered: questions.length, correct, source: 'paper' });
+        completeSession({ academicPath: path, xp: correct * 10, answered: questions.length, correct, source: 'paper' });
         finishPaper({ paperId: paper.id, correct, total: questions.length, answers: nextAnswers, seconds: elapsed });
         router.replace('/paper-results');
       } else {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
-        completeSession({ xp: earnedXp, answered: questions.length, correct, source: 'quiz' });
+        completeSession({ academicPath: path, xp: earnedXp, answered: questions.length, correct, source: 'quiz' });
         if (study?.scoreKey) useUserStore.getState().recordScore(study.scoreKey, correct, questions.length);
         router.replace({ pathname: '/feedback', params: { to: study?.returnTo ?? '/(tabs)' } });
       }
       return;
     }
+    if (paper) usePapersStore.getState().saveSession(paper.id, { answers: nextAnswers, seconds: elapsed, at: Date.now() });
     setAnswers(nextAnswers);
     setIndex((i) => i + 1);
     setSelected(null);
@@ -173,7 +188,7 @@ export default function QuizScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Exit quiz"
-              onPress={() => Alert.alert(reviewMode ? 'Leave review?' : 'Leave quiz?', reviewMode ? 'Questions you already got right stay cleared.' : 'Your progress in this session will be lost.', [{ text: 'Stay', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => router.back() }])}
+              onPress={() => Alert.alert(reviewMode ? 'Leave review?' : 'Leave quiz?', reviewMode ? 'Questions you already got right stay cleared.' : paper ? 'Your answers are saved. You can continue this paper later from Past Questions.' : 'Your progress in this session will be lost.', [{ text: 'Stay', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => router.back() }])}
               className="h-10 w-10 items-center justify-center rounded-full bg-surface-container"
             >
               <Icon name="close" size={20} color={colors['on-surface']} />

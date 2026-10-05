@@ -13,23 +13,24 @@ import { colors } from '@/theme';
 const TABS: Record<string, { label: string; icon: string }> = {
   index: { label: 'Home', icon: 'home' },
   learn: { label: 'Learn', icon: 'auto_stories' },
+  'past-questions': { label: 'Past Papers', icon: 'history_edu' },
   practice: { label: 'Practice', icon: 'quiz' },
-  community: { label: 'Community', icon: 'forum' },
   profile: { label: 'Profile', icon: 'account_circle' },
 };
 
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  // Community has no tab: Profile stays highlighted there, since that is where it is opened from.
+  const current = state.routes[state.index]?.name;
+  const activeName = current === 'community' ? 'profile' : current;
 
   return (
     <BlurView
       intensity={40}
       tint="light"
       style={{
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
+        // In normal flow inside the navigator's own absolute container, so the bar has real bounds
+        // and receives touches instead of the content scrolling underneath it.
         paddingBottom: insets.bottom,
         backgroundColor: 'rgba(252,248,255,0.8)',
         boxShadow: '0 1px 8px rgba(0,0,0,0.04)',
@@ -39,7 +40,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         {state.routes.map((route, index) => {
           const tab = TABS[route.name];
           if (!tab) return null;
-          const focused = state.index === index;
+          const focused = route.name === activeName;
           const tint = focused ? colors['primary-container'] : colors['on-surface-variant'];
           return (
             <Pressable

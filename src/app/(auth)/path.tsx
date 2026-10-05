@@ -11,33 +11,33 @@ import { colors } from '@/theme';
 
 export default function LearningPathScreen() {
   const router = useRouter();
-  const path = useOnboardingStore((s) => s.path);
-  const setPath = useOnboardingStore((s) => s.setPath);
+  const family = useOnboardingStore((s) => s.family);
+  const setFamily = useOnboardingStore((s) => s.setFamily);
   const earn = useOnboardingStore((s) => s.earn);
 
   const choose = (id: (typeof learningPaths)[number]['id']) => {
-    setPath(id);
+    setFamily(id);
     earn('path');
   };
 
   return (
     <OnboardingScreen
       step="path"
-      canContinue={path !== null}
-      onContinue={() => router.push(nextJourneyRoute('path', { path, level: null, status: null }) as never)}
+      canContinue={family !== null}
+      onContinue={() => router.push(nextJourneyRoute('path', { family, level: null, status: null }) as never)}
     >
       <View className="mb-space-md gap-1.5">
         <Text variant="headline-md" className="tracking-tight">
-          What&apos;s your learning path?
+          What are you preparing for?
         </Text>
         <Text variant="body-md" className="text-on-surface-variant">
-          Choose the one that fits you best. You can change this later in your profile settings.
+          Pick your exam. BoshPlus will show only the lessons, papers and practice for it. You can change this later in your profile.
         </Text>
       </View>
 
       <View accessibilityRole="radiogroup" className="gap-3">
         {learningPaths.map((p) => (
-          <ChoiceCard key={p.id} selected={path === p.id} onPress={() => choose(p.id)} icon={p.icon} title={p.title} tag={p.tag} description={p.blurb} xp="float">
+          <ChoiceCard key={p.id} selected={family === p.id} onPress={() => choose(p.id)} icon={p.icon} title={p.title} tag={p.tag} description={p.blurb} xp="float">
             {p.chips ? (
               <View className="mt-3 flex-row flex-wrap items-center gap-2 pt-1">
                 {p.chips.map((c) => (

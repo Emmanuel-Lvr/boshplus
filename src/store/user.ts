@@ -2,12 +2,26 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { AcademicPath } from '@/academic';
+import { lessonIdsForPath } from '@/content';
 import { addDays, advanceStreak, dayKey, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
+import { useAcademicStore } from '@/store/academic';
 
-export interface DayLog {
-  xp: number;
+/** Questions and lessons are counted per academic path, so each path's statistics stay its own. */
+export interface PathDayLog {
   questions: number;
   lessons: number;
+}
+
+export interface DayLog extends PathDayLog {
+  /** XP belongs to the student, whichever path earned it. */
+  xp: number;
+  paths?: Partial<Record<AcademicPath, PathDayLog>>;
+}
+
+export interface PathStats {
+  answered: number;
+  correct: number;
 }
 
 /** What one finished quiz or lesson earned. Read once by the feedback screen. */
@@ -28,6 +42,8 @@ export interface Reward {
 }
 
 interface SessionInput {
+  /** The path the questions came from; their stats are recorded against it. */
+  academicPath: AcademicPath;
   xp: number;
   answered: number;
   correct: number;
@@ -38,13 +54,16 @@ interface UserState {
   name: string;
   /** Email of the account created on this device. The password is never stored. */
   email: string | null;
+  /** Premium unlocks every paper and PDF downloads. There is no billing yet, so this is a local flag. */
+  premium: boolean;
   totalXp: number;
   streak: number;
   longestStreak: number;
   /** Local day (`YYYY-MM-DD`) of the last quiz or lesson. */
   lastActive: string | null;
-  questionsAnswered: number;
-  questionsCorrect: number;
+  /** Answered / correct counts per academic path. */
+  pathStats: Partial<Record<AcademicPath, PathStats>>;
+  /** Ids of finished lessons. Lesson ids are unique across paths; reads filter to the active path. */
   lessonsDone: string[];
   /** Best lesson / unit quiz result, keyed `lesson:<id>` or `unit:<id>`. */
   scores: Record<string, { correct: number; total: number }>;
@@ -53,12 +72,13 @@ interface UserState {
   /** Hand-off to the feedback screen; not persisted. */
   lastReward: Reward | null;
   completeSession: (input: SessionInput) => Reward;
-  completeLesson: (id: string, xp: number) => Reward;
+  completeLesson: (id: string, xp: number, academicPath: AcademicPath) => Reward;
   clearReward: () => void;
   /** Adds XP outside a study session (for example onboarding): no streak, no daily log. */
   grantXp: (xp: number) => void;
   setName: (name: string) => void;
   setEmail: (email: string) => void;
+  setPremium: (premium: boolean) => void;
   /** Keeps the better of the old and new result for a lesson or unit quiz. */
   recordScore: (key: string, correct: number, total: number) => void;
 }
@@ -72,13 +92,17 @@ function apply(state: UserState, input: SessionInput, extra: { lessonId?: string
   const totalXp = state.totalXp + input.xp;
 
   const prev = state.daily[today] ?? { xp: 0, questions: 0, lessons: 0 };
+  const prevPath = prev.paths?.[input.academicPath] ?? { questions: 0, lessons: 0 };
   const cutoff = addDays(today, -KEEP_DAYS);
   const daily = Object.fromEntries(Object.entries(state.daily).filter(([k]) => k >= cutoff));
+  const lessons = extra.lessonId ? 1 : 0;
   daily[today] = {
     xp: prev.xp + input.xp,
     questions: prev.questions + input.answered,
-    lessons: prev.lessons + (extra.lessonId ? 1 : 0),
+    lessons: prev.lessons + lessons,
+    paths: { ...prev.paths, [input.academicPath]: { questions: prevPath.questions + input.answered, lessons: prevPath.lessons + lessons } },
   };
+  const prevStats = state.pathStats[input.academicPath] ?? { answered: 0, correct: 0 };
 
   const reward: Reward = {
     xp: input.xp,
@@ -108,8 +132,7 @@ function apply(state: UserState, input: SessionInput, extra: { lessonId?: string
       streak,
       longestStreak: Math.max(state.longestStreak, streak),
       lastActive: today,
-      questionsAnswered: state.questionsAnswered + input.answered,
-      questionsCorrect: state.questionsCorrect + input.correct,
+      pathStats: { ...state.pathStats, [input.academicPath]: { answered: prevStats.answered + input.answered, correct: prevStats.correct + input.correct } },
       lessonsDone: extra.lessonId && !state.lessonsDone.includes(extra.lessonId) ? [...state.lessonsDone, extra.lessonId] : state.lessonsDone,
       daily,
       lastReward: reward,
@@ -122,12 +145,12 @@ export const useUserStore = create<UserState>()(
     (set, get) => ({
       name: 'Student',
       email: null,
+      premium: false,
       totalXp: 0,
       streak: 0,
       longestStreak: 0,
       lastActive: null,
-      questionsAnswered: 0,
-      questionsCorrect: 0,
+      pathStats: {},
       lessonsDone: [],
       scores: {},
       daily: {},
@@ -137,10 +160,10 @@ export const useUserStore = create<UserState>()(
         set(patch);
         return reward;
       },
-      completeLesson: (id, xp) => {
+      completeLesson: (id, xp, academicPath) => {
         // A lesson pays out once; finishing it again still counts as activity for the streak.
         const first = !get().lessonsDone.includes(id);
-        const { reward, patch } = apply(get(), { xp: first ? xp : 0, answered: 0, correct: 0, source: 'lesson' }, first ? { lessonId: id } : {});
+        const { reward, patch } = apply(get(), { academicPath, xp: first ? xp : 0, answered: 0, correct: 0, source: 'lesson' }, first ? { lessonId: id } : {});
         set(patch);
         return reward;
       },
@@ -148,6 +171,7 @@ export const useUserStore = create<UserState>()(
       grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp })),
       setName: (name) => set({ name }),
       setEmail: (email) => set({ email }),
+      setPremium: (premium) => set({ premium }),
       recordScore: (key, correct, total) =>
         set((s) => {
           const prev = s.scores[key];
@@ -157,8 +181,14 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'boshplus-user',
+      version: 2,
+      // v1 counted questions across every path, so those totals cannot be assigned to one path: they are dropped.
+      migrate: (old) => {
+        const { questionsAnswered: _a, questionsCorrect: _c, ...rest } = (old ?? {}) as Record<string, unknown>;
+        return { ...rest, pathStats: {} } as never;
+      },
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, ...rest }) => rest,
+      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setPremium: _h, ...rest }) => rest,
     },
   ),
 );
@@ -174,19 +204,24 @@ export interface Progress {
   streak: number;
   longestStreak: number;
   activeToday: boolean;
+  /** Questions answered / correct on the active academic path. */
   questionsAnswered: number;
   questionsCorrect: number;
+  /** Lessons finished on the active academic path. */
   lessonsDone: number;
-  /** Ids of finished lessons. */
+  /** Ids of the lessons finished on the active path. */
   lessonIds: string[];
   scores: Record<string, { correct: number; total: number }>;
   daily: Record<string, DayLog>;
 }
 
-/** The learner's progress with level and streak derived from the stored totals. */
+/** The learner's progress with level and streak derived from the stored totals. Lessons, questions and daily counts are those of the active academic path. */
 export function useProgress(): Progress {
   const s = useUserStore();
+  const path = useAcademicStore((a) => a.profile?.path);
   const today = dayKey();
+  const lessonIds = path ? lessonIdsForPath(path, s.lessonsDone) : [];
+  const stats = (path && s.pathStats[path]) || { answered: 0, correct: 0 };
   const level = levelFor(s.totalXp);
   return {
     name: s.name,
@@ -197,10 +232,10 @@ export function useProgress(): Progress {
     streak: liveStreak(s.streak, s.lastActive, today),
     longestStreak: s.longestStreak,
     activeToday: s.lastActive === today,
-    questionsAnswered: s.questionsAnswered,
-    questionsCorrect: s.questionsCorrect,
-    lessonsDone: s.lessonsDone.length,
-    lessonIds: s.lessonsDone,
+    questionsAnswered: stats.answered,
+    questionsCorrect: stats.correct,
+    lessonsDone: lessonIds.length,
+    lessonIds,
     scores: s.scores,
     daily: s.daily,
   };

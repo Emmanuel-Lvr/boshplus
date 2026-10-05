@@ -11,8 +11,10 @@ import { MONO_FONT } from '@/components/ui/CodeBlock';
 import { Icon } from '@/components/ui/Icon';
 import { Pulse } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { tutorChips, tutorCode, tutorCodeText, tutorContext, tutorQuota } from '@/data/tutor';
+import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorGreeting, tutorQuota, type Run } from '@/data/tutor';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { useAcademicProfile } from '@/store/academic';
+import { useUserStore } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 
 type UserMessage = { id: string; text: string; time: string };
@@ -28,6 +30,29 @@ function OllieAvatar() {
   );
 }
 
+const RUN_STYLE: Record<NonNullable<Run['style']>, { weight: '700' | '800' | '600'; className?: string; style?: object }> = {
+  primary: { weight: '700', className: 'text-primary' },
+  tertiary: { weight: '800', className: 'text-tertiary' },
+  underline: { weight: '600', style: { textDecorationLine: 'underline', textDecorationColor: colors['secondary-container'] } },
+  error: { weight: '800', className: 'text-error' },
+};
+
+function Runs({ runs }: { runs: Run[] }) {
+  return (
+    <Text variant="body-md" style={{ lineHeight: 24 }}>
+      {runs.map((r, i) =>
+        r.style ? (
+          <Text key={i} variant="body-md" weight={RUN_STYLE[r.style].weight} className={RUN_STYLE[r.style].className} style={RUN_STYLE[r.style].style}>
+            {r.text}
+          </Text>
+        ) : (
+          r.text
+        ),
+      )}
+    </Text>
+  );
+}
+
 const TONE_COLOR = { plain: '#f2efff', comment: colors['outline-variant'], keyword: colors['secondary-fixed'], fn: colors['primary-fixed-dim'], string: colors['secondary-fixed-dim'] };
 
 export default function TutorScreen() {
@@ -38,6 +63,12 @@ export default function TutorScreen() {
   const [confusing, setConfusing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState<UserMessage[]>([]);
+  // The tutor always speaks to the student's own academic path and subjects (see buildTutorContext).
+  const profile = useAcademicProfile();
+  const name = useUserStore((st) => st.name);
+  const context = tutorContextFor(profile);
+  const chips = tutorChipsFor(profile);
+  const demo = tutorDemoFor(profile.path);
 
   const send = () => {
     const text = input.trim();
@@ -47,7 +78,7 @@ export default function TutorScreen() {
   };
 
   const copy = async () => {
-    await Clipboard.setStringAsync(tutorCodeText);
+    await Clipboard.setStringAsync(demo.code?.text ?? '');
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -63,14 +94,14 @@ export default function TutorScreen() {
             <View className="flex-row items-center gap-1 rounded-full bg-surface-container-highest px-2.5 py-1">
               <Icon name="school" size={14} color={colors.tertiary} />
               <Text variant="label-sm" className="text-tertiary">
-                {` ${tutorContext.course}`}
+                {` ${context.course}`}
               </Text>
             </View>
             <Text variant="label-sm" className="text-on-surface-variant">
               •
             </Text>
             <Text variant="label-sm" numberOfLines={1} className="shrink text-on-surface-variant" style={{ maxWidth: 120 }}>
-              {tutorContext.topic}
+              {context.topic}
             </Text>
           </View>
           <View className="flex-row items-center gap-1.5 rounded-full bg-surface-container px-2 py-0.5">
@@ -78,7 +109,7 @@ export default function TutorScreen() {
               <View className="h-2 w-2 rounded-full bg-secondary-container" />
             </Pulse>
             <Text variant="label-sm" className="text-on-surface-variant">
-              {tutorContext.mode}
+              {context.mode}
             </Text>
           </View>
         </View>
@@ -90,7 +121,7 @@ export default function TutorScreen() {
       footer={
         <View className="pt-2">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
-            {tutorChips.map((c) => (
+            {chips.map((c) => (
               <Pressable
                 key={c.label}
                 accessibilityRole="button"
@@ -165,7 +196,7 @@ export default function TutorScreen() {
           <View className="gap-1 shrink">
             <View className="bg-surface-container-lowest p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
               <Text variant="body-md">
-                Hello Emmanuel! 👋 Working on Computer Science or Math today? Ask me any concept, past exam question, or code challenge.
+                {tutorGreeting(name, profile)}
               </Text>
             </View>
             <Text variant="label-sm" weight="500" className="px-1 text-outline">
@@ -178,7 +209,7 @@ export default function TutorScreen() {
         <View className="items-end gap-1 self-end" style={{ maxWidth: '85%' }}>
           <View className="bg-primary-container p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopRightRadius: 4, boxShadow: `0 3px 0 0 ${colors.primary}` }}>
             <Text variant="body-md" className="text-on-primary">
-              Explain recursion like I&apos;m a beginner. I always get confused by the base case!
+              {demo.question}
             </Text>
           </View>
           <View className="flex-row items-center gap-1 px-1">
@@ -198,7 +229,7 @@ export default function TutorScreen() {
                 <View className="flex-row items-center gap-1 rounded-md bg-tertiary-fixed px-2 py-0.5">
                   <Icon name="psychology" size={13} color={colors['on-tertiary-fixed']} />
                   <Text variant="label-sm" className="text-on-tertiary-fixed">
-                    {' Analogy Breakdown'}
+                    {demo.analogy}
                   </Text>
                 </View>
                 <Text variant="label-sm" weight="500" className="text-outline">
@@ -206,29 +237,11 @@ export default function TutorScreen() {
                 </Text>
               </View>
 
-              <Text variant="body-md" style={{ lineHeight: 24 }}>
-                Think of recursion like opening{' '}
-                <Text variant="body-md" weight="700" className="text-primary">
-                  Russian nesting dolls (Matryoshka)
-                </Text>{' '}
-                🪆. Each doll contains a smaller doll nestled inside it.
-              </Text>
-              <Text variant="body-md" style={{ lineHeight: 24 }}>
-                The{' '}
-                <Text variant="body-md" weight="800" className="text-tertiary">
-                  Base Case
-                </Text>{' '}
-                is the tiniest, solid wooden doll at the very center that{' '}
-                <Text variant="body-md" weight="600" style={{ textDecorationLine: 'underline', textDecorationColor: colors['secondary-container'] }}>
-                  cannot
-                </Text>{' '}
-                be opened. If you didn&apos;t have that tiny solid doll, you would keep searching for smaller dolls forever — in computing, that triggers an infinite loop or a{' '}
-                <Text variant="body-md" weight="800" className="text-error">
-                  Stack Overflow
-                </Text>
-                !
-              </Text>
+              {demo.paragraphs.map((runs, i) => (
+                <Runs key={i} runs={runs} />
+              ))}
 
+              {demo.code ? (
               <View className="overflow-hidden rounded-xl bg-inverse-surface">
                 <View className="flex-row items-center justify-between px-3 py-1.5" style={{ backgroundColor: '#191928' }}>
                   <View className="flex-row items-center gap-1.5">
@@ -236,7 +249,7 @@ export default function TutorScreen() {
                     <View className="h-2.5 w-2.5 rounded-full bg-secondary-container" />
                     <View className="h-2.5 w-2.5 rounded-full bg-primary-container" />
                     <Text variant="label-sm" weight="500" style={{ fontFamily: MONO_FONT, fontSize: 12, letterSpacing: 0, color: colors['outline-variant'] }}>
-                      {' python · matryoshka.py'}
+                      {demo.code?.file}
                     </Text>
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel="Copy code" onPress={copy} className="flex-row items-center gap-1">
@@ -248,7 +261,7 @@ export default function TutorScreen() {
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 12 }}>
                   <View>
-                    {tutorCode.map((line, i) => (
+                    {demo.code?.lines.map((line, i) => (
                       <Text key={i} variant="body-sm" style={{ fontFamily: MONO_FONT, fontSize: 12, lineHeight: 20, paddingLeft: line.indent * 16 }}>
                         {line.segments.map((seg, j) => (
                           <Text
@@ -264,6 +277,7 @@ export default function TutorScreen() {
                   </View>
                 </ScrollView>
               </View>
+              ) : null}
 
               <View className="flex-row items-start gap-2 rounded-xl bg-secondary-fixed/30 p-2.5">
                 <View className="mt-0.5">
@@ -273,7 +287,7 @@ export default function TutorScreen() {
                   <Text variant="body-sm" weight="800" className="text-on-secondary-fixed">
                     Key Takeaway:
                   </Text>{' '}
-                  The base case halts recursion and triggers the return of stack frames so your program resolves cleanly.
+                  {demo.takeaway}
                 </Text>
               </View>
             </View>

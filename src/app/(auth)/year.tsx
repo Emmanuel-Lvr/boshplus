@@ -7,13 +7,13 @@ import { images } from '@/assets';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { nextJourneyRoute, recommendedYearGroup, yearGroups } from '@/data/onboarding';
+import { nextJourneyRoute, yearGroups } from '@/data/onboarding';
 import { useOnboardingStore } from '@/store/onboarding';
 import { colors } from '@/theme';
 
-type YearOption = (typeof yearGroups)[number]['years'][number];
+type YearOption = (typeof yearGroups)['hnd']['years'][number];
 
-function YearChip({ option, selected, grid, onPress }: { option: YearOption; selected: boolean; grid: boolean; onPress: () => void }) {
+function YearChip({ option, selected, onPress }: { option: YearOption; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="radio"
@@ -23,19 +23,17 @@ function YearChip({ option, selected, grid, onPress }: { option: YearOption; sel
         Haptics.selectionAsync();
         onPress();
       }}
-      style={grid ? { width: '48.5%' } : undefined}
+      style={{ width: '48.5%' }}
     >
       {({ pressed }) => (
         <View
-          className={`rounded-xl ${selected ? 'bg-primary-fixed/20' : 'bg-surface-container-lowest'} ${grid ? 'p-3.5' : 'flex-row items-center gap-1.5 px-4 py-2.5'}`}
+          className={`rounded-xl ${selected ? 'bg-primary-fixed/20' : 'bg-surface-container-lowest'} p-3.5`}
           style={{
             transform: [{ translateY: pressed ? 3 : 0 }],
             boxShadow: pressed ? '0 0 0 0 transparent' : `0 ${selected ? 4 : 3}px 0 0 ${selected ? colors.primary : colors['outline-variant']}`,
           }}
         >
-          {grid ? (
-            <>
-              <View className="mb-1 flex-row items-center justify-between">
+          <View className="mb-1 flex-row items-center justify-between">
                 <Text variant="headline-sm" className={selected ? 'text-primary' : 'text-on-surface'}>
                   {option.label}
                 </Text>
@@ -44,22 +42,6 @@ function YearChip({ option, selected, grid, onPress }: { option: YearOption; sel
               <Text variant="body-sm" weight={selected ? '700' : '500'} className={selected ? 'text-primary' : 'text-on-surface-variant'}>
                 {option.sub}
               </Text>
-            </>
-          ) : (
-            <>
-              <Text variant="body-md" weight="800" className={selected ? 'text-primary' : 'text-on-surface'}>
-                {option.label}
-              </Text>
-              {option.badge ? (
-                <View className={`rounded px-1.5 py-0.5 ${option.badgeTone === 'violet' ? 'bg-tertiary-fixed' : 'bg-surface-variant'}`}>
-                  <Text variant="label-sm" weight="800" className={option.badgeTone === 'violet' ? 'text-on-tertiary-fixed' : 'text-on-surface-variant'}>
-                    {option.badge}
-                  </Text>
-                </View>
-              ) : null}
-              {selected ? <Icon name="check" size={16} color={colors.primary} /> : null}
-            </>
-          )}
         </View>
       )}
     </Pressable>
@@ -68,20 +50,19 @@ function YearChip({ option, selected, grid, onPress }: { option: YearOption; sel
 
 export default function YearScreen() {
   const router = useRouter();
-  const path = useOnboardingStore((s) => s.path);
+  const family = useOnboardingStore((s) => s.family);
   const year = useOnboardingStore((s) => s.year);
   const setYear = useOnboardingStore((s) => s.setYear);
   const earn = useOnboardingStore((s) => s.earn);
 
-  // The group that matches the chosen path comes first and carries the "Recommended" tag.
-  const recommended = path ? recommendedYearGroup[path] : undefined;
-  const groups = [...yearGroups].sort((a, b) => Number(b.id === recommended) - Number(a.id === recommended));
+  // GCE has no year step, so this screen only ever shows the group of the chosen family.
+  const group = family === 'bts' ? yearGroups.bts : yearGroups.hnd;
 
   return (
     <OnboardingScreen
       step="year"
       canContinue={year !== null}
-      onContinue={() => router.push(nextJourneyRoute('year', { path, level: null, status: null }) as never)}
+      onContinue={() => router.push(nextJourneyRoute('year', { family, level: null, status: null }) as never)}
     >
       <View className="mb-space-sm flex-row items-center gap-space-sm">
         <View className="relative h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-surface-container" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
@@ -106,43 +87,32 @@ export default function YearScreen() {
         </Text>
       </View>
 
-      {groups.map((g) => (
-        <View key={g.id} className="mb-space-lg">
-          <View className="mb-space-xs flex-row items-center justify-between">
-            <View className="flex-1 flex-row items-center gap-1.5">
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: g.dot }} />
-              <Text variant="label-lg" numberOfLines={1} className="flex-shrink">
-                {g.title}
-              </Text>
-            </View>
-            {g.id === recommended ? (
-              <View className="rounded-full bg-surface-container-high px-2 py-0.5">
-                <Text variant="label-sm" weight="800" className="text-primary">
-                  Recommended
-                </Text>
-              </View>
-            ) : (
-              <Text variant="label-sm" className="text-on-surface-variant">
-                {g.hint}
-              </Text>
-            )}
+      <View className="mb-space-lg">
+        <View className="mb-space-xs flex-row items-center justify-between">
+          <View className="flex-1 flex-row items-center gap-1.5">
+            <View className="h-2 w-2 rounded-full" style={{ backgroundColor: group.dot }} />
+            <Text variant="label-lg" numberOfLines={1} className="flex-shrink">
+              {group.title}
+            </Text>
           </View>
-          <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-space-sm">
-            {g.years.map((y) => (
-              <YearChip
-                key={y.id}
-                option={y}
-                grid={g.layout === 'grid'}
-                selected={year === y.id}
-                onPress={() => {
-                  setYear(y.id);
-                  earn('year');
-                }}
-              />
-            ))}
-          </View>
+          <Text variant="label-sm" className="text-on-surface-variant">
+            {group.hint}
+          </Text>
         </View>
-      ))}
+        <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-space-sm">
+          {group.years.map((y) => (
+            <YearChip
+              key={y.id}
+              option={y}
+              selected={year === y.id}
+              onPress={() => {
+                setYear(y.id);
+                earn('year');
+              }}
+            />
+          ))}
+        </View>
+      </View>
 
       <View className="flex-row items-start gap-space-sm rounded-xl bg-surface-container p-space-sm">
         <View className="h-8 w-8 items-center justify-center rounded-lg bg-primary-container">

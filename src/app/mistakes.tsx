@@ -12,17 +12,19 @@ import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { prioritise, resolveMistakes, REVIEW_BATCH } from '@/data/mistakes';
+import { useAcademicPath } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { colors, game, shadowSm, subjects } from '@/theme';
 
 export default function MistakesScreen() {
   const router = useRouter();
+  const path = useAcademicPath();
   const items = useMistakesStore((s) => s.items);
   const lastReview = useMistakesStore((s) => s.lastReview);
   const setLastReview = useMistakesStore((s) => s.setLastReview);
   const [filter, setFilter] = useState<string | null>(null);
 
-  const all = useMemo(() => prioritise(resolveMistakes(items)), [items]);
+  const all = useMemo(() => prioritise(resolveMistakes(path, items)), [path, items]);
   const bySubject = useMemo(() => {
     const map = new Map<string, { name: string; key: (typeof all)[number]['subject']['key']; count: number }>();
     for (const e of all) {

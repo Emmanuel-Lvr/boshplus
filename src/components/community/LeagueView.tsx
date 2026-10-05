@@ -11,7 +11,9 @@ import { Icon } from '@/components/ui/Icon';
 import { Bounce } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { pathInfo } from '@/academic';
 import { league, leagueRows, leagueYou, podium } from '@/data/community';
+import { useAcademicPath } from '@/store/academic';
 import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
 
@@ -95,7 +97,9 @@ function PodiumColumn({
 
 export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => void }) {
   const router = useRouter();
-  const { streak, level } = useProgress();
+  const { streak, level, name } = useProgress();
+  // The league is the student's own academic path: everyone listed studies the same path.
+  const cohort = pathInfo(useAcademicPath()).short;
   const [scope, setScope] = useState(league.activeScope);
   const [visible, setVisible] = useState(true);
   const { first, second, third } = podium;
@@ -120,7 +124,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
                 <View className="min-w-0 flex-1">
                   <View className="flex-row items-center gap-1.5">
                     <Text variant="headline-sm" numberOfLines={1} className="shrink">
-                      {leagueYou.name}
+                      {`${name} (You)`}
                     </Text>
                     <View className="rounded bg-primary-fixed px-1.5">
                       <Text variant="label-sm" className="text-primary">
@@ -253,7 +257,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
         {/* Podium */}
         <View className="mb-5 px-1 pb-4 pt-6">
           <View className="flex-row items-end justify-center" style={{ gap: 10 }}>
-            <PodiumColumn rank={2} {...second} />
+            <PodiumColumn rank={2} {...second} school={cohort} />
 
             <View className="min-w-0 flex-1 items-center" style={{ marginTop: -20 }}>
               <View className="mb-2 items-center">
@@ -285,7 +289,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
               </Text>
               <View className="mb-2 max-w-full rounded bg-primary-fixed px-1.5 py-0.5">
                 <Text variant="label-sm" weight="700" numberOfLines={1} className="text-primary">
-                  {first.school}
+                  {cohort}
                 </Text>
               </View>
               <LinearGradient
@@ -297,12 +301,12 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
                   1st
                 </Text>
                 <Text variant="label-sm" numberOfLines={1} className="max-w-full px-1 text-center text-on-secondary-fixed">
-                  {first.pedestal}
+                  {cohort}
                 </Text>
               </LinearGradient>
             </View>
 
-            <PodiumColumn rank={3} {...third} nameColor={colors.primary} />
+            <PodiumColumn rank={3} {...third} school={cohort} nameColor={colors.primary} />
           </View>
         </View>
 

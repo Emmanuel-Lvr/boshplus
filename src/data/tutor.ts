@@ -1,28 +1,137 @@
-export const tutorContext = {
-  course: 'GCE A-Level · Computer Science',
-  topic: 'Recursion & OOP',
-  mode: 'Socratic Mode',
-};
+import { pathInfo, studentSubjectNames, tutorHeaderLabel, type AcademicPath, type AcademicProfile } from '@/academic';
 
 export const tutorQuota = '8 of 10 free AI queries remaining today';
 
-export const tutorChips = [
-  { icon: 'assignment', color: '#183ce6', label: 'Give me an exam example', prompt: 'Give me a Cameroon GCE A-Level past exam question on this concept.' },
-  { icon: 'quiz', color: '#5e25e1', label: 'Create a 3-question quiz', prompt: 'Create a 3-question quick quiz on base cases.' },
-  { icon: 'translate', color: '#775a00', label: 'Explain in French / Pidgin', prompt: 'Can you explain recursion again in French or Pidgin English?' },
-  { icon: 'style', color: '#2848ee', label: 'Make flashcards', prompt: 'Make flashcards for recursion concepts.' },
-];
+/** The header strip: the student's path and main subject, the current topic and the teaching mode. */
+export function tutorContextFor(profile: AcademicProfile) {
+  return { course: tutorHeaderLabel(profile), topic: TUTOR_DEMOS[profile.path].topic, mode: 'Socratic Mode' };
+}
 
-type Seg = { text: string; tone?: 'plain' | 'comment' | 'keyword' | 'fn' | 'string' };
+/** Suggested prompts, worded for the student's path so the tutor is asked path-appropriate questions. */
+export function tutorChipsFor(profile: AcademicProfile) {
+  const info = pathInfo(profile.path);
+  const topic = TUTOR_DEMOS[profile.path].topic;
+  return [
+    { icon: 'assignment', color: '#183ce6', label: 'Give me an exam example', prompt: `Give me a ${info.short} past exam question on ${topic.toLowerCase()}.` },
+    { icon: 'quiz', color: '#5e25e1', label: 'Create a 3-question quiz', prompt: `Create a 3-question ${info.short} quick quiz on ${topic.toLowerCase()}.` },
+    { icon: 'translate', color: '#775a00', label: 'Explain in French / Pidgin', prompt: `Can you explain ${topic.toLowerCase()} again in French or Pidgin English?` },
+    { icon: 'style', color: '#2848ee', label: 'Make flashcards', prompt: `Make ${info.short} flashcards for ${topic.toLowerCase()}.` },
+  ];
+}
 
-export const tutorCode: { indent: number; segments: Seg[] }[] = [
-  { indent: 0, segments: [{ text: 'def ', tone: 'keyword' }, { text: 'open_doll', tone: 'fn' }, { text: '(n):' }] },
-  { indent: 1, segments: [{ text: 'if ', tone: 'keyword' }, { text: 'n == 1: ' }, { text: '# 🛑 BASE CASE: stop!', tone: 'comment' }] },
-  { indent: 2, segments: [{ text: 'return ', tone: 'keyword' }, { text: '"Smallest doll found!"', tone: 'string' }] },
-  { indent: 1, segments: [{ text: 'return ', tone: 'keyword' }, { text: 'open_doll(n - 1) ' }, { text: '# 🔄 RECURSIVE STEP', tone: 'comment' }] },
-];
+/** The greeting: names the student's own subjects. */
+export function tutorGreeting(name: string, profile: AcademicProfile): string {
+  const names = studentSubjectNames(profile);
+  const shown = names.length > 2 ? `${names.slice(0, 2).join(' or ')} or something else` : names.join(' or ');
+  return `Hello ${name}! 👋 Working on ${shown} today? Ask me any concept, past exam question, or practice challenge.`;
+}
 
-export const tutorCodeText = `def open_doll(n):
-    if n == 1: # 🛑 BASE CASE: stop!
-        return "Smallest doll found!"
-    return open_doll(n - 1) # 🔄 RECURSIVE STEP`;
+/** A sample question for the Practice card. */
+export const tutorSamplePrompt = (path: AcademicPath) => TUTOR_DEMOS[path].sample;
+
+type Tone = 'plain' | 'comment' | 'keyword' | 'fn' | 'string';
+export type CodeSeg = { text: string; tone?: Tone };
+
+/** Inline emphasis inside an explanation paragraph. */
+export type Run = { text: string; style?: 'primary' | 'tertiary' | 'underline' | 'error' };
+
+export interface TutorDemo {
+  topic: string;
+  /** Short prompt shown on the Practice card. */
+  sample: string;
+  question: string;
+  analogy: string;
+  paragraphs: Run[][];
+  code?: { file: string; lines: { indent: number; segments: CodeSeg[] }[]; text: string };
+  takeaway: string;
+}
+
+/** The sample exchange on the tutor screen, one per academic path. */
+const TUTOR_DEMOS: Record<AcademicPath, TutorDemo> = {
+  GCE_OL: {
+    topic: 'Quadratic equations',
+    sample: '"Solve x² + 5x + 6 = 0"',
+    question: 'How do I solve a quadratic equation by factorising? I always get stuck on the signs!',
+    analogy: ' Number Detective',
+    paragraphs: [
+      [{ text: 'Think of ' }, { text: 'x² + 5x + 6 = 0', style: 'primary' }, { text: ' as a little puzzle: find two numbers that multiply to give 6 and add up to give 5.' }],
+      [
+        { text: 'Those numbers are ' },
+        { text: '2 and 3', style: 'tertiary' },
+        { text: ', so the equation becomes (x + 2)(x + 3) = 0. If two things multiply to give zero, one of them ' },
+        { text: 'must', style: 'underline' },
+        { text: ' be zero, so x = −2 or x = −3.' },
+      ],
+    ],
+    takeaway: 'Multiply to give the last number, add to give the middle number, then set each bracket to zero.',
+  },
+  GCE_AL: {
+    topic: 'Differentiation',
+    sample: '"Differentiate x² sin x"',
+    question: 'Explain the product rule for differentiation. How do I know when to use it?',
+    analogy: ' Two Moving Parts',
+    paragraphs: [
+      [{ text: 'Picture a rectangle whose width ' }, { text: 'u', style: 'primary' }, { text: ' and height ' }, { text: 'v', style: 'primary' }, { text: ' both change as x changes. The area uv changes in two ways at once.' }],
+      [
+        { text: 'The width grows while the height stays put, ' },
+        { text: 'plus', style: 'tertiary' },
+        { text: ' the height grows while the width stays put: (uv)′ = u′v + uv′. Use it whenever two functions of x are ' },
+        { text: 'multiplied', style: 'underline' },
+        { text: ', for example y = x² sin x gives y′ = 2x sin x + x² cos x.' },
+      ],
+    ],
+    takeaway: 'Product of two functions of x? Differentiate one at a time and add: u′v + uv′.',
+  },
+  HND: {
+    topic: 'Database normalisation',
+    sample: '"Explain 3NF with an example"',
+    question: 'Explain database normalisation up to 3NF. I always mix up 2NF and 3NF!',
+    analogy: ' Tidying the Spreadsheet',
+    paragraphs: [
+      [{ text: 'Imagine one big spreadsheet where a customer’s city is repeated on ' }, { text: 'every order row', style: 'primary' }, { text: '. Normalisation splits it so each fact is stored exactly once.' }],
+      [
+        { text: '2NF removes ' },
+        { text: 'partial dependencies', style: 'tertiary' },
+        { text: ' on part of a composite key. 3NF removes ' },
+        { text: 'transitive dependencies', style: 'error' },
+        { text: ': a non-key column (city) that depends on another non-key column (customer) must move to its own table.' },
+      ],
+    ],
+    code: {
+      file: ' sql · normalise.sql',
+      lines: [
+        { indent: 0, segments: [{ text: '-- city depends on customer_id, not on the order', tone: 'comment' }] },
+        { indent: 0, segments: [{ text: 'CREATE TABLE ', tone: 'keyword' }, { text: 'customers', tone: 'fn' }, { text: ' (customer_id INT PRIMARY KEY, city VARCHAR(50));' }] },
+        { indent: 0, segments: [{ text: 'CREATE TABLE ', tone: 'keyword' }, { text: 'orders', tone: 'fn' }, { text: ' (order_id INT PRIMARY KEY,' }] },
+        { indent: 1, segments: [{ text: 'customer_id INT REFERENCES customers(customer_id));' }] },
+      ],
+      text: `-- city depends on customer_id, not on the order
+CREATE TABLE customers (customer_id INT PRIMARY KEY, city VARCHAR(50));
+CREATE TABLE orders (order_id INT PRIMARY KEY,
+    customer_id INT REFERENCES customers(customer_id));`,
+    },
+    takeaway: 'Every non-key column should depend on the key, the whole key, and nothing but the key.',
+  },
+  BTS: {
+    topic: 'Double-entry bookkeeping',
+    sample: '"Record a cash purchase of equipment"',
+    question: 'Why does every transaction have both a debit and a credit?',
+    analogy: ' Two Sides of One Coin',
+    paragraphs: [
+      [{ text: 'Whenever value moves, it moves ' }, { text: 'from somewhere to somewhere', style: 'primary' }, { text: '. Double entry records both ends so the books always balance.' }],
+      [
+        { text: 'Buy a 100,000 FCFA machine with cash: ' },
+        { text: 'Machinery', style: 'tertiary' },
+        { text: ' goes up (debit 100,000) and ' },
+        { text: 'Cash', style: 'tertiary' },
+        { text: ' goes down (credit 100,000). Total debits equal total credits, so if the trial balance ' },
+        { text: 'does not', style: 'underline' },
+        { text: ' balance, there is an error to find.' },
+      ],
+    ],
+    takeaway: 'Every entry has equal debits and credits, so the trial balance is your built-in error check.',
+  },
+};
+
+/** The sample exchange for the student's path. */
+export const tutorDemoFor = (path: AcademicPath): TutorDemo => TUTOR_DEMOS[path];

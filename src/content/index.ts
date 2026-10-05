@@ -1,3 +1,4 @@
+import { getContentForAcademicPath, type AcademicPath } from '@/academic';
 import type { QuizQuestion } from '@/data/quiz';
 
 import { mathsAL } from './maths-al';
@@ -5,10 +6,23 @@ import type { Course, Lesson, Unit } from './types';
 
 export type { Course, Lesson, LessonBlock, Unit } from './types';
 
-/** Every course in the app. Learn shows the first one until subject switching exists. */
-export const courses: Course[] = [mathsAL];
+/**
+ * Every course in the app. Private on purpose: screens reach courses only through the path-scoped
+ * accessors below, so a course from another academic path can never be listed by accident.
+ */
+const ALL_COURSES: Course[] = [mathsAL];
 
-export const primaryCourse = (): Course => courses[0];
+/** The courses of one academic path. */
+export const getCourses = (path: AcademicPath): Course[] => getContentForAcademicPath(ALL_COURSES, path);
+
+/**
+ * The course Learn, Home and Profile show: the first course of the student's subjects, or of the
+ * path when none of their subjects has a course yet. Undefined when the path has no courses at all.
+ */
+export function getActiveCourse(path: AcademicPath, subjectIds: readonly string[] = []): Course | undefined {
+  const courses = getCourses(path);
+  return courses.find((c) => subjectIds.includes(c.subjectId)) ?? courses[0];
+}
 
 export interface LessonRef {
   course: Course;
@@ -22,8 +36,9 @@ export interface LessonRef {
 
 export const courseLessons = (course: Course): Lesson[] => course.units.flatMap((u) => u.lessons);
 
-export function findLesson(id?: string): LessonRef | undefined {
-  for (const course of courses) {
+/** A lesson by id, only when it belongs to `path` (an id from another path is "not found"). */
+export function findLesson(path: AcademicPath, id?: string): LessonRef | undefined {
+  for (const course of getCourses(path)) {
     let number = 0;
     for (const unit of course.units) {
       for (let i = 0; i < unit.lessons.length; i++) {
@@ -35,12 +50,18 @@ export function findLesson(id?: string): LessonRef | undefined {
   return undefined;
 }
 
-export function findUnit(id?: string): { course: Course; unit: Unit } | undefined {
-  for (const course of courses) {
+export function findUnit(path: AcademicPath, id?: string): { course: Course; unit: Unit } | undefined {
+  for (const course of getCourses(path)) {
     const unit = course.units.find((u) => u.id === id);
     if (unit) return { course, unit };
   }
   return undefined;
+}
+
+/** Ids of the finished lessons that belong to `path`. Progress is stored by lesson id across paths. */
+export function lessonIdsForPath(path: AcademicPath, doneIds: readonly string[]): string[] {
+  const own = new Set(getCourses(path).flatMap((c) => courseLessons(c).map((l) => l.id)));
+  return doneIds.filter((id) => own.has(id));
 }
 
 export type LessonState = 'done' | 'current' | 'locked';
@@ -69,7 +90,7 @@ export function unitTestQuestions(unit: Unit): QuizQuestion[] {
 }
 
 /** Small deterministic PRNG so "today's practice" is stable for the day. */
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   let a = seed;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -80,19 +101,6 @@ function mulberry32(seed: number) {
 }
 
 export const hashString = (s: string) => [...s].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7);
-
-/** Mixed practice from lessons the student has finished (or the first lesson when none are). */
-export function dailyPractice(course: Course, doneIds: string[], seed: string, size = 10): QuizQuestion[] {
-  const lessons = courseLessons(course);
-  const pool = lessons.filter((l) => doneIds.includes(l.id)).flatMap((l) => l.questions);
-  const source = pool.length ? pool : lessons[0].questions;
-  const rand = mulberry32(hashString(seed));
-  return [...source]
-    .map((q) => ({ q, k: rand() }))
-    .sort((a, b) => a.k - b.k)
-    .slice(0, size)
-    .map((x) => x.q);
-}
 
 export interface Score {
   correct: number;

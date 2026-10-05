@@ -10,7 +10,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { JOURNEY_ROUTE, journeyPercent, type JourneyStep } from '@/data/onboarding';
-import { useOnboardingStore, useSetupXp } from '@/store/onboarding';
+import { useDraftPath, useOnboardingStore, useSetupXp } from '@/store/onboarding';
 import { colors } from '@/theme';
 
 export interface OnboardingScreenProps {
@@ -28,10 +28,11 @@ export interface OnboardingScreenProps {
 export function OnboardingScreen({ step, children, onContinue, canContinue = true, continueLabel = 'Continue' }: OnboardingScreenProps) {
   const router = useRouter();
   const xp = useSetupXp();
-  const path = useOnboardingStore((s) => s.path);
+  const family = useOnboardingStore((s) => s.family);
   const level = useOnboardingStore((s) => s.level);
   const status = useOnboardingStore((s) => s.status);
-  const percent = journeyPercent(step, { path, level, status });
+  const draftPath = useDraftPath();
+  const percent = journeyPercent(step, { family, level, status });
 
   return (
     <Screen
@@ -56,16 +57,21 @@ export function OnboardingScreen({ step, children, onContinue, canContinue = tru
               </Text>
             </View>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Skip the rest of personalisation"
-            onPress={() => router.push(JOURNEY_ROUTE.subjects as never)}
-            className="min-h-[44px] min-w-[44px] items-center justify-center"
-          >
-            <Text variant="label-md" className="text-on-surface-variant">
-              Skip
-            </Text>
-          </Pressable>
+          {/* Skipping is only possible once the academic path is decided: everything after it is optional. */}
+          {draftPath && step !== 'path' && step !== 'level' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Skip the rest of personalisation"
+              onPress={() => router.push(JOURNEY_ROUTE.subjects as never)}
+              className="min-h-[44px] min-w-[44px] items-center justify-center"
+            >
+              <Text variant="label-md" className="text-on-surface-variant">
+                Skip
+              </Text>
+            </Pressable>
+          ) : (
+            <View className="min-h-[44px] min-w-[44px]" />
+          )}
         </>
       }
       belowHeader={

@@ -19,7 +19,7 @@ export default function GceLevelScreen() {
     <OnboardingScreen
       step="level"
       canContinue={level !== null}
-      onContinue={() => router.push(nextJourneyRoute('level', { path: 'gce', level, status: null }) as never)}
+      onContinue={() => router.push(nextJourneyRoute('level', { family: 'gce', level, status: null }) as never)}
     >
       <View className="mb-space-md gap-1">
         <Text variant="headline-md">Which level are you on?</Text>
