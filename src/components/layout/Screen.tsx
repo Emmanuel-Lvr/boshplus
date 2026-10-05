@@ -1,10 +1,12 @@
 import { BlurView } from 'expo-blur';
-import { useState, type ReactNode } from 'react';
-import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { NAV_HEIGHT, navBottomOffset } from './AnimatedPillNavigation';
+import { setNavCompact } from './navChrome';
+
 export const HEADER_HEIGHT = 64;
-export const TAB_BAR_HEIGHT = 64;
 
 export interface ScreenProps {
   children: ReactNode;
@@ -26,7 +28,7 @@ export interface ScreenProps {
   footerBlur?: boolean;
   /** Footer drop-shadow override. */
   footerShadow?: string;
-  /** Reserve room for the floating bottom tab bar. */
+  /** Reserve room for the floating pill navigation. */
   tabBar?: boolean;
   /** Extra padding at the end of the scroll area. */
   bottomPad?: number;
@@ -59,7 +61,22 @@ export function Screen({
 
   const fallbackTop = header ? insets.top + HEADER_HEIGHT : insets.top;
   const top = topHeight || fallbackTop;
-  const bottom = footer ? footerHeight + footerOffset : (tabBar ? TAB_BAR_HEIGHT : 0) + insets.bottom;
+  // Room taken by the floating pill: its height plus the gap below it (which already clears the home indicator).
+  const navReserve = tabBar ? NAV_HEIGHT + navBottomOffset(insets.bottom) : 0;
+  const bottom = footer ? footerHeight + footerOffset : tabBar ? navReserve + 12 : insets.bottom;
+
+  // Scrolling down shrinks the pill a little; scrolling up (or reaching the top) restores it.
+  const lastY = useRef(0);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    const delta = y - lastY.current;
+    lastY.current = y;
+    if (y < 16 || delta < -4) setNavCompact(false);
+    else if (delta > 4) setNavCompact(true);
+  };
+  useEffect(() => {
+    if (tabBar) setNavCompact(false);
+  }, [tabBar]);
 
   const body = (
     <View style={{ paddingTop: top, paddingBottom: bottom + bottomPad }}>{children}</View>
@@ -68,7 +85,7 @@ export function Screen({
   return (
     <View className="flex-1 bg-surface">
       {scroll ? (
-        <ScrollView showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never">
+        <ScrollView showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar ? onScroll : undefined} scrollEventThrottle={16}>
           {body}
         </ScrollView>
       ) : (
@@ -98,7 +115,7 @@ export function Screen({
       {overlay ? (
         <View
           pointerEvents="box-none"
-          style={{ position: 'absolute', left: 0, right: 0, bottom: (tabBar ? TAB_BAR_HEIGHT : 0) + insets.bottom }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: tabBar ? navReserve + 8 : insets.bottom }}
         >
           {overlay}
         </View>

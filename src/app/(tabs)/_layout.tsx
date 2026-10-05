@@ -8,11 +8,11 @@ export default function TabsLayout() {
   // local state (a picked unit, a filter chip, a search) from the old path survives.
   const epoch = useAcademicStore((s) => s.epoch);
   return (
-    <Tabs key={epoch} tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, tabBarStyle: { position: 'absolute', left: 0, right: 0, bottom: 0 } }}>
+    <Tabs key={epoch} tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, tabBarStyle: { position: 'absolute', left: 0, right: 0, bottom: 0, pointerEvents: 'box-none' } }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="learn" options={{ title: 'Learn' }} />
-      <Tabs.Screen name="past-questions" options={{ title: 'Past Papers' }} />
       <Tabs.Screen name="practice" options={{ title: 'Practice' }} />
+      <Tabs.Screen name="past-questions" options={{ title: 'Past Papers' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
       {/* Community is reached from Profile, so it has no tab of its own. */}
       <Tabs.Screen name="community" options={{ href: null }} />
