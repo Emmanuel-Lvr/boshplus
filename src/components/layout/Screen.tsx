@@ -4,6 +4,8 @@ import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NAV_HEIGHT, navBottomOffset } from './AnimatedPillNavigation';
+import { blurTint, colors, glass } from '@/theme';
+
 import { setNavCompact } from './navChrome';
 
 export const HEADER_HEIGHT = 64;
@@ -94,7 +96,7 @@ export function Screen({
       {header ? (
         <BlurView
           intensity={40}
-          tint="light"
+          tint={blurTint()}
           onLayout={(e: LayoutChangeEvent) => setTopHeight(Math.round(e.nativeEvent.layout.height))}
           style={{
             position: 'absolute',
@@ -102,7 +104,7 @@ export function Screen({
             left: 0,
             right: 0,
             paddingTop: insets.top,
-            backgroundColor: 'rgba(252,248,255,0.8)',
+            backgroundColor: glass(0.8),
             boxShadow: belowHeader ? undefined : '0 1px 8px rgba(0,0,0,0.04)',
           }}
         >
@@ -124,7 +126,7 @@ export function Screen({
         footerBlur ? (
           <BlurView
             intensity={40}
-            tint="light"
+            tint={blurTint()}
             onLayout={(e: LayoutChangeEvent) => setFooterHeight(Math.round(e.nativeEvent.layout.height))}
             style={{
               position: 'absolute',
@@ -133,7 +135,7 @@ export function Screen({
               right: 0,
               paddingBottom: footerOffset > 0 ? 0 : insets.bottom,
               boxShadow: footerShadow,
-              backgroundColor: footerBackground ?? '#ffffff',
+              backgroundColor: footerBackground ?? colors['surface-container-lowest'],
             }}
           >
             {footer}
@@ -148,7 +150,7 @@ export function Screen({
               right: 0,
               paddingBottom: footerOffset > 0 ? 0 : insets.bottom,
               boxShadow: footerShadow,
-              backgroundColor: footerBackground ?? '#ffffff',
+              backgroundColor: footerBackground ?? colors['surface-container-lowest'],
             }}
           >
             {footer}

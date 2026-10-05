@@ -14,7 +14,7 @@ import { courseStats, currentLesson, findLesson, getActiveCourse, type Course } 
 import { buildPath, currentUnitId, type PathItem } from '@/data/learn';
 import { useAcademicProfile } from '@/store/academic';
 import { useProgress } from '@/store/user';
-import { colors, shadowSm } from '@/theme';
+import { colors, glass, inkOnSurface, isDark, shadowSm } from '@/theme';
 
 function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; onUnit: (id: string) => void }) {
   const { lessonIds, scores } = useProgress();
@@ -24,16 +24,16 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
   const chips = [{ id: 'all', label: 'All Units' }, ...course.units.map((u, i) => ({ id: u.id, label: `Unit ${i + 1}: ${u.short}`, current: u.id === currentId }))];
 
   return (
-    <View className="px-gutter pb-space-sm pt-space-xs" style={{ backgroundColor: 'rgba(252,248,255,0.95)', boxShadow: '0 2px 12px rgba(24,60,230,0.06)' }}>
+    <View className="px-gutter pb-space-sm pt-space-xs" style={{ backgroundColor: glass(0.95), boxShadow: '0 2px 12px rgba(24,60,230,0.06)' }}>
       <View className="mb-space-xs flex-row items-center justify-between gap-space-sm">
         <View className="min-w-0 flex-1 flex-row items-center gap-space-sm">
           <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: `${theme.accent}26` }}>
-            <Icon name={course.icon} size={22} color={theme.ink} />
+            <Icon name={course.icon} size={22} color={inkOnSurface(theme.ink)} />
           </View>
           <View className="min-w-0 flex-1">
             <View className="flex-row">
               <View className="rounded-full px-1.5 py-0.5" style={{ backgroundColor: `${theme.accent}33` }}>
-                <Text variant="label-sm" className="uppercase tracking-wider" style={{ color: theme.ink }}>
+                <Text variant="label-sm" className="uppercase tracking-wider" style={{ color: inkOnSurface(theme.ink) }}>
                   {course.levelTag}
                 </Text>
               </View>
@@ -54,7 +54,7 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
       <View className="rounded-xl bg-surface-container-lowest p-space-xs" style={{ boxShadow: shadowSm }}>
         <View className="mb-1.5 flex-row items-center justify-between">
           <View className="flex-row items-center gap-1">
-            <Icon name="checklist" size={16} color={theme.ink} />
+            <Icon name="checklist" size={16} color={inkOnSurface(theme.ink)} />
             <Text variant="label-md" className="text-on-surface-variant">
               {stats.done}/{stats.total} Lessons ({stats.percent}%)
             </Text>
@@ -136,7 +136,7 @@ function LearnPath({ course, items, onItem }: { course: Course; items: PathItem[
         {points.length === items.length && width > 0 ? (
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             <Svg width="100%" height="100%">
-              <Path d={curve(points)} fill="none" stroke="#d5d8e8" strokeDasharray="2 1" strokeLinecap="round" strokeWidth={14} />
+              <Path d={curve(points)} fill="none" stroke={isDark() ? colors['outline-variant'] : '#d5d8e8'} strokeDasharray="2 1" strokeLinecap="round" strokeWidth={14} />
               {done.length > 1 ? <Path d={curve(done)} fill="none" stroke={theme.accent} strokeLinecap="round" strokeWidth={10} /> : null}
             </Svg>
           </View>

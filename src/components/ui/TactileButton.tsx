@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, game, type FontWeight } from '@/theme';
+import { colors, game, isDark, type FontWeight } from '@/theme';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -18,15 +18,15 @@ interface ToneSpec {
 }
 
 /** Edge colours are the darker shade drawn as `shadow-[0_4px_0_0_…]` in the Stitch screens. */
-const TONES: Record<TactileTone, ToneSpec> = {
-  primary: { bg: colors['primary-container'], fg: colors['on-primary'], edge: colors.primary },
-  pill: { bg: colors.primary, fg: colors['on-primary'], edge: colors['on-primary-fixed'] },
-  tertiary: { bg: colors.tertiary, fg: colors['on-tertiary'], edge: colors['on-tertiary-fixed-variant'] },
+const tones = (): Record<TactileTone, ToneSpec> => ({
+  primary: { bg: colors['primary-container'], fg: colors['on-primary'], edge: isDark() ? '#2741d9' : colors.primary },
+  pill: { bg: colors.primary, fg: colors['on-primary'], edge: isDark() ? '#3d5afe' : colors['on-primary-fixed'] },
+  tertiary: { bg: colors.tertiary, fg: colors['on-tertiary'], edge: isDark() ? '#5e25e1' : colors['on-tertiary-fixed-variant'] },
   reward: { bg: game.yellow, fg: game.ink, edge: game['yellow-edge'] },
   success: { bg: game.mint, fg: colors['on-primary'], edge: game['mint-edge'] },
   outline: { bg: colors['surface-container-lowest'], fg: colors['primary-container'], edge: game.line, border: game.line },
   soft: { bg: colors['surface-container'], fg: colors.primary, edge: colors['outline-variant'] },
-};
+});
 
 const SIZES: Record<TactileSize, { height: number; radius: number; edge: number; px: number }> = {
   lg: { height: 52, radius: 16, edge: 4, px: 16 },
@@ -81,7 +81,7 @@ export function TactileButton({
   flex,
   style,
 }: TactileButtonProps) {
-  const base = TONES[tone];
+  const base = tones()[tone];
   const t: ToneSpec = disabled
     ? { bg: game.line, fg: game['ink-disabled'], edge: '#CBD0E2' }
     : { ...base, bg: bgColor ?? base.bg, fg: fgColor ?? base.fg, edge: edgeColor ?? base.edge };

@@ -8,8 +8,6 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } fr
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Text } from '@/components/ui/Text';
-import { colors } from '@/theme';
-
 import { navCompact, setNavCompact } from './navChrome';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -34,14 +32,15 @@ export const NAV_HEIGHT = 68;
 /** Distance from the bottom edge of the screen to the pill: just above the home indicator, never touching the edge. */
 export const navBottomOffset = (insetBottom: number) => Math.max(insetBottom - 4, 0) + 16;
 
-const SIDE_MARGIN = 16;
+/** Narrow phones get a smaller side margin so every tab keeps a comfortable touch target. */
+const sideMargin = (screen: number) => (screen < 360 ? 8 : 16);
 const MAX_WIDTH = 420;
 const PADDING = 8;
 const BORDER = 1;
 const ICON = 24;
 const GAP = 6;
 /** Room the longest label needs next to its icon, including padding. */
-const LABEL_ROOM = 112;
+const LABEL_ROOM = 104;
 const SPRING = { damping: 24, stiffness: 240, mass: 0.9 } as const;
 const PRESS_SPRING = { damping: 14, stiffness: 320, mass: 0.7 } as const;
 
@@ -91,8 +90,8 @@ const PALETTE = {
     edge: 'rgba(20,20,43,0.07)',
     shadow: '0 12px 32px rgba(20,20,43,0.16), 0 2px 8px rgba(20,20,43,0.06)',
     indicator: 'rgba(61,90,254,0.14)',
-    idle: colors['on-surface-variant'],
-    active: colors.primary,
+    idle: '#444656',
+    active: '#183ce6',
     tint: 'light' as const,
   },
   dark: {
@@ -219,7 +218,7 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
   const scheme = useColorScheme();
   const palette = scheme === 'dark' ? PALETTE.dark : PALETTE.light;
   const { width: screen } = useWindowDimensions();
-  const pillWidth = Math.min(screen - SIDE_MARGIN * 2, MAX_WIDTH);
+  const pillWidth = Math.min(screen - sideMargin(screen) * 2, MAX_WIDTH);
   const trackWidth = pillWidth - (PADDING + BORDER) * 2;
   const extra = extraFor(trackWidth);
   const count = items.length;

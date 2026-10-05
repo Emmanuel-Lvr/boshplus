@@ -102,8 +102,8 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
             className="flex-row items-center gap-1 rounded-full bg-secondary-container px-3 py-1"
             style={{ boxShadow: '0 3px 0 0 #cca025' }}
           >
-            <Icon name="flag" size={16} color={colors['on-secondary-fixed']} />
-            <Text variant="headline-sm" weight="900" className="uppercase tracking-wide text-on-secondary-fixed" style={{ fontSize: 12 }}>
+            <Icon name="flag" size={16} color={colors['on-secondary-container']} />
+            <Text variant="headline-sm" weight="900" className="uppercase tracking-wide text-on-secondary-container" style={{ fontSize: 12 }}>
               Start Here
             </Text>
           </View>

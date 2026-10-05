@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { forumCta, forumFiltersFor, forumLive, getForumPosts, type ForumPost, type ForumTopic } from '@/data/community';
 import { useAcademicPath } from '@/store/academic';
 import { useProgress } from '@/store/user';
-import { colors, shadowMd, shadowSm } from '@/theme';
+import { colors, glass, shadowMd, shadowSm } from '@/theme';
 
 const SHADOW_XL = '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)';
 
@@ -261,7 +261,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
       header={<AppHeader streak={streak} level={level} />}
       bottomPad={96}
       belowHeader={
-        <View className="gap-space-sm px-gutter pb-space-sm pt-space-xs" style={{ backgroundColor: 'rgba(252,248,255,0.95)', boxShadow: shadowSm }}>
+        <View className="gap-space-sm px-gutter pb-space-sm pt-space-xs" style={{ backgroundColor: glass(0.95), boxShadow: shadowSm }}>
           <CommunitySwitch active="forum" onChange={onSwitch} />
 
           <View className="justify-center">

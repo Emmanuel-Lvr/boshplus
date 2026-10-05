@@ -15,7 +15,7 @@ import { pathInfo } from '@/academic';
 import { league, leagueRows, leagueYou, podium } from '@/data/community';
 import { useAcademicPath } from '@/store/academic';
 import { useProgress } from '@/store/user';
-import { colors } from '@/theme';
+import { colors, glass } from '@/theme';
 
 function Divider({ label, color }: { label: string; color: string }) {
   return (
@@ -335,7 +335,7 @@ function Row({ row, muted }: { row: (typeof leagueRows)[number]; muted?: boolean
     <View
       className="flex-row items-center justify-between rounded-2xl p-3"
       style={{
-        backgroundColor: muted ? 'rgba(255,255,255,0.8)' : colors['surface-container-lowest'],
+        backgroundColor: muted ? glass(0.8) : colors['surface-container-lowest'],
         opacity: muted ? 0.95 : 1,
         boxShadow: `0 3px 0 0 ${muted ? colors['surface-container'] : colors['surface-container-high']}`,
       }}

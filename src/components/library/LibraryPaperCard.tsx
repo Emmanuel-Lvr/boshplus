@@ -29,7 +29,7 @@ export interface LibraryPaperCardProps {
   onMore: () => void;
 }
 
-const GOLD = { bg: colors['secondary-fixed'], fg: colors['on-secondary-fixed'], edge: colors['secondary-fixed-dim'] };
+const gold = () => ({ bg: colors['secondary-fixed'], fg: colors['on-secondary-fixed'], edge: colors['secondary-fixed-dim'] });
 
 /** One paper in the exam library: badges, title, progress, and the Practice / PDF actions. */
 export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pdf, downloadPct, downloadBytes, onPractice, onToggleSaved, onPdf, onMore }: LibraryPaperCardProps) {
@@ -156,9 +156,9 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
             flex
             leadingIcon="lock"
             trailingIcon="workspace_premium"
-            bgColor={GOLD.bg}
-            fgColor={GOLD.fg}
-            edgeColor={GOLD.edge}
+            bgColor={gold().bg}
+            fgColor={gold().fg}
+            edgeColor={gold().edge}
             labelWeight="800"
             onPress={onPdf}
           />

@@ -15,7 +15,7 @@ import { SubjectCard } from '@/components/onboarding/SubjectCard';
 import { describeSubjectContent } from '@/content/availability';
 import { ACCOUNT_ROUTE, journeySteps, subjectsForDraft } from '@/data/onboarding';
 import { getOnboardingDraft, useDraftPath, useOnboardingStore } from '@/store/onboarding';
-import { brand } from '@/theme';
+import { blurTint, brand, glass } from '@/theme';
 
 export default function SubjectsScreen() {
   const router = useRouter();
@@ -43,7 +43,7 @@ export default function SubjectsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
       <View className="px-5 pb-2 pt-2">
         <View className="h-12 flex-row items-center justify-between">
           <Pressable accessibilityRole="button" accessibilityLabel="Go back to previous step" onPress={() => router.back()} className="-ml-2 h-12 w-12 items-center justify-center rounded-full">
@@ -87,7 +87,7 @@ export default function SubjectsScreen() {
       {/* BlurView does not process className, so its layout is inline. */}
       <BlurView
         intensity={40}
-        tint="light"
+        tint={blurTint()}
         style={{
           position: 'absolute',
           bottom: 0,
@@ -95,7 +95,7 @@ export default function SubjectsScreen() {
           right: 0,
           paddingHorizontal: 20,
           paddingTop: 12,
-          backgroundColor: 'rgba(255,255,255,0.85)',
+          backgroundColor: glass(0.85),
           borderTopWidth: 1,
           borderTopColor: brand.border,
           paddingBottom: Math.max(insets.bottom, 16) + 8,

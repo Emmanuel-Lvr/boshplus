@@ -26,8 +26,6 @@ export interface ChoiceCardProps {
   children?: ReactNode;
 }
 
-const EDGE_SELECTED = colors.primary;
-const EDGE_IDLE = colors['outline-variant'];
 
 /** A tactile radio card (Stitch: `shadow-[0_4px_0_0_#183ce6]` when selected, 3px grey lip otherwise). */
 export function ChoiceCard({ selected, onPress, icon, title, description, subtitle, tag, tile, xp, children }: ChoiceCardProps) {
@@ -46,7 +44,7 @@ export function ChoiceCard({ selected, onPress, icon, title, description, subtit
           className={selected ? 'rounded-xl bg-surface-container-low p-4' : 'rounded-xl bg-surface-container-lowest p-4'}
           style={{
             transform: [{ translateY: pressed ? 3 : 0 }],
-            boxShadow: pressed ? '0 0 0 0 transparent' : `0 ${selected ? 4 : 3}px 0 0 ${selected ? EDGE_SELECTED : EDGE_IDLE}`,
+            boxShadow: pressed ? '0 0 0 0 transparent' : `0 ${selected ? 4 : 3}px 0 0 ${selected ? colors.primary : colors['outline-variant']}`,
           }}
         >
           {selected && xp === 'float' ? (

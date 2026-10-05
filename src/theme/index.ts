@@ -1,8 +1,22 @@
+import { Appearance } from 'react-native';
+
 import tokens from './tokens';
 
-export const colors = tokens.colors as Record<keyof typeof tokens.colors, string>;
-export const game = tokens.game;
-export const brand = tokens.brand;
+/** True while the system (or the app's own override) is in dark mode. Read at call time, so it is always current. */
+export const isDark = () => Appearance.getColorScheme() === 'dark';
+
+/**
+ * A palette that answers with its light or dark value depending on the theme at the moment a value is read.
+ * Screens read it while rendering and the app root remounts when the theme changes, so inline styles follow
+ * the theme. Do not copy values out of it into module-level constants: those would be frozen to one theme.
+ */
+function themed<T extends object>(light: T, dark: T): T {
+  return new Proxy(light, { get: (target, key) => (isDark() ? dark : target)[key as keyof T] });
+}
+
+export const colors = themed(tokens.colors, tokens.darkColors) as Record<keyof typeof tokens.colors, string>;
+export const game = themed(tokens.game, tokens.darkGame);
+export const brand = themed(tokens.brand, tokens.darkBrand);
 export const subjects = tokens.subjects;
 export const spacing = tokens.spacing;
 export const radius = tokens.borderRadius;
@@ -19,3 +33,12 @@ export type { FontWeight } from './fonts';
 export const shadowSm = '0 1px 2px rgba(0,0,0,0.05)';
 /** Tailwind `shadow-md`, used on Stitch's analytics cards. */
 export const shadowMd = '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)';
+
+/** The canvas colour at a given opacity, for translucent bars that sit over scrolling content. */
+export const glass = (alpha: number) => (isDark() ? `rgba(18,18,31,${alpha})` : `rgba(252,248,255,${alpha})`);
+
+/** Tint for `BlurView`s that sit on the canvas. */
+export const blurTint = () => (isDark() ? ('dark' as const) : ('light' as const));
+
+/** A course's dark "ink" colour, lifted in dark mode so text and icons in it stay readable on dark surfaces. */
+export const inkOnSurface = (ink: string) => (isDark() ? '#aab6ff' : ink);

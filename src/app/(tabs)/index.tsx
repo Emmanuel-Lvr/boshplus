@@ -23,7 +23,7 @@ import { dayKey } from '@/lib/progress';
 import { useAcademicProfile } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
 import { useProgress } from '@/store/user';
-import { colors, game } from '@/theme';
+import { colors, game, inkOnSurface } from '@/theme';
 
 function greeting(now = new Date()) {
   const h = now.getHours();
@@ -152,12 +152,12 @@ export default function HomeScreen() {
             <View className="flex-row items-center justify-between pl-1">
               <Pill
                 icon={resumeCourse.icon}
-                iconColor={resumeCourse.tintText}
+                iconColor={inkOnSurface(resumeCourse.tintText)}
                 label={resumeCourse.subjectLabel}
                 weight="900"
                 uppercase
                 className="gap-1.5 rounded-full px-2.5 py-0.5"
-                textStyle={{ color: resumeCourse.tintText }}
+                textStyle={{ color: inkOnSurface(resumeCourse.tintText) }}
                 textClassName=""
               />
               <Text variant="label-md" weight="700" className="text-on-surface-variant">
@@ -307,6 +307,24 @@ export default function HomeScreen() {
             onPress={() => router.push('/quiz')}
           />
         </Card>
+
+        {/* 6. Community */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Open community" onPress={() => router.push('/community')}>
+          <Card lipSize={3} className="flex-row items-center gap-space-sm p-space-md">
+            <View className="h-11 w-11 items-center justify-center rounded-xl bg-tertiary-fixed">
+              <Icon name="forum" size={24} color={colors.tertiary} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text variant="label-lg" weight="800">
+                Community
+              </Text>
+              <Text variant="body-sm" className="text-on-surface-variant">
+                Ask questions and climb the {info.short} weekly league
+              </Text>
+            </View>
+            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
+          </Card>
+        </Pressable>
       </View>
     </Screen>
   );

@@ -59,8 +59,8 @@ function WeeklyChart({ progress }: { progress: Progress }) {
           </Text>
         </View>
       </View>
-      <View className="self-center rounded-full bg-on-background px-3 py-1" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-        <Text variant="label-sm" className="text-on-primary">
+      <View className="self-center rounded-full bg-inverse-surface px-3 py-1" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
+        <Text variant="label-sm" className="text-inverse-on-surface">
           {tip}
         </Text>
       </View>

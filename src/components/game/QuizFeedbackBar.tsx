@@ -120,4 +120,4 @@ export function QuizFeedbackBar({ state, question, canCheck, isLast, onHint, onC
   );
 }
 
-export const feedbackColors = { correct: '#22c55e', incorrect: game.rose };
+export const feedbackColors = { correct: '#22c55e', get incorrect() { return game.rose; } };

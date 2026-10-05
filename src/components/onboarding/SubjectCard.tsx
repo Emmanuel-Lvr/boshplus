@@ -61,7 +61,7 @@ export function SubjectCard({ subject, blurb, tag, selected, onToggle }: { subje
               <Icon name="check" size={16} color="#ffffff" />
             </View>
           ) : (
-            <View className="h-6 w-6 rounded-full bg-white" style={{ borderWidth: 2, borderColor: brand.border }} />
+            <View className="h-6 w-6 rounded-full bg-surface" style={{ borderWidth: 2, borderColor: brand.border }} />
           )}
         </View>
       )}

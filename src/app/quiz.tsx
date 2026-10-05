@@ -22,7 +22,7 @@ import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useStreak, useUserStore } from '@/store/user';
-import { colors } from '@/theme';
+import { colors, glass } from '@/theme';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
@@ -183,7 +183,7 @@ export default function QuizScreen() {
       headerPadding={8}
       header={<FlowHeader title={session.title} />}
       belowHeader={
-        <View className="gap-space-xs px-gutter py-space-sm" style={{ backgroundColor: 'rgba(252,248,255,0.95)', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
+        <View className="gap-space-xs px-gutter py-space-sm" style={{ backgroundColor: glass(0.95), boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
           <View className="flex-row items-center justify-between gap-space-xs">
             <Pressable
               accessibilityRole="button"

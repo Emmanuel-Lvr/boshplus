@@ -142,9 +142,9 @@ export default function LogInScreen() {
       <View className="gap-3">
         <Pressable accessibilityRole="button" accessibilityLabel="Continue with Apple" onPress={() => social('Apple')}>
           {({ pressed }) => (
-            <View className="h-[52px] flex-row items-center justify-center gap-3 rounded-2xl bg-on-background" style={{ transform: [{ translateY: pressed ? 2 : 0 }], boxShadow: pressed ? '0 0 0 0 transparent' : '0 3px 0 0 #191930' }}>
+            <View className="h-[52px] flex-row items-center justify-center gap-3 rounded-2xl" style={{ backgroundColor: '#191930', transform: [{ translateY: pressed ? 2 : 0 }], boxShadow: pressed ? '0 0 0 0 transparent' : '0 3px 0 0 #0b0b16' }}>
               <AppleMark />
-              <Text variant="label-md" className="text-surface-container-lowest">
+              <Text variant="label-md" style={{ color: '#ffffff' }}>
                 Continue with Apple
               </Text>
             </View>

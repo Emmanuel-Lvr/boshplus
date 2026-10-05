@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { findLesson } from '@/content';
 import { useAcademicPath } from '@/store/academic';
 import { useUserStore } from '@/store/user';
-import { colors, shadowSm } from '@/theme';
+import { colors, glass, shadowSm } from '@/theme';
 
 type Completion = 'idle' | 'completing' | 'done';
 
@@ -55,7 +55,7 @@ export default function LessonScreen() {
       headerPadding={8}
       header={<FlowHeader title="Lesson View" />}
       belowHeader={
-        <View className="gap-space-xs px-margin py-space-sm" style={{ backgroundColor: 'rgba(252,248,255,0.95)', boxShadow: shadowSm }}>
+        <View className="gap-space-xs px-margin py-space-sm" style={{ backgroundColor: glass(0.95), boxShadow: shadowSm }}>
           <View className="flex-row items-center justify-between gap-space-sm">
             <Pressable accessibilityRole="button" accessibilityLabel="Exit lesson" onPress={() => router.back()} className="h-12 w-12 items-center justify-center rounded-full bg-surface-container">
               <Icon name="close" size={24} color={colors['on-surface']} />
@@ -95,7 +95,7 @@ export default function LessonScreen() {
         </View>
       }
       footerBlur
-      footerBackground="rgba(252,248,255,0.8)"
+      footerBackground={glass(0.8)}
       footerShadow="0 -4px 16px rgba(0,0,0,0.06)"
       footer={
         <View className="w-full max-w-xl gap-2 self-center px-margin py-3">

@@ -8,13 +8,13 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { Glow } from '@/components/ui/motion';
-import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { daysUntil, pathInfo } from '@/academic';
 import { MONTH_NAMES } from '@/data/onboarding';
-import { dailyDrillFor, practiceHeader, weekly } from '@/data/practice';
+import { dailyDrillFor, practiceHeader } from '@/data/practice';
+import { weekActivity } from '@/data/profile';
 import { resolveMistakes } from '@/data/mistakes';
 import { tutorSamplePrompt } from '@/data/tutor';
 import { useAcademicProfile } from '@/store/academic';
@@ -23,11 +23,13 @@ import { useProgress } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 import { MONO_FONT } from '@/components/ui/CodeBlock';
 
-const BAR_COLOR = { primary: colors['primary-container'], today: colors['secondary-container'], empty: colors['surface-container-high'] };
+const barColor = (tone: 'primary' | 'today' | 'empty') => ({ primary: colors['primary-container'], today: colors['secondary-container'], empty: colors['surface-container-high'] })[tone];
 
 export default function PracticeScreen() {
   const router = useRouter();
-  const { streak, level } = useProgress();
+  const progress = useProgress();
+  const { streak, level } = progress;
+  const week = useMemo(() => weekActivity(progress.daily), [progress.daily]);
   const profile = useAcademicProfile();
   const info = pathInfo(profile.path);
   const dailyDrill = dailyDrillFor(profile);
@@ -60,7 +62,7 @@ export default function PracticeScreen() {
           <View className="flex-row items-center gap-1.5 rounded-full bg-surface-container px-3 py-1.5" style={{ boxShadow: shadowSm }}>
             <Icon name="insights" size={18} color={colors.tertiary} />
             <Text variant="label-sm" className="text-tertiary">
-              {practiceHeader.rank}
+              {`Level ${level}`}
             </Text>
           </View>
         </View>
@@ -178,7 +180,7 @@ export default function PracticeScreen() {
             description={`Real ${info.short} past papers, marked instantly`}
             onPress={() => router.push('/past-questions')}
             footer={
-              <FooterStat icon="school" color={colors.primary} label={info.label} />
+              <FooterStat icon="school" color={colors.primary} label={info.short} />
             }
           />
           <PracticeModeCard
@@ -187,21 +189,9 @@ export default function PracticeScreen() {
             tileFg={colors.tertiary}
             tileEdge={colors['tertiary-fixed-dim']}
             title="Spaced Repetition"
-            badge={<ModeBadge label="14 due" bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} />}
-            description="Master formulas & bio definitions"
-            footer={
-              <View>
-                <View className="mb-1 flex-row items-center justify-between">
-                  <Text variant="label-sm" className="text-on-surface-variant">
-                    Mastery
-                  </Text>
-                  <Text variant="label-sm" weight="800" className="text-tertiary">
-                    68%
-                  </Text>
-                </View>
-                <ProgressBar value={68} height={6} color={colors.tertiary} trackColor={colors['surface-container-high']} />
-              </View>
-            }
+            badge={<ModeBadge label="Soon" bg={colors['surface-container']} fg={colors.tertiary} />}
+            description="Revise key facts and formulas"
+            footer={<FooterStat icon="schedule" color={colors.tertiary} label="Coming soon" />}
           />
           <PracticeModeCard
             icon="healing"
@@ -225,7 +215,7 @@ export default function PracticeScreen() {
             onPress={() => router.push('/paywall')}
             footer={
               <View className="flex-row items-center justify-between">
-                <FooterStat icon="military_tech" color={colors.secondary} label="#24" />
+                <FooterStat icon="timer" color={colors.secondary} label="3 hours" />
                 <Text variant="label-sm" weight="800" className="text-primary" style={{ fontSize: 11 }}>
                   Papers 1 & 2 →
                 </Text>
@@ -275,19 +265,22 @@ export default function PracticeScreen() {
             <View className="flex-row items-center gap-1 rounded-full bg-surface-container-lowest px-2.5 py-1" style={{ boxShadow: shadowSm }}>
               <Icon name="trending_up" size={16} color={colors.primary} />
               <Text variant="label-md" className="text-primary">
-                {weekly.readiness}
+                {week.total} this week
               </Text>
             </View>
           </View>
           <View className="flex-row items-end gap-2 pt-2">
-            {weekly.days.map((d) => (
-              <View key={d.label} className="flex-1 items-center gap-1">
-                <View style={{ width: '100%', height: d.height, backgroundColor: BAR_COLOR[d.tone], borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
-                <Text variant="label-sm" weight={d.tone === 'today' ? '800' : undefined} className={d.tone === 'today' ? 'text-on-surface' : 'text-on-surface-variant'}>
-                  {d.label}
-                </Text>
-              </View>
-            ))}
+            {week.days.map((d) => {
+              const tone = d.today ? 'today' : d.future ? 'empty' : 'primary';
+              return (
+                <View key={d.key} className="flex-1 items-center gap-1">
+                  <View style={{ width: '100%', height: Math.round(8 + (d.future ? 0 : d.pct) * 0.48), backgroundColor: barColor(tone), borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
+                  <Text variant="label-sm" weight={d.today ? '800' : undefined} className={d.today ? 'text-on-surface' : 'text-on-surface-variant'}>
+                    {d.key}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         </View>
       </View>

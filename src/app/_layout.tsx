@@ -5,16 +5,18 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
-import { FONT_ASSETS } from '@/theme';
+import { colors, FONT_ASSETS } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  const scheme = useColorScheme();
   const sessionHydrated = useSessionStore((s) => s.hydrated);
   const academicHydrated = useAcademicStore((s) => s.hydrated);
   const signedIn = useSessionStore((s) => s.signedIn);
@@ -30,9 +32,11 @@ export default function RootLayout() {
   if ((!fontsLoaded && !fontError) || !hydrated) return null;
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fcf8ff' } }}>
+    // Keyed on the theme: when the system switches between light and dark, the tree remounts so every inline
+    // colour (read from `colors` while rendering) is recomputed. Persisted data and the session are untouched.
+    <SafeAreaProvider key={scheme}>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
         <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="quiz" />

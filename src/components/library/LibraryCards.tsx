@@ -9,7 +9,7 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { examLabel } from '@/data/library';
 import { getPaperSubject, type PastPaper } from '@/data/past-questions';
-import { colors, subjects, type SubjectKey } from '@/theme';
+import { colors, isDark, subjects, type SubjectKey } from '@/theme';
 
 /** "Continue where you left off": the unfinished paper, with Ollie cheering you on. */
 export function ContinueCard({ paper, answered, onContinue }: { paper: PastPaper; answered: number; onContinue: () => void }) {
@@ -61,7 +61,8 @@ export function SubjectChipCard({ subjectKey, name, icon, papers, selected, onPr
         <View
           className="items-center rounded-2xl px-4 py-3"
           style={{
-            width: 118,
+            minWidth: 118,
+            maxWidth: 170,
             backgroundColor: selected ? `${c.color}14` : colors['surface-container-lowest'],
             borderWidth: 2,
             borderColor: selected ? c.color : colors['surface-container-high'],
@@ -70,9 +71,9 @@ export function SubjectChipCard({ subjectKey, name, icon, papers, selected, onPr
           }}
         >
           <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: selected ? c.color : `${c.color}22` }}>
-            <Icon name={icon} size={26} color={selected ? '#ffffff' : c.edge} />
+            <Icon name={icon} size={26} color={selected ? '#ffffff' : isDark() ? c.color : c.edge} />
           </View>
-          <Text variant="label-md" weight="800" className="mt-2 text-center" numberOfLines={1}>
+          <Text variant="label-md" weight="800" className="mt-2 text-center" numberOfLines={2}>
             {name}
           </Text>
           <Text variant="label-sm" weight="600" className="text-on-surface-variant" style={{ letterSpacing: 0 }}>

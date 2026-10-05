@@ -148,7 +148,7 @@ export default function PastQuestionsScreen() {
 
   return (
     <Screen header={<AppHeader streak={progress.streak} level={progress.level} />} bottomPad={24}>
-      <View className="gap-space-md px-margin pt-space-xs">
+      <View className="gap-space-md px-margin pt-space-md">
         <View className="flex-row items-center gap-3">
           <View className="min-w-0 flex-1">
             {/* Dev only: long-press to switch Premium on or off while there is no billing. */}

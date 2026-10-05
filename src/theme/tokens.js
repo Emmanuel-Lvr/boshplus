@@ -57,6 +57,60 @@ const colors = {
   'tertiary-fixed-dim': '#cdbdff',
 };
 
+/**
+ * Dark counterparts of `colors`, one for every key. Same hues; surfaces are deep navy-violet, cards sit a step
+ * lighter than the canvas, accents are lifted so they read on dark, and the "fixed" tints become deep tones.
+ */
+const darkColors = {
+  'on-tertiary-container': '#ffffff',
+  primary: '#6b82ff',
+  'on-primary-fixed': '#dde1ff',
+  'outline-variant': '#3a3b55',
+  'on-background': '#e8e6ff',
+  'surface-bright': '#12121f',
+  'on-secondary-container': '#3a2b00',
+  'on-primary': '#ffffff',
+  'surface-variant': '#36364f',
+  'primary-fixed-dim': '#3a46a8',
+  outline: '#8b8ca3',
+  tertiary: '#9068ff',
+  'primary-container': '#3d5afe',
+  'on-secondary': '#ffffff',
+  'on-error-container': '#ffdad6',
+  'surface-container-lowest': '#1a1a2b',
+  'on-error': '#3b0a0a',
+  'secondary-container': '#fdc73a',
+  'on-surface-variant': '#b9bbd1',
+  error: '#ff8a80',
+  'surface-container-high': '#2d2d45',
+  'tertiary-fixed': '#35275f',
+  'secondary-fixed': '#4d3d0f',
+  'on-tertiary-fixed-variant': '#cdbdff',
+  'on-surface': '#e8e6ff',
+  'surface-container': '#25253b',
+  'secondary-fixed-dim': '#a67f1a',
+  'surface-tint': '#8a9aff',
+  secondary: '#f2c23a',
+  'inverse-primary': '#3d5afe',
+  'inverse-surface': '#0b0b16',
+  'primary-fixed': '#262d73',
+  'tertiary-container': '#7748fa',
+  'surface-container-low': '#1e1e31',
+  'surface-dim': '#0c0c16',
+  'on-tertiary-fixed': '#e9ddff',
+  'on-primary-container': '#ffffff',
+  'on-secondary-fixed-variant': '#ffd36b',
+  'inverse-on-surface': '#f2efff',
+  'error-container': '#5c1a1a',
+  'surface-container-highest': '#36364f',
+  'on-primary-fixed-variant': '#b4bcff',
+  'on-tertiary': '#ffffff',
+  background: '#12121f',
+  'on-secondary-fixed': '#ffe08a',
+  surface: '#12121f',
+  'tertiary-fixed-dim': '#5b44a8',
+};
+
 /** Gamification accents + tactile bottom-edge shades (Stitch DESIGN.md). */
 const game = {
   blue: '#3D5AFE',
@@ -75,6 +129,13 @@ const game = {
   ink: '#14142B',
   'ink-muted': '#55586E',
   'ink-disabled': '#A0A3BD',
+};
+
+const darkGame = {
+  ...game,
+  line: '#33344d',
+  'ink-muted': '#a9abc2',
+  'ink-disabled': '#6c6e87',
 };
 
 /**
@@ -110,6 +171,26 @@ const brand = {
   bioTint: '#F4FBEB',
   econTeal: '#12B5A0',
   econTint: '#E8F9F7',
+};
+
+const darkBrand = {
+  ...brand,
+  primaryTint: '#1d2350',
+  primaryLight: '#222a5e',
+  purpleTint: '#2a2250',
+  ink: '#f1f1ff',
+  ink2: '#b6b9d1',
+  inkLight: '#8f92a8',
+  inkMuted: '#8e90a6',
+  border: '#33344d',
+  canvas: '#12121f',
+  bgLight: '#171728',
+  surface: '#1b1b2d',
+  csTint: '#12343c',
+  chemTint: '#3d1d2d',
+  engTint: '#3d2a17',
+  bioTint: '#233316',
+  econTint: '#103630',
 };
 
 /** Fixed subject mapping (same everywhere). */
@@ -161,4 +242,4 @@ const typography = {
   'stats-counter': { size: 20, lineHeight: 24, letterSpacing: 0, weight: '900' },
 };
 
-module.exports = { colors, game, brand, subjects, borderRadius, spacing, typography };
+module.exports = { colors, darkColors, game, darkGame, brand, darkBrand, subjects, borderRadius, spacing, typography };

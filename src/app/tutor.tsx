@@ -15,7 +15,7 @@ import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorGreeting, tutorQuota
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useAcademicProfile } from '@/store/academic';
 import { useUserStore } from '@/store/user';
-import { colors, shadowSm } from '@/theme';
+import { colors, glass, shadowSm } from '@/theme';
 
 type UserMessage = { id: string; text: string; time: string };
 
@@ -53,7 +53,8 @@ function Runs({ runs }: { runs: Run[] }) {
   );
 }
 
-const TONE_COLOR = { plain: '#f2efff', comment: colors['outline-variant'], keyword: colors['secondary-fixed'], fn: colors['primary-fixed-dim'], string: colors['secondary-fixed-dim'] };
+// The code block is always dark, so these are fixed light-on-dark values rather than theme tokens.
+const TONE_COLOR = { plain: '#f2efff', comment: '#8b8ca3', keyword: '#ffdf9a', fn: '#bbc3ff', string: '#f4bf32' };
 
 export default function TutorScreen() {
   const router = useRouter();
@@ -115,7 +116,7 @@ export default function TutorScreen() {
         </View>
       }
       footerBlur
-      footerBackground="rgba(252,248,255,0.8)"
+      footerBackground={glass(0.8)}
       footerShadow="0 -4px 16px rgba(25,25,48,0.06)"
       footerOffset={keyboard}
       footer={

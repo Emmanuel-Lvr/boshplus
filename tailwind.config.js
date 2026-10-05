@@ -1,5 +1,8 @@
 const { colors, game, brand, borderRadius, spacing, typography } = require('./src/theme/tokens');
 
+/** Every colour is a CSS variable (see scripts/gen-theme-css.js) so classes follow light / dark. */
+const themed = (prefix, tokens) => Object.fromEntries(Object.keys(tokens).map((k) => [k, `rgb(var(--${prefix}-${k}) / <alpha-value>)`]));
+
 const fontSize = Object.fromEntries(
   Object.entries(typography).map(([name, t]) => [
     name,
@@ -13,7 +16,7 @@ module.exports = {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      colors: { ...colors, game, brand },
+      colors: { ...themed('c', colors), game: themed('game', game), brand: themed('brand', brand) },
       borderRadius: Object.fromEntries(
         Object.entries(borderRadius).map(([k, v]) => [k, `${v}px`]),
       ),
