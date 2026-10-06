@@ -2,6 +2,8 @@ import { sanitizeSubjects } from '@/academic/subjects';
 import { buildTutorContext } from '@/academic/tutor-context';
 import { isAcademicPath, type AcademicProfile } from '@/academic/types';
 
+import { officialSyllabusFor } from './syllabus';
+
 /** What the app sends about the student. Treated as untrusted: everything is validated before it reaches the prompt. */
 export interface TutorProfileInput {
   path?: unknown;
@@ -14,7 +16,7 @@ export interface TutorProfileInput {
 export function parseProfile(input: TutorProfileInput | undefined): AcademicProfile | null {
   if (!input || !isAcademicPath(input.path)) return null;
   const subjects = Array.isArray(input.subjects) ? input.subjects.filter((s): s is string => typeof s === 'string') : [];
-  const specialization = typeof input.specialization === 'string' ? input.specialization.slice(0, 60) : undefined;
+  const specialization = typeof input.specialization === 'string' ? input.specialization.slice(0, 160) : undefined;
   const examDate = typeof input.examDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.examDate) ? input.examDate : undefined;
   return { path: input.path, subjects: sanitizeSubjects(input.path, subjects, specialization), specialization, examDate };
 }
@@ -33,5 +35,9 @@ How to teach:
 
 /** The system prompt for one student: persona plus their academic context. */
 export function systemPromptFor(profile: AcademicProfile): string {
-  return `${PERSONA}\n\n${buildTutorContext(profile)}`;
+  const syllabus = officialSyllabusFor(profile);
+  const lock = syllabus
+    ? `\n\nOFFICIAL SYLLABUS. Teach, explain, quiz and set practice questions from the course units and topics below. If the student asks about something that is not in their official programme, say so kindly and steer back to it.\n${syllabus}`
+    : '';
+  return `${PERSONA}\n\n${buildTutorContext(profile)}${lock}`;
 }

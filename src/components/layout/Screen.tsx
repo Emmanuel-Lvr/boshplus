@@ -90,7 +90,7 @@ export function Screen({
   return (
     <View className="flex-1 bg-surface">
       {scroll ? (
-        <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar ? onScroll : undefined} scrollEventThrottle={16}>
+        <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar ? onScroll : undefined} scrollEventThrottle={16}>
           {body}
         </ScrollView>
       ) : (

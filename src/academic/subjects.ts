@@ -1,7 +1,8 @@
 import type { SubjectKey } from '@/theme';
 
 import { getContentForAcademicPath } from './filter';
-import type { AcademicPath, PathScoped } from './types';
+import { officialSpecialtiesFor, resolveSpecialtyId, specialtyTitle } from './syllabus';
+import { pathInfo, type AcademicPath, type PathScoped } from './types';
 
 /**
  * The subject catalogue. Every subject belongs to exactly one academic path, so "Mathematics" for
@@ -17,8 +18,6 @@ export interface Subject extends PathScoped {
   icon: string;
   /** Text glyph used instead of the icon on the picker tile (maths / computing). */
   glyph?: string;
-  /** HND / BTS programmes that study this subject. Absent means every programme. */
-  programs?: string[];
 }
 
 type Seed = Omit<Subject, 'academicPath'>;
@@ -48,22 +47,22 @@ const GCE_AL = forPath('GCE_AL', [
 ]);
 
 const HND = forPath('HND', [
-  { id: 'hnd-cs', name: 'Computer Science', blurb: 'Databases, networks & software process', key: 'compsci', icon: 'terminal', glyph: '</>', programs: ['software-engineering', 'networks-telecoms'] },
-  { id: 'hnd-db', name: 'Database Systems', blurb: 'SQL, normalisation & transactions', key: 'compsci', icon: 'storage', programs: ['software-engineering'] },
-  { id: 'hnd-network', name: 'Computer Networks', blurb: 'Protocols, addressing & security', key: 'compsci', icon: 'lan', programs: ['networks-telecoms'] },
-  { id: 'hnd-accounting', name: 'Financial Accounting', blurb: 'Ledgers, statements & costing', key: 'economics', icon: 'calculate', programs: ['accounting', 'banking-finance'] },
-  { id: 'hnd-marketing', name: 'Marketing Principles', blurb: 'Markets, branding & consumers', key: 'english', icon: 'campaign', programs: ['marketing', 'management'] },
-  { id: 'hnd-management', name: 'Management Principles', blurb: 'Planning, people & operations', key: 'physics', icon: 'groups', programs: ['management', 'marketing'] },
+  { id: 'hnd-cs', name: 'Computer Science', blurb: 'Databases, networks & software process', key: 'compsci', icon: 'terminal', glyph: '</>' },
+  { id: 'hnd-db', name: 'Database Systems', blurb: 'SQL, normalisation & transactions', key: 'compsci', icon: 'storage' },
+  { id: 'hnd-network', name: 'Computer Networks', blurb: 'Protocols, addressing & security', key: 'compsci', icon: 'lan' },
+  { id: 'hnd-accounting', name: 'Financial Accounting', blurb: 'Ledgers, statements & costing', key: 'economics', icon: 'calculate' },
+  { id: 'hnd-marketing', name: 'Marketing Principles', blurb: 'Markets, branding & consumers', key: 'english', icon: 'campaign' },
+  { id: 'hnd-management', name: 'Management Principles', blurb: 'Planning, people & operations', key: 'physics', icon: 'groups' },
   { id: 'hnd-stats', name: 'Business Mathematics & Statistics', blurb: 'Quantitative methods for business', key: 'math', icon: 'functions', glyph: '∑ √' },
   { id: 'hnd-comm', name: 'Communication Skills', blurb: 'Reports, presentations & writing', key: 'english', icon: 'translate' },
 ]);
 
 const BTS = forPath('BTS', [
-  { id: 'bts-cs', name: 'Computer Science', blurb: 'Information systems, networks & algorithms', key: 'compsci', icon: 'terminal', glyph: '</>', programs: ['software-engineering', 'information-management', 'networks-telecoms'] },
-  { id: 'bts-accounting', name: 'Accounting & Finance', blurb: 'Bookkeeping, statements & analysis', key: 'economics', icon: 'calculate', programs: ['accounting-management', 'banking-finance', 'information-management'] },
-  { id: 'bts-law', name: 'Business Law', blurb: 'Contracts, companies & commercial law', key: 'chemistry', icon: 'gavel', programs: ['accounting-management', 'banking-finance', 'international-trade'] },
-  { id: 'bts-trade', name: 'International Trade', blurb: 'Import, export & logistics', key: 'biology', icon: 'public', programs: ['international-trade'] },
-  { id: 'bts-marketing', name: 'Marketing', blurb: 'Market studies & sales techniques', key: 'english', icon: 'campaign', programs: ['international-trade'] },
+  { id: 'bts-cs', name: 'Computer Science', blurb: 'Information systems, networks & algorithms', key: 'compsci', icon: 'terminal', glyph: '</>' },
+  { id: 'bts-accounting', name: 'Accounting & Finance', blurb: 'Bookkeeping, statements & analysis', key: 'economics', icon: 'calculate' },
+  { id: 'bts-law', name: 'Business Law', blurb: 'Contracts, companies & commercial law', key: 'chemistry', icon: 'gavel' },
+  { id: 'bts-trade', name: 'International Trade', blurb: 'Import, export & logistics', key: 'biology', icon: 'public' },
+  { id: 'bts-marketing', name: 'Marketing', blurb: 'Market studies & sales techniques', key: 'english', icon: 'campaign' },
   { id: 'bts-math', name: 'Applied Mathematics', blurb: 'Financial & statistical mathematics', key: 'math', icon: 'functions', glyph: '∑ √' },
   { id: 'bts-english', name: 'English for Professionals', blurb: 'Workplace communication', key: 'physics', icon: 'translate' },
 ]);
@@ -72,41 +71,26 @@ const CATALOGUE: readonly Subject[] = [...GCE_OL, ...GCE_AL, ...HND, ...BTS];
 
 export interface Specialization {
   id: string;
+  /** "Name" or "Name \u2014 Option". */
   title: string;
+  /** The ministry's field of study, shown under the title and used to group the list. */
   blurb: string;
   icon: string;
 }
 
-const SPECIALIZATIONS: Partial<Record<AcademicPath, Specialization[]>> = {
-  HND: [
-    { id: 'software-engineering', title: 'Software Engineering', blurb: 'Programming, databases & systems design', icon: 'terminal' },
-    { id: 'networks-telecoms', title: 'Networks & Telecommunications', blurb: 'Networking, security & infrastructure', icon: 'lan' },
-    { id: 'accounting', title: 'Accounting', blurb: 'Financial accounting, costing & audit', icon: 'calculate' },
-    { id: 'banking-finance', title: 'Banking & Finance', blurb: 'Banking operations & financial markets', icon: 'account_balance' },
-    { id: 'marketing', title: 'Marketing', blurb: 'Consumer behaviour, branding & sales', icon: 'campaign' },
-    { id: 'management', title: 'Management', blurb: 'Organisations, people & operations', icon: 'groups' },
-  ],
-  BTS: [
-    { id: 'software-engineering', title: 'Software Engineering', blurb: 'Génie logiciel: development & testing', icon: 'terminal' },
-    { id: 'information-management', title: 'Information Management Systems', blurb: 'Informatique de gestion: business software', icon: 'storage' },
-    { id: 'networks-telecoms', title: 'Networks & Telecommunications', blurb: 'Réseaux et télécoms', icon: 'lan' },
-    { id: 'accounting-management', title: 'Accounting & Management', blurb: 'Comptabilité et gestion', icon: 'calculate' },
-    { id: 'banking-finance', title: 'Banking & Finance', blurb: 'Banque et finance', icon: 'account_balance' },
-    { id: 'international-trade', title: 'International Trade', blurb: 'Commerce international', icon: 'public' },
-  ],
+/** HND / BTS: the official MINESUP specialties (see `./syllabus`). Empty for GCE. */
+export const getSpecializations = (path: AcademicPath): Specialization[] =>
+  officialSpecialtiesFor(path).map((s) => ({ id: s.id, title: specialtyTitle(s), blurb: s.field, icon: pathInfo(path).icon }));
+
+/** Accepts ids saved before the official lists existed. */
+export const getSpecialization = (path: AcademicPath, id?: string): Specialization | undefined => {
+  const resolved = resolveSpecialtyId(path, id);
+  return resolved ? getSpecializations(path).find((s) => s.id === resolved) : undefined;
 };
 
-/** Programmes a student can pick on HND / BTS. Empty for GCE. */
-export const getSpecializations = (path: AcademicPath): Specialization[] => SPECIALIZATIONS[path] ?? [];
-
-export const getSpecialization = (path: AcademicPath, id?: string): Specialization | undefined => (id ? getSpecializations(path).find((s) => s.id === id) : undefined);
-
-/**
- * The subjects a student on `path` can choose from. When `specialization` is given, subjects that
- * belong only to other programmes are left out.
- */
-export function getSubjectsForAcademicPath(path: AcademicPath, specialization?: string): Subject[] {
-  return getContentForAcademicPath(CATALOGUE, path).filter((s) => !specialization || !s.programs || s.programs.includes(specialization));
+/** The subjects a student on `path` can choose from. */
+export function getSubjectsForAcademicPath(path: AcademicPath, _specialization?: string): Subject[] {
+  return getContentForAcademicPath(CATALOGUE, path);
 }
 
 /** Looks a subject up by id. Ids are globally unique, and each carries its own `academicPath`. */

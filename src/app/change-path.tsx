@@ -2,11 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ACADEMIC_PATHS, getSpecializations, getSubjectsForAcademicPath, pathInfo, sanitizeSubjects, type AcademicPath } from '@/academic';
+import { ACADEMIC_PATHS, getSubjectsForAcademicPath, pathInfo, sanitizeSubjects, type AcademicPath } from '@/academic';
 import { changeAcademicPath } from '@/academic/switch';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { ChoiceCard } from '@/components/onboarding/ChoiceCard';
+import { SpecialtyPicker } from '@/components/onboarding/SpecialtyPicker';
 import { SubjectCard } from '@/components/onboarding/SubjectCard';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -138,14 +139,10 @@ export default function ChangePathScreen() {
             <View className="gap-1">
               <Text variant="headline-md">What&apos;s your {info.short} programme?</Text>
               <Text variant="body-md" className="text-on-surface-variant">
-                Your subjects are matched to your programme.
+                Search the official list. Ollie sticks to your programme.
               </Text>
             </View>
-            <View accessibilityRole="radiogroup" className="gap-3">
-              {getSpecializations(path).map((o) => (
-                <ChoiceCard key={o.id} selected={specialization === o.id} onPress={() => pickSpecialization(o.id)} icon={o.icon} title={o.title} description={o.blurb} />
-              ))}
-            </View>
+            <SpecialtyPicker path={path} selected={specialization} onSelect={pickSpecialization} />
           </>
         ) : null}
 

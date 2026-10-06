@@ -70,3 +70,14 @@ allowed only when `resource.data.academicPath == get(/users/$(uid)).data.academi
 programme, exam date, "never produce another path's content"). Send it as the system message when the AI
 endpoint exists. The tutor screen's header, greeting, suggested prompts and sample exchange already come
 from the profile.
+
+## Official HND and BTS programmes (MINESUP)
+
+HND and BTS specialties come from the Ministry of Higher Education's harmonised programmes, not from a hand-written list.
+
+- **Sources:** HND `https://www.minesup.gov.cm/index.php/2018/11/15/publication-des-programmes-harmonises-du-hnd` (7 PDF volumes, English) and BTS "Offre de formation BTS" Vol 1 to 7 on `minesup.gov.cm/DAUQ/` (French). GCE O/L and A/L syllabuses are NOT covered yet (no official download from the GCE Board was found).
+- **Data (generated, committed):** `src/academic/syllabus/specialties.json` (id, path, name, option, field, domain; used by the app) and `src/academic/syllabus/digests.json` (about 2 MB: objective, course units and topics per specialty; **server only**, used by `src/server/syllabus.ts` to give the tutor the student's own programme).
+- **Counts:** BTS 103 distinct specialties (121 programmes with options), matching the ministry's foreword. HND 129 distinct specialties (136 programmes) against the 130 the foreword states: one is probably missing and should be checked against the HND volumes.
+- **Regenerate:** download the PDFs, extract each to text with PyMuPDF using one `=====PAGE n=====` marker per page, run `scripts/syllabus/build.py hnd|bts`, then `scripts/syllabus/export.py`. The extraction is heuristic (table of contents + page headers), so re-check the counts after any change.
+- **Known polish:** BTS field headings and a few names lack accents (the ministry's contents pages are in capitals without accents). Digests are raw extracted text, not structured lessons.
+- **Profiles:** `specialization` is now an official specialty id (e.g. `bts-genie-logiciel`). Old short ids (`software-engineering`, ...) resolve through `resolveSpecialtyId`. Subject lists no longer depend on the specialty.

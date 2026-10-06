@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { getSpecializations, pathInfo } from '@/academic';
-import { ChoiceCard } from '@/components/onboarding/ChoiceCard';
+import { pathInfo } from '@/academic';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
+import { SpecialtyPicker } from '@/components/onboarding/SpecialtyPicker';
 import { Text } from '@/components/ui/Text';
 import { nextJourneyRoute } from '@/data/onboarding';
 import { useDraftPath, useOnboardingStore } from '@/store/onboarding';
@@ -17,8 +17,6 @@ export default function SpecialtyScreen() {
   const setSpecialization = useOnboardingStore((s) => s.setSpecialization);
   const earn = useOnboardingStore((s) => s.earn);
 
-  const options = path ? getSpecializations(path) : [];
-
   return (
     <OnboardingScreen
       step="specialty"
@@ -30,26 +28,20 @@ export default function SpecialtyScreen() {
           What&apos;s your {path ? pathInfo(path).short : ''} programme?
         </Text>
         <Text variant="body-md" className="text-on-surface-variant">
-          Ollie will match your subjects, questions and explanations to your programme.
+          Search the official list. Ollie will match your questions and explanations to your programme.
         </Text>
       </View>
 
-      <View accessibilityRole="radiogroup" className="gap-3">
-        {options.map((o) => (
-          <ChoiceCard
-            key={o.id}
-            selected={specialization === o.id}
-            onPress={() => {
-              setSpecialization(o.id);
-              earn('specialty');
-            }}
-            icon={o.icon}
-            title={o.title}
-            description={o.blurb}
-            xp="inline"
-          />
-        ))}
-      </View>
+      {path ? (
+        <SpecialtyPicker
+          path={path}
+          selected={specialization}
+          onSelect={(id) => {
+            setSpecialization(id);
+            earn('specialty');
+          }}
+        />
+      ) : null}
     </OnboardingScreen>
   );
 }
