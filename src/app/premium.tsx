@@ -13,7 +13,7 @@ import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { forPath, planComparison, plans, premiumPerks } from '@/data/premium';
 import { useAcademicPath } from '@/store/academic';
-import { colors, shadowMd, shadowSm } from '@/theme';
+import { colors, liftOnDark, shadowMd, shadowSm } from '@/theme';
 
 type PlanId = 'yearly' | 'monthly';
 type Purchase = 'idle' | 'pending' | 'done';
@@ -177,7 +177,7 @@ export default function PremiumScreen() {
             {premiumPerks.map((perk) => (
               <Surface key={perk.title} elevation="sm" className="flex-row items-center gap-space-md rounded-xl bg-surface-container-lowest p-space-md">
                 <View className="h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: perk.bg }}>
-                  <Icon name={perk.icon} size={24} color={perk.fg} />
+                  <Icon name={perk.icon} size={24} color={liftOnDark(perk.fg)} />
                 </View>
                 <View className="min-w-0 flex-1">
                   <View className="flex-row flex-wrap items-center gap-1.5">

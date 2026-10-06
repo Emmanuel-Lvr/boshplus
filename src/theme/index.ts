@@ -42,3 +42,12 @@ export const blurTint = () => (isDark() ? ('dark' as const) : ('light' as const)
 
 /** A course's dark "ink" colour, lifted in dark mode so text and icons in it stay readable on dark surfaces. */
 export const inkOnSurface = (ink: string) => (isDark() ? '#aab6ff' : ink);
+
+/** In dark mode, mixes a dark accent colour with white so icons and text in it stay readable; unchanged in light mode. */
+export function liftOnDark(hex: string, amount = 0.5): string {
+  if (!isDark() || !/^#[0-9a-fA-F]{6}$/.test(hex)) return hex;
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * amount);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}

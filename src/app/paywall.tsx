@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { forPath, paywallFeatures } from '@/data/premium';
 import { useAcademicPath } from '@/store/academic';
-import { colors, shadowSm } from '@/theme';
+import { colors, glass, shadowSm } from '@/theme';
 
 /** Soft paywall: a dimmed backdrop with a bottom sheet. Presented as a transparent modal. */
 export default function PaywallScreen() {
@@ -117,7 +117,7 @@ export default function PaywallScreen() {
                   </Text>
                 </View>
               </View>
-              <View className="ml-2 rounded-lg px-2 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.8)' }}>
+              <View className="ml-2 rounded-lg px-2 py-1" style={{ backgroundColor: glass(0.8) }}>
                 <Text variant="label-sm" weight="900" className="tracking-tight" style={{ fontSize: 10, letterSpacing: -0.2 }}>
                   MTN / ORANGE
                 </Text>

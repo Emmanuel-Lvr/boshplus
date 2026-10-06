@@ -14,7 +14,7 @@ import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { useAcademicPath } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
 import { useUserStore } from '@/store/user';
-import { colors, game, shadowSm } from '@/theme';
+import { colors, game, isDark, shadowSm } from '@/theme';
 
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
@@ -133,19 +133,19 @@ export default function PaperResultsScreen() {
                 <Text variant="body-md" weight="700">
                   {question.prompt}
                 </Text>
-                <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: '#fff1f2' }}>
+                <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: isDark() ? '#2a1219' : '#fff1f2' }}>
                   <Icon name="cancel" size={18} color={colors.error} />
-                  <Text variant="body-sm" className="flex-1" style={{ color: '#881337' }}>
-                    <Text variant="body-sm" weight="800" style={{ color: '#881337' }}>
+                  <Text variant="body-sm" className="flex-1" style={{ color: isDark() ? '#fecdd3' : '#881337' }}>
+                    <Text variant="body-sm" weight="800" style={{ color: isDark() ? '#fecdd3' : '#881337' }}>
                       Your answer:{' '}
                     </Text>
                     {question.options[picked]}
                   </Text>
                 </View>
-                <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: '#f0fdf4' }}>
+                <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: isDark() ? '#10281a' : '#f0fdf4' }}>
                   <Icon name="check_circle" size={18} color="#16A34A" />
-                  <Text variant="body-sm" className="flex-1" style={{ color: '#14532d' }}>
-                    <Text variant="body-sm" weight="800" style={{ color: '#14532d' }}>
+                  <Text variant="body-sm" className="flex-1" style={{ color: isDark() ? '#bbf7d0' : '#14532d' }}>
+                    <Text variant="body-sm" weight="800" style={{ color: isDark() ? '#bbf7d0' : '#14532d' }}>
                       Correct answer:{' '}
                     </Text>
                     {question.options[question.correct]}

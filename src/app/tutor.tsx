@@ -15,7 +15,7 @@ import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorGreeting, tutorQuota
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useAcademicProfile } from '@/store/academic';
 import { useUserStore } from '@/store/user';
-import { colors, glass, shadowSm } from '@/theme';
+import { colors, glass, liftOnDark, shadowSm } from '@/theme';
 
 type UserMessage = { id: string; text: string; time: string };
 
@@ -130,7 +130,7 @@ export default function TutorScreen() {
                 className="flex-row items-center gap-1.5 rounded-full bg-surface-container-lowest px-3 py-1.5"
                 style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
               >
-                <Icon name={c.icon} size={15} color={c.color} />
+                <Icon name={c.icon} size={15} color={liftOnDark(c.color)} />
                 <Text variant="label-sm">{c.label}</Text>
               </Pressable>
             ))}

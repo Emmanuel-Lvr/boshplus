@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { colors, game } from '@/theme';
+import { colors, game, isDark } from '@/theme';
 
 export type AnswerState = 'default' | 'selected' | 'correct' | 'incorrect';
 
@@ -20,24 +20,21 @@ export interface AnswerTileProps {
 }
 
 /** Edge (bottom lip) colour per state — Stitch: default #c5c5d9, correct #1b7a42. */
-const EDGE: Record<AnswerState, string> = {
+const edge = (): Record<AnswerState, string> => ({
   default: colors['outline-variant'],
   selected: '#2741D9',
   correct: '#1b7a42',
   incorrect: game['rose-edge'],
-};
+});
 
-const GRADIENT_FROM: Partial<Record<AnswerState, string>> = {
-  correct: '#eafaf1',
-  incorrect: '#fff1f2',
-};
+const gradientFrom = (state: AnswerState) => (isDark() ? { correct: '#10281a', incorrect: '#2a1219' } : { correct: '#eafaf1', incorrect: '#fff1f2' })[state as 'correct' | 'incorrect'];
 
 /** Multiple-choice tile with the tactile 4px edge that sinks on press. */
 export function AnswerTile({ letter, text, state = 'default', xp, disabled, onPress }: AnswerTileProps) {
   const revealed = state === 'correct' || state === 'incorrect';
   const accent = state === 'correct' ? '#22c55e' : game.rose;
-  const labelColor = state === 'correct' ? '#15803d' : '#9f1239';
-  const gradientFrom = GRADIENT_FROM[state];
+  const labelColor = isDark() ? (state === 'correct' ? '#86efac' : '#fda4af') : state === 'correct' ? '#15803d' : '#9f1239';
+  const from = gradientFrom(state);
 
   return (
     <Pressable
@@ -53,15 +50,15 @@ export function AnswerTile({ letter, text, state = 'default', xp, disabled, onPr
           className="overflow-hidden rounded-xl bg-surface-container-lowest"
           style={{
             transform: [{ translateY: pressed ? 4 : 0 }],
-            boxShadow: pressed ? '0 0 0 0 transparent' : `0 4px 0 0 ${EDGE[state]}`,
-            backgroundColor: state === 'selected' ? '#EEF2FF' : undefined,
+            boxShadow: pressed ? '0 0 0 0 transparent' : `0 4px 0 0 ${edge()[state]}`,
+            backgroundColor: state === 'selected' ? colors['primary-fixed'] : undefined,
             borderWidth: state === 'selected' ? 2 : 0,
             borderColor: colors['primary-container'],
           }}
         >
-          {gradientFrom ? (
+          {from ? (
             <LinearGradient
-              colors={[gradientFrom, colors['surface-container-lowest']]}
+              colors={[from, colors['surface-container-lowest']]}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}

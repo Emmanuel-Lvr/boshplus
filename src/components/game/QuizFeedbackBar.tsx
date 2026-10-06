@@ -4,7 +4,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { colors, game } from '@/theme';
+import { colors, game, isDark } from '@/theme';
 import type { QuizQuestion } from '@/data/quiz';
 
 export type FeedbackState = 'idle' | 'correct' | 'incorrect';
@@ -22,25 +22,28 @@ export interface QuizFeedbackBarProps {
 
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-const THEME = {
+const theme = () => {
+  const dark = isDark();
+  return {
   correct: {
     strip: ['#22c55e', '#4ade80', '#16a34a'] as const,
-    iconBg: '#dcfce7',
+    iconBg: dark ? '#14532d' : '#dcfce7',
     icon: 'check_circle',
-    iconColor: '#16a34a',
-    titleColor: '#14532d',
+    iconColor: dark ? '#4ade80' : '#16a34a',
+    titleColor: dark ? '#bbf7d0' : '#14532d',
     title: "Awesome! That's correct! 🎉",
-    noteBg: '#f0fdf4',
+    noteBg: dark ? '#10281a' : '#f0fdf4',
   },
   incorrect: {
     strip: ['#ff4d6d', '#ff758f', '#d92546'] as const,
-    iconBg: '#ffe4e6',
+    iconBg: dark ? '#5c1a26' : '#ffe4e6',
     icon: 'cancel',
-    iconColor: '#d92546',
-    titleColor: '#881337',
+    iconColor: dark ? '#ff8fa3' : '#d92546',
+    titleColor: dark ? '#fecdd3' : '#881337',
     title: 'Not quite — you’ve got this! 💪',
-    noteBg: '#fff1f2',
+    noteBg: dark ? '#2a1219' : '#fff1f2',
   },
+  };
 };
 
 /** Pinned action bar: Hint + Check while answering, then the colour-coded feedback sheet. */
@@ -54,7 +57,7 @@ export function QuizFeedbackBar({ state, question, canCheck, isLast, onHint, onC
     );
   }
 
-  const t = THEME[state];
+  const t = theme()[state];
   return (
     <View>
       <LinearGradient colors={[...t.strip]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: 6 }} />

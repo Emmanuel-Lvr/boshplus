@@ -207,7 +207,7 @@ export default function QuizScreen() {
             <View className="flex-row items-center gap-space-xs">
               <View className="flex-row items-center gap-1 rounded-full bg-secondary-container/20 px-2.5 py-1">
                 <Icon name="bolt" size={16} color={colors['secondary-container']} />
-                <Text variant="stats-counter" className="text-on-secondary-container" style={{ fontSize: 12, lineHeight: 16 }}>
+                <Text variant="stats-counter" className="text-secondary" style={{ fontSize: 12, lineHeight: 16 }}>
                   +{session.runningXp + earnedXp}
                 </Text>
               </View>

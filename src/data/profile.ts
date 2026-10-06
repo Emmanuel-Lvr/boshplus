@@ -5,7 +5,7 @@ import { addDays, dayKey } from '@/lib/progress';
 import type { Mistake } from '@/store/mistakes';
 import type { PaperResult } from '@/store/papers';
 import type { DayLog, Progress } from '@/store/user';
-import { subjects } from '@/theme';
+import { colors, liftOnDark, subjects } from '@/theme';
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -56,10 +56,10 @@ export function statTiles(p: Progress, path: AcademicPath) {
   const week = weekTotals(p.daily, path);
   const accuracy = p.questionsAnswered ? `${Math.round((p.questionsCorrect / p.questionsAnswered) * 100)}%` : '—';
   return [
-    { icon: 'quiz', color: '#183ce6', value: p.questionsAnswered.toLocaleString('en-US'), label: 'Questions', sub: `+${week.questions} this week`, subColor: '#183ce6' },
-    { icon: 'auto_stories', color: '#775a00', value: String(p.lessonsDone), label: 'Lessons Done', sub: `+${week.lessons} this week`, subColor: '#775a00' },
-    { icon: 'local_fire_department', color: '#5e25e1', value: `${p.longestStreak} ${p.longestStreak === 1 ? 'day' : 'days'}`, label: 'Best Streak', sub: `Current: ${p.streak}`, subColor: '#444656' },
-    { icon: 'target', color: '#3d5afe', value: accuracy, label: 'Accuracy', sub: `${p.questionsCorrect.toLocaleString('en-US')} correct`, subColor: '#183ce6' },
+    { icon: 'quiz', color: liftOnDark('#183ce6'), value: p.questionsAnswered.toLocaleString('en-US'), label: 'Questions', sub: `+${week.questions} this week`, subColor: liftOnDark('#183ce6') },
+    { icon: 'auto_stories', color: liftOnDark('#775a00'), value: String(p.lessonsDone), label: 'Lessons Done', sub: `+${week.lessons} this week`, subColor: liftOnDark('#775a00') },
+    { icon: 'local_fire_department', color: liftOnDark('#5e25e1'), value: `${p.longestStreak} ${p.longestStreak === 1 ? 'day' : 'days'}`, label: 'Best Streak', sub: `Current: ${p.streak}`, subColor: colors['on-surface-variant'] },
+    { icon: 'target', color: liftOnDark('#3d5afe'), value: accuracy, label: 'Accuracy', sub: `${p.questionsCorrect.toLocaleString('en-US')} correct`, subColor: liftOnDark('#183ce6') },
   ];
 }
 
@@ -112,11 +112,11 @@ export function badgeList(p: Progress) {
     return {
       ...b,
       icon: earned ? b.icon : 'lock',
-      bg: earned ? b.bg : '#efecff',
-      fg: earned ? b.fg : '#757688',
-      edge: earned ? b.edge : '#c5c5d9',
+      bg: earned ? b.bg : colors['surface-container'],
+      fg: earned ? b.fg : colors.outline,
+      edge: earned ? b.edge : colors['outline-variant'],
       status: earned ? 'EARNED' : `${value(p)}/${target}`,
-      statusColor: earned ? '#775a00' : '#757688',
+      statusColor: earned ? liftOnDark('#775a00') : colors.outline,
       locked: !earned,
     };
   }).sort((a, b) => Number(a.locked) - Number(b.locked));

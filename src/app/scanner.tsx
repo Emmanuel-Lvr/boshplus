@@ -14,7 +14,7 @@ import { Ping } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { scanModes, scanResult } from '@/data/scanner';
-import { colors, shadowSm } from '@/theme';
+import { colors, glass, shadowSm } from '@/theme';
 
 const GLOW = 'rgba(61,90,254,0.6)';
 
@@ -110,7 +110,7 @@ export default function ScannerScreen() {
         >
           <Icon name={flash ? 'flash_on' : 'flash_off'} size={20} color={colors['on-surface']} />
         </Pressable>
-        <View className="flex-row items-center gap-space-xs rounded-full px-space-md py-1.5" style={{ backgroundColor: 'rgba(255,255,255,0.9)', boxShadow: shadowSm }}>
+        <View className="flex-row items-center gap-space-xs rounded-full px-space-md py-1.5" style={{ backgroundColor: glass(0.9), boxShadow: shadowSm }}>
           <Icon name="bolt" size={16} color={colors.secondary} />
           <Text variant="label-sm" weight="800" className="tracking-tight">
             On-Device OCR Active
@@ -156,7 +156,7 @@ export default function ScannerScreen() {
           <Bracket corner="bl" />
           <Bracket corner="br" />
           <Laser travel={frameHeight} />
-          <View className="w-full rounded-xl p-space-md" style={{ backgroundColor: 'rgba(255,255,255,0.9)', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+          <View className="w-full rounded-xl p-space-md" style={{ backgroundColor: glass(0.9), boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
             <View className="mb-space-xs flex-row items-center justify-between">
               <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary">
                 Exam Stem Identified
