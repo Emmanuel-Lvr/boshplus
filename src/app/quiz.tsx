@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
 import { QuizFeedbackBar, type FeedbackState } from '@/components/game/QuizFeedbackBar';
@@ -141,6 +142,7 @@ export default function QuizScreen() {
     // The answer lands with a feel: a bright tick for right, a firmer knock for wrong.
     if (right) haptic.success();
     else haptic.error();
+    playSound(right ? 'correct' : 'wrong');
     if (right) setEarnedXp((xp) => xp + question.xp);
     // Wrong answers go into the mistake bank; a right answer in review clears the question.
     if (reviewMode) {
@@ -306,7 +308,10 @@ export default function QuizScreen() {
               state={tileState(i)}
               xp={question.xp}
               disabled={checked}
-              onPress={() => setSelected(i)}
+              onPress={() => {
+                playSound('select');
+                setSelected(i);
+              }}
             />
           ))}
         </View>

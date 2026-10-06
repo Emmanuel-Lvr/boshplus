@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
@@ -50,6 +51,7 @@ export default function LessonScreen() {
     if (completion !== 'idle') return;
     completeLesson(lesson.id, lesson.xp, path);
     haptic.success();
+    playSound('complete');
     setCompletion('completing');
     timers.current.push(
       setTimeout(() => {

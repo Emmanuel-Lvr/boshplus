@@ -19,6 +19,7 @@ import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { fetchTopics, generateQuestions, type PracticeQuestion, type TopicGroup } from '@/lib/practice';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { TutorError } from '@/lib/tutor';
@@ -127,11 +128,16 @@ export default function TopicPracticeScreen() {
   const score = results.filter((r, i) => r.picked === questions[i]?.correct).length;
   const pct = questions.length ? Math.round((score / questions.length) * 100) : 0;
 
+  const pick = (i: number) => {
+    playSound('select');
+    setPicked(i);
+  };
   const check = () => {
     if (picked === null || checked) return;
     setChecked(true);
     if (picked === q.correct) haptic.success();
     else haptic.error();
+    playSound(picked === q.correct ? 'correct' : 'wrong');
   };
   const next = () => {
     const nextResults = [...results, { picked: picked ?? -1 }];
@@ -140,6 +146,7 @@ export default function TopicPracticeScreen() {
       setPhase('done');
       track('practice_finished', { correct: nextResults.filter((r, i) => r.picked === questions[i]?.correct).length, total: questions.length });
       haptic.success();
+      playSound('complete');
       return;
     }
     setIndex((i) => i + 1);
@@ -197,7 +204,7 @@ export default function TopicPracticeScreen() {
             </Text>
             <View className="gap-3">
               {q.options.map((o, i) => (
-                <AnswerTile key={i} letter={LETTERS[i]} text={o} state={tileState(i)} disabled={checked} onPress={() => setPicked(i)} />
+                <AnswerTile key={i} letter={LETTERS[i]} text={o} state={tileState(i)} disabled={checked} onPress={() => pick(i)} />
               ))}
             </View>
           </Animated.View>

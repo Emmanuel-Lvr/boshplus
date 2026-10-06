@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
 import { ScoreRing } from '@/components/game/ScoreRing';
 import { Screen } from '@/components/layout/Screen';
@@ -54,7 +55,10 @@ export default function PaperResultsScreen() {
     if (!finished) return;
     if (scorePct >= 80) haptic.success();
     else haptic.tap();
-  }, [finished, scorePct]);
+    // A level-up is its own moment; a strong score gets the finishing chime; a weaker one stays quiet.
+    if (leveledUp) playSound('levelUp');
+    else if (scorePct >= 80) playSound('complete');
+  }, [finished, scorePct, leveledUp]);
 
   if (!last || !paper) return <Redirect href="/past-questions" />;
 

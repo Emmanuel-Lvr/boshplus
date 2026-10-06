@@ -27,6 +27,9 @@ interface SettingsState {
   /** The tip about downloading a better voice for the phone has been shown once; it is not shown again. */
   voiceTipSeen: boolean;
   setVoiceTipSeen: (seen: boolean) => void;
+  /** Short sound effects for answers and finished lessons (see src/lib/sounds.ts). */
+  soundEffects: boolean;
+  setSoundEffects: (on: boolean) => void;
   /** `guided`: hints and questions first. `direct`: the full answer straight away. */
   tutorMode: TutorMode;
   setTutorMode: (mode: TutorMode) => void;
@@ -45,6 +48,8 @@ export const useSettingsStore = create<SettingsState>()(
       setNaturalVoice: (naturalVoice) => set({ naturalVoice }),
       voiceTipSeen: false,
       setVoiceTipSeen: (voiceTipSeen) => set({ voiceTipSeen }),
+      soundEffects: true,
+      setSoundEffects: (soundEffects) => set({ soundEffects }),
       tutorMode: 'guided',
       setTutorMode: (tutorMode) => set({ tutorMode }),
       setLanguage: (language) => set({ language }),

@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { phoneVoice, speak, stopSpeaking, type PhoneVoice, type SpeakState } from '@/lib/speech';
 import { voiceHowKey } from '@/lib/voice-help';
 import { useScanStore } from '@/store/scan';
@@ -94,7 +95,8 @@ export function SettingsCard() {
   const aiConsent = useSettingsStore((s) => s.aiConsent);
   const analytics = useSettingsStore((s) => s.analytics);
   const naturalVoice = useSettingsStore((s) => s.naturalVoice);
-  const { setLanguage, setAiConsent, setAnalytics, setNaturalVoice } = useSettingsStore.getState();
+  const soundEffects = useSettingsStore((s) => s.soundEffects);
+  const { setLanguage, setAiConsent, setAnalytics, setNaturalVoice, setSoundEffects } = useSettingsStore.getState();
 
   const clear = () =>
     Alert.alert(t('settings.clearTitle'), t('settings.clearBody'), [
@@ -149,6 +151,16 @@ export function SettingsCard() {
       <Row title={t('settings.ai')} help={t('settings.aiHelp')} value={aiConsent} onChange={setAiConsent} />
       <Row title={t('settings.voice')} help={t('settings.voiceHelp')} value={naturalVoice} onChange={setNaturalVoice} />
       <PhoneVoiceInfo />
+      <Row
+        title={t('settings.sounds')}
+        help={t('settings.soundsHelp')}
+        value={soundEffects}
+        onChange={(on) => {
+          setSoundEffects(on);
+          // Turning them on plays one, so the student hears what they asked for.
+          if (on) playSound('correct');
+        }}
+      />
       <Row title={t('settings.analytics')} help={t('settings.analyticsHelp')} value={analytics} onChange={setAnalytics} />
 
       <Pressable accessibilityRole="button" onPress={clear} className="h-11 flex-row items-center justify-center gap-1.5 rounded-xl bg-surface-container-high">

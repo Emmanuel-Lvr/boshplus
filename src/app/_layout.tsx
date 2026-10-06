@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { warmSounds } from '@/lib/sounds';
 import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
 import { colors, FONT_ASSETS } from '@/theme';
@@ -28,6 +29,10 @@ export default function RootLayout() {
   useEffect(() => {
     if ((fontsLoaded || fontError) && hydrated) SplashScreen.hideAsync();
   }, [fontsLoaded, fontError, hydrated]);
+
+  useEffect(() => {
+    warmSounds();
+  }, []);
 
   if ((!fontsLoaded && !fontError) || !hydrated) return null;
 

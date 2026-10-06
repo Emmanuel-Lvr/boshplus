@@ -6,6 +6,7 @@ import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
 import { useEffect } from 'react';
 
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
@@ -191,10 +192,14 @@ export default function FeedbackScreen() {
   const clearReward = useUserStore((st) => st.clearReward);
   const hasReward = !!reward;
 
-  // A reward arrives with a success tick, once.
+  const leveledUp = !!reward && reward.toLevel > reward.fromLevel;
+
+  // A reward arrives with a success tick and a chime (a fanfare for a new level), once.
   useEffect(() => {
-    if (hasReward) haptic.success();
-  }, [hasReward]);
+    if (!hasReward) return;
+    haptic.success();
+    playSound(leveledUp ? 'levelUp' : 'complete');
+  }, [hasReward, leveledUp]);
 
   // Opened without finishing anything (for example from a stale link): nothing to celebrate.
   if (!reward) return <Redirect href="/(tabs)" />;
