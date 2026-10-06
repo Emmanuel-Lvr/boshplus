@@ -17,6 +17,15 @@ let releasePlayback: (() => void) | null = null;
 /** The first piece must come quickly or the phone's own voice takes over; later pieces are made while the first plays. */
 const FIRST_PIECE_TIMEOUT_MS = 15_000;
 const LATER_PIECE_TIMEOUT_MS = 30_000;
+/**
+ * When the natural voice fails, it is not tried again for a while: on the free tier the daily allowance runs out after a
+ * few answers, and asking again would only make the student wait before the phone's own voice starts.
+ */
+let naturalBlockedUntil = 0;
+const block = (ms: number) => {
+  naturalBlockedUntil = Date.now() + ms;
+};
+
 /** How many pieces are being made ahead of the one that is playing. */
 const AHEAD = 2;
 
@@ -67,6 +76,7 @@ async function makePiece(piece: string, key: string, i: number): Promise<string>
     new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeout)),
   ]);
   const data = (await response.json()) as { audio?: string };
+  if (response.status === 429) block(30 * 60_000);
   if (!response.ok || !data.audio) throw new Error('no audio');
   if (file.exists) file.delete();
   file.create();
@@ -106,7 +116,8 @@ function playFile(uri: string, id: number): Promise<void> {
  * back to the phone's voice); once it has started, a later failure just ends the reading.
  */
 async function speakNaturally(text: string, language: Language, id: number, onState: (s: SpeakState) => void): Promise<boolean> {
-  let pieces = splitForSpeech(text);
+  if (Date.now() < naturalBlockedUntil) return false;
+  let pieces = splitForSpeech(text, 520, 6);
   if (!pieces.length) return false;
   // The first piece is kept short so the voice starts sooner; the rest are made while it plays.
   if (pieces[0].length > 190) pieces = [...splitForSpeech(pieces[0], 150, 4), ...pieces.slice(1)];
@@ -129,6 +140,7 @@ async function speakNaturally(text: string, language: Language, id: number, onSt
     try {
       uri = await jobs.get(i)!;
     } catch {
+      block(5 * 60_000);
       if (i === 0) return false;
       // A later piece could not be made: carry on from here with the phone's own voice.
       await speakWithSystemVoice(pieces.slice(i).join(' '), language, id, onState);

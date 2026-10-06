@@ -9,7 +9,7 @@ import { hasKey, TutorServerError } from '@/server/tutor-providers';
  * Gemini. Server only: the key never reaches the app. Limits live in src/server/guard.ts.
  */
 
-const MAX_CHARS = 420;
+const MAX_CHARS = 700;
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 export async function POST(request: Request) {

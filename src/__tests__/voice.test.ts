@@ -1,6 +1,8 @@
+/** @jest-environment node */
 import { describe, expect, it } from '@jest/globals';
 
 import { speechKey, splitForSpeech } from '@/lib/speech-text';
+import { isQuotaError, retryDelayMs } from '@/server/speak';
 import { chooseVoice } from '@/lib/voices';
 
 describe('splitForSpeech', () => {
@@ -49,5 +51,22 @@ describe('chooseVoice', () => {
 
   it('returns nothing when the phone has no voice for the language', () => {
     expect(chooseVoice([v('Daniel', 'en-GB')], 'fr')).toBeUndefined();
+  });
+});
+
+describe('retryDelayMs', () => {
+  it('reads how long Google says to wait', () => {
+    expect(retryDelayMs('Please retry in 1h40m39s or upgrade')).toBe((3600 + 40 * 60 + 39) * 1000);
+    expect(retryDelayMs('Please retry in 25s')).toBe(25_000);
+    expect(retryDelayMs('something unrelated')).toBe(600_000);
+  });
+});
+
+describe('isQuotaError', () => {
+  it('recognises quota failures whatever the error class', () => {
+    expect(isQuotaError(new Error('429 Rate limit exceeded for model x (limit: 10 requests per day on Free Tier)'))).toBe(true);
+    expect(isQuotaError({ status: 429, message: 'busy' })).toBe(true);
+    expect(isQuotaError(new Error('RESOURCE_EXHAUSTED: quota'))).toBe(true);
+    expect(isQuotaError(new Error('Request timed out'))).toBe(false);
   });
 });
