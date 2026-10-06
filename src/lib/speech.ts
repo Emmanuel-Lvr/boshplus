@@ -1,13 +1,21 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
+import { AppState } from 'react-native';
 
 import type { Language } from '@/store/settings';
 import { postJson } from './api';
 import { piecesForSpeech, plainForSpeech, speechKey } from './speech-text';
-import { chooseVoice, type SystemVoice } from './voices';
+import { chooseVoice, voiceTier, type SystemVoice, type VoiceTier } from './voices';
 
 export type SpeakState = 'loading' | 'playing' | 'idle';
+
+/** The voice installed on the phone that is (or would be) used, and how natural it sounds. */
+export interface PhoneVoice {
+  /** Undefined when the phone offered no voice for the language and its own default is used. */
+  name?: string;
+  tier: VoiceTier;
+}
 
 /** Changes whenever speech is stopped or restarted, so work started for an earlier request can tell it is out of date. */
 let session = 0;
@@ -32,28 +40,47 @@ const AHEAD = 2;
 
 /* ------------------------------------------------------------------ the phone's own voice */
 
-let voiceCache: Partial<Record<Language, string | undefined>> = {};
+let voiceCache: Partial<Record<Language, SystemVoice | undefined>> = {};
 
-async function systemVoiceFor(language: Language): Promise<string | undefined> {
+// A student who has just downloaded a better voice in Settings should hear it when they come back, not after a restart.
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') voiceCache = {};
+});
+
+async function systemVoiceFor(language: Language): Promise<SystemVoice | undefined> {
   if (language in voiceCache) return voiceCache[language];
   try {
     const voices = (await Speech.getAvailableVoicesAsync()) as SystemVoice[];
-    voiceCache[language] = chooseVoice(voices, language)?.identifier;
+    voiceCache[language] = chooseVoice(voices, language);
   } catch {
     voiceCache[language] = undefined;
   }
   return voiceCache[language];
 }
 
+/** The best voice installed on the phone for a language, for showing which one is in use. */
+export async function phoneVoice(language: Language): Promise<PhoneVoice> {
+  voiceCache = {};
+  const voice = await systemVoiceFor(language);
+  return voice ? { name: voice.name, tier: voiceTier(voice) } : { tier: 'basic' };
+}
+
 /** Reads the text with the best voice installed on the phone. Works offline. */
-async function speakWithSystemVoice(text: string, language: Language, id: number, onState: (s: SpeakState) => void): Promise<void> {
+async function speakWithSystemVoice(
+  text: string,
+  language: Language,
+  id: number,
+  onState: (s: SpeakState) => void,
+  onPhoneVoice?: (voice: PhoneVoice) => void,
+): Promise<void> {
   const voice = await systemVoiceFor(language);
   if (id !== session) return;
+  onPhoneVoice?.(voice ? { name: voice.name, tier: voiceTier(voice) } : { tier: 'basic' });
   onState('playing');
   const end = () => {
     if (id === session) onState('idle');
   };
-  Speech.speak(text, { language: language === 'fr' ? 'fr-FR' : 'en-GB', voice, rate: 0.93, pitch: 1.02, onDone: end, onStopped: end, onError: end });
+  Speech.speak(text, { language: language === 'fr' ? 'fr-FR' : 'en-GB', voice: voice?.identifier, rate: 0.93, pitch: 1.02, onDone: end, onStopped: end, onError: end });
 }
 
 /* ------------------------------------------------------------------ the natural (neural) voice */
@@ -116,7 +143,13 @@ function playFile(uri: string, id: number): Promise<void> {
  * Plays the answer piece by piece. Returns false when not even the first piece could be made (the caller then falls
  * back to the phone's voice); once it has started, a later failure just ends the reading.
  */
-async function speakNaturally(text: string, language: Language, id: number, onState: (s: SpeakState) => void): Promise<boolean> {
+async function speakNaturally(
+  text: string,
+  language: Language,
+  id: number,
+  onState: (s: SpeakState) => void,
+  onPhoneVoice?: (voice: PhoneVoice) => void,
+): Promise<boolean> {
   if (Date.now() < naturalBlockedUntil) return false;
   // The first piece is kept short so the voice starts sooner; the rest are made while it plays.
   const pieces = piecesForSpeech(text);
@@ -143,7 +176,7 @@ async function speakNaturally(text: string, language: Language, id: number, onSt
       block(2 * 60_000);
       if (i === 0) return false;
       // A later piece could not be made: carry on from here with the phone's own voice.
-      await speakWithSystemVoice(pieces.slice(i).join(' '), language, id, onState);
+      await speakWithSystemVoice(pieces.slice(i).join(' '), language, id, onState, onPhoneVoice);
       return true;
     }
     if (id !== session) return true;
@@ -165,9 +198,16 @@ export function stopSpeaking(): void {
 
 /**
  * Reads an answer aloud. With `natural` it uses the AI voice (needs internet; pieces are kept on the phone so a replay
- * is instant) and falls back to the best voice installed on the phone when that is not available.
+ * is instant) and falls back to the best voice installed on the phone when that is not available. `onPhoneVoice` is
+ * told which of the phone's voices is used whenever the phone's voice, not the AI voice, does the reading.
  */
-export async function speak(rawText: string, language: Language, natural: boolean, onState: (s: SpeakState) => void): Promise<void> {
+export async function speak(
+  rawText: string,
+  language: Language,
+  natural: boolean,
+  onState: (s: SpeakState) => void,
+  onPhoneVoice?: (voice: PhoneVoice) => void,
+): Promise<void> {
   stopSpeaking();
   const id = session;
   const text = plainForSpeech(rawText);
@@ -180,7 +220,7 @@ export async function speak(rawText: string, language: Language, natural: boolea
     // Carry on with the current session.
   }
   if (id !== session) return;
-  if (natural && (await speakNaturally(text, language, id, onState))) return;
+  if (natural && (await speakNaturally(text, language, id, onState, onPhoneVoice))) return;
   if (id !== session) return;
-  await speakWithSystemVoice(text, language, id, onState);
+  await speakWithSystemVoice(text, language, id, onState, onPhoneVoice);
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { piecesForSpeech, speechKey, splitForSpeech } from '@/lib/speech-text';
 import { isQuotaError, retryDelayMs, timeoutBlockMs } from '@/server/speak';
-import { chooseVoice } from '@/lib/voices';
+import { chooseVoice, voiceTier } from '@/lib/voices';
 
 describe('splitForSpeech', () => {
   it('keeps whole sentences together up to the limit', () => {
@@ -72,6 +72,11 @@ describe('chooseVoice', () => {
     expect(chooseVoice(voices, 'en')?.name).toBe('Daniel (Enhanced)');
   });
 
+  it('skips the old robotic voices even when nothing better is installed', () => {
+    expect(chooseVoice([v('Kathy', 'en-US'), v('Vicki', 'en-US')], 'en')).toBeUndefined();
+    expect(chooseVoice([v('Kathy', 'en-US'), v('Samantha', 'en-US')], 'en')?.name).toBe('Samantha');
+  });
+
   it('picks by language', () => {
     const voices = [v('Daniel', 'en-GB'), v('Thomas', 'fr-FR'), v('Amelie', 'fr-CA')];
     expect(chooseVoice(voices, 'fr')?.name).toBe('Thomas');
@@ -82,8 +87,30 @@ describe('chooseVoice', () => {
     expect(chooseVoice(voices, 'en')?.name).toBe('en-us-x-tpf-network');
   });
 
+  it('picks a downloaded Premium iPhone voice over an Enhanced one and the basic one', () => {
+    const voices = [
+      { identifier: 'com.apple.voice.compact.en-GB.Daniel', name: 'Daniel', language: 'en-GB', quality: 'Default' },
+      { identifier: 'com.apple.voice.enhanced.en-GB.Daniel', name: 'Daniel (Enhanced)', language: 'en-GB', quality: 'Enhanced' },
+      { identifier: 'com.apple.voice.premium.en-US.Zoe', name: 'Zoe', language: 'en-US', quality: 'Default' },
+    ];
+    expect(chooseVoice(voices, 'en')?.identifier).toBe('com.apple.voice.premium.en-US.Zoe');
+  });
+
   it('returns nothing when the phone has no voice for the language', () => {
     expect(chooseVoice([v('Daniel', 'en-GB')], 'fr')).toBeUndefined();
+  });
+});
+
+describe('voiceTier', () => {
+  const v = (name: string, identifier: string, quality?: string) => ({ identifier, name, language: 'en-GB', quality });
+
+  it('tells a basic voice from a natural one', () => {
+    expect(voiceTier(v('Daniel', 'com.apple.voice.compact.en-GB.Daniel', 'Default'))).toBe('basic');
+    expect(voiceTier(v('Daniel', 'com.apple.voice.enhanced.en-GB.Daniel', 'Enhanced'))).toBe('enhanced');
+    expect(voiceTier(v('Zoe (Premium)', 'x', 'Default'))).toBe('premium');
+    expect(voiceTier(v('Zoe', 'com.apple.voice.premium.en-US.Zoe', 'Default'))).toBe('premium');
+    expect(voiceTier(v('en-us-x-tpf-network', 'en-us-x-tpf-network'))).toBe('enhanced');
+    expect(voiceTier(v('en-us-x-sfg-local', 'en-us-x-sfg-local'))).toBe('basic');
   });
 });
 

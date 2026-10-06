@@ -24,6 +24,9 @@ interface SettingsState {
   /** Read answers aloud with the natural AI voice (needs internet and uses more data) instead of the phone's own voice. */
   naturalVoice: boolean;
   setNaturalVoice: (on: boolean) => void;
+  /** The tip about downloading a better voice for the phone has been shown once; it is not shown again. */
+  voiceTipSeen: boolean;
+  setVoiceTipSeen: (seen: boolean) => void;
   /** `guided`: hints and questions first. `direct`: the full answer straight away. */
   tutorMode: TutorMode;
   setTutorMode: (mode: TutorMode) => void;
@@ -40,6 +43,8 @@ export const useSettingsStore = create<SettingsState>()(
       analytics: false,
       naturalVoice: true,
       setNaturalVoice: (naturalVoice) => set({ naturalVoice }),
+      voiceTipSeen: false,
+      setVoiceTipSeen: (voiceTipSeen) => set({ voiceTipSeen }),
       tutorMode: 'guided',
       setTutorMode: (tutorMode) => set({ tutorMode }),
       setLanguage: (language) => set({ language }),
