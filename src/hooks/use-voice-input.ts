@@ -18,7 +18,8 @@ export type VoiceState = 'idle' | 'recording' | 'transcribing';
  * and hands the text to `onText`. Asks for the microphone the first time, and says so kindly if it is refused.
  */
 export function useVoiceInput(onText: (text: string) => void) {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  // Metering lets the screen draw the microphone level while the student speaks.
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
   const [state, setState] = useState<VoiceState>('idle');
   const stateRef = useRef<VoiceState>('idle');
   const limitTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -89,5 +90,16 @@ export function useVoiceInput(onText: (text: string) => void) {
     [recorder],
   );
 
-  return { state, toggle };
+  /** The current input level from 0 (silence) to 1 (loud), or undefined when the device gives no metering. Cheap to call often. */
+  const getLevel = useCallback((): number | undefined => {
+    try {
+      const db = recorder.getStatus().metering;
+      // Quiet rooms sit near -55 dB and clear speech near -30 to -10: a curve keeps quiet bars low and speech lively.
+      return typeof db === 'number' ? Math.pow(Math.min(1, Math.max(0, (db + 60) / 50)), 1.5) : undefined;
+    } catch {
+      return undefined;
+    }
+  }, [recorder]);
+
+  return { state, toggle, getLevel };
 }

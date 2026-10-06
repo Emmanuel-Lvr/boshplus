@@ -1,19 +1,21 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { Alert, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 
 import { getSubject, pathInfo } from '@/academic';
 import { images } from '@/assets';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
+import { MicButton } from '@/components/tutor/MicButton';
 import { ReplyBubble } from '@/components/tutor/ReplyBubble';
 import { StarterGrid } from '@/components/tutor/StarterGrid';
 import { TutorStrip } from '@/components/tutor/TutorStrip';
 import { TypingDots } from '@/components/tutor/TypingDots';
+import { Waveform } from '@/components/tutor/Waveform';
 import { Icon } from '@/components/ui/Icon';
-import { Pulse, Float } from '@/components/ui/motion';
+import { Float } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { tutorChipsFor, tutorFocusLine } from '@/data/tutor';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
@@ -238,34 +240,20 @@ export default function TutorScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel="Scan question" onPress={() => router.push('/scanner')} className="h-10 w-10 items-center justify-center rounded-full">
                 <Icon name="document_scanner" size={20} color={colors['on-surface-variant']} />
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={recording ? 'Stop recording' : 'Dictate voice note'}
-                accessibilityState={{ busy: transcribing }}
-                disabled={transcribing}
-                onPress={voice.toggle}
-                className="h-10 w-10 items-center justify-center rounded-full"
-                style={recording ? { backgroundColor: colors.error } : undefined}
-              >
-                {transcribing ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
-                ) : recording ? (
-                  <Pulse>
-                    <Icon name="stop" size={20} color={colors['on-error']} />
-                  </Pulse>
-                ) : (
-                  <Icon name="mic" size={20} color={colors['on-surface-variant']} />
-                )}
-              </Pressable>
-              <TextInput
-                value={input}
-                onChangeText={setInput}
-                multiline
-                placeholder={recording ? t('tutor.listening') : transcribing ? t('tutor.transcribing') : t('tutor.placeholder')}
-                placeholderTextColor={colors.outline}
-                className="min-w-0 flex-1 px-1 text-on-surface"
-                style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 20, maxHeight: 112, paddingTop: 10, paddingBottom: 10 }}
-              />
+              <MicButton state={voice.state} onPress={voice.toggle} getLevel={voice.getLevel} />
+              {recording ? (
+                <Waveform getLevel={voice.getLevel} />
+              ) : (
+                <TextInput
+                  value={input}
+                  onChangeText={setInput}
+                  multiline
+                  placeholder={transcribing ? t('tutor.transcribing') : t('tutor.placeholder')}
+                  placeholderTextColor={colors.outline}
+                  className="min-w-0 flex-1 px-1 text-on-surface"
+                  style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 20, maxHeight: 112, paddingTop: 10, paddingBottom: 10 }}
+                />
+              )}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('tutor.send')}

@@ -9,6 +9,12 @@ const PROMPT =
   'Transcribe this voice note exactly as spoken. The student is asking a study question and may speak English, French or Cameroonian Pidgin English. ' +
   'Reply with only the transcript: no quotes, no labels, no commentary. If there is no speech, reply with an empty string.';
 
+/** Models sometimes answer a silent recording with a placeholder such as "<noise>" or "[silence]": that means no speech. */
+export function cleanTranscript(raw: string): string {
+  const text = raw.trim().replace(/^["“]|["”]$/g, '').trim();
+  return /^[<[(][^>\])]{0,40}[>\])]\.?$/.test(text) ? '' : text;
+}
+
 /** Turns a short voice note into text with Gemini. Throws `TutorServerError` with wording that is safe to show the student. */
 export async function transcribe(audioBase64: string, mimeType: string): Promise<string> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY, httpOptions: { timeout: TIMEOUT_MS } });
@@ -20,7 +26,7 @@ export async function transcribe(audioBase64: string, mimeType: string): Promise
         contents: [{ role: 'user', parts: [{ inlineData: { data: audioBase64, mimeType } }, { text: PROMPT }] }],
         config: { maxOutputTokens: 800 },
       });
-      return response.text?.trim() ?? '';
+      return cleanTranscript(response.text ?? '');
     } catch (error) {
       last = error;
       const retryable = error instanceof ApiError ? error.status === 429 || error.status >= 500 : error instanceof Error && /timed? ?out|fetch|network/i.test(error.message);
