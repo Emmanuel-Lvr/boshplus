@@ -10,12 +10,14 @@
  * between instances, which is what a hosted deployment needs.
  */
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
   ocr: { perMinute: 8, perDay: 30 },
   transcribe: { perMinute: 10, perDay: 50 },
+  // One call writes a set of questions and then checks them: two model requests.
+  practice: { perMinute: 4, perDay: 30 },
 };
 
 /** Requests allowed across all students per day; keeps a bug or an attack from running up a bill. */

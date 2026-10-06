@@ -46,3 +46,17 @@ export function paperReviewPrompt(
 export function lessonHelpPrompt(lesson: string, subject: string, language: Language): string {
   return translate(language, 'handoff.lessonHelp', { lesson, subject });
 }
+
+/** Asks the tutor to go through the questions the student missed in an AI practice set. */
+export function practiceReviewPrompt(
+  wrong: { question: QuizQuestion; picked: number | undefined }[],
+  info: { topic: string; subject: string; score: string },
+  language: Language,
+  limit = 5,
+): string {
+  const list = wrong
+    .slice(0, limit)
+    .map((w, i) => `${i + 1}.\n${describeQuestion(w.question, w.picked, language)}`)
+    .join('\n\n');
+  return `${translate(language, 'practice.reviewPrompt', info)}\n\n${list}`;
+}

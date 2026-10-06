@@ -19,12 +19,16 @@ export interface ChatMessage {
 
 /** Free students get this many tutor questions a day; Premium is unlimited. */
 export const FREE_TUTOR_QUESTIONS_PER_DAY = 10;
+/** Free students can start this many AI practice sets a day; Premium is unlimited. */
+export const FREE_PRACTICE_SETS_PER_DAY = 3;
 const KEEP_MESSAGES = 40;
 
 interface TutorState {
   /** One conversation per academic path: the tutor never mixes paths. */
   threads: Partial<Record<AcademicPath, ChatMessage[]>>;
   usage: { day: string; count: number };
+  /** AI practice sets started today. */
+  practice: { day: string; count: number };
   add: (path: AcademicPath, message: Omit<ChatMessage, 'id' | 'at'>) => ChatMessage;
   /** Removes the trailing failed reply, so a retry does not stack error bubbles. */
   dropTrailingError: (path: AcademicPath) => void;
@@ -36,6 +40,8 @@ interface TutorState {
   keepOnly: (path: AcademicPath) => void;
   /** Counts one answered question against today's allowance. */
   consume: () => void;
+  /** Counts one practice set against today's allowance. */
+  consumePractice: () => void;
 }
 
 export const useTutorStore = create<TutorState>()(
@@ -43,6 +49,7 @@ export const useTutorStore = create<TutorState>()(
     (set) => ({
       threads: {},
       usage: { day: dayKey(), count: 0 },
+      practice: { day: dayKey(), count: 0 },
       add: (path, message) => {
         const full: ChatMessage = { ...message, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now() };
         set((s) => ({ threads: { ...s.threads, [path]: [...(s.threads[path] ?? []), full].slice(-KEEP_MESSAGES) } }));
@@ -62,11 +69,20 @@ export const useTutorStore = create<TutorState>()(
           const today = dayKey();
           return { usage: { day: today, count: (s.usage.day === today ? s.usage.count : 0) + 1 } };
         }),
+      consumePractice: () =>
+        set((s) => {
+          const today = dayKey();
+          return { practice: { day: today, count: (s.practice.day === today ? s.practice.count : 0) + 1 } };
+        }),
     }),
-    { name: 'boshplus-tutor', storage: createJSONStorage(() => appStorage), partialize: (s) => ({ threads: s.threads, usage: s.usage }) },
+    { name: 'boshplus-tutor', storage: createJSONStorage(() => appStorage), partialize: (s) => ({ threads: s.threads, usage: s.usage, practice: s.practice }) },
   ),
 );
 
 /** Questions left today; Infinity for Premium. */
 export const questionsLeft = (usage: { day: string; count: number }, premium: boolean): number =>
   premium ? Infinity : Math.max(0, FREE_TUTOR_QUESTIONS_PER_DAY - (usage.day === dayKey() ? usage.count : 0));
+
+/** Practice sets left today; Infinity for Premium. */
+export const practiceLeft = (practice: { day: string; count: number } | undefined, premium: boolean): number =>
+  premium ? Infinity : Math.max(0, FREE_PRACTICE_SETS_PER_DAY - (practice && practice.day === dayKey() ? practice.count : 0));

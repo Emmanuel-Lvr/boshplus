@@ -47,6 +47,7 @@ export default function RootLayout() {
           <Stack.Screen name="feedback" />
           <Stack.Screen name="paper-results" />
           <Stack.Screen name="mistakes" />
+          <Stack.Screen name="practice-topic" />
           <Stack.Screen name="premium" />
           <Stack.Screen name="academic-profile" />
           <Stack.Screen name="change-path" />

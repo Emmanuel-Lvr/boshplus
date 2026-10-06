@@ -19,6 +19,7 @@ import { dailyDrillFor, practiceHeader } from '@/data/practice';
 import { weekActivity } from '@/data/profile';
 import { resolveMistakes } from '@/data/mistakes';
 import { tutorSamplePrompt } from '@/data/tutor';
+import { useT } from '@/i18n';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { useProgress } from '@/store/user';
@@ -29,6 +30,7 @@ const barColor = (tone: 'primary' | 'today' | 'empty') => ({ primary: colors['pr
 
 export default function PracticeScreen() {
   const router = useRouter();
+  const t = useT();
   const progress = useProgress();
   const { streak, level } = progress;
   const week = useMemo(() => weekActivity(progress.daily), [progress.daily]);
@@ -233,6 +235,17 @@ export default function PracticeScreen() {
             description="Snap printed exam questions"
             onPress={() => router.push('/scanner')}
             footer={<FooterStat icon="photo_camera" color={colors.primary} label="AI OCR & Solve" strong />}
+          />
+          <PracticeModeCard
+            icon="quiz"
+            tileBg={colors['tertiary-fixed']}
+            tileFg={colors['on-tertiary-fixed']}
+            tileEdge={colors['tertiary-fixed-dim']}
+            title={t('practice.card')}
+            badge={<ModeBadge label={t('practice.badge')} bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} bold />}
+            description={t('practice.cardHelp')}
+            onPress={() => router.push('/practice-topic')}
+            footer={<FooterStat icon="school" color={colors.tertiary} label={info.short} strong />}
           />
           <PracticeModeCard
             icon="smart_toy"

@@ -34,8 +34,17 @@ export const hasKey = (provider: Provider, env: Record<string, string | undefine
   provider === 'gemini' ? !!(env.GEMINI_API_KEY || env.GOOGLE_API_KEY) : !!(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN);
 
 /** Asks the chosen provider and returns Ollie's reply text. Throws `TutorServerError` for anything the student should see. */
-export function generateReply(provider: Provider, system: string, messages: Turn[]): Promise<string> {
-  return provider === 'gemini' ? askGemini(system, messages) : askClaude(system, messages);
+export interface ReplyOptions {
+  /** Output limit; the tutor chat uses a small default, question sets need more. */
+  maxTokens?: number;
+  /** Ask the model for a JSON answer (Gemini's JSON mode). */
+  json?: boolean;
+  /** How long to wait for one model before trying the next. */
+  timeoutMs?: number;
+}
+
+export function generateReply(provider: Provider, system: string, messages: Turn[], options: ReplyOptions = {}): Promise<string> {
+  return provider === 'gemini' ? askGemini(system, messages, options) : askClaude(system, messages, options);
 }
 
 const REFUSAL = "I can't help with that one, but I'm happy to help with your studies. What would you like to work on?";
@@ -50,8 +59,8 @@ const GEMINI_TIMEOUT_MS = 20_000;
 /** True for failures worth trying another model for: overload, rate limit, timeouts and network trouble. */
 const retryable = (e: unknown) => (e instanceof ApiError ? e.status === 429 || e.status >= 500 : e instanceof Error && /timed? ?out|fetch|network/i.test(e.message));
 
-async function askGemini(system: string, messages: Turn[]): Promise<string> {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY, httpOptions: { timeout: GEMINI_TIMEOUT_MS } });
+async function askGemini(system: string, messages: Turn[], options: ReplyOptions): Promise<string> {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY, httpOptions: { timeout: options.timeoutMs ?? GEMINI_TIMEOUT_MS } });
   let last: unknown;
   for (const model of GEMINI_MODELS) {
     try {
@@ -59,7 +68,7 @@ async function askGemini(system: string, messages: Turn[]): Promise<string> {
         model,
         // Gemini calls the assistant "model".
         contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-        config: { systemInstruction: system, maxOutputTokens: MAX_TOKENS },
+        config: { systemInstruction: system, maxOutputTokens: options.maxTokens ?? MAX_TOKENS, ...(options.json ? { responseMimeType: 'application/json' } : {}) },
       });
       if (response.promptFeedback?.blockReason) return REFUSAL;
       const text = response.text?.trim();
@@ -93,13 +102,13 @@ function fromGoogle(error: unknown): TutorServerError {
 
 /* ------------------------------------------------------------------ Claude */
 
-async function askClaude(system: string, messages: Turn[]): Promise<string> {
+async function askClaude(system: string, messages: Turn[], options: ReplyOptions): Promise<string> {
   const effort = (['low', 'medium', 'high'] as const).find((e) => e === process.env.TUTOR_EFFORT) ?? 'medium';
   try {
     const client = new Anthropic();
     const response = await client.beta.messages.create({
       model: process.env.CLAUDE_MODEL ?? 'claude-opus-5-5',
-      max_tokens: MAX_TOKENS,
+      max_tokens: options.maxTokens ?? MAX_TOKENS,
       betas: ['server-side-fallback-2026-07-01'],
       // If a safety classifier declines, the API retries on a fallback model inside the same call.
       fallbacks: 'default',
