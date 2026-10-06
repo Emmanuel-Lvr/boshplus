@@ -59,7 +59,7 @@ export function ReplyActions({ text, rating, onRate }: { text: string; rating?: 
           if (speaking) return stopSpeaking();
           setSpeaking(true);
           track('tutor_listen');
-          speak(text, language, () => setSpeaking(false));
+          void speak(text, language, () => setSpeaking(false));
         }}
       />
       <IconButton

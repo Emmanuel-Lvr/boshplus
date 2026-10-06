@@ -39,7 +39,7 @@ export function useVoiceInput(onText: (text: string) => void) {
     update('transcribing');
     try {
       await recorder.stop();
-      await setAudioModeAsync({ allowsRecording: false });
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
       const uri = recorder.uri;
       if (!uri) throw new TutorError('server', 'I could not save that recording. Please try again.');
       const text = await transcribeVoiceNote(uri);
