@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
 import { Redirect, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { ScoreRing } from '@/components/game/ScoreRing';
 import { Screen } from '@/components/layout/Screen';
@@ -33,6 +35,15 @@ export default function PaperResultsScreen() {
   const path = useAcademicPath();
   // A result left over from another academic path is not shown.
   const paper = getPaper(path, last?.paperId);
+
+  const finished = !!last && !!paper;
+  const scorePct = last ? Math.round((last.correct / last.total) * 100) : 0;
+  // Results arrive with a feel that matches the score.
+  useEffect(() => {
+    if (!finished) return;
+    if (scorePct >= 80) haptic.success();
+    else haptic.tap();
+  }, [finished, scorePct]);
 
   if (!last || !paper) return <Redirect href="/past-questions" />;
 

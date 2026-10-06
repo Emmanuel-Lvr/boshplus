@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
@@ -23,7 +24,7 @@ export interface PracticeModeCardProps {
 /** One box in the "Practice Modes" grid: icon tile and badge on top, title and blurb, a ruled footer. */
 export function PracticeModeCard({ icon, tileBg, tileFg, tileEdge, title, emoji, badge, description, footer, onPress }: PracticeModeCardProps) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={{ width: '48.5%' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} onPressIn={() => onPress && haptic.tap()} style={{ width: '48.5%' }}>
       {({ pressed }) => (
         <View
           className="justify-between rounded-xl bg-surface-container-lowest p-3"

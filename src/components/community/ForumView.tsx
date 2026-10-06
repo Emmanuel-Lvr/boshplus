@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
@@ -31,7 +32,10 @@ export function CommunitySwitch({ active, onChange }: { active: 'league' | 'foru
             key={id}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            onPress={() => onChange(id)}
+            onPress={() => {
+              if (!on) haptic.select();
+              onChange(id);
+            }}
             className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full py-2"
             style={{ backgroundColor: on ? colors['surface-container-lowest'] : 'transparent', boxShadow: on ? shadowSm : undefined }}
           >
@@ -290,7 +294,10 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
                   key={f.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  onPress={() => setTopic(f.id)}
+                  onPress={() => {
+                    haptic.select();
+                    setTopic(f.id);
+                  }}
                   className="h-9 flex-row items-center gap-1.5 rounded-full"
                   style={{
                     paddingHorizontal: f.id === 'all' ? 16 : 14,

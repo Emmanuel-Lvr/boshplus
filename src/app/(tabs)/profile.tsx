@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
+import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
@@ -162,9 +163,13 @@ export default function ProfileScreen() {
 
           <View className="flex-row items-center justify-between rounded-lg bg-surface-container-low px-3 py-2">
             <View className="flex-1 flex-row items-center gap-2">
-              <View className="h-7 w-7 items-center justify-center rounded-full bg-secondary/15">
-                <Icon name="local_fire_department" size={18} color={colors.secondary} />
-              </View>
+              {progress.streak === 0 ? (
+                <Image source={images.sleepy} contentFit="contain" style={{ width: 44, height: 42, marginVertical: -6 }} accessibilityLabel="Ollie is sleepy" />
+              ) : (
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-secondary/15">
+                  <Icon name="local_fire_department" size={18} color={colors.secondary} />
+                </View>
+              )}
               <Text variant="label-md" weight="700" className="flex-1">
                 {streakLine(progress)}
               </Text>
@@ -335,12 +340,13 @@ export default function ProfileScreen() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={() =>
+          onPress={() => {
+            haptic.warning();
             Alert.alert('Log out?', 'Your progress stays saved on this device. Log back in with the same email to continue.', [
               { text: 'Stay', style: 'cancel' },
               { text: 'Log out', style: 'destructive', onPress: () => useSessionStore.getState().signOut() },
-            ])
-          }
+            ]);
+          }}
           className="h-12 flex-row items-center justify-center gap-2 rounded-xl"
         >
           <Icon name="logout" size={20} color={colors['on-surface-variant']} />

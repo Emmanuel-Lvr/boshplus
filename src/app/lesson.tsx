@@ -1,7 +1,10 @@
+import { Image } from 'expo-image';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
+import { images } from '@/assets';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Block } from '@/components/lesson/LessonBlocks';
@@ -40,6 +43,7 @@ export default function LessonScreen() {
   const onComplete = () => {
     if (completion !== 'idle') return;
     completeLesson(lesson.id, lesson.xp, path);
+    haptic.success();
     setCompletion('completing');
     timers.current.push(
       setTimeout(() => {
@@ -75,7 +79,10 @@ export default function LessonScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Audio read-aloud"
-                onPress={() => setAudioOn((v) => !v)}
+                onPress={() => {
+                  haptic.select();
+                  setAudioOn((v) => !v);
+                }}
                 className="h-10 w-10 items-center justify-center rounded-full"
                 style={{ backgroundColor: audioOn ? colors.primary : colors['surface-container'] }}
               >
@@ -84,7 +91,10 @@ export default function LessonScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Bookmark lesson"
-                onPress={() => setBookmarked((v) => !v)}
+                onPress={() => {
+                  haptic.tap();
+                  setBookmarked((v) => !v);
+                }}
                 className="h-10 w-10 items-center justify-center rounded-full"
                 style={{ backgroundColor: bookmarked ? colors['tertiary-fixed'] : colors['surface-container'] }}
               >
@@ -129,27 +139,30 @@ export default function LessonScreen() {
       }
     >
       <View className="w-full max-w-xl gap-space-lg self-center px-margin pt-space-md">
-        <View className="gap-space-xs">
-          <View className="self-start rounded-full bg-surface-container-highest px-2.5 py-1">
-            <Text variant="label-sm" className="uppercase tracking-wider text-primary">
-              {ref.course.subject} · {unit.title}
-            </Text>
-          </View>
-          <Text variant="headline-lg-mobile">{lesson.title}</Text>
-          <View className="flex-row items-center gap-space-md">
-            <View className="flex-row items-center gap-1">
-              <Icon name="schedule" size={16} color={colors.outline} />
-              <Text variant="label-md" className="text-outline">
-                {lesson.minutes} min read
+        <View className="flex-row items-center gap-space-sm">
+          <View className="min-w-0 flex-1 gap-space-xs">
+            <View className="self-start rounded-full bg-surface-container-highest px-2.5 py-1">
+              <Text variant="label-sm" className="uppercase tracking-wider text-primary">
+                {ref.course.subject} · {unit.title}
               </Text>
             </View>
-            <View className="flex-row items-center gap-1">
-              <Icon name="bolt" size={16} color={colors.secondary} />
-              <Text variant="label-md" weight="700" className="text-secondary">
-                {alreadyDone ? 'XP already earned' : `+${lesson.xp} XP upon completion`}
-              </Text>
+            <Text variant="headline-lg-mobile">{lesson.title}</Text>
+            <View className="flex-row items-center gap-space-md">
+              <View className="flex-row items-center gap-1">
+                <Icon name="schedule" size={16} color={colors.outline} />
+                <Text variant="label-md" className="text-outline">
+                  {lesson.minutes} min read
+                </Text>
+              </View>
+              <View className="flex-row items-center gap-1">
+                <Icon name="bolt" size={16} color={colors.secondary} />
+                <Text variant="label-md" weight="700" className="text-secondary">
+                  {alreadyDone ? 'XP already earned' : `+${lesson.xp} XP upon completion`}
+                </Text>
+              </View>
             </View>
           </View>
+          <Image source={images.reading} contentFit="contain" style={{ width: 72, height: 82 }} accessibilityLabel="Ollie reading" />
         </View>
 
         {lesson.blocks.map((block, i) => (

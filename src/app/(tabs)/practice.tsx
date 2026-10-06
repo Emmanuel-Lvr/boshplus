@@ -1,8 +1,10 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View } from 'react-native';
 
+import { images } from '@/assets';
 import { FooterStat, ModeBadge, PracticeModeCard } from '@/components/game/PracticeModeCard';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
@@ -72,9 +74,7 @@ export default function PracticeScreen() {
         <View className="rounded-xl bg-surface-container-high p-3.5" style={{ boxShadow: shadowSm }}>
           <View className="flex-row items-center justify-between">
             <View className="flex-1 flex-row items-center gap-2.5">
-              <View className="h-9 w-9 items-center justify-center rounded-lg bg-primary-container" style={{ boxShadow: `0 2px 0 0 ${colors.primary}` }}>
-                <Icon name="calendar_clock" size={20} color={colors['on-primary']} />
-              </View>
+              <Image source={images.exam} contentFit="contain" style={{ width: 66, height: 64, marginVertical: -6 }} accessibilityLabel="Ollie is ready for exam day" />
               <View className="flex-1">
                 <View className="flex-row flex-wrap items-center gap-1.5">
                   <Text variant="label-lg">{exam.name}</Text>

@@ -12,6 +12,16 @@ export const images = {
   tutorAvatar: require('../assets/images/mascot/mascot-tutor-avatar.png'),
   /** Celebration pose: Welcome hero. */
   celebrate: require('../assets/images/mascot/mascot-celebrate.png'),
+  /** Thinking / confused pose: empty states and "nothing found" moments. */
+  thinking: require('../assets/images/mascot/mascot-thinking.png'),
+  /** Reading pose: lessons and the Learn tab. */
+  reading: require('../assets/images/mascot/mascot-reading.png'),
+  /** Holding a flame: streak moments. */
+  streak: require('../assets/images/mascot/mascot-streak.png'),
+  /** Sleepy pose: no streak / haven't studied today. */
+  sleepy: require('../assets/images/mascot/mascot-sleepy.png'),
+  /** Exam-day pose: exam countdown and timed papers. */
+  exam: require('../assets/images/mascot/mascot-exam.png'),
   /** "Level 19 unlocked" art for the level-up card (the level number is baked into the image). */
   levelBadge: require('../assets/images/mascot/level-badge.png'),
   forumDiagram: require('../assets/images/stitch/forum-diagram.jpg'),

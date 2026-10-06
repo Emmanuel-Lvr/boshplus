@@ -1,8 +1,11 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { haptic } from '@/lib/haptics';
+import { images } from '@/assets';
 import { PathNode, nodeAnchorY, nodeOffsetX } from '@/components/game/PathNode';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
@@ -83,7 +86,10 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
               key={u.id}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              onPress={() => onUnit(u.id)}
+              onPress={() => {
+                haptic.select();
+                onUnit(u.id);
+              }}
               className="flex-row items-center gap-1 rounded-full px-3 py-1.5"
               style={{ backgroundColor: active ? theme.accent : colors['surface-container'], boxShadow: active ? `0 2px 0 0 ${theme.edge}` : undefined }}
             >
@@ -156,9 +162,7 @@ function NoLessons({ label }: { label: string }) {
   const router = useRouter();
   return (
     <View className="mx-gutter mt-space-lg items-center gap-2 rounded-3xl bg-surface-container-lowest p-space-lg" style={{ borderWidth: 2, borderColor: colors['surface-container-high'] }}>
-      <View className="h-16 w-16 items-center justify-center rounded-3xl bg-primary-fixed">
-        <Icon name="auto_stories" size={34} color={colors.primary} />
-      </View>
+      <Image source={images.thinking} contentFit="contain" style={{ width: 132, height: 143 }} accessibilityLabel="Ollie is thinking" />
       <Text variant="headline-sm">{label} lessons are on the way</Text>
       <Text variant="body-md" className="text-center text-on-surface-variant">
         We are still writing the {label} lesson path. In the meantime you can practise with past papers and daily questions for your level.
@@ -191,6 +195,8 @@ export default function LearnScreen() {
 
   const items = buildPath(course, unit, lessonIds, scores);
   const onItem = ({ action }: PathItem) => {
+    if (action.type === 'locked') haptic.warning();
+    else haptic.tap();
     if (action.type === 'lesson') router.push({ pathname: '/lesson', params: { id: action.lessonId } });
     else if (action.type === 'unit-test') router.push({ pathname: '/quiz', params: { unit: action.unitId } });
     else Alert.alert('Not unlocked yet', action.message);

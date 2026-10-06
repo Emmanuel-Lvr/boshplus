@@ -6,6 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTim
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
 import { useEffect } from 'react';
 
+import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
@@ -147,9 +148,7 @@ function StreakCard({ streak, extended, onContinue }: { streak: number; extended
 
       <View className="mb-space-md gap-2 rounded-lg bg-surface-container-lowest p-3" style={{ boxShadow: shadowSm }}>
         <View className="flex-row items-start gap-3">
-          <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-container-high">
-            <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 34, height: 34 }} />
-          </View>
+          <Image source={images.streak} contentFit="contain" style={{ width: 66, height: 72 }} accessibilityLabel="Ollie holding a streak flame" />
           <View className="min-w-0 flex-1">
             <Text variant="body-md">
               {streak >= 2 ? `${streak} days in a row` : 'Day one is done'} -{' '}
@@ -257,6 +256,12 @@ export default function FeedbackScreen() {
   const reward = useUserStore((st) => st.lastReward);
   const name = useUserStore((st) => st.name);
   const clearReward = useUserStore((st) => st.clearReward);
+  const hasReward = !!reward;
+
+  // A reward arrives with a success tick, once.
+  useEffect(() => {
+    if (hasReward) haptic.success();
+  }, [hasReward]);
 
   // Opened without finishing anything (for example from a stale link): nothing to celebrate.
   if (!reward) return <Redirect href="/(tabs)" />;

@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { SectionHeader } from '@/components/game/SectionHeader';
 import { StatTile } from '@/components/game/StatTile';
@@ -70,9 +71,10 @@ export default function HomeScreen() {
                 {greeting()}, {name} 👋
               </Text>
             </View>
-            <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-container">
-              <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 34, width: 34 }} accessibilityLabel="Mascot" />
-              <View className="absolute -bottom-1 -right-1 h-4 w-4 items-center justify-center rounded-full bg-primary-container">
+            {/* The full-pose mascot, uncropped: the head-only avatar was clipped by its circle. */}
+            <View className="items-center justify-center" style={{ height: 64, width: 58 }}>
+              <Image source={images.mascot} contentFit="contain" style={{ height: 64, width: 58 }} accessibilityLabel="Mascot" />
+              <View className="absolute bottom-0 right-0 h-4 w-4 items-center justify-center rounded-full bg-primary-container">
                 <Icon name="verified" size={10} color={colors['on-primary']} />
               </View>
             </View>
@@ -215,7 +217,7 @@ export default function HomeScreen() {
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}
           >
             {recommended.map((r) => (
-              <Pressable key={r.id} accessibilityRole="button" style={{ width: 240 }} onPress={() => router.push(r.href)}>
+              <Pressable key={r.id} accessibilityRole="button" style={{ width: 240 }} onPressIn={() => haptic.tap()} onPress={() => router.push(r.href)}>
                 <Card lipSize={3} className="justify-between gap-3 p-3.5">
                   <View className="gap-2">
                     <View className="flex-row items-center justify-between">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -14,7 +15,10 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
   const accent = subjects[subject.key];
 
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${subject.name} ${paper.year}. ${question.prompt}`} onPress={() => setOpen((v) => !v)}>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${subject.name} ${paper.year}. ${question.prompt}`} onPress={() => {
+      haptic.tap();
+      setOpen((v) => !v);
+    }}>
       <Card lip={colors['outline-variant']} radius={16} className="overflow-hidden p-space-md">
         <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 6, backgroundColor: accent.color }} />
         <View className="gap-2.5 pl-1">

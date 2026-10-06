@@ -3,6 +3,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
 import { QuizFeedbackBar, type FeedbackState } from '@/components/game/QuizFeedbackBar';
@@ -137,6 +138,9 @@ export default function QuizScreen() {
     if (selected === null) return;
     setChecked(true);
     const right = selected === question.correct;
+    // The answer lands with a feel: a bright tick for right, a firmer knock for wrong.
+    if (right) haptic.success();
+    else haptic.error();
     if (right) setEarnedXp((xp) => xp + question.xp);
     // Wrong answers go into the mistake bank; a right answer in review clears the question.
     if (reviewMode) {

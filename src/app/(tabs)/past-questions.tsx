@@ -1,8 +1,11 @@
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 
+import { haptic } from '@/lib/haptics';
+import { images } from '@/assets';
 import { LibraryPaperCard, type PdfState } from '@/components/library/LibraryPaperCard';
 import { ContinueCard, OfflinePromoCard, SmartPracticeCard, SubjectChipCard } from '@/components/library/LibraryCards';
 import { PdfPaywallSheet } from '@/components/library/PdfPaywallSheet';
@@ -214,6 +217,7 @@ export default function PastQuestionsScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 onPress={() => {
+                  haptic.select();
                   setChip(c.id);
                   setQuery('');
                 }}
@@ -246,7 +250,10 @@ export default function PastQuestionsScreen() {
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 6, gap: 10 }}>
               {subjectCards.map((s) => (
-                <SubjectChipCard key={s.id} subjectKey={s.key} name={s.name} icon={s.icon} papers={s.papers} selected={subjectFilter === s.id} onPress={() => setSubjectFilter((cur) => (cur === s.id ? null : s.id))} />
+                <SubjectChipCard key={s.id} subjectKey={s.key} name={s.name} icon={s.icon} papers={s.papers} selected={subjectFilter === s.id} onPress={() => {
+                  haptic.select();
+                  setSubjectFilter((cur) => (cur === s.id ? null : s.id));
+                }} />
               ))}
             </ScrollView>
           </View>
@@ -273,7 +280,10 @@ export default function PastQuestionsScreen() {
                 downloadPct={downloading[paper.id] ?? 0}
                 downloadBytes={downloads[paper.id]?.bytes}
                 onPractice={() => practice(paper)}
-                onToggleSaved={() => usePapersStore.getState().toggleSaved(paper.id)}
+                onToggleSaved={() => {
+                  haptic.tap();
+                  usePapersStore.getState().toggleSaved(paper.id);
+                }}
                 onPdf={() => onPdf(paper)}
                 onMore={() => onMore(paper)}
               />
@@ -308,17 +318,21 @@ export default function PastQuestionsScreen() {
 
 function EmptyState({ shortLabel, searching, query, chip, onClear }: { shortLabel: string; searching: boolean; query: string; chip: LibraryChip; onClear: () => void }) {
   const copy = searching
-    ? { icon: 'search_off', title: 'No papers found', body: `We couldn't find anything for "${query}". Try a subject or a year like 2024. Only ${shortLabel} papers are shown.` }
+    ? { icon: 'search_off', mascot: true, title: 'No papers found', body: `We couldn't find anything for "${query}". Try a subject or a year like 2024. Only ${shortLabel} papers are shown.` }
     : chip === 'saved'
       ? { icon: 'bookmark', title: 'Nothing saved yet', body: 'Tap the bookmark on any paper to keep it here for quick access.' }
       : chip === 'downloaded'
         ? { icon: 'download', title: 'No downloads yet', body: 'Premium members can download papers as PDFs and read them offline.' }
-        : { icon: 'library_books', title: 'No papers here', body: 'Try another filter to see more papers.' };
+        : { icon: 'library_books', mascot: true, title: 'No papers here', body: 'Try another filter to see more papers.' };
   return (
     <View className="items-center gap-2 rounded-3xl bg-surface-container-lowest p-space-lg" style={{ borderWidth: 2, borderColor: colors['surface-container-high'] }}>
-      <View className="h-16 w-16 items-center justify-center rounded-3xl bg-primary-fixed">
-        <Icon name={copy.icon} size={34} color={colors.primary} />
-      </View>
+      {copy.mascot ? (
+        <Image source={images.thinking} contentFit="contain" style={{ width: 118, height: 128 }} accessibilityLabel="Ollie is thinking" />
+      ) : (
+        <View className="h-16 w-16 items-center justify-center rounded-3xl bg-primary-fixed">
+          <Icon name={copy.icon} size={34} color={colors.primary} />
+        </View>
+      )}
       <Text variant="headline-sm">{copy.title}</Text>
       <Text variant="body-md" className="text-center text-on-surface-variant">
         {copy.body}
