@@ -1,0 +1,89 @@
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Linking } from 'react-native';
+
+import { haptic } from '@/lib/haptics';
+import { transcribeVoiceNote } from '@/lib/transcribe';
+import { TutorError } from '@/lib/tutor';
+
+/** A voice note is cut off here, so a forgotten recording cannot run on (and stays small enough to upload). */
+const MAX_SECONDS = 60;
+
+export type VoiceState = 'idle' | 'recording' | 'transcribing';
+
+/**
+ * Tap-to-talk dictation: `toggle()` starts recording, and a second call stops it, sends it for transcription
+ * and hands the text to `onText`. Asks for the microphone the first time, and says so kindly if it is refused.
+ */
+export function useVoiceInput(onText: (text: string) => void) {
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [state, setState] = useState<VoiceState>('idle');
+  const stateRef = useRef<VoiceState>('idle');
+  const limitTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const onTextRef = useRef(onText);
+  useEffect(() => {
+    onTextRef.current = onText;
+  });
+
+  const update = (next: VoiceState) => {
+    stateRef.current = next;
+    setState(next);
+  };
+
+  const finish = useCallback(async () => {
+    clearTimeout(limitTimer.current);
+    if (stateRef.current !== 'recording') return;
+    update('transcribing');
+    try {
+      await recorder.stop();
+      await setAudioModeAsync({ allowsRecording: false });
+      const uri = recorder.uri;
+      if (!uri) throw new TutorError('server', 'I could not save that recording. Please try again.');
+      const text = await transcribeVoiceNote(uri);
+      if (text) onTextRef.current(text);
+      else Alert.alert("I didn't catch that", 'Tap the microphone and try again, a little closer this time.');
+    } catch (e) {
+      Alert.alert('Voice question', e instanceof TutorError ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      update('idle');
+    }
+  }, [recorder]);
+
+  const start = useCallback(async () => {
+    const permission = await AudioModule.requestRecordingPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        'Microphone is off',
+        'Allow microphone access so you can ask Professor Ollie by voice.',
+        permission.canAskAgain ? [{ text: 'OK' }] : [{ text: 'Not now', style: 'cancel' }, { text: 'Open Settings', onPress: () => void Linking.openSettings() }],
+      );
+      return;
+    }
+    try {
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      haptic.select();
+      update('recording');
+      limitTimer.current = setTimeout(() => void finish(), MAX_SECONDS * 1000);
+    } catch {
+      Alert.alert('Voice question', 'I could not start the microphone. Please try again.');
+    }
+  }, [recorder, finish]);
+
+  const toggle = useCallback(() => {
+    if (stateRef.current === 'idle') void start();
+    else if (stateRef.current === 'recording') void finish();
+  }, [start, finish]);
+
+  // Leaving the screen mid-recording drops the recording.
+  useEffect(
+    () => () => {
+      clearTimeout(limitTimer.current);
+      if (stateRef.current === 'recording') void recorder.stop().catch(() => {});
+    },
+    [recorder],
+  );
+
+  return { state, toggle };
+}

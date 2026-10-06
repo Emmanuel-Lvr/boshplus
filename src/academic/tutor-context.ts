@@ -21,7 +21,9 @@ export function buildTutorContext(profile: AcademicProfile): string {
     ...(profile.examDate ? [`Their target exam date is ${profile.examDate}.`] : []),
     '',
     'Always answer at the appropriate academic level for this path.',
-    'Never generate content intended for another academic path unless the student explicitly asks for it.',
+    `Teach, quiz and set past questions ONLY for ${info.label}. Never mix in syllabus content, question styles or difficulty from another level or programme (GCE O Level, GCE A Level, HND and BTS are separate).`,
+    'If the student asks for content from a different level, say kindly that you are set to their own level and that they can change it in their Profile.',
+    'Prefer examples from the student\'s own subjects listed above.',
   ].join('\n');
 }
 

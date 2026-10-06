@@ -35,7 +35,13 @@
         }
       ],
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "BoshPlus uses the microphone so you can ask Professor Ollie questions by voice."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

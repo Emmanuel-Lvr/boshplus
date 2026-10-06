@@ -1,0 +1,197 @@
+import { Image } from 'expo-image';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  FadeInRight,
+  FadeOutRight,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+
+import { images } from '@/assets';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
+import { haptic } from '@/lib/haptics';
+import { colors } from '@/theme';
+
+/** Bottom padding a screen should add so its last content scrolls clear of the floating mascot. */
+export const MR_OLI_CLEARANCE = 100;
+
+const MESSAGES = ['Need help? 👋', 'Ask Ollie!', "Let's study! 📚", 'Stuck on something?'];
+/** The mascot art is 641 × 768. */
+const ASPECT = 641 / 768;
+
+const FIRST_BUBBLE_MS = 4000;
+const BUBBLE_VISIBLE_MS = 3500;
+const BUBBLE_GAP_MS = [14000, 24000] as const;
+const BOUNCE_GAP_MS = [7000, 12000] as const;
+const OPEN_DELAY_MS = 150;
+
+const between = ([lo, hi]: readonly [number, number]) => lo + Math.random() * (hi - lo);
+
+/** Mascot height for this screen width: 72 on small phones up to 88 on large ones. */
+const mascotHeight = (screenWidth: number) => Math.round(Math.min(88, Math.max(72, screenWidth * 0.2)));
+
+/**
+ * Shows an occasional message beside the mascot. It owns its own state, so a bubble appearing or
+ * disappearing re-renders only this small component, never the mascot or the screen behind it.
+ */
+const SpeechBubble = memo(function SpeechBubble({ maxWidth, onPress }: { maxWidth: number; onPress: () => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const lastIndex = useRef(-1);
+
+  // Only while the screen is in front: the timers stop when another screen covers it.
+  useFocusEffect(
+    useCallback(() => {
+      let timer: ReturnType<typeof setTimeout>;
+      const show = () => {
+        let i = Math.floor(Math.random() * MESSAGES.length);
+        if (i === lastIndex.current) i = (i + 1) % MESSAGES.length;
+        lastIndex.current = i;
+        setText(MESSAGES[i]);
+        timer = setTimeout(hide, BUBBLE_VISIBLE_MS);
+      };
+      const hide = () => {
+        setText(null);
+        timer = setTimeout(show, between(BUBBLE_GAP_MS));
+      };
+      timer = setTimeout(show, FIRST_BUBBLE_MS);
+      return () => {
+        clearTimeout(timer);
+        setText(null);
+      };
+    }, []),
+  );
+
+  if (!text) return null;
+  return (
+    <Animated.View entering={FadeInRight.springify().damping(14).stiffness(180)} exiting={FadeOutRight.duration(180)} style={{ marginRight: 6, marginBottom: 22 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Professor Ollie says: ${text}. Open the AI tutor`} onPress={onPress}>
+        <View
+          className="bg-surface-container-lowest px-3 py-2"
+          style={{ maxWidth, borderRadius: 16, borderBottomRightRadius: 4, boxShadow: `0 3px 0 0 ${colors['outline-variant']}, 0 8px 16px rgba(24,60,230,0.10)` }}
+        >
+          <Text variant="label-md" weight="800">
+            {text}
+          </Text>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+});
+
+/**
+ * Professor Ollie, BoshPlus's AI tutor, floating above the tab bar. Hand it to a screen's `overlay` (it positions
+ * itself to the right and lets every touch outside the mascot through). It bobs and sways, now and then
+ * hops, squishes when pressed, speaks up once in a while, and opens the AI Tutor when tapped.
+ */
+export const FloatingMrOli = memo(function FloatingMrOli() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const height = mascotHeight(width);
+  const mascotWidth = Math.round(height * ASPECT);
+  const side = width < 360 ? 8 : 16;
+
+  const bob = useSharedValue(0);
+  const sway = useSharedValue(0);
+  const hop = useSharedValue(0);
+  const press = useSharedValue(1);
+  const opening = useRef(false);
+  const openTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // The idle loops and the occasional hop run only while this screen is in front.
+  useFocusEffect(
+    useCallback(() => {
+      opening.current = false;
+      if (reduceMotion) return;
+      bob.value = withRepeat(withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.sin) }), -1, true);
+      sway.value = withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true);
+      let timer: ReturnType<typeof setTimeout>;
+      const bounce = () => {
+        hop.value = withSequence(withTiming(1, { duration: 170, easing: Easing.out(Easing.quad) }), withSpring(0, { damping: 6, stiffness: 240, mass: 0.6 }));
+        timer = setTimeout(bounce, between(BOUNCE_GAP_MS));
+      };
+      timer = setTimeout(bounce, between(BOUNCE_GAP_MS));
+      return () => {
+        clearTimeout(timer);
+        cancelAnimation(bob);
+        cancelAnimation(sway);
+        cancelAnimation(hop);
+        bob.value = 0;
+        sway.value = 0;
+        hop.value = 0;
+      };
+    }, [reduceMotion, bob, sway, hop]),
+  );
+
+  useEffect(() => () => clearTimeout(openTimer.current), []);
+
+  const mascotStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: -6 * bob.value - 16 * hop.value },
+      { rotate: `${-2 + 4 * sway.value}deg` },
+      { scale: press.value * (1 + 0.04 * hop.value) },
+    ],
+  }));
+  // The soft ground shadow shrinks and fades as the mascot rises.
+  const shadowStyle = useAnimatedStyle(() => ({
+    opacity: 0.22 - 0.1 * bob.value - 0.08 * hop.value,
+    transform: [{ scaleX: 1 - 0.18 * bob.value - 0.25 * hop.value }],
+  }));
+
+  const open = useCallback(() => {
+    if (opening.current) return;
+    opening.current = true;
+    haptic.tap();
+    // A quick squash-and-pop, then the tutor slides up over it.
+    press.value = withSequence(withTiming(0.86, { duration: 70 }), withSpring(1.1, { damping: 8, stiffness: 320 }), withSpring(1, { damping: 12 }));
+    openTimer.current = setTimeout(() => router.push('/tutor'), OPEN_DELAY_MS);
+  }, [press, router]);
+
+  return (
+    <View pointerEvents="box-none" style={{ alignItems: 'flex-end', paddingRight: side }}>
+      <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+        <SpeechBubble maxWidth={Math.min(190, width - side * 2 - mascotWidth - 24)} onPress={open} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Professor Ollie, your AI tutor"
+          accessibilityHint="Opens the AI tutor"
+          hitSlop={8}
+          onPressIn={() => {
+            press.value = withTiming(0.88, { duration: 90 });
+          }}
+          onPressOut={() => {
+            if (!opening.current) press.value = withSpring(1, { damping: 8, stiffness: 300 });
+          }}
+          onPress={open}
+        >
+          <View style={{ width: mascotWidth + 8, height: height + 12, alignItems: 'center', justifyContent: 'flex-end' }}>
+            <Animated.View
+              pointerEvents="none"
+              style={[{ position: 'absolute', bottom: 0, width: mascotWidth * 0.7, height: 8, borderRadius: 8, backgroundColor: colors.primary }, shadowStyle]}
+            />
+            <Animated.View style={[{ marginBottom: 8 }, mascotStyle]}>
+              <Image source={images.tutor} contentFit="contain" style={{ width: mascotWidth, height }} accessibilityIgnoresInvertColors />
+              {/* "AI" spark: marks this mascot as the tutor, same badge style as the Home header mascot. */}
+              <View
+                className="absolute items-center justify-center rounded-full bg-primary-container"
+                style={{ top: 2, right: -4, width: 22, height: 22, boxShadow: `0 2px 0 0 ${colors.primary}` }}
+              >
+                <Icon name="auto_awesome" size={13} color={colors['on-primary']} />
+              </View>
+            </Animated.View>
+          </View>
+        </Pressable>
+      </View>
+    </View>
+  );
+});

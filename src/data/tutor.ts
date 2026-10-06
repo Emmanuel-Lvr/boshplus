@@ -5,23 +5,28 @@ export function tutorContextFor(profile: AcademicProfile) {
   return { course: tutorHeaderLabel(profile), topic: TUTOR_DEMOS[profile.path].topic, mode: 'Socratic Mode' };
 }
 
-/** Suggested prompts, worded for the student's path so the tutor is asked path-appropriate questions. */
+/** Suggested prompts, worded for the student's own path and first subject so Professor Ollie is asked path-appropriate questions. */
 export function tutorChipsFor(profile: AcademicProfile) {
   const info = pathInfo(profile.path);
-  const topic = TUTOR_DEMOS[profile.path].topic;
+  const topic = TUTOR_DEMOS[profile.path].topic.toLowerCase();
+  const [subject] = studentSubjectNames(profile);
+  const scope = subject ? `${info.short} ${subject}` : info.short;
   return [
-    { icon: 'assignment', color: '#183ce6', label: 'Give me an exam example', prompt: `Give me a ${info.short} past exam question on ${topic.toLowerCase()}.` },
-    { icon: 'quiz', color: '#5e25e1', label: 'Create a 3-question quiz', prompt: `Create a 3-question ${info.short} quick quiz on ${topic.toLowerCase()}.` },
-    { icon: 'translate', color: '#775a00', label: 'Explain in French / Pidgin', prompt: `Can you explain ${topic.toLowerCase()} again in French or Pidgin English?` },
-    { icon: 'style', color: '#2848ee', label: 'Make flashcards', prompt: `Make ${info.short} flashcards for ${topic.toLowerCase()}.` },
+    { icon: 'lightbulb', color: '#183ce6', label: 'Explain this topic', prompt: `Explain ${topic} for ${scope}, step by step.` },
+    { icon: 'quiz', color: '#5e25e1', label: 'Quiz me', prompt: `Quiz me with 3 ${scope} questions on ${topic}, one at a time.` },
+    { icon: 'assignment', color: '#775a00', label: 'Give me a past question', prompt: `Give me a ${scope} past exam question on ${topic}.` },
+    { icon: 'event_repeat', color: '#2848ee', label: 'Help me revise', prompt: `Help me revise ${topic} for my ${info.short} exam: the key points, then a quick check.` },
   ];
 }
 
-/** The greeting: names the student's own subjects. */
-export function tutorGreeting(name: string, profile: AcademicProfile): string {
+/** Professor Ollie's opening line on the tutor screen. */
+export const TUTOR_WELCOME = "Hi! I'm Professor Ollie 👋 What are we learning today?";
+
+/** The level and subjects Professor Ollie is working with, so the student can see he is focused on their own path. */
+export function tutorFocusLine(profile: AcademicProfile): string {
   const names = studentSubjectNames(profile);
-  const shown = names.length > 2 ? `${names.slice(0, 2).join(' or ')} or something else` : names.join(' or ');
-  return `Hello ${name}! 👋 Working on ${shown} today? Ask me any concept, past exam question, or practice challenge.`;
+  const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3} more` : names.join(', ');
+  return `I'll stick to ${pathInfo(profile.path).label} · ${shown}`;
 }
 
 /** A sample question for the Practice card. */

@@ -2,22 +2,25 @@ import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 
 import { images } from '@/assets';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { MONO_FONT } from '@/components/ui/CodeBlock';
 import { Icon } from '@/components/ui/Icon';
-import { Pulse } from '@/components/ui/motion';
+import { Float, Pulse } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorGreeting, type Run } from '@/data/tutor';
+import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorFocusLine, TUTOR_WELCOME, type Run } from '@/data/tutor';
 import { RichText } from '@/components/tutor/RichText';
 import { askTutor, TutorError } from '@/lib/tutor';
 import { FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, useTutorStore } from '@/store/tutor';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { useVoiceInput } from '@/hooks/use-voice-input';
 import { useAcademicProfile } from '@/store/academic';
 import { useUserStore } from '@/store/user';
+import { pathInfo } from '@/academic';
 import { colors, glass, liftOnDark, shadowSm } from '@/theme';
 
 const BUBBLE_RADIUS = 16;
@@ -65,11 +68,13 @@ export default function TutorScreen() {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  // Dictation: the spoken question lands in the input box so the student can check it before sending.
+  const voice = useVoiceInput((text) => setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text)));
   // The tutor always speaks to the student's own academic path and subjects (see buildTutorContext).
   const profile = useAcademicProfile();
-  const name = useUserStore((st) => st.name);
   const context = tutorContextFor(profile);
   const chips = tutorChipsFor(profile);
+  const level = pathInfo(profile.path);
   const demo = tutorDemoFor(profile.path);
 
   // One conversation per academic path, kept on the device.
@@ -85,7 +90,7 @@ export default function TutorScreen() {
     return () => clearTimeout(id);
   }, [thread.length, busy]);
 
-  /** Sends the conversation so far (ending with the student's question) and adds Ollie's reply or a friendly error. */
+  /** Sends the conversation so far (ending with the student's question) and adds Professor Ollie's reply or a friendly error. */
   const ask = async () => {
     const history = useTutorStore.getState().threads[profile.path] ?? [];
     setBusy(true);
@@ -201,15 +206,31 @@ export default function TutorScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel="Scan question" onPress={() => router.push('/scanner')} className="h-10 w-10 items-center justify-center rounded-full">
                 <Icon name="document_scanner" size={20} color={colors['on-surface-variant']} />
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Dictate voice note" className="h-10 w-10 items-center justify-center rounded-full">
-                <Icon name="mic" size={20} color={colors['on-surface-variant']} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={voice.state === 'recording' ? 'Stop recording' : 'Dictate voice note'}
+                accessibilityState={{ busy: voice.state === 'transcribing' }}
+                disabled={voice.state === 'transcribing'}
+                onPress={voice.toggle}
+                className="h-10 w-10 items-center justify-center rounded-full"
+                style={voice.state === 'recording' ? { backgroundColor: colors.error } : undefined}
+              >
+                {voice.state === 'transcribing' ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : voice.state === 'recording' ? (
+                  <Pulse>
+                    <Icon name="stop" size={20} color={colors['on-error']} />
+                  </Pulse>
+                ) : (
+                  <Icon name="mic" size={20} color={colors['on-surface-variant']} />
+                )}
               </Pressable>
               <TextInput
                 value={input}
                 onChangeText={setInput}
                 onSubmitEditing={() => send()}
                 returnKeyType="send"
-                placeholder="Ask Professor Ollie anything..."
+                placeholder={voice.state === 'recording' ? 'Listening… tap the red button to finish' : voice.state === 'transcribing' ? 'Writing down what you said…' : 'Ask Professor Ollie anything...'}
                 placeholderTextColor={colors.outline}
                 className="min-w-0 flex-1 px-1 py-2 text-on-surface"
                 style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15 }}
@@ -229,25 +250,32 @@ export default function TutorScreen() {
       }
     >
       <View className="gap-space-md px-space-md pt-space-md">
-        <View className="my-space-xs items-center">
-          <View className="rounded-full bg-surface-container px-3 py-1">
-            <Text variant="label-sm" className="text-on-surface-variant">
-              Today · Revision Session
+        {/* Professor Ollie: pops in as the screen slides up, then keeps floating gently. */}
+        <View className="items-center">
+          <Animated.View entering={ZoomIn.springify().damping(12).stiffness(140).delay(120)}>
+            <Float amplitude={5} tilt={1.5} duration={3000}>
+              <Image source={images.tutor} contentFit="contain" style={{ width: 104, height: 125 }} accessibilityLabel="Professor Ollie, your AI tutor" />
+            </Float>
+          </Animated.View>
+          <Animated.View entering={FadeIn.delay(260).duration(300)} className="mt-1 flex-row items-center gap-1 rounded-full bg-surface-container px-3 py-1">
+            <Icon name={level.icon} size={14} color={colors.primary} />
+            <Text variant="label-sm" weight="700" className="text-on-surface-variant" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {tutorFocusLine(profile)}
             </Text>
-          </View>
+          </Animated.View>
         </View>
 
-        {/* Ollie: greeting */}
-        <View className="flex-row items-start gap-space-xs self-start" style={{ maxWidth: '90%' }}>
+        {/* Professor Ollie: welcome */}
+        <Animated.View entering={FadeInUp.delay(300).springify().damping(16)} className="flex-row items-start gap-space-xs self-start" style={{ maxWidth: '90%' }}>
           <OllieAvatar />
           <View className="gap-1 shrink">
             <View className="bg-surface-container-lowest p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
-              <Text variant="body-md">
-                {tutorGreeting(name, profile)}
+              <Text variant="body-md" weight="700">
+                {TUTOR_WELCOME}
               </Text>
             </View>
           </View>
-        </View>
+        </Animated.View>
 
         {/* Sample exchange: only until the student asks their first real question */}
         {thread.length === 0 ? (
@@ -255,7 +283,7 @@ export default function TutorScreen() {
         <View className="items-center">
           <View className="rounded-full bg-surface-container px-3 py-1">
             <Text variant="label-sm" className="text-on-surface-variant">
-              Example: see how Ollie explains
+              Example: see how Professor Ollie explains
             </Text>
           </View>
         </View>
@@ -275,7 +303,7 @@ export default function TutorScreen() {
           </View>
         </View>
 
-        {/* Ollie: explanation */}
+        {/* Professor Ollie: explanation */}
         <View className="flex-row items-start gap-space-xs self-start" style={{ maxWidth: '96%' }}>
           <OllieAvatar />
           <View className="min-w-0 flex-1 gap-2">
@@ -386,7 +414,7 @@ export default function TutorScreen() {
         {/* The real conversation */}
         {thread.map((m, i) =>
           m.role === 'user' ? (
-            <View key={m.id} className="items-end gap-1 self-end" style={{ maxWidth: '85%' }}>
+            <Animated.View key={m.id} entering={FadeInDown.duration(260)} className="items-end gap-1 self-end" style={{ maxWidth: '85%' }}>
               <View className="bg-primary-container p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopRightRadius: 4, boxShadow: `0 3px 0 0 ${colors.primary}` }}>
                 <Text variant="body-md" className="text-on-primary">
                   {m.text}
@@ -398,9 +426,9 @@ export default function TutorScreen() {
                 </Text>
                 <Icon name="done_all" size={13} color={colors.primary} />
               </View>
-            </View>
+            </Animated.View>
           ) : (
-            <View key={m.id} className="flex-row items-start gap-space-xs self-start" style={{ maxWidth: '96%' }}>
+            <Animated.View key={m.id} entering={FadeInUp.springify().damping(16)} className="flex-row items-start gap-space-xs self-start" style={{ maxWidth: '96%' }}>
               <OllieAvatar />
               <View className="min-w-0 shrink gap-1.5">
                 <View className="bg-surface-container-lowest p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: m.error ? `0 3px 0 0 ${colors['error-container']}` : `0 3px 0 0 ${colors['outline-variant']}` }}>
@@ -420,21 +448,21 @@ export default function TutorScreen() {
                   </Pressable>
                 ) : null}
               </View>
-            </View>
+            </Animated.View>
           ),
         )}
 
         {busy ? (
-          <View className="flex-row items-start gap-space-xs self-start">
+          <Animated.View entering={FadeIn.duration(200)} className="flex-row items-start gap-space-xs self-start">
             <OllieAvatar />
             <Pulse>
               <View className="bg-surface-container-lowest px-space-md py-3" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
                 <Text variant="body-sm" className="text-on-surface-variant">
-                  Ollie is thinking…
+                  Professor Ollie is thinking…
                 </Text>
               </View>
             </Pulse>
-          </View>
+          </Animated.View>
         ) : null}
       </View>
     </Screen>

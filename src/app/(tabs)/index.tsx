@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Glow } from '@/components/ui/motion';
 import { Pill } from '@/components/ui/Pill';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { FloatingMrOli, MR_OLI_CLEARANCE } from '@/components/tutor/FloatingMrOli';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
@@ -58,7 +59,7 @@ export default function HomeScreen() {
   const levelPct = (xp / xpForNextLevel) * 100;
 
   return (
-    <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={40}>
+    <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={MR_OLI_CLEARANCE} overlay={<FloatingMrOli />}>
       <View className="gap-space-lg px-gutter pt-space-md">
         {/* 1. Greeting + status */}
         <View className="gap-space-md">
