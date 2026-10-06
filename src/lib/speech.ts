@@ -1,23 +1,174 @@
-import { setAudioModeAsync } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 
-import { plainForSpeech } from './speech-text';
 import type { Language } from '@/store/settings';
+import { postJson } from './api';
+import { plainForSpeech, speechKey, splitForSpeech } from './speech-text';
+import { chooseVoice, type SystemVoice } from './voices';
 
-/**
- * Reads an answer aloud. The audio session is set first: after the microphone has been used the phone can still be
- * in a recording mode, and without "plays in silent mode" the voice is muted whenever the ringer switch is off.
- */
-export async function speak(text: string, language: Language, onEnd: () => void): Promise<void> {
+export type SpeakState = 'loading' | 'playing' | 'idle';
+
+/** Changes whenever speech is stopped or restarted, so work started for an earlier request can tell it is out of date. */
+let session = 0;
+let player: AudioPlayer | null = null;
+let releasePlayback: (() => void) | null = null;
+
+/** The first piece must come quickly or the phone's own voice takes over; later pieces are made while the first plays. */
+const FIRST_PIECE_TIMEOUT_MS = 15_000;
+const LATER_PIECE_TIMEOUT_MS = 30_000;
+/** How many pieces are being made ahead of the one that is playing. */
+const AHEAD = 2;
+
+/* ------------------------------------------------------------------ the phone's own voice */
+
+let voiceCache: Partial<Record<Language, string | undefined>> = {};
+
+async function systemVoiceFor(language: Language): Promise<string | undefined> {
+  if (language in voiceCache) return voiceCache[language];
   try {
-    await Speech.stop();
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    const voices = (await Speech.getAvailableVoicesAsync()) as SystemVoice[];
+    voiceCache[language] = chooseVoice(voices, language)?.identifier;
   } catch {
-    // Carry on: the voice may still work with the current session.
+    voiceCache[language] = undefined;
   }
-  Speech.speak(plainForSpeech(text), { language: language === 'fr' ? 'fr-FR' : 'en-GB', onDone: onEnd, onStopped: onEnd, onError: onEnd });
+  return voiceCache[language];
 }
 
-export const stopSpeaking = () => {
+/** Reads the text with the best voice installed on the phone. Works offline. */
+async function speakWithSystemVoice(text: string, language: Language, id: number, onState: (s: SpeakState) => void): Promise<void> {
+  const voice = await systemVoiceFor(language);
+  if (id !== session) return;
+  onState('playing');
+  const end = () => {
+    if (id === session) onState('idle');
+  };
+  Speech.speak(text, { language: language === 'fr' ? 'fr-FR' : 'en-GB', voice, rate: 0.93, pitch: 1.02, onDone: end, onStopped: end, onError: end });
+}
+
+/* ------------------------------------------------------------------ the natural (neural) voice */
+
+const cached = (key: string, i: number) => new File(Paths.cache, `voice-${key}-${i}.wav`);
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+/** Makes one piece of speech (or finds it already made) and returns the audio file. Rejects when the server cannot. */
+async function makePiece(piece: string, key: string, i: number): Promise<string> {
+  const timeout = i === 0 ? FIRST_PIECE_TIMEOUT_MS : LATER_PIECE_TIMEOUT_MS;
+  const file = cached(key, i);
+  if (file.exists && file.size > 1000) return file.uri;
+  const response = await Promise.race([
+    postJson('/api/speak', { text: piece }),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeout)),
+  ]);
+  const data = (await response.json()) as { audio?: string };
+  if (!response.ok || !data.audio) throw new Error('no audio');
+  if (file.exists) file.delete();
+  file.create();
+  file.write(base64ToBytes(data.audio));
+  return file.uri;
+}
+
+function playFile(uri: string, id: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (id !== session) return resolve();
+    const p = createAudioPlayer({ uri });
+    player = p;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      sub.remove();
+      try {
+        p.remove();
+      } catch {
+        // Already released.
+      }
+      if (player === p) player = null;
+      releasePlayback = null;
+      resolve();
+    };
+    const sub = p.addListener('playbackStatusUpdate', (status) => {
+      if (status.didJustFinish) finish();
+    });
+    releasePlayback = finish;
+    p.play();
+  });
+}
+
+/**
+ * Plays the answer piece by piece. Returns false when not even the first piece could be made (the caller then falls
+ * back to the phone's voice); once it has started, a later failure just ends the reading.
+ */
+async function speakNaturally(text: string, language: Language, id: number, onState: (s: SpeakState) => void): Promise<boolean> {
+  let pieces = splitForSpeech(text);
+  if (!pieces.length) return false;
+  // The first piece is kept short so the voice starts sooner; the rest are made while it plays.
+  if (pieces[0].length > 190) pieces = [...splitForSpeech(pieces[0], 150, 4), ...pieces.slice(1)];
+  const keys = pieces.map((p) => `${language}-${speechKey(p)}`);
+  const jobs = new Map<number, Promise<string>>();
+  const start = (i: number) => {
+    if (i < pieces.length && !jobs.has(i)) {
+      const job = makePiece(pieces[i], keys[i], i);
+      job.catch(() => {}); // Handled when it is awaited.
+      jobs.set(i, job);
+    }
+  };
+  // Only the first piece at first: asking for several at once slows the voice service down.
+  start(0);
+
+  for (let i = 0; i < pieces.length; i++) {
+    if (id !== session) return true;
+    onState('loading');
+    let uri: string;
+    try {
+      uri = await jobs.get(i)!;
+    } catch {
+      if (i === 0) return false;
+      // A later piece could not be made: carry on from here with the phone's own voice.
+      await speakWithSystemVoice(pieces.slice(i).join(' '), language, id, onState);
+      return true;
+    }
+    if (id !== session) return true;
+    for (let k = 1; k <= AHEAD; k++) start(i + k);
+    onState('playing');
+    await playFile(uri, id);
+  }
+  if (id === session) onState('idle');
+  return true;
+}
+
+/* ------------------------------------------------------------------ public */
+
+export function stopSpeaking(): void {
+  session += 1;
+  releasePlayback?.();
   void Speech.stop();
-};
+}
+
+/**
+ * Reads an answer aloud. With `natural` it uses the AI voice (needs internet; pieces are kept on the phone so a replay
+ * is instant) and falls back to the best voice installed on the phone when that is not available.
+ */
+export async function speak(rawText: string, language: Language, natural: boolean, onState: (s: SpeakState) => void): Promise<void> {
+  stopSpeaking();
+  const id = session;
+  const text = plainForSpeech(rawText);
+  if (!text) return onState('idle');
+  onState('loading');
+  try {
+    // A playback session that stays audible with the silent switch on, and is not left in recording mode.
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+  } catch {
+    // Carry on with the current session.
+  }
+  if (id !== session) return;
+  if (natural && (await speakNaturally(text, language, id, onState))) return;
+  if (id !== session) return;
+  await speakWithSystemVoice(text, language, id, onState);
+}

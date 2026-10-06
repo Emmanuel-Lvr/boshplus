@@ -1,0 +1,35 @@
+import { guard } from '@/server/guard';
+import { generateSpeech } from '@/server/speak';
+import { hasKey, TutorServerError } from '@/server/tutor-providers';
+
+/**
+ * POST /api/speak  { text }  ->  { audio: <base64 WAV, 24 kHz mono 16-bit> }
+ *
+ * One short piece of text (the app sends an answer a sentence or two at a time) is turned into natural speech with
+ * Gemini. Server only: the key never reaches the app. Limits live in src/server/guard.ts.
+ */
+
+const MAX_CHARS = 420;
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+export async function POST(request: Request) {
+  if (!hasKey('gemini')) return json({ error: 'not_configured', message: 'The natural voice needs the Gemini key on the server.' }, 503);
+  const blocked = await guard(request, 'speak');
+  if (blocked) return blocked;
+
+  let body: { text?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'bad_request', message: 'Invalid request.' }, 400);
+  }
+  const text = typeof body.text === 'string' ? body.text.replace(/\s+/g, ' ').trim() : '';
+  if (text.length < 2 || text.length > MAX_CHARS) return json({ error: 'bad_request', message: 'That text cannot be read aloud.' }, 400);
+
+  try {
+    return json({ audio: await generateSpeech(text) });
+  } catch (error) {
+    if (error instanceof TutorServerError) return json({ error: error.code, message: error.message }, error.status);
+    return json({ error: 'server', message: 'Something went wrong.' }, 500);
+  }
+}

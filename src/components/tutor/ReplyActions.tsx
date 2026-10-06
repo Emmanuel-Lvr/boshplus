@@ -1,17 +1,17 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptics';
 import { plainMaths } from '@/lib/maths-text';
-import { speak, stopSpeaking } from '@/lib/speech';
+import { speak, stopSpeaking, type SpeakState } from '@/lib/speech';
 import { useSettingsStore } from '@/store/settings';
 import { colors } from '@/theme';
 
-function IconButton({ icon, label, active, tint, onPress }: { icon: string; label: string; active?: boolean; tint?: string; onPress: () => void }) {
+function IconButton({ icon, label, active, tint, busy, onPress }: { icon: string; label: string; active?: boolean; tint?: string; busy?: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -22,7 +22,7 @@ function IconButton({ icon, label, active, tint, onPress }: { icon: string; labe
       className="h-9 w-9 items-center justify-center rounded-full"
       style={{ backgroundColor: active ? (tint ?? colors['primary-fixed']) : 'transparent' }}
     >
-      <Icon name={icon} size={19} color={active ? colors.primary : colors['on-surface-variant']} />
+      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={icon} size={19} color={active ? colors.primary : colors['on-surface-variant']} />}
     </Pressable>
   );
 }
@@ -31,7 +31,8 @@ function IconButton({ icon, label, active, tint, onPress }: { icon: string; labe
 export function ReplyActions({ text, rating, onRate }: { text: string; rating?: 'up' | 'down'; onRate: (rating: 'up' | 'down' | undefined) => void }) {
   const t = useT();
   const language = useSettingsStore((s) => s.language);
-  const [speaking, setSpeaking] = useState(false);
+  const natural = useSettingsStore((s) => s.naturalVoice);
+  const [voice, setVoice] = useState<SpeakState>('idle');
   const [copied, setCopied] = useState(false);
 
   // Leaving the screen mid-sentence stops the voice.
@@ -52,14 +53,18 @@ export function ReplyActions({ text, rating, onRate }: { text: string; rating?: 
   return (
     <View className="flex-row items-center">
       <IconButton
-        icon={speaking ? 'stop' : 'volume_up'}
-        label={speaking ? t('tutor.stopListening') : t('tutor.listen')}
-        active={speaking}
+        icon={voice === 'playing' ? 'stop' : 'volume_up'}
+        label={voice === 'idle' ? t('tutor.listen') : t('tutor.stopListening')}
+        active={voice !== 'idle'}
+        busy={voice === 'loading'}
         onPress={() => {
-          if (speaking) return stopSpeaking();
-          setSpeaking(true);
-          track('tutor_listen');
-          void speak(text, language, () => setSpeaking(false));
+          if (voice !== 'idle') {
+            stopSpeaking();
+            setVoice('idle');
+            return;
+          }
+          track('tutor_listen', { natural });
+          void speak(text, language, natural, setVoice);
         }}
       />
       <IconButton

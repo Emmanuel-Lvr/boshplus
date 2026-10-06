@@ -37,7 +37,8 @@ export function SettingsCard() {
   const language = useSettingsStore((s) => s.language);
   const aiConsent = useSettingsStore((s) => s.aiConsent);
   const analytics = useSettingsStore((s) => s.analytics);
-  const { setLanguage, setAiConsent, setAnalytics } = useSettingsStore.getState();
+  const naturalVoice = useSettingsStore((s) => s.naturalVoice);
+  const { setLanguage, setAiConsent, setAnalytics, setNaturalVoice } = useSettingsStore.getState();
 
   const clear = () =>
     Alert.alert(t('settings.clearTitle'), t('settings.clearBody'), [
@@ -90,6 +91,7 @@ export function SettingsCard() {
       </View>
 
       <Row title={t('settings.ai')} help={t('settings.aiHelp')} value={aiConsent} onChange={setAiConsent} />
+      <Row title={t('settings.voice')} help={t('settings.voiceHelp')} value={naturalVoice} onChange={setNaturalVoice} />
       <Row title={t('settings.analytics')} help={t('settings.analyticsHelp')} value={analytics} onChange={setAnalytics} />
 
       <Pressable accessibilityRole="button" onPress={clear} className="h-11 flex-row items-center justify-center gap-1.5 rounded-xl bg-surface-container-high">

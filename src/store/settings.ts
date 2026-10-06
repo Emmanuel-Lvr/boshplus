@@ -21,6 +21,9 @@ interface SettingsState {
   aiConsent: boolean;
   /** Anonymous usage statistics (screens opened, features used; never questions or photos). Off until the student turns it on. */
   analytics: boolean;
+  /** Read answers aloud with the natural AI voice (needs internet and uses more data) instead of the phone's own voice. */
+  naturalVoice: boolean;
+  setNaturalVoice: (on: boolean) => void;
   /** `guided`: hints and questions first. `direct`: the full answer straight away. */
   tutorMode: TutorMode;
   setTutorMode: (mode: TutorMode) => void;
@@ -35,6 +38,8 @@ export const useSettingsStore = create<SettingsState>()(
       language: deviceLanguage(),
       aiConsent: false,
       analytics: false,
+      naturalVoice: true,
+      setNaturalVoice: (naturalVoice) => set({ naturalVoice }),
       tutorMode: 'guided',
       setTutorMode: (tutorMode) => set({ tutorMode }),
       setLanguage: (language) => set({ language }),

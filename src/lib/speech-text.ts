@@ -12,3 +12,42 @@ export function plainForSpeech(text: string): string {
     .trim()
     .slice(0, 3500);
 }
+
+/**
+ * Cuts text into pieces of whole sentences, each at most `max` characters, so a long answer can be turned into speech
+ * piece by piece (the first piece starts playing while the next ones are made). At most `limit` pieces are returned;
+ * what does not fit is left out.
+ */
+export function splitForSpeech(text: string, max = 280, limit = 8): string[] {
+  const sentences = text.replace(/\s+/g, ' ').trim().match(/[^.!?…]+(?:[.!?…]+["')\]]*|$)/g) ?? [];
+  const pieces: string[] = [];
+  let current = '';
+  const push = () => {
+    if (current.trim()) pieces.push(current.trim());
+    current = '';
+  };
+  for (const raw of sentences) {
+    let sentence = raw.trim();
+    if (!sentence) continue;
+    // A very long sentence is cut at a comma or a space.
+    while (sentence.length > max) {
+      let cut = sentence.lastIndexOf(', ', max);
+      if (cut < max * 0.4) cut = sentence.lastIndexOf(' ', max);
+      if (cut <= 0) cut = max;
+      if (current) push();
+      pieces.push(sentence.slice(0, cut + 1).trim());
+      sentence = sentence.slice(cut + 1).trim();
+    }
+    if (current && current.length + 1 + sentence.length > max) push();
+    current = current ? `${current} ${sentence}` : sentence;
+  }
+  push();
+  return pieces.slice(0, limit);
+}
+
+/** A short, stable key for a piece of text (used to remember its audio). */
+export function speechKey(text: string): string {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
