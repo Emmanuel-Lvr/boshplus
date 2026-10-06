@@ -17,6 +17,12 @@ export interface ChatMessage {
   rating?: 'up' | 'down';
 }
 
+/**
+ * The free daily limits (tutor questions and practice sets) are switched off for now: while the app is being tried
+ * out, nothing stops a student. Set this to `true` to bring them back; the counters keep running either way.
+ */
+export const FREE_LIMITS_ENABLED = false;
+
 /** Free students get this many tutor questions a day; Premium is unlimited. */
 export const FREE_TUTOR_QUESTIONS_PER_DAY = 10;
 /** Free students can start this many AI practice sets a day; Premium is unlimited. */
@@ -81,8 +87,8 @@ export const useTutorStore = create<TutorState>()(
 
 /** Questions left today; Infinity for Premium. */
 export const questionsLeft = (usage: { day: string; count: number }, premium: boolean): number =>
-  premium ? Infinity : Math.max(0, FREE_TUTOR_QUESTIONS_PER_DAY - (usage.day === dayKey() ? usage.count : 0));
+  premium || !FREE_LIMITS_ENABLED ? Infinity : Math.max(0, FREE_TUTOR_QUESTIONS_PER_DAY - (usage.day === dayKey() ? usage.count : 0));
 
 /** Practice sets left today; Infinity for Premium. */
 export const practiceLeft = (practice: { day: string; count: number } | undefined, premium: boolean): number =>
-  premium ? Infinity : Math.max(0, FREE_PRACTICE_SETS_PER_DAY - (practice && practice.day === dayKey() ? practice.count : 0));
+  premium || !FREE_LIMITS_ENABLED ? Infinity : Math.max(0, FREE_PRACTICE_SETS_PER_DAY - (practice && practice.day === dayKey() ? practice.count : 0));

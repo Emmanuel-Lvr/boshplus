@@ -317,7 +317,7 @@ export default function TopicPracticeScreen() {
           <Text variant="body-md" className="text-on-surface-variant">
             {t('practice.pickHelp')}
           </Text>
-          {!premium ? (
+          {Number.isFinite(left) ? (
             <View className="mt-1 flex-row items-center gap-1.5 self-start rounded-full bg-surface-container px-2.5 py-0.5">
               <Icon name="bolt" size={14} color={colors['secondary-container']} />
               <Text variant="label-sm" className="text-on-surface-variant">
