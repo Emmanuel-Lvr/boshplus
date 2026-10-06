@@ -18,6 +18,11 @@ import { usePapersStore } from '@/store/papers';
 import { useUserStore } from '@/store/user';
 import { colors, game, isDark, shadowSm } from '@/theme';
 
+/** A score at or above this earns the trophy pose. */
+const TROPHY_PCT = 80;
+/** A score below this gets the gentle "oops" pose, never a harsh one. */
+const OOPS_PCT = 50;
+
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
 /** Encouraging, never shaming (design principle: low pressure). */
@@ -80,7 +85,13 @@ export default function PaperResultsScreen() {
           </View>
           <View className="flex-row items-center gap-space-md">
             <ScoreRing percent={pct} color={v.color} label={`${last.correct}/${last.total}`} />
-            <Image source={images.tutor} contentFit="contain" style={{ width: 96, height: 114 }} accessibilityLabel="Professor Ollie" />
+            {pct >= TROPHY_PCT ? (
+              <Image source={images.trophy} contentFit="contain" style={{ width: 104, height: 115 }} accessibilityLabel="Ollie holding a trophy" />
+            ) : pct < OOPS_PCT ? (
+              <Image source={images.oops} contentFit="contain" style={{ width: 112, height: 110 }} accessibilityLabel="Ollie winces kindly" />
+            ) : (
+              <Image source={images.tutor} contentFit="contain" style={{ width: 96, height: 114 }} accessibilityLabel="Professor Ollie" />
+            )}
           </View>
           {leveledUp ? (
             <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1">

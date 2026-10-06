@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, Pressable, View } from 'react-native';
 
+import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
@@ -64,9 +66,14 @@ export function QuizFeedbackBar({ state, question, canCheck, isLast, onHint, onC
       <View className="max-w-[640px] gap-space-sm self-center px-gutter py-space-md" style={{ width: '100%' }}>
         <View className="flex-row items-center justify-between">
           <View className="flex-1 flex-row items-center gap-space-xs">
-            <View className="h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: t.iconBg }}>
-              <Icon name={t.icon} size={18} color={t.iconColor} />
-            </View>
+            {state === 'incorrect' ? (
+              // A gentle wince, never a scolding: wrong answers are part of learning.
+              <Image source={images.oops} contentFit="contain" style={{ width: 44, height: 42, marginVertical: -4 }} accessibilityLabel="Ollie winces kindly" />
+            ) : (
+              <View className="h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: t.iconBg }}>
+                <Icon name={t.icon} size={18} color={t.iconColor} />
+              </View>
+            )}
             <Text variant="headline-sm" className="flex-1" style={{ color: t.titleColor }}>
               {t.title}
             </Text>

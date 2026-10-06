@@ -22,6 +22,12 @@ export const images = {
   sleepy: require('../assets/images/mascot/mascot-sleepy.png'),
   /** Exam-day pose: exam countdown and timed papers. */
   exam: require('../assets/images/mascot/mascot-exam.png'),
+  /** Holding a trophy: great scores and completed paths. */
+  trophy: require('../assets/images/mascot/mascot-trophy.png'),
+  /** Pointing with a lightbulb: hints and tips. */
+  hint: require('../assets/images/mascot/mascot-hint.png'),
+  /** Gentle wince: wrong answers and low scores. */
+  oops: require('../assets/images/mascot/mascot-oops.png'),
   /** "Level 19 unlocked" art for the level-up card (the level number is baked into the image). */
   levelBadge: require('../assets/images/mascot/level-badge.png'),
   forumDiagram: require('../assets/images/stitch/forum-diagram.jpg'),

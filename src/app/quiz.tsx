@@ -278,11 +278,7 @@ export default function QuizScreen() {
         <Text variant="headline-md">{question.prompt}</Text>
 
         <View className="flex-row items-center gap-space-md rounded-xl bg-surface-container-low p-space-sm">
-          <Image
-            source={images.tutorAvatar}
-            contentFit="contain"
-            style={{ height: 56, width: 56, borderRadius: 28, backgroundColor: colors['surface-bright'], padding: 4 }}
-          />
+          <Image source={images.hint} contentFit="contain" style={{ height: 62, width: 55 }} accessibilityLabel="Ollie with a tip" />
           <View className="min-w-0 flex-1">
             <Text variant="label-md" weight="700" className="text-primary">
               Professor Ollie says:
