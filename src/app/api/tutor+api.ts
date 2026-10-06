@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   const blocked = await guard(request, 'tutor');
   if (blocked) return blocked;
 
-  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown };
+  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown; mode?: unknown; focus?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -53,7 +53,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    return json({ reply: await generateReply(provider, systemPromptFor(profile, body.language === 'fr' ? 'fr' : 'en'), messages) });
+    return json({ reply: await generateReply(provider, systemPromptFor(profile, {
+        language: body.language === 'fr' ? 'fr' : 'en',
+        mode: body.mode === 'direct' ? 'direct' : 'guided',
+        focus: typeof body.focus === 'string' && profile.subjects.includes(body.focus) ? body.focus : undefined,
+      }), messages) });
   } catch (error) {
     if (error instanceof TutorServerError) return json({ error: error.code, message: error.message }, error.status);
     console.error('[tutor] unexpected', error instanceof Error ? error.message : error);

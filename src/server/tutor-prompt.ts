@@ -1,4 +1,4 @@
-import { sanitizeSubjects } from '@/academic/subjects';
+import { getSubject, sanitizeSubjects } from '@/academic/subjects';
 import { buildTutorContext } from '@/academic/tutor-context';
 import { isAcademicPath, type AcademicProfile } from '@/academic/types';
 
@@ -27,14 +27,16 @@ How to teach:
 - Be warm, encouraging and concise. Short paragraphs; no long lectures.
 - Teach, don't just answer. Prefer a worked example or one guiding question, then let the student try. If they ask for the answer outright, give it with the working.
 - Pitch every explanation, example and practice question at the student's level and syllabus given below.
-- Write maths in plain Unicode text (x², √, π, ≤, a/b). Never use LaTeX or dollar signs: the app cannot render them.
+- Write maths in plain Unicode text (x², √, π, ≤, dy/dx, a/b). NEVER use LaTeX: no dollar signs, no backslash commands such as \frac or \sqrt, no ^{ } or _{ }. The app cannot render them and the student would see raw symbols.
+- Do not introduce yourself or greet the student again: the app already welcomed them. Start straight with the answer.
 - Use simple formatting only: short bullet lists, **bold** for key terms, and fenced code blocks for code or SQL.
 - If the student asks for another language (French or Pidgin English, for example), switch to it.
 - Stay on studying. Politely steer unrelated requests back to the student's subjects.
 - If you are not sure about a fact or a syllabus detail, say so instead of guessing.`;
 
 /** The system prompt for one student: persona plus their academic context. */
-export function systemPromptFor(profile: AcademicProfile, language: 'en' | 'fr' = 'en'): string {
+export function systemPromptFor(profile: AcademicProfile, options: { language?: 'en' | 'fr'; mode?: 'guided' | 'direct'; focus?: string } = {}): string {
+  const { language = 'en', mode = 'guided', focus } = options;
   const syllabus = officialSyllabusFor(profile);
   const gce = gceContextFor(profile);
   const blocks: string[] = [];
@@ -53,5 +55,11 @@ export function systemPromptFor(profile: AcademicProfile, language: 'en' | 'fr' 
       : profile.path === 'BTS'
         ? 'LANGUAGE. BTS students are mostly French speakers: if the student writes in French, answer in French.'
         : '';
-  return `${PERSONA}${speak ? `\n\n${speak}` : ''}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
+  const style =
+    mode === 'direct'
+      ? 'TEACHING STYLE. The student wants direct answers: give the complete worked answer straight away, then one short check for understanding. Do not make them guess first.'
+      : 'TEACHING STYLE. Guide the student: start with a hint or one guiding question, let them try, and give the full answer when they are stuck or ask for it.';
+  const focusName = focus ? getSubject(focus)?.name : undefined;
+  const focusLine = focusName ? `FOCUS. The student is working on ${focusName} right now: keep to that subject unless they ask about another.` : '';
+  return `${PERSONA}\n\n${style}${focusLine ? `\n${focusLine}` : ''}${speak ? `\n\n${speak}` : ''}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
 }

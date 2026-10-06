@@ -8,10 +8,10 @@ export function tutorContextFor(profile: AcademicProfile) {
 }
 
 /** Suggested prompts, worded for the student's own path and first subject (and language) so Professor Ollie is asked path-appropriate questions. */
-export function tutorChipsFor(profile: AcademicProfile, language: Language = 'en') {
+export function tutorChipsFor(profile: AcademicProfile, language: Language = 'en', focusSubject?: string) {
   const info = pathInfo(profile.path);
   const topic = TUTOR_DEMOS[profile.path].topic.toLowerCase();
-  const [subject] = studentSubjectNames(profile);
+  const subject = focusSubject ?? studentSubjectNames(profile)[0];
   const scope = subject ? `${info.short} ${subject}` : info.short;
   const fr = language === 'fr';
   return [

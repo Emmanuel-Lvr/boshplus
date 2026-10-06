@@ -18,11 +18,16 @@ export class TutorError extends Error {
  * Asks Professor Ollie. The request goes to our own server route (`/api/tutor`), which holds the Anthropic key,
  * builds the system prompt from the academic profile, and calls Claude. Failed bubbles are not sent as history.
  */
-export async function askTutor(profile: AcademicProfile, thread: ChatMessage[], language: 'en' | 'fr' = 'en'): Promise<string> {
+export async function askTutor(
+  profile: AcademicProfile,
+  thread: ChatMessage[],
+  language: 'en' | 'fr' = 'en',
+  options: { mode?: 'guided' | 'direct'; focus?: string } = {},
+): Promise<string> {
   const messages = thread.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.text }));
   let response: Response;
   try {
-    response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects, specialization: profile.specialization, examDate: profile.examDate }, messages, language });
+    response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects, specialization: profile.specialization, examDate: profile.examDate }, messages, language, mode: options.mode, focus: options.focus });
   } catch {
     throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
   }

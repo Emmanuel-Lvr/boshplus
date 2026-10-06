@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { appStorage } from './storage';
 
 export type Language = 'en' | 'fr';
+export type TutorMode = 'guided' | 'direct';
 
 /** French if the phone is set to French, English otherwise. The student can change it in Profile. */
 function deviceLanguage(): Language {
@@ -20,6 +21,9 @@ interface SettingsState {
   aiConsent: boolean;
   /** Anonymous usage statistics (screens opened, features used; never questions or photos). Off until the student turns it on. */
   analytics: boolean;
+  /** `guided`: hints and questions first. `direct`: the full answer straight away. */
+  tutorMode: TutorMode;
+  setTutorMode: (mode: TutorMode) => void;
   setLanguage: (language: Language) => void;
   setAiConsent: (aiConsent: boolean) => void;
   setAnalytics: (analytics: boolean) => void;
@@ -31,6 +35,8 @@ export const useSettingsStore = create<SettingsState>()(
       language: deviceLanguage(),
       aiConsent: false,
       analytics: false,
+      tutorMode: 'guided',
+      setTutorMode: (tutorMode) => set({ tutorMode }),
       setLanguage: (language) => set({ language }),
       setAiConsent: (aiConsent) => set({ aiConsent }),
       setAnalytics: (analytics) => set({ analytics }),

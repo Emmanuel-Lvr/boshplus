@@ -2,6 +2,7 @@ import { ScrollView, View } from 'react-native';
 
 import { MONO_FONT } from '@/components/ui/CodeBlock';
 import { Text } from '@/components/ui/Text';
+import { plainMaths } from '@/lib/maths-text';
 import { colors } from '@/theme';
 
 type Block =
@@ -83,7 +84,7 @@ function Inline({ text }: { text: string }) {
 export function RichText({ text }: { text: string }) {
   return (
     <View className="gap-2.5">
-      {toBlocks(text).map((b, i) =>
+      {toBlocks(plainMaths(text)).map((b, i) =>
         b.kind === 'code' ? (
           <View key={i} className="overflow-hidden rounded-xl bg-inverse-surface">
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 12 }}>
