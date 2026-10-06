@@ -2,7 +2,7 @@ import { sanitizeSubjects } from '@/academic/subjects';
 import { buildTutorContext } from '@/academic/tutor-context';
 import { isAcademicPath, type AcademicProfile } from '@/academic/types';
 
-import { officialSyllabusFor, unofficialGceOutlineFor } from './syllabus';
+import { gceContextFor, officialSyllabusFor } from './syllabus';
 
 /** What the app sends about the student. Treated as untrusted: everything is validated before it reaches the prompt. */
 export interface TutorProfileInput {
@@ -36,11 +36,16 @@ How to teach:
 /** The system prompt for one student: persona plus their academic context. */
 export function systemPromptFor(profile: AcademicProfile): string {
   const syllabus = officialSyllabusFor(profile);
-  const outline = unofficialGceOutlineFor(profile);
-  const lock = syllabus
-    ? `\n\nOFFICIAL SYLLABUS. Teach, explain, quiz and set practice questions from the course units and topics below. If the student asks about something that is not in their official programme, say so kindly and steer back to it.\n${syllabus}`
-    : outline
-      ? `\n\nUNOFFICIAL OUTLINE. The notes below were gathered from public websites, not from the GCE Board's syllabus documents. Use them as a guide to what the student's subjects cover and how they are examined, but do not claim they are the official syllabus. Whenever you quote a percentage weight, a paper duration or a paper structure from them, add a short note that it comes from an unofficial outline and the student should check it with their teacher or the GCE Board. Say so if you are unsure whether a topic is examined.\n${outline}`
-      : '';
-  return `${PERSONA}\n\n${buildTutorContext(profile)}${lock}`;
+  const gce = gceContextFor(profile);
+  const blocks: string[] = [];
+  if (syllabus) {
+    blocks.push(`OFFICIAL SYLLABUS. Teach, explain, quiz and set practice questions from the course units and topics below. If the student asks about something that is not in their official programme, say so kindly and steer back to it.\n${syllabus}`);
+  }
+  if (gce.official) {
+    blocks.push(`OFFICIAL GCE BOARD MATERIAL (syllabus text and examiner reports published by the GCE Board). Stay within this content. Use the examiner observations to spot and fix the mistakes candidates commonly make.\n${gce.official}`);
+  }
+  if (gce.unofficial) {
+    blocks.push(`UNOFFICIAL OUTLINE. The notes below were gathered from public websites, not from the GCE Board's syllabus documents. Use them as a guide to what the student's subjects cover and how they are examined, but do not claim they are the official syllabus. This warning applies to this outline only, never to the official GCE Board material above. Whenever you quote a percentage weight, a paper duration or a paper structure from them, add a short note that it comes from an unofficial outline and the student should check it with their teacher or the GCE Board. Say so if you are unsure whether a topic is examined.\n${gce.unofficial}`);
+  }
+  return `${PERSONA}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
 }

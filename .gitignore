@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Official GCE Board PDFs (large; re-download with docs/gce-syllabuses/official/README.md)
+docs/gce-syllabuses/official/*.pdf

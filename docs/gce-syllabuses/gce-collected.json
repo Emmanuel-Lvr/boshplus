@@ -27,7 +27,9 @@
  ],
  "conflicts": [
   "open-exam-prep gives A Level paper durations differently on different pages (for example Pure Maths with Mechanics Paper 2/3 as 2h30 or 3h)",
-  "Subject codes: open-exam-prep writes four digits (0570), kamerpower three (570); they are the same number"
+  "Subject codes: open-exam-prep writes four digits (0570), kamerpower three (570); they are the same number",
+  "kamerpower says O Level Geography Paper 2 'answer 5 of 11'; the Board's own 2022 review says answer 4 (Map Reading compulsory). The Board's document is correct.",
+  "kamerpower describes A Level English Language 730 as two papers (MCQ 30% + essay 70%); the Board's own reviewed syllabus (docs/gce-syllabuses/official) has THREE papers (Paper 1 50 MCQ 1h30; Paper 2 composition, prescribed texts, creative writing 2h15; Paper 3 summary, reconstruction, editing 2h15). Prefer the Board's document."
  ],
  "subject_codes": {
   "O": [
@@ -440,7 +442,7 @@
     "removed": [
      "Fieldwork (large classes, subjective school assessment)"
     ],
-    "papers": "Paper 1 reduced from 60 to 50 MCQ; Paper 2 now 2.5 h (was 2.25 h), 11 essay questions, answer 5 (was 4); LEDC/MEDC case studies merged"
+    "papers": "Paper 1 reduced from 60 to 50 MCQ; Paper 2 now 2.5 h (was 2.25 h), 11 essay questions, answer 5 (was 4); LEDC/MEDC case studies merged [SUPERSEDED: the Board's own 2022 syllabus review (docs/gce-syllabuses/official) says Paper 2 is 2h30, 65%, answer 4 questions, with Map Reading compulsory (25% of the total marks)]"
    }
   },
   {

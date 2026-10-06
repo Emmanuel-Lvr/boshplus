@@ -1,4 +1,5 @@
 import digests from '@/academic/syllabus/digests.json';
+import official from '@/academic/syllabus/gce-official.json';
 import outline from '@/academic/syllabus/gce-outline.json';
 import { getSubject } from '@/academic/subjects';
 import { getOfficialSpecialty, resolveSpecialtyId } from '@/academic/syllabus';
@@ -22,25 +23,52 @@ export function officialSyllabusFor(profile: AcademicProfile): string | null {
 
 
 type OutlineEntry = { name: string; domains?: string[]; topics?: string[]; exam?: string; aims?: string[] };
+type OfficialEntry = {
+  name: string;
+  syllabus?: { source: string; text: string };
+  report?: { year: number; intro: string; weaknesses: string; recommendations: string };
+};
+
+const OFFICIAL = official as Record<string, OfficialEntry>;
+const OUTLINE = outline as Record<string, OutlineEntry>;
+
+/** "570" -> "O0570" / "A0765": the key used by the GCE data files. */
+const gceKey = (path: 'GCE_OL' | 'GCE_AL', code: string) => `${path === 'GCE_OL' ? 'O' : 'A'}${code.padStart(4, '0')}`;
 
 /**
- * An UNOFFICIAL outline of the student's GCE subjects (aims, exam structure, topic areas), gathered from public
- * websites because the GCE Board's own syllabus documents could not be obtained (see docs/gce-syllabuses/).
- * Only subjects that have a known Board code and collected details are included. Server only.
+ * What the tutor knows about a GCE student's subjects, in two clearly separated parts:
+ * - `official`: text published by the GCE Board itself (the revised syllabuses on camgceb.org for English Language,
+ *   Geography and Logic, and the examiner subject reports: paper structure and what candidates got wrong).
+ * - `unofficial`: an outline gathered from public websites, used only for subjects with no official syllabus text.
+ * Server only. See docs/gce-syllabuses/.
  */
-export function unofficialGceOutlineFor(profile: AcademicProfile): string | null {
-  if (profile.path !== 'GCE_OL' && profile.path !== 'GCE_AL') return null;
-  const level = profile.path === 'GCE_OL' ? 'O' : 'A';
-  const blocks: string[] = [];
+export function gceContextFor(profile: AcademicProfile): { official: string | null; unofficial: string | null } {
+  if (profile.path !== 'GCE_OL' && profile.path !== 'GCE_AL') return { official: null, unofficial: null };
+  const official: string[] = [];
+  const unofficial: string[] = [];
   for (const id of profile.subjects) {
     const code = getSubject(id)?.code;
-    const entry = code ? (outline as Record<string, OutlineEntry>)[`${level}${code}`] : undefined;
-    if (!entry) continue;
-    const lines = [`${entry.name} (code ${code}):`];
-    if (entry.domains) lines.push(`  Topic areas: ${entry.domains.join(' | ')}`);
-    if (entry.topics) lines.push(`  Topics: ${entry.topics.join('; ')}`);
-    if (entry.exam) lines.push(`  Exam: ${entry.exam}`);
-    blocks.push(lines.join('\n'));
+    if (!code) continue;
+    const key = gceKey(profile.path, code);
+    const entry = OFFICIAL[key];
+    const lines: string[] = [];
+    if (entry?.syllabus) lines.push(`  Official syllabus (${entry.syllabus.source}): ${entry.syllabus.text.slice(0, 10500)}`);
+    if (entry?.report) {
+      lines.push(`  Examiner report ${entry.report.year}, paper structure: ${entry.report.intro.slice(0, 550)}`);
+      if (entry.report.weaknesses) lines.push(`  Examiners found candidates weak at: ${entry.report.weaknesses.slice(0, 900)}`);
+    }
+    if (lines.length) official.push(`${entry?.name ?? code} (code ${code}):\n${lines.join('\n')}`);
+    const o = OUTLINE[key.replace(/^([OA])0/, '$1')];
+    if (o && !entry?.syllabus) {
+      const parts = [`${o.name} (code ${code}):`];
+      if (o.domains) parts.push(`  Topic areas: ${o.domains.join(' | ')}`);
+      if (o.topics) parts.push(`  Topics: ${o.topics.join('; ')}`);
+      if (o.exam) parts.push(`  Exam: ${o.exam}`);
+      unofficial.push(parts.join('\n'));
+    }
   }
-  return blocks.length ? blocks.join('\n').slice(0, 7000) : null;
+  return {
+    official: official.length ? official.join('\n').slice(0, 30000) : null,
+    unofficial: unofficial.length ? unofficial.join('\n').slice(0, 5000) : null,
+  };
 }
