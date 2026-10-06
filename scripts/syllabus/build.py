@@ -44,6 +44,28 @@ FIELD_FIX = {  # typos in the ministry's own headings
 }
 
 
+FR_ACCENTS = {  # the ministry's contents pages are in capitals without accents; restore the usual French spelling
+    'genie': 'génie', 'metiers': 'métiers', 'etudes': 'études', 'medico-sanitaires': 'médico-sanitaires', 'carrieres': 'carrières', 'reseaux': 'réseaux',
+    'economie': 'économie', 'hotellerie': 'hôtellerie', 'elevage': 'élevage', 'education': 'éducation', 'securite': 'sécurité', 'biomedicales': 'biomédicales',
+    'mecanique': 'mécanique', 'mecaniques': 'mécaniques', 'electrique': 'électrique', 'electronique': 'électronique', 'procedes': 'procédés',
+    'geologique': 'géologique', 'petrolier': 'pétrolier', 'energie': 'énergie', 'productique': 'productique', 'telecommunications': 'télécommunications',
+    'ecole': 'école', 'thermique': 'thermique', 'sante': 'santé', 'systemes': 'systèmes', 'systeme': 'système', 'batiment': 'bâtiment', 'agroequipement': 'agroéquipement',
+    'hydrogeologie': 'hydrogéologie', 'meteorologie': 'météorologie', 'vegetale': 'végétale', 'gestion': 'gestion',
+}
+
+
+def fr_accents(text):
+    if not text or any(ord(c) > 127 for c in text):
+        return text
+    def one(m):
+        w = m.group(0)
+        r = FR_ACCENTS.get(w.lower())
+        if not r: return w
+        return r[:1].upper() + r[1:] if w[:1].isupper() else r
+    text = re.sub(r"[A-Za-z][A-Za-z-]*", one, text)
+    return re.sub(r"\bL'", "l'", text).replace(" L'", " l'")
+
+
 def title(s):
     # specialty names appear in capitals in the TOC: tidy to sentence-ish case when ALL CAPS
     if s.isupper():
@@ -194,7 +216,24 @@ def run(kind):
             if pg not in last_pdf: continue
             starts.append((last_pdf[pg], name, opt))
         # Two entries on the same page: a group heading and its first option. The option's header names both.
-        starts = [x for k, x in enumerate(starts) if k + 1 >= len(starts) or starts[k + 1][0] != x[0]]
+        # Two entries on one page: either a group heading plus its first option (drop the heading), or two real
+        # specialties the ministry's contents page gave the same page number (re-anchor the second one).
+        fixed = []
+        for k, (pi, name, opt) in enumerate(starts):
+            if k + 1 < len(starts) and starts[k + 1][0] == pi:
+                _, hs, ho = header_info(pages[min(pi + 1, len(pages) - 1)])
+                if not hs:
+                    _, hs, ho = header_info(pages[pi])
+                if hs and not ho and slug(hs) == slug(name) and slug(starts[k + 1][1]) != slug(name):
+                    nxt = starts[k + 1]
+                    for j in range(pi + 1, min(pi + 60, len(pages))):
+                        if slug(header_info(pages[j])[1]) == slug(nxt[1]):
+                            starts[k + 1] = (j, nxt[1], nxt[2])
+                            break
+                    fixed.append((pi, name, opt))
+                continue
+            fixed.append((pi, name, opt))
+        starts = fixed
         for idx, (pi, name, opt) in enumerate(starts):
             end = starts[idx + 1][0] if idx + 1 < len(starts) else len(pages)
             seg = [l for p in pages[pi:end] for l in p if not FOOT.match(l)]
@@ -231,6 +270,10 @@ def run(kind):
             best[k] = sp['field']
     for sp in specs:
         sp['field'] = best[slug(sp['field'])]
+        if kind == 'bts':
+            sp['field'] = fr_accents(sp['field']).replace('Hôtellerie, Restauration', 'Hôtellerie et Restauration')
+            sp['name'] = fr_accents(sp['name'])
+            if sp['option']: sp['option'] = fr_accents(sp['option'])
         sp['name'] = dedupe(sp['name'])
         if sp['option']: sp['option'] = dedupe(sp['option'])
     return specs, digests

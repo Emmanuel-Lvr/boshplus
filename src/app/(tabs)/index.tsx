@@ -20,7 +20,7 @@ import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
-import { DAILY_SECONDS_LEFT, dailyChallengeFor, missionTasks, recommendationsFor, resumeFor, resumeFromPapers, todayFor } from '@/data/home';
+import { dailyChallengeFor, missionTasks, recommendationsFor, resumeFor, resumeFromPapers, secondsUntilMidnight, todayFor } from '@/data/home';
 import { dayKey } from '@/lib/progress';
 import { useAcademicProfile } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
@@ -55,7 +55,7 @@ export default function HomeScreen() {
     : questionsLeft
       ? { label: 'Answer Questions', go: () => router.push('/quiz') }
       : { label: 'Mission Complete · Keep Practising', go: () => router.push('/(tabs)/practice') };
-  const countdown = useCountdown(DAILY_SECONDS_LEFT);
+  const countdown = useCountdown(secondsUntilMidnight());
   const levelPct = (xp / xpForNextLevel) * 100;
 
   return (

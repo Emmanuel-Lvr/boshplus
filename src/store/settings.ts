@@ -1,0 +1,40 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { appStorage } from './storage';
+
+export type Language = 'en' | 'fr';
+
+/** French if the phone is set to French, English otherwise. The student can change it in Profile. */
+function deviceLanguage(): Language {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+interface SettingsState {
+  language: Language;
+  /** The student agreed that questions, photos and voice notes go to our server and Google's Gemini. Asked before the first AI use. */
+  aiConsent: boolean;
+  /** Anonymous usage statistics (screens opened, features used; never questions or photos). Off until the student turns it on. */
+  analytics: boolean;
+  setLanguage: (language: Language) => void;
+  setAiConsent: (aiConsent: boolean) => void;
+  setAnalytics: (analytics: boolean) => void;
+}
+
+export const useSettingsStore = create<SettingsState>()(
+  persist(
+    (set) => ({
+      language: deviceLanguage(),
+      aiConsent: false,
+      analytics: false,
+      setLanguage: (language) => set({ language }),
+      setAiConsent: (aiConsent) => set({ aiConsent }),
+      setAnalytics: (analytics) => set({ analytics }),
+    }),
+    { name: 'boshplus-settings', storage: createJSONStorage(() => appStorage) },
+  ),
+);

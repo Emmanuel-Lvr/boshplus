@@ -7,10 +7,10 @@ import { images } from '@/assets';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { Ping } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { forumCta, forumFiltersFor, forumLive, getForumPosts, type ForumPost, type ForumTopic } from '@/data/community';
+import { forumCta, forumFiltersFor, getForumPosts, type ForumPost, type ForumTopic } from '@/data/community';
+import { SampleNotice } from './SampleNotice';
 import { useAcademicPath } from '@/store/academic';
 import { useProgress } from '@/store/user';
 import { colors, glass, shadowMd, shadowSm } from '@/theme';
@@ -333,26 +333,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
       }
     >
       <View className="gap-space-md px-gutter pb-space-xl pt-space-sm">
-        <View className="flex-row items-center justify-between rounded-xl bg-surface-container-low p-space-sm" style={{ boxShadow: shadowSm }}>
-          <View className="flex-1 flex-row items-center gap-2.5">
-            <View className="h-2.5 w-2.5 items-center justify-center">
-              <Ping color="rgba(16,185,129,0.6)" style={{ position: 'absolute', width: 10, height: 10, borderRadius: 9999 }} />
-              <View className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            </View>
-            <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-              <Text variant="label-md" className="text-on-surface">
-                {forumLive.count}
-              </Text>
-              {forumLive.text}
-            </Text>
-          </View>
-          <Pressable accessibilityRole="button" className="flex-row items-center gap-1">
-            <Text variant="label-sm" className="uppercase tracking-wider text-primary">
-              Join Audio Room
-            </Text>
-            <Icon name="chevron_right" size={14} color={colors.primary} />
-          </Pressable>
-        </View>
+        <SampleNotice what="posts" />
 
         {posts.map((p) => (
           <PostCard key={p.id} post={p} />

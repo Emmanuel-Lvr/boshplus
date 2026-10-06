@@ -37,6 +37,13 @@
       "expo-secure-store",
       "expo-sharing",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "BoshPlus reads the photos you choose so Professor Ollie can help with your questions.",
+          "cameraPermission": "BoshPlus uses the camera so you can scan a question and ask Professor Ollie about it."
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "BoshPlus uses the microphone so you can ask Professor Ollie questions by voice."

@@ -2,6 +2,8 @@ import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } fr
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
+import { track } from '@/lib/analytics';
+import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
 import { transcribeVoiceNote } from '@/lib/transcribe';
 import { TutorError } from '@/lib/tutor';
@@ -50,6 +52,7 @@ export function useVoiceInput(onText: (text: string) => void) {
   }, [recorder]);
 
   const start = useCallback(async () => {
+    if (!(await ensureAiConsent())) return;
     const permission = await AudioModule.requestRecordingPermissionsAsync();
     if (!permission.granted) {
       Alert.alert(
@@ -64,6 +67,7 @@ export function useVoiceInput(onText: (text: string) => void) {
       await recorder.prepareToRecordAsync();
       recorder.record();
       haptic.select();
+      track('voice_started');
       update('recording');
       limitTimer.current = setTimeout(() => void finish(), MAX_SECONDS * 1000);
     } catch {

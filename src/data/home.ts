@@ -150,8 +150,12 @@ export function recommendationsFor(opts: {
   return [...weak, ...upNext, ...papers, practice];
 }
 
-/** Seconds shown on the daily challenge timer (a placeholder until challenges are scheduled by a backend). */
-export const DAILY_SECONDS_LEFT = 4 * 3600 + 32 * 60 + 12;
+/** Seconds until the next local midnight, when the day's challenge changes (it is chosen per day on the device). */
+export function secondsUntilMidnight(now = new Date()): number {
+  const next = new Date(now);
+  next.setHours(24, 0, 0, 0);
+  return Math.max(0, Math.round((next.getTime() - now.getTime()) / 1000));
+}
 
 /** The daily challenge card, worded for the student's academic path. */
 export function dailyChallengeFor(profile: AcademicProfile) {

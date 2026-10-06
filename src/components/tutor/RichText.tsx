@@ -4,9 +4,14 @@ import { MONO_FONT } from '@/components/ui/CodeBlock';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
 
-type Block = { kind: 'code'; text: string } | { kind: 'bullet'; text: string; marker: string } | { kind: 'para'; text: string };
+type Block =
+  | { kind: 'code'; text: string }
+  | { kind: 'bullet'; text: string; marker: string }
+  | { kind: 'heading'; text: string }
+  | { kind: 'rule' }
+  | { kind: 'para'; text: string };
 
-/** Splits the tutor's reply into code blocks, bullet lines and paragraphs. Anything it does not understand stays plain text. */
+/** Splits the tutor's reply into code blocks, headings, dividers, bullet lines and paragraphs. Anything it does not understand stays plain text. */
 function toBlocks(source: string): Block[] {
   const blocks: Block[] = [];
   const parts = source.replace(/\r\n/g, '\n').split(/```[^\n]*\n?/);
@@ -24,6 +29,17 @@ function toBlocks(source: string): Block[] {
         para = [];
       };
       for (const line of lines) {
+        const heading = line.match(/^\s*#{1,6}\s+(.*)$/);
+        if (heading) {
+          flush();
+          blocks.push({ kind: 'heading', text: heading[1].replace(/\*\*/g, '') });
+          continue;
+        }
+        if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
+          flush();
+          blocks.push({ kind: 'rule' });
+          continue;
+        }
         const bullet = line.match(/^\s*([-*•]|\d+[.)])\s+(.*)$/);
         if (bullet) {
           flush();
@@ -76,6 +92,12 @@ export function RichText({ text }: { text: string }) {
               </Text>
             </ScrollView>
           </View>
+        ) : b.kind === 'heading' ? (
+          <Text key={i} variant="label-lg" weight="800" className="pt-1 text-primary">
+            {b.text}
+          </Text>
+        ) : b.kind === 'rule' ? (
+          <View key={i} className="my-0.5 h-px bg-outline-variant" />
         ) : b.kind === 'bullet' ? (
           <View key={i} className="flex-row gap-2 pl-1">
             <Text variant="body-md" weight="800" className="text-primary" style={{ lineHeight: 24 }}>

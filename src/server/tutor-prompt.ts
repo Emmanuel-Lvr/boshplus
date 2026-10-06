@@ -34,7 +34,7 @@ How to teach:
 - If you are not sure about a fact or a syllabus detail, say so instead of guessing.`;
 
 /** The system prompt for one student: persona plus their academic context. */
-export function systemPromptFor(profile: AcademicProfile): string {
+export function systemPromptFor(profile: AcademicProfile, language: 'en' | 'fr' = 'en'): string {
   const syllabus = officialSyllabusFor(profile);
   const gce = gceContextFor(profile);
   const blocks: string[] = [];
@@ -47,5 +47,11 @@ export function systemPromptFor(profile: AcademicProfile): string {
   if (gce.unofficial) {
     blocks.push(`UNOFFICIAL OUTLINE. The notes below were gathered from public websites, not from the GCE Board's syllabus documents. Use them as a guide to what the student's subjects cover and how they are examined, but do not claim they are the official syllabus. This warning applies to this outline only, never to the official GCE Board material above. Whenever you quote a percentage weight, a paper duration or a paper structure from them, add a short note that it comes from an unofficial outline and the student should check it with their teacher or the GCE Board. Say so if you are unsure whether a topic is examined.\n${gce.unofficial}`);
   }
-  return `${PERSONA}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
+  const speak =
+    language === 'fr'
+      ? "LANGUAGE. The student's app is set to French: answer in French (clear, simple French suited to an exam student), keep subject terms in French, and only switch language if the student asks."
+      : profile.path === 'BTS'
+        ? 'LANGUAGE. BTS students are mostly French speakers: if the student writes in French, answer in French.'
+        : '';
+  return `${PERSONA}${speak ? `\n\n${speak}` : ''}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
 }

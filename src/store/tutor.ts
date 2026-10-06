@@ -13,6 +13,8 @@ export interface ChatMessage {
   at: number;
   /** A failed request shown in the chat. Never sent back to the tutor as history. */
   error?: boolean;
+  /** The student's verdict on a reply, kept on the phone. */
+  rating?: 'up' | 'down';
 }
 
 /** Free students get this many tutor questions a day; Premium is unlimited. */
@@ -27,6 +29,9 @@ interface TutorState {
   /** Removes the trailing failed reply, so a retry does not stack error bubbles. */
   dropTrailingError: (path: AcademicPath) => void;
   clear: (path: AcademicPath) => void;
+  /** Forgets every conversation on this phone. */
+  clearAll: () => void;
+  rate: (path: AcademicPath, id: string, rating: 'up' | 'down' | undefined) => void;
   /** Forgets every conversation except the one for `path` (used when the academic path changes). */
   keepOnly: (path: AcademicPath) => void;
   /** Counts one answered question against today's allowance. */
@@ -49,6 +54,8 @@ export const useTutorStore = create<TutorState>()(
           return thread.at(-1)?.error ? { threads: { ...s.threads, [path]: thread.slice(0, -1) } } : s;
         }),
       clear: (path) => set((s) => ({ threads: { ...s.threads, [path]: [] } })),
+      clearAll: () => set({ threads: {} }),
+      rate: (path, id, rating) => set((s) => ({ threads: { ...s.threads, [path]: (s.threads[path] ?? []).map((m) => (m.id === id ? { ...m, rating } : m)) } })),
       keepOnly: (path) => set((s) => ({ threads: s.threads[path] ? { [path]: s.threads[path] } : {} })),
       consume: () =>
         set((s) => {

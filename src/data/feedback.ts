@@ -47,13 +47,3 @@ export function streakCopy(streak: number, extended: boolean) {
     pct,
   };
 }
-
-export const offline = {
-  title: '100% Offline Ready',
-  subtitle: 'Low-Bandwidth Resilient Engine',
-  stats: [
-    { label: 'Locally Cached', value: '40 Lessons', note: 'Complete offline texts' },
-    { label: 'Instant Practice', value: '120 Questions', note: 'Auto-graded on-device' },
-  ],
-  syncNote: 'Auto-syncs XP & national leaderboard rank seamlessly when connected to Wi-Fi or MTN/Orange Mobile Data.',
-};

@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
@@ -10,10 +12,16 @@ import { images } from '@/assets';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { Ping } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { scanModes, scanResult } from '@/data/scanner';
+import { scanModes } from '@/data/scanner';
+import { useT } from '@/i18n';
+import { track } from '@/lib/analytics';
+import { ensureAiConsent } from '@/lib/consent';
+import { haptic } from '@/lib/haptics';
+import { recogniseImage, type ScanMode } from '@/lib/ocr';
+import { TutorError } from '@/lib/tutor';
+import { useScanStore, type ScanItem } from '@/store/scan';
 import { colors, glass, shadowSm } from '@/theme';
 
 const GLOW = 'rgba(61,90,254,0.6)';
@@ -65,9 +73,9 @@ function Laser({ travel }: { travel: number }) {
   );
 }
 
-function RoundTile({ icon, label, badge }: { icon: string; label: string; badge?: string }) {
+function RoundTile({ icon, label, badge, onPress, disabled }: { icon: string; label: string; badge?: string; onPress?: () => void; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} className="w-16 items-center gap-1">
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} className="w-16 items-center gap-1">
       {({ pressed }) => (
         <>
           <View
@@ -92,33 +100,121 @@ function RoundTile({ icon, label, badge }: { icon: string; label: string; badge?
   );
 }
 
+/** Photos are shrunk before upload: a phone photo is 3-5 MB, but about 1400 px wide is plenty to read printed or handwritten text. */
+const MAX_WIDTH = 1400;
+
+async function prepare(asset: ImagePicker.ImagePickerAsset): Promise<{ uri: string; base64: string }> {
+  const context = ImageManipulator.manipulate(asset.uri);
+  if (asset.width > MAX_WIDTH) context.resize({ width: MAX_WIDTH });
+  const rendered = await context.renderAsync();
+  const out = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+  if (!out.base64) throw new Error('no data');
+  return { uri: out.uri, base64: out.base64 };
+}
+
+const timeAgo = (at: number) => {
+  const m = Math.round((Date.now() - at) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+
 export default function ScannerScreen() {
   const router = useRouter();
-  const [flash, setFlash] = useState(false);
+  const t = useT();
   const [mode, setMode] = useState(scanModes[0].id);
   const [frameHeight, setFrameHeight] = useState(0);
+  const [image, setImage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [text, setText] = useState('');
+  const [topic, setTopic] = useState('');
+  const [hasResult, setHasResult] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const history = useScanStore((st) => st.history);
+
+  const load = (t: string, tp: string) => {
+    setText(t);
+    setTopic(tp);
+    setHasResult(true);
+  };
+
+  /** Reads one photo with the server's AI and shows the recognised text for the student to check. */
+  const readAsset = async (asset: ImagePicker.ImagePickerAsset) => {
+    setImage(asset.uri);
+    setHasResult(false);
+    setBusy(true);
+    try {
+      const photo = await prepare(asset);
+      setImage(photo.uri);
+      const r = await recogniseImage(photo.base64, 'image/jpeg', mode as ScanMode);
+      if (!r.text.trim()) {
+        Alert.alert(t('scan.unreadTitle'), t('scan.unreadBody'));
+      } else {
+        load(r.text, r.topic);
+        useScanStore.getState().addScan(r.text, r.topic);
+        track('scan_done', { mode });
+        haptic.success();
+      }
+    } catch (e) {
+      Alert.alert('Scan', e instanceof TutorError ? e.message : 'That photo could not be read. Please try another one.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const capture = async () => {
+    if (busy || !(await ensureAiConsent())) return;
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        t('scan.cameraOffTitle'),
+        t('scan.cameraOffBody'),
+        permission.canAskAgain ? [{ text: 'OK' }] : [{ text: t('consent.no'), style: 'cancel' }, { text: t('scan.openSettings'), onPress: () => void Linking.openSettings() }],
+      );
+      return;
+    }
+    try {
+      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+      if (!result.canceled && result.assets[0]) await readAsset(result.assets[0]);
+    } catch {
+      Alert.alert(t('scan.noCameraTitle'), t('scan.noCameraBody'));
+    }
+  };
+
+  const upload = async () => {
+    if (busy || !(await ensureAiConsent())) return;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+      if (!result.canceled && result.assets[0]) await readAsset(result.assets[0]);
+    } catch {
+      Alert.alert('Photos', 'I could not open your photos. Please try again.');
+    }
+  };
+
+  const toTutor = (prefix = '') => {
+    const q = text.trim();
+    if (!q) return;
+    useScanStore.getState().setPending(`${prefix}${q}`);
+    router.push('/tutor');
+  };
+
+  const openItem = (item: ScanItem) => {
+    setImage(null);
+    load(item.text, item.topic);
+    setShowHistory(false);
+  };
 
   return (
-    <Screen tabBar={false} headerPadding={8} header={<FlowHeader title="Scan a Question" />} bottomPad={8}>
+    <Screen tabBar={false} headerPadding={8} header={<FlowHeader title={t('scan.title')} />} bottomPad={8}>
       <View className="flex-row items-center justify-between px-space-md pb-space-sm pt-space-xs">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Flash toggle"
-          onPress={() => setFlash((f) => !f)}
-          className="h-11 w-11 items-center justify-center rounded-full"
-          style={{ backgroundColor: 'rgba(232,229,255,0.9)', boxShadow: shadowSm }}
-        >
-          <Icon name={flash ? 'flash_on' : 'flash_off'} size={20} color={colors['on-surface']} />
-        </Pressable>
         <View className="flex-row items-center gap-space-xs rounded-full px-space-md py-1.5" style={{ backgroundColor: glass(0.9), boxShadow: shadowSm }}>
-          <Icon name="bolt" size={16} color={colors.secondary} />
+          <Icon name="auto_awesome" size={16} color={colors.secondary} />
           <Text variant="label-sm" weight="800" className="tracking-tight">
-            On-Device OCR Active
+            {t('scan.badge')}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Scanner tips and help"
+          onPress={() => Alert.alert(t('scan.title'), t('scan.tipsBody'))}
           className="h-11 w-11 items-center justify-center rounded-full"
           style={{ backgroundColor: 'rgba(232,229,255,0.9)', boxShadow: shadowSm }}
         >
@@ -131,7 +227,11 @@ export default function ScannerScreen() {
         className="mx-space-md items-center justify-center overflow-hidden rounded-2xl bg-inverse-surface"
         style={{ aspectRatio: 4 / 5, boxShadow: '0 10px 15px rgba(0,0,0,0.1)' }}
       >
-        <Image source={images.scannerBg} contentFit="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.85 }} />
+        {image ? (
+          <Image source={{ uri: image }} contentFit="contain" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityLabel="The photo being scanned" />
+        ) : (
+          <Image source={images.scannerBg} contentFit="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.85 }} />
+        )}
         <LinearGradient
           colors={['rgba(46,46,70,0.4)', 'transparent', 'rgba(46,46,70,0.6)']}
           pointerEvents="none"
@@ -155,37 +255,31 @@ export default function ScannerScreen() {
           <Bracket corner="tr" />
           <Bracket corner="bl" />
           <Bracket corner="br" />
-          <Laser travel={frameHeight} />
-          <View className="w-full rounded-xl p-space-md" style={{ backgroundColor: glass(0.9), boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-            <View className="mb-space-xs flex-row items-center justify-between">
-              <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary">
-                Exam Stem Identified
+          {busy ? <Laser travel={frameHeight} /> : null}
+          {!image ? (
+            <View className="w-full items-center gap-1.5 rounded-xl p-space-md" style={{ backgroundColor: glass(0.9), boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+              <Icon name="document_scanner" size={28} color={colors.primary} />
+              <Text variant="label-lg" weight="800" className="text-center">
+                {t('scan.heroTitle')}
               </Text>
-              <View className="h-2 w-2 items-center justify-center">
-                <Ping color="rgba(253,199,58,0.75)" style={{ position: 'absolute', width: 8, height: 8, borderRadius: 9999 }} />
-                <View className="h-2 w-2 rounded-full bg-secondary" />
-              </View>
+              <Text variant="body-sm" className="text-center text-on-surface-variant">
+                {t('scan.heroBody')}
+              </Text>
             </View>
-            <Text variant="body-md" weight="600" style={{ lineHeight: 21 }}>
-              <Text variant="body-md" weight="700" className="text-on-surface-variant">
-                {scanResult.source}
-              </Text>{' '}
-              {scanResult.before}
-              <Text variant="body-md" weight="700" className="text-primary" style={{ backgroundColor: colors['surface-variant'] }}>
-                {` ${scanResult.formula} `}
-              </Text>{' '}
-              {scanResult.after}
-            </Text>
-          </View>
+          ) : null}
         </View>
 
         <View pointerEvents="none" className="absolute bottom-4 left-4 right-4 items-center">
           <View className="flex-row items-center gap-space-xs rounded-full px-space-md py-space-xs" style={{ backgroundColor: 'rgba(46,46,70,0.9)', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-            <View className="h-4 w-4 items-center justify-center rounded-full bg-primary-container">
-              <Icon name="check" size={12} color={colors['on-primary']} />
-            </View>
+            {busy ? (
+              <ActivityIndicator size="small" color="#ffffff" />
+            ) : (
+              <View className="h-4 w-4 items-center justify-center rounded-full bg-primary-container">
+                <Icon name={hasResult ? 'check' : 'light_mode'} size={12} color={colors['on-primary']} />
+              </View>
+            )}
             <Text variant="label-sm" weight="700" className="tracking-tight text-inverse-on-surface">
-              {scanResult.topic}
+              {busy ? t('scan.reading') : hasResult ? topic || t('scan.recognised') : t('scan.hint')}
             </Text>
           </View>
         </View>
@@ -206,7 +300,7 @@ export default function ScannerScreen() {
             >
               <Icon name={m.icon} size={16} color={active ? colors['on-primary'] : colors['on-surface-variant']} />
               <Text variant="label-md" weight={active ? '800' : '700'} style={{ color: active ? colors['on-primary'] : colors['on-surface-variant'] }}>
-                {m.label}
+                {t(`scan.mode.${m.id}` as 'scan.mode.single')}
               </Text>
             </Pressable>
           );
@@ -215,8 +309,8 @@ export default function ScannerScreen() {
 
       {/* Controls */}
       <View className="flex-row items-center justify-between px-space-md py-space-sm">
-        <RoundTile icon="photo_library" label="Upload" />
-        <Pressable accessibilityRole="button" accessibilityLabel="Capture question">
+        <RoundTile icon="photo_library" label={t('scan.upload')} onPress={upload} disabled={busy} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Capture question" onPress={capture} disabled={busy} style={{ opacity: busy ? 0.6 : 1 }}>
           {({ pressed }) => (
             <View
               className="h-20 w-20 items-center justify-center rounded-full bg-primary-container p-1"
@@ -230,49 +324,80 @@ export default function ScannerScreen() {
             </View>
           )}
         </Pressable>
-        <RoundTile icon="history_edu" label="History" badge="3" />
+        <RoundTile icon="history_edu" label={t('scan.history')} badge={history.length ? String(history.length) : undefined} onPress={() => setShowHistory((v) => !v)} />
       </View>
 
+      {showHistory ? (
+        <View className="mx-space-md mb-space-md gap-2 rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+          <Text variant="label-md" weight="800">
+            {t('scan.recent')}
+          </Text>
+          {history.length === 0 ? (
+            <Text variant="body-sm" className="text-on-surface-variant">
+              {t('scan.none')}
+            </Text>
+          ) : (
+            history.map((h) => (
+              <View key={h.id} className="flex-row items-center gap-2 rounded-xl bg-surface-container-low px-3 py-2">
+                <Pressable accessibilityRole="button" onPress={() => openItem(h)} className="min-w-0 flex-1">
+                  <Text variant="body-sm" weight="600" numberOfLines={2}>
+                    {h.text}
+                  </Text>
+                  <Text variant="label-sm" className="text-on-surface-variant">
+                    {h.topic ? `${h.topic} · ` : ''}
+                    {timeAgo(h.at)}
+                  </Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Delete scan" hitSlop={8} onPress={() => useScanStore.getState().removeScan(h.id)}>
+                  <Icon name="close" size={18} color={colors['on-surface-variant']} />
+                </Pressable>
+              </View>
+            ))
+          )}
+        </View>
+      ) : null}
+
       {/* Result sheet */}
-      <View className="mx-space-md mb-space-md gap-space-sm overflow-hidden rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-        <View className="mb-1 h-1 w-10 self-center rounded-full bg-outline-variant" />
-        <View className="flex-row items-center justify-between rounded-xl bg-surface-container-low px-space-md py-space-xs">
-          <View className="min-w-0 flex-1 flex-row items-center gap-space-xs">
-            <Icon name="functions" size={20} color={colors.primary} />
-            <View className="min-w-0 flex-1">
-              <Text variant="label-sm" className="uppercase tracking-wider text-on-surface-variant">
-                Formula Recognized
-              </Text>
-              <Text variant="headline-sm" weight="800" numberOfLines={1}>
-                {scanResult.formula}
+      {hasResult ? (
+        <View className="mx-space-md mb-space-md gap-space-sm overflow-hidden rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+          <View className="mb-1 h-1 w-10 self-center rounded-full bg-outline-variant" />
+          <View className="gap-1.5 rounded-xl bg-surface-container-low p-space-sm">
+            <View className="flex-row items-center gap-space-xs">
+              <Icon name="functions" size={18} color={colors.primary} />
+              <Text variant="label-sm" className="flex-1 uppercase tracking-wider text-on-surface-variant">
+                {t('scan.resultLabel')}
               </Text>
             </View>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              multiline
+              accessibilityLabel="Recognised question text"
+              style={{ minHeight: 90, maxHeight: 220, fontFamily: 'NunitoSans_600SemiBold', fontSize: 15, lineHeight: 22, color: colors['on-surface'], textAlignVertical: 'top' }}
+            />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Edit detected math" className="h-8 w-8 items-center justify-center rounded-lg bg-surface-container-highest">
-            <Icon name="edit" size={16} color={colors['on-surface']} />
+          {topic ? (
+            <View className="flex-row items-center gap-space-xs rounded-lg bg-surface-container px-space-sm py-1">
+              <Icon name="psychology" size={18} color={colors.tertiary} />
+              <Text variant="label-md" weight="700" className="flex-1 text-tertiary">
+                {topic}
+              </Text>
+            </View>
+          ) : null}
+          <TactileButton label={t('scan.solve')} radius={12} labelWeight="800" leadingIcon="auto_awesome" trailingIcon="arrow_forward" disabled={!text.trim()} onPress={() => toTutor()} />
+          <Pressable
+            accessibilityRole="button"
+            disabled={!text.trim()}
+            onPress={() => toTutor(`${t('scan.similarPrompt')}\n\n`)}
+            className="h-11 flex-row items-center justify-center gap-1.5 rounded-xl bg-surface-container-high"
+          >
+            <Icon name="cached" size={18} color={colors.primary} />
+            <Text variant="label-md" weight="700" className="text-primary">
+              {t('scan.similar')}
+            </Text>
           </Pressable>
         </View>
-        <View className="flex-row items-center gap-space-xs rounded-lg bg-surface-container px-space-sm py-1">
-          <Icon name="psychology" size={18} color={colors.tertiary} />
-          <Text variant="label-md" weight="700" className="flex-1 text-tertiary">
-            {scanResult.method}
-          </Text>
-        </View>
-        <TactileButton
-          label={`Solve with AI Tutor (+${scanResult.xp} XP)`}
-          radius={12}
-          labelWeight="800"
-          leadingIcon="auto_awesome"
-          trailingIcon="arrow_forward"
-          onPress={() => router.push('/tutor')}
-        />
-        <Pressable accessibilityRole="button" className="h-11 flex-row items-center justify-center gap-1.5 rounded-xl bg-surface-container-high">
-          <Icon name="cached" size={18} color={colors.primary} />
-          <Text variant="label-md" weight="700" className="text-primary">
-            Generate Similar Practice Questions
-          </Text>
-        </Pressable>
-      </View>
+      ) : null}
     </Screen>
   );
 }

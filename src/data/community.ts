@@ -19,7 +19,6 @@ export function forumFiltersFor(path: AcademicPath): ForumFilter[] {
   ];
 }
 
-export const forumLive = { count: '348 students', text: ' active in study lounges now' };
 
 export type ForumPost = PathScoped & {
   id: string;

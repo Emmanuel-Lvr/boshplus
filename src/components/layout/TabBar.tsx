@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useT } from '@/i18n';
 import { AnimatedPillNavigation, NAV_HEIGHT, navBottomOffset, type PillNavItem } from './AnimatedPillNavigation';
 
 /** The five destinations, in display order: route name, label, and an outline / filled Ionicons pair. */
@@ -17,10 +18,12 @@ const TABS: (PillNavItem & { route: string })[] = [
 
 /** Adapts the router's tab state to the reusable floating pill navigation. */
 export function TabBar({ state, navigation }: BottomTabBarProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme();
   // The app canvas colour (`surface`), fading in from nothing so content dissolves behind the pill.
   const fade = scheme === 'dark' ? '18,18,31' : '252,248,255';
+  const items = TABS.map((tab) => ({ ...tab, label: t(`tab.${tab.key}` as 'tab.home') }));
   // Community has no tab: Profile stays selected there, since that is where it is opened from.
   const current = state.routes[state.index]?.name;
   const selected = current === 'community' ? 'profile' : current;
@@ -47,7 +50,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         locations={[0, 0.3, 0.6, 1]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0 }}
       />
-      <AnimatedPillNavigation items={TABS} currentIndex={currentIndex} onItemSelected={onItemSelected} />
+      <AnimatedPillNavigation items={items} currentIndex={currentIndex} onItemSelected={onItemSelected} />
     </View>
   );
 }

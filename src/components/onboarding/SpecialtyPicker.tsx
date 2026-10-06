@@ -5,6 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { getSpecializations, type AcademicPath, type Specialization } from '@/academic';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
 /** Lower-case, accent-free text so "genie" finds "Génie". */
@@ -38,6 +39,7 @@ const Row = memo(function Row({ item, selected, onSelect }: { item: Specializati
  * 100+ entries, so it filters as you type instead of scrolling a long list of cards.
  */
 export function SpecialtyPicker({ path, selected, onSelect }: { path: AcademicPath; selected: string | null | undefined; onSelect: (id: string) => void }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const all = useMemo(() => getSpecializations(path), [path]);
 
@@ -56,7 +58,7 @@ export function SpecialtyPicker({ path, selected, onSelect }: { path: AcademicPa
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder={`Search ${all.length} programmes...`}
+          placeholder={t('picker.search', { n: all.length })}
           placeholderTextColor={colors.outline}
           autoCorrect={false}
           autoCapitalize="none"
@@ -73,7 +75,7 @@ export function SpecialtyPicker({ path, selected, onSelect }: { path: AcademicPa
 
       {groups.hits === 0 ? (
         <Text variant="body-md" className="py-space-md text-center text-on-surface-variant">
-          No programme matches &ldquo;{query.trim()}&rdquo;.
+          {t('picker.none', { q: query.trim() })}
         </Text>
       ) : (
         <View accessibilityRole="radiogroup" className="gap-space-md">

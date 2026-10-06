@@ -12,13 +12,19 @@ import { MONO_FONT } from '@/components/ui/CodeBlock';
 import { Icon } from '@/components/ui/Icon';
 import { Float, Pulse } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorFocusLine, TUTOR_WELCOME, type Run } from '@/data/tutor';
+import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorFocusLine, type Run } from '@/data/tutor';
+import { useT } from '@/i18n';
+import { track } from '@/lib/analytics';
+import { ensureAiConsent } from '@/lib/consent';
+import { ReplyActions } from '@/components/tutor/ReplyActions';
+import { useSettingsStore } from '@/store/settings';
 import { RichText } from '@/components/tutor/RichText';
 import { askTutor, TutorError } from '@/lib/tutor';
 import { FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, useTutorStore } from '@/store/tutor';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useVoiceInput } from '@/hooks/use-voice-input';
 import { useAcademicProfile } from '@/store/academic';
+import { useScanStore } from '@/store/scan';
 import { useUserStore } from '@/store/user';
 import { pathInfo } from '@/academic';
 import { colors, glass, liftOnDark, shadowSm } from '@/theme';
@@ -63,8 +69,8 @@ export default function TutorScreen() {
   const router = useRouter();
   const keyboard = useKeyboardHeight();
   const [input, setInput] = useState('');
-  const [helpful, setHelpful] = useState(false);
-  const [confusing, setConfusing] = useState(false);
+  const t = useT();
+  const language = useSettingsStore((st) => st.language);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
@@ -73,7 +79,7 @@ export default function TutorScreen() {
   // The tutor always speaks to the student's own academic path and subjects (see buildTutorContext).
   const profile = useAcademicProfile();
   const context = tutorContextFor(profile);
-  const chips = tutorChipsFor(profile);
+  const chips = tutorChipsFor(profile, language);
   const level = pathInfo(profile.path);
   const demo = tutorDemoFor(profile.path);
 
@@ -82,7 +88,7 @@ export default function TutorScreen() {
   const usage = useTutorStore((st) => st.usage);
   const premium = useUserStore((st) => st.premium);
   const left = questionsLeft(usage, premium);
-  const quotaText = premium ? 'Unlimited AI questions' : `${left} of ${FREE_TUTOR_QUESTIONS_PER_DAY} free AI questions left today`;
+  const quotaText = premium ? t('tutor.quotaPremium') : t('tutor.quota', { left, total: FREE_TUTOR_QUESTIONS_PER_DAY });
 
   // Keep the newest message in view as the conversation grows.
   useEffect(() => {
@@ -95,7 +101,8 @@ export default function TutorScreen() {
     const history = useTutorStore.getState().threads[profile.path] ?? [];
     setBusy(true);
     try {
-      const reply = await askTutor(profile, history);
+      const reply = await askTutor(profile, history, language);
+      track('tutor_answered', { path: profile.path });
       useTutorStore.getState().add(profile.path, { role: 'assistant', text: reply });
       useTutorStore.getState().consume();
     } catch (e) {
@@ -106,21 +113,36 @@ export default function TutorScreen() {
     }
   };
 
-  const send = (override?: string) => {
+  const send = async (override?: string) => {
     const text = (override ?? input).trim();
     if (!text || busy) return;
     if (left <= 0) {
-      Alert.alert('That is all for today', 'You have used your free AI questions for today. They reset tomorrow, or go Premium for unlimited questions.', [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'See Premium', onPress: () => router.push('/premium') },
+      Alert.alert(t('tutor.limitTitle'), t('tutor.limitBody'), [
+        { text: t('tutor.notNow'), style: 'cancel' },
+        { text: t('tutor.seePremium'), onPress: () => router.push('/premium') },
       ]);
       return;
     }
+    if (!(await ensureAiConsent())) return;
     useTutorStore.getState().dropTrailingError(profile.path);
     useTutorStore.getState().add(profile.path, { role: 'user', text });
     setInput('');
+    track('tutor_asked', { path: profile.path, viaChip: override !== undefined });
     void ask();
   };
+
+  // A question scanned on the scanner screen arrives here and is sent straight away.
+  const pendingScan = useScanStore((st) => st.pending);
+  useEffect(() => {
+    if (!pendingScan) return;
+    const id = setTimeout(() => {
+      useScanStore.getState().setPending(null);
+      send(pendingScan);
+    }, 0);
+    return () => clearTimeout(id);
+    // `send` is recreated on every render; only a newly scanned question should trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingScan]);
 
   const retry = () => {
     if (busy) return;
@@ -139,7 +161,7 @@ export default function TutorScreen() {
       scrollRef={scrollRef}
       tabBar={false}
       headerPadding={8}
-      header={<FlowHeader title="AI Tutor" />}
+      header={<FlowHeader title={t('tutor.title')} />}
       belowHeader={
         <View className="flex-row items-center justify-between bg-surface-container-low px-space-md py-space-xs" style={{ boxShadow: shadowSm }}>
           <View className="min-w-0 flex-1 flex-row items-center gap-space-xs">
@@ -196,7 +218,7 @@ export default function TutorScreen() {
             </View>
             <Pressable accessibilityRole="link" onPress={() => router.push('/premium')}>
               <Text variant="label-sm" weight="700" className="text-primary">
-                Go Unlimited
+                {t('tutor.unlimited')}
               </Text>
             </Pressable>
           </View>
@@ -228,9 +250,9 @@ export default function TutorScreen() {
               <TextInput
                 value={input}
                 onChangeText={setInput}
-                onSubmitEditing={() => send()}
+                onSubmitEditing={() => void send()}
                 returnKeyType="send"
-                placeholder={voice.state === 'recording' ? 'Listening… tap the red button to finish' : voice.state === 'transcribing' ? 'Writing down what you said…' : 'Ask Professor Ollie anything...'}
+                placeholder={voice.state === 'recording' ? t('tutor.listening') : voice.state === 'transcribing' ? t('tutor.transcribing') : t('tutor.placeholder')}
                 placeholderTextColor={colors.outline}
                 className="min-w-0 flex-1 px-1 py-2 text-on-surface"
                 style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15 }}
@@ -238,7 +260,7 @@ export default function TutorScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Send query"
-                onPress={() => send()}
+                onPress={() => void send()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-primary-container"
                 style={{ boxShadow: `0 3px 0 0 ${colors.primary}` }}
               >
@@ -260,7 +282,7 @@ export default function TutorScreen() {
           <Animated.View entering={FadeIn.delay(260).duration(300)} className="mt-1 flex-row items-center gap-1 rounded-full bg-surface-container px-3 py-1">
             <Icon name={level.icon} size={14} color={colors.primary} />
             <Text variant="label-sm" weight="700" className="text-on-surface-variant" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {tutorFocusLine(profile)}
+              {tutorFocusLine(profile, language)}
             </Text>
           </Animated.View>
         </View>
@@ -271,7 +293,7 @@ export default function TutorScreen() {
           <View className="gap-1 shrink">
             <View className="bg-surface-container-lowest p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
               <Text variant="body-md" weight="700">
-                {TUTOR_WELCOME}
+                {t('tutor.welcome')}
               </Text>
             </View>
           </View>
@@ -283,7 +305,7 @@ export default function TutorScreen() {
         <View className="items-center">
           <View className="rounded-full bg-surface-container px-3 py-1">
             <Text variant="label-sm" className="text-on-surface-variant">
-              Example: see how Professor Ollie explains
+              {t('tutor.example')}
             </Text>
           </View>
         </View>
@@ -294,12 +316,6 @@ export default function TutorScreen() {
             <Text variant="body-md" className="text-on-primary">
               {demo.question}
             </Text>
-          </View>
-          <View className="flex-row items-center gap-1 px-1">
-            <Text variant="label-sm" weight="500" className="text-outline">
-              10:15 AM
-            </Text>
-            <Icon name="done_all" size={13} color={colors.primary} />
           </View>
         </View>
 
@@ -315,9 +331,6 @@ export default function TutorScreen() {
                     {demo.analogy}
                   </Text>
                 </View>
-                <Text variant="label-sm" weight="500" className="text-outline">
-                  10:15 AM
-                </Text>
               </View>
 
               {demo.paragraphs.map((runs, i) => (
@@ -375,36 +388,6 @@ export default function TutorScreen() {
               </View>
             </View>
 
-            <View className="flex-row items-center justify-between px-1">
-              <View className="flex-row items-center gap-1.5">
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setHelpful((v) => !v)}
-                  className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
-                  style={{ backgroundColor: helpful ? colors['primary-fixed'] : colors['surface-container'] }}
-                >
-                  <Text style={{ fontSize: 12 }}>👍</Text>
-                  <Text variant="label-sm" style={{ color: helpful ? colors.primary : colors['on-surface'] }}>
-                    Helpful
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setConfusing((v) => !v)}
-                  className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
-                  style={{ backgroundColor: confusing ? colors['error-container'] : colors['surface-container'] }}
-                >
-                  <Text style={{ fontSize: 12 }}>👎</Text>
-                  <Text variant="label-sm">Confusing</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Listen to explanation" className="rounded-full p-1">
-                  <Icon name="volume_up" size={18} color={colors.outline} />
-                </Pressable>
-              </View>
-              <Text variant="label-sm" weight="500" className="text-outline-variant">
-                BoshPlus Tutor v2
-              </Text>
-            </View>
           </View>
         </View>
 
@@ -440,10 +423,11 @@ export default function TutorScreen() {
                     <RichText text={m.text} />
                   )}
                 </View>
+                {!m.error ? <ReplyActions text={m.text} rating={m.rating} onRate={(r) => useTutorStore.getState().rate(profile.path, m.id, r)} /> : null}
                 {m.error && i === thread.length - 1 ? (
                   <Pressable accessibilityRole="button" onPress={retry} className="self-start rounded-full bg-surface-container px-3 py-1.5">
                     <Text variant="label-md" weight="800" className="text-primary">
-                      Try again
+                      {t('tutor.retry')}
                     </Text>
                   </Pressable>
                 ) : null}
@@ -458,7 +442,7 @@ export default function TutorScreen() {
             <Pulse>
               <View className="bg-surface-container-lowest px-space-md py-3" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
                 <Text variant="body-sm" className="text-on-surface-variant">
-                  Professor Ollie is thinking…
+                  {t('tutor.thinking')}
                 </Text>
               </View>
             </Pulse>

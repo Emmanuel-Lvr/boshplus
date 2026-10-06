@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
 import { useEffect } from 'react';
 
@@ -11,10 +10,9 @@ import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { Glow, Pulse } from '@/components/ui/motion';
-import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { offline, rewardCopy, streakCopy } from '@/data/feedback';
+import { rewardCopy, streakCopy } from '@/data/feedback';
 import { xpAtLevel, xpToNext } from '@/lib/progress';
 import { useUserStore, type Reward } from '@/store/user';
 import { colors, shadowMd, shadowSm } from '@/theme';
@@ -34,15 +32,6 @@ function Confetti() {
       <Polygon points="310,95 313,101 319,102 314,106 316,112 310,109 304,112 306,106 301,102 307,101" fill="#7C4DFF" opacity={0.8} />
     </Svg>
   );
-}
-
-function Spin({ children, seconds }: { children: React.ReactNode; seconds: number }) {
-  const r = useSharedValue(0);
-  useEffect(() => {
-    r.value = withRepeat(withTiming(360, { duration: seconds * 1000, easing: Easing.linear }), -1);
-  }, [r, seconds]);
-  const anim = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.value}deg` }] }));
-  return <Animated.View style={anim}>{children}</Animated.View>;
 }
 
 function LevelUpCard({ reward, name, onContinue }: { reward: Reward; name: string; onContinue: () => void }) {
@@ -194,62 +183,6 @@ function StreakCard({ streak, extended, onContinue }: { streak: number; extended
   );
 }
 
-function OfflineCard() {
-  return (
-    <Surface className="gap-3 overflow-hidden rounded-xl bg-surface-container-lowest p-space-md">
-      <View className="flex-row items-start justify-between">
-        <View className="flex-row items-center gap-space-sm">
-          <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-container-high" style={{ boxShadow: shadowSm }}>
-            <Icon name="cloud_sync" size={22} color={colors.primary} />
-          </View>
-          <View>
-            <View className="flex-row items-center gap-1.5">
-              <View className="h-2.5 w-2.5 rounded-full bg-secondary-fixed-dim" />
-              <Text variant="headline-sm">{offline.title}</Text>
-            </View>
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {offline.subtitle}
-            </Text>
-          </View>
-        </View>
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-surface-container">
-          <Icon name="wifi_off" size={18} color={colors.primary} />
-        </View>
-      </View>
-
-      <View className="flex-row gap-space-sm">
-        {offline.stats.map((s) => (
-          <View key={s.label} className="flex-1 rounded-lg bg-surface-container-low p-2.5">
-            <Text variant="label-sm" weight="800" className="uppercase text-outline">
-              {s.label}
-            </Text>
-            <Text variant="headline-sm" className="mt-0.5">
-              {s.value}
-            </Text>
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {s.note}
-            </Text>
-          </View>
-        ))}
-      </View>
-
-      <View className="flex-row items-center gap-2.5 rounded-lg bg-surface-container p-3" style={{ boxShadow: shadowSm }}>
-        <Spin seconds={4}>
-          <Icon name="sync" size={20} color={colors.primary} />
-        </Spin>
-        <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-          {offline.syncNote}
-        </Text>
-      </View>
-
-      <View className="flex-row items-center gap-space-sm pt-1">
-        <TactileButton label="Manage Offline Vault" tone="pill" size="md" height={44} edgeSize={3} edgeColor={colors['on-primary-fixed-variant']} leadingIcon="download_done" labelWeight="700" flex />
-        <TactileButton label="Test Ping" tone="soft" size="md" height={44} edgeSize={3} edgeColor={colors['surface-dim']} fgColor={colors['on-surface-variant']} labelWeight="700" fullWidth={false} />
-      </View>
-    </Surface>
-  );
-}
-
 export default function FeedbackScreen() {
   const router = useRouter();
   const { to } = useLocalSearchParams<{ to?: string }>();
@@ -301,7 +234,6 @@ export default function FeedbackScreen() {
       <View className="mt-2 gap-space-lg px-margin pt-4">
         <LevelUpCard reward={reward} name={name} onContinue={done} />
         <StreakCard streak={reward.streak} extended={reward.streakExtended} onContinue={done} />
-        <OfflineCard />
       </View>
     </Screen>
   );

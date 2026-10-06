@@ -17,6 +17,7 @@ import { Text } from '@/components/ui/Text';
 import { getSpecialization, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
 import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
+import { SettingsCard } from '@/components/profile/SettingsCard';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
@@ -337,6 +338,8 @@ export default function ProfileScreen() {
             onPress={() => router.push('/academic-profile')}
           />
         </View>
+
+        <SettingsCard />
 
         <Pressable
           accessibilityRole="button"

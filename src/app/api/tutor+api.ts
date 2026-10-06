@@ -1,3 +1,4 @@
+import { guard } from '@/server/guard';
 import { parseProfile, systemPromptFor, type TutorProfileInput } from '@/server/tutor-prompt';
 import { generateReply, hasKey, keyName, pickProvider, TutorServerError, type Turn } from '@/server/tutor-providers';
 
@@ -11,19 +12,6 @@ import { generateReply, hasKey, keyName, pickProvider, TutorServerError, type Tu
 
 const MAX_TURNS = 20;
 const MAX_CHARS = 4000;
-/** Requests allowed per client per minute. In memory: it resets when the server restarts. */
-const RATE_PER_MINUTE = 12;
-
-const hits = new Map<string, number[]>();
-
-function limited(key: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(key, recent);
-  return recent.length > RATE_PER_MINUTE;
-}
-
 /** Keeps only well-formed turns, starting and ending with the student, within size limits. */
 function cleanTurns(input: unknown): Turn[] {
   if (!Array.isArray(input)) return [];
@@ -49,11 +37,10 @@ export async function POST(request: Request) {
     console.warn(`[tutor] no ${keyName(provider)} configured`);
     return json({ error: 'not_configured', message: `Professor Ollie is not available right now. Please try again later.${detail}` }, 503);
   }
-  if (limited(request.headers.get('x-forwarded-for') ?? 'local')) {
-    return json({ error: 'rate_limited', message: 'Ollie needs a short break. Try again in a minute.' }, 429);
-  }
+  const blocked = await guard(request, 'tutor');
+  if (blocked) return blocked;
 
-  let body: { profile?: TutorProfileInput; messages?: unknown };
+  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -66,7 +53,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    return json({ reply: await generateReply(provider, systemPromptFor(profile), messages) });
+    return json({ reply: await generateReply(provider, systemPromptFor(profile, body.language === 'fr' ? 'fr' : 'en'), messages) });
   } catch (error) {
     if (error instanceof TutorServerError) return json({ error: error.code, message: error.message }, error.status);
     console.error('[tutor] unexpected', error instanceof Error ? error.message : error);

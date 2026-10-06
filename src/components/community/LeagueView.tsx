@@ -13,6 +13,7 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { league, leagueRows, leagueYou, podium } from '@/data/community';
+import { SampleNotice } from './SampleNotice';
 import { useAcademicPath } from '@/store/academic';
 import { useProgress } from '@/store/user';
 import { colors, glass } from '@/theme';
@@ -195,6 +196,10 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
               Student Forum
             </Text>
           </Pressable>
+        </View>
+
+        <View className="mb-3">
+          <SampleNotice what="rankings" />
         </View>
 
         <View className="mb-4 flex-row items-center justify-between gap-space-sm">

@@ -1,5 +1,6 @@
 import { File } from 'expo-file-system';
 
+import { postJson } from './api';
 import { TutorError } from './tutor';
 
 /** Sends a recorded voice note (a local file) to our server for transcription and returns the text ('' when nothing was said). */
@@ -21,11 +22,7 @@ export async function transcribeVoiceNote(uri: string): Promise<string> {
 
   let response: Response;
   try {
-    response = await fetch('/api/transcribe', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ audio, mimeType: 'audio/mp4' }),
-    });
+    response = await postJson('/api/transcribe', { audio, mimeType: 'audio/mp4' });
   } catch {
     throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
   }

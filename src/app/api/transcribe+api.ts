@@ -1,25 +1,17 @@
 import { transcribe } from '@/server/transcribe';
+import { guard } from '@/server/guard';
 import { hasKey, TutorServerError } from '@/server/tutor-providers';
 
 /**
  * POST /api/transcribe  { audio: <base64>, mimeType }  ->  { text }
  *
  * Server only: the Gemini key never reaches the app. Voice notes are short (the app stops at one minute), so the
- * size limit is small. Rate limited per client, in memory (resets when the server restarts).
+ * size limit is small. Limits live in src/server/guard.ts.
  */
 
 const MAX_BASE64_CHARS = 6_000_000; // about 4.5 MB of audio
-const RATE_PER_MINUTE = 10;
 const ALLOWED_TYPES = new Set(['audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/aac', 'audio/mpeg', 'audio/wav', 'audio/3gpp', 'audio/webm']);
 
-const hits = new Map<string, number[]>();
-function limited(key: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(key, recent);
-  return recent.length > RATE_PER_MINUTE;
-}
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
@@ -28,9 +20,8 @@ export async function POST(request: Request) {
     console.warn('[transcribe] no GEMINI_API_KEY configured');
     return json({ error: 'not_configured', message: 'Voice questions need the Gemini key on the server. Type your question for now.' }, 503);
   }
-  if (limited(request.headers.get('x-forwarded-for') ?? 'local')) {
-    return json({ error: 'rate_limited', message: 'Too many voice notes. Try again in a minute.' }, 429);
-  }
+  const blocked = await guard(request, 'transcribe');
+  if (blocked) return blocked;
 
   let body: { audio?: unknown; mimeType?: unknown };
   try {

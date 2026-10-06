@@ -1,3 +1,5 @@
+import { translate } from '@/i18n';
+import type { Language } from '@/store/settings';
 import { pathInfo, studentSubjectNames, tutorHeaderLabel, type AcademicPath, type AcademicProfile } from '@/academic';
 
 /** The header strip: the student's path and main subject, the current topic and the teaching mode. */
@@ -5,28 +7,26 @@ export function tutorContextFor(profile: AcademicProfile) {
   return { course: tutorHeaderLabel(profile), topic: TUTOR_DEMOS[profile.path].topic, mode: 'Socratic Mode' };
 }
 
-/** Suggested prompts, worded for the student's own path and first subject so Professor Ollie is asked path-appropriate questions. */
-export function tutorChipsFor(profile: AcademicProfile) {
+/** Suggested prompts, worded for the student's own path and first subject (and language) so Professor Ollie is asked path-appropriate questions. */
+export function tutorChipsFor(profile: AcademicProfile, language: Language = 'en') {
   const info = pathInfo(profile.path);
   const topic = TUTOR_DEMOS[profile.path].topic.toLowerCase();
   const [subject] = studentSubjectNames(profile);
   const scope = subject ? `${info.short} ${subject}` : info.short;
+  const fr = language === 'fr';
   return [
-    { icon: 'lightbulb', color: '#183ce6', label: 'Explain this topic', prompt: `Explain ${topic} for ${scope}, step by step.` },
-    { icon: 'quiz', color: '#5e25e1', label: 'Quiz me', prompt: `Quiz me with 3 ${scope} questions on ${topic}, one at a time.` },
-    { icon: 'assignment', color: '#775a00', label: 'Give me a past question', prompt: `Give me a ${scope} past exam question on ${topic}.` },
-    { icon: 'event_repeat', color: '#2848ee', label: 'Help me revise', prompt: `Help me revise ${topic} for my ${info.short} exam: the key points, then a quick check.` },
+    { icon: 'lightbulb', color: '#183ce6', label: translate(language, 'tutor.chip.explain'), prompt: fr ? `Explique ${topic} pour ${scope}, étape par étape.` : `Explain ${topic} for ${scope}, step by step.` },
+    { icon: 'quiz', color: '#5e25e1', label: translate(language, 'tutor.chip.quiz'), prompt: fr ? `Interroge-moi avec 3 questions de ${scope} sur ${topic}, une à la fois.` : `Quiz me with 3 ${scope} questions on ${topic}, one at a time.` },
+    { icon: 'assignment', color: '#775a00', label: translate(language, 'tutor.chip.past'), prompt: fr ? `Donne-moi un sujet d'examen de ${scope} sur ${topic}.` : `Give me a ${scope} past exam question on ${topic}.` },
+    { icon: 'event_repeat', color: '#2848ee', label: translate(language, 'tutor.chip.revise'), prompt: fr ? `Aide-moi à réviser ${topic} pour mon examen de ${info.short} : les points clés, puis un petit contrôle.` : `Help me revise ${topic} for my ${info.short} exam: the key points, then a quick check.` },
   ];
 }
 
-/** Professor Ollie's opening line on the tutor screen. */
-export const TUTOR_WELCOME = "Hi! I'm Professor Ollie 👋 What are we learning today?";
-
 /** The level and subjects Professor Ollie is working with, so the student can see he is focused on their own path. */
-export function tutorFocusLine(profile: AcademicProfile): string {
+export function tutorFocusLine(profile: AcademicProfile, language: Language = 'en'): string {
   const names = studentSubjectNames(profile);
-  const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3} more` : names.join(', ');
-  return `I'll stick to ${pathInfo(profile.path).label} · ${shown}`;
+  const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', ');
+  return translate(language, 'tutor.focus', { path: pathInfo(profile.path).label, subjects: shown });
 }
 
 /** A sample question for the Practice card. */
