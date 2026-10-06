@@ -3,6 +3,7 @@ import { deletePdf } from '@/lib/pdf';
 import { useAcademicStore, normaliseProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
+import { useTutorStore } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
 
 import type { AcademicProfile } from './types';
@@ -31,6 +32,8 @@ export function changeAcademicPath(next: AcademicProfile): AcademicProfile {
     // One-shot hand-offs between screens.
     useMistakesStore.getState().setLastReview(null);
     useUserStore.getState().clearReward();
+    // Tutor conversations belong to a path too: the old path's chat is forgotten.
+    useTutorStore.getState().keepOnly(profile.path);
   }
   return profile;
 }

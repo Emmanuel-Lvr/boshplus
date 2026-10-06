@@ -1,8 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { images } from '@/assets';
 import { FlowHeader } from '@/components/layout/FlowHeader';
@@ -11,16 +11,16 @@ import { MONO_FONT } from '@/components/ui/CodeBlock';
 import { Icon } from '@/components/ui/Icon';
 import { Pulse } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorGreeting, tutorQuota, type Run } from '@/data/tutor';
+import { tutorChipsFor, tutorContextFor, tutorDemoFor, tutorGreeting, type Run } from '@/data/tutor';
+import { RichText } from '@/components/tutor/RichText';
+import { askTutor, TutorError } from '@/lib/tutor';
+import { FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, useTutorStore } from '@/store/tutor';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useAcademicProfile } from '@/store/academic';
 import { useUserStore } from '@/store/user';
 import { colors, glass, liftOnDark, shadowSm } from '@/theme';
 
-type UserMessage = { id: string; text: string; time: string };
-
 const BUBBLE_RADIUS = 16;
-const now = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 function OllieAvatar() {
   return (
@@ -63,7 +63,8 @@ export default function TutorScreen() {
   const [helpful, setHelpful] = useState(false);
   const [confusing, setConfusing] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [sent, setSent] = useState<UserMessage[]>([]);
+  const [busy, setBusy] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
   // The tutor always speaks to the student's own academic path and subjects (see buildTutorContext).
   const profile = useAcademicProfile();
   const name = useUserStore((st) => st.name);
@@ -71,11 +72,55 @@ export default function TutorScreen() {
   const chips = tutorChipsFor(profile);
   const demo = tutorDemoFor(profile.path);
 
-  const send = () => {
-    const text = input.trim();
-    if (!text) return;
-    setSent((m) => [...m, { id: String(Date.now()), text, time: now() }]);
+  // One conversation per academic path, kept on the device.
+  const thread = useTutorStore((st) => st.threads[profile.path]) ?? [];
+  const usage = useTutorStore((st) => st.usage);
+  const premium = useUserStore((st) => st.premium);
+  const left = questionsLeft(usage, premium);
+  const quotaText = premium ? 'Unlimited AI questions' : `${left} of ${FREE_TUTOR_QUESTIONS_PER_DAY} free AI questions left today`;
+
+  // Keep the newest message in view as the conversation grows.
+  useEffect(() => {
+    const id = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    return () => clearTimeout(id);
+  }, [thread.length, busy]);
+
+  /** Sends the conversation so far (ending with the student's question) and adds Ollie's reply or a friendly error. */
+  const ask = async () => {
+    const history = useTutorStore.getState().threads[profile.path] ?? [];
+    setBusy(true);
+    try {
+      const reply = await askTutor(profile, history);
+      useTutorStore.getState().add(profile.path, { role: 'assistant', text: reply });
+      useTutorStore.getState().consume();
+    } catch (e) {
+      const text = e instanceof TutorError ? e.message : 'Something went wrong. Please try again.';
+      useTutorStore.getState().add(profile.path, { role: 'assistant', text, error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const send = (override?: string) => {
+    const text = (override ?? input).trim();
+    if (!text || busy) return;
+    if (left <= 0) {
+      Alert.alert('That is all for today', 'You have used your free AI questions for today. They reset tomorrow, or go Premium for unlimited questions.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'See Premium', onPress: () => router.push('/premium') },
+      ]);
+      return;
+    }
+    useTutorStore.getState().dropTrailingError(profile.path);
+    useTutorStore.getState().add(profile.path, { role: 'user', text });
     setInput('');
+    void ask();
+  };
+
+  const retry = () => {
+    if (busy) return;
+    useTutorStore.getState().dropTrailingError(profile.path);
+    void ask();
   };
 
   const copy = async () => {
@@ -86,6 +131,7 @@ export default function TutorScreen() {
 
   return (
     <Screen
+      scrollRef={scrollRef}
       tabBar={false}
       headerPadding={8}
       header={<FlowHeader title="AI Tutor" />}
@@ -140,7 +186,7 @@ export default function TutorScreen() {
             <View className="flex-row items-center gap-1.5 rounded-full bg-surface-container px-2 py-0.5">
               <Icon name="bolt" size={14} color={colors['secondary-container']} />
               <Text variant="label-sm" className="text-on-surface-variant">
-                {tutorQuota}
+                {quotaText}
               </Text>
             </View>
             <Pressable accessibilityRole="link" onPress={() => router.push('/premium')}>
@@ -161,7 +207,7 @@ export default function TutorScreen() {
               <TextInput
                 value={input}
                 onChangeText={setInput}
-                onSubmitEditing={send}
+                onSubmitEditing={() => send()}
                 returnKeyType="send"
                 placeholder="Ask Professor Ollie anything..."
                 placeholderTextColor={colors.outline}
@@ -171,7 +217,7 @@ export default function TutorScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Send query"
-                onPress={send}
+                onPress={() => send()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-primary-container"
                 style={{ boxShadow: `0 3px 0 0 ${colors.primary}` }}
               >
@@ -200,8 +246,16 @@ export default function TutorScreen() {
                 {tutorGreeting(name, profile)}
               </Text>
             </View>
-            <Text variant="label-sm" weight="500" className="px-1 text-outline">
-              10:14 AM
+          </View>
+        </View>
+
+        {/* Sample exchange: only until the student asks their first real question */}
+        {thread.length === 0 ? (
+        <>
+        <View className="items-center">
+          <View className="rounded-full bg-surface-container px-3 py-1">
+            <Text variant="label-sm" className="text-on-surface-variant">
+              Example: see how Ollie explains
             </Text>
           </View>
         </View>
@@ -326,10 +380,13 @@ export default function TutorScreen() {
           </View>
         </View>
 
-        {/* Messages sent in this session */}
-        {sent.map((m) => (
-          <View key={m.id} className="gap-space-md">
-            <View className="items-end gap-1 self-end" style={{ maxWidth: '85%' }}>
+        </>
+        ) : null}
+
+        {/* The real conversation */}
+        {thread.map((m, i) =>
+          m.role === 'user' ? (
+            <View key={m.id} className="items-end gap-1 self-end" style={{ maxWidth: '85%' }}>
               <View className="bg-primary-container p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopRightRadius: 4, boxShadow: `0 3px 0 0 ${colors.primary}` }}>
                 <Text variant="body-md" className="text-on-primary">
                   {m.text}
@@ -337,23 +394,48 @@ export default function TutorScreen() {
               </View>
               <View className="flex-row items-center gap-1 px-1">
                 <Text variant="label-sm" weight="500" className="text-outline">
-                  {m.time}
+                  {new Date(m.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
                 </Text>
                 <Icon name="done_all" size={13} color={colors.primary} />
               </View>
             </View>
-            <View className="flex-row items-start gap-space-xs self-start">
+          ) : (
+            <View key={m.id} className="flex-row items-start gap-space-xs self-start" style={{ maxWidth: '96%' }}>
               <OllieAvatar />
-              <Pulse>
-                <View className="bg-surface-container-lowest px-space-md py-3" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
-                  <Text variant="body-sm" className="text-on-surface-variant">
-                    Ollie is thinking…
-                  </Text>
+              <View className="min-w-0 shrink gap-1.5">
+                <View className="bg-surface-container-lowest p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: m.error ? `0 3px 0 0 ${colors['error-container']}` : `0 3px 0 0 ${colors['outline-variant']}` }}>
+                  {m.error ? (
+                    <Text variant="body-md" className="text-on-surface-variant">
+                      {m.text}
+                    </Text>
+                  ) : (
+                    <RichText text={m.text} />
+                  )}
                 </View>
-              </Pulse>
+                {m.error && i === thread.length - 1 ? (
+                  <Pressable accessibilityRole="button" onPress={retry} className="self-start rounded-full bg-surface-container px-3 py-1.5">
+                    <Text variant="label-md" weight="800" className="text-primary">
+                      Try again
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
+          ),
+        )}
+
+        {busy ? (
+          <View className="flex-row items-start gap-space-xs self-start">
+            <OllieAvatar />
+            <Pulse>
+              <View className="bg-surface-container-lowest px-space-md py-3" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
+                <Text variant="body-sm" className="text-on-surface-variant">
+                  Ollie is thinking…
+                </Text>
+              </View>
+            </Pulse>
           </View>
-        ))}
+        ) : null}
       </View>
     </Screen>
   );

@@ -1,7 +1,5 @@
 import { pathInfo, studentSubjectNames, tutorHeaderLabel, type AcademicPath, type AcademicProfile } from '@/academic';
 
-export const tutorQuota = '8 of 10 free AI queries remaining today';
-
 /** The header strip: the student's path and main subject, the current topic and the teaching mode. */
 export function tutorContextFor(profile: AcademicProfile) {
   return { course: tutorHeaderLabel(profile), topic: TUTOR_DEMOS[profile.path].topic, mode: 'Socratic Mode' };

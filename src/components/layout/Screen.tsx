@@ -1,5 +1,5 @@
 import { BlurView } from 'expo-blur';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -36,6 +36,8 @@ export interface ScreenProps {
   bottomPad?: number;
   /** Set false for screens that manage their own scrolling. */
   scroll?: boolean;
+  /** Gives a screen control of the scroll view (a chat scrolling to its newest message). */
+  scrollRef?: Ref<ScrollView>;
 }
 
 /**
@@ -56,6 +58,7 @@ export function Screen({
   tabBar = true,
   bottomPad = 0,
   scroll = true,
+  scrollRef,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const [topHeight, setTopHeight] = useState(0);
@@ -87,7 +90,7 @@ export function Screen({
   return (
     <View className="flex-1 bg-surface">
       {scroll ? (
-        <ScrollView showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar ? onScroll : undefined} scrollEventThrottle={16}>
+        <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar ? onScroll : undefined} scrollEventThrottle={16}>
           {body}
         </ScrollView>
       ) : (

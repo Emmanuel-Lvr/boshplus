@@ -1,4 +1,4 @@
-import { brand, subjects as subjectColors, type SubjectKey } from '@/theme';
+import type { SubjectKey } from '@/theme';
 
 import { getContentForAcademicPath } from './filter';
 import type { AcademicPath, PathScoped } from './types';
@@ -116,18 +116,4 @@ export const getSubject = (id: string): Subject | undefined => CATALOGUE.find((s
 export function sanitizeSubjects(path: AcademicPath, ids: readonly string[], specialization?: string): string[] {
   const allowed = new Set(getSubjectsForAcademicPath(path, specialization).map((s) => s.id));
   return [...new Set(ids)].filter((id) => allowed.has(id));
-}
-
-/** Picker colours for a subject, taken from the fixed subject colour mapping. */
-export function subjectTheme(key: SubjectKey) {
-  const tints = {
-    math: brand.primaryTint,
-    physics: brand.purpleTint,
-    chemistry: brand.chemTint,
-    english: brand.engTint,
-    compsci: brand.csTint,
-    biology: brand.bioTint,
-    economics: brand.econTint,
-  } satisfies Record<SubjectKey, string>;
-  return { color: subjectColors[key].color, edge: subjectColors[key].edge, tint: tints[key] };
 }

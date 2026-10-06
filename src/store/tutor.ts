@@ -1,0 +1,65 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { AcademicPath } from '@/academic';
+import { dayKey } from '@/lib/progress';
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  /** Epoch milliseconds. */
+  at: number;
+  /** A failed request shown in the chat. Never sent back to the tutor as history. */
+  error?: boolean;
+}
+
+/** Free students get this many tutor questions a day; Premium is unlimited. */
+export const FREE_TUTOR_QUESTIONS_PER_DAY = 10;
+const KEEP_MESSAGES = 40;
+
+interface TutorState {
+  /** One conversation per academic path: the tutor never mixes paths. */
+  threads: Partial<Record<AcademicPath, ChatMessage[]>>;
+  usage: { day: string; count: number };
+  add: (path: AcademicPath, message: Omit<ChatMessage, 'id' | 'at'>) => ChatMessage;
+  /** Removes the trailing failed reply, so a retry does not stack error bubbles. */
+  dropTrailingError: (path: AcademicPath) => void;
+  clear: (path: AcademicPath) => void;
+  /** Forgets every conversation except the one for `path` (used when the academic path changes). */
+  keepOnly: (path: AcademicPath) => void;
+  /** Counts one answered question against today's allowance. */
+  consume: () => void;
+}
+
+export const useTutorStore = create<TutorState>()(
+  persist(
+    (set) => ({
+      threads: {},
+      usage: { day: dayKey(), count: 0 },
+      add: (path, message) => {
+        const full: ChatMessage = { ...message, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now() };
+        set((s) => ({ threads: { ...s.threads, [path]: [...(s.threads[path] ?? []), full].slice(-KEEP_MESSAGES) } }));
+        return full;
+      },
+      dropTrailingError: (path) =>
+        set((s) => {
+          const thread = s.threads[path] ?? [];
+          return thread.at(-1)?.error ? { threads: { ...s.threads, [path]: thread.slice(0, -1) } } : s;
+        }),
+      clear: (path) => set((s) => ({ threads: { ...s.threads, [path]: [] } })),
+      keepOnly: (path) => set((s) => ({ threads: s.threads[path] ? { [path]: s.threads[path] } : {} })),
+      consume: () =>
+        set((s) => {
+          const today = dayKey();
+          return { usage: { day: today, count: (s.usage.day === today ? s.usage.count : 0) + 1 } };
+        }),
+    }),
+    { name: 'boshplus-tutor', storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ threads: s.threads, usage: s.usage }) },
+  ),
+);
+
+/** Questions left today; Infinity for Premium. */
+export const questionsLeft = (usage: { day: string; count: number }, premium: boolean): number =>
+  premium ? Infinity : Math.max(0, FREE_TUTOR_QUESTIONS_PER_DAY - (usage.day === dayKey() ? usage.count : 0));
