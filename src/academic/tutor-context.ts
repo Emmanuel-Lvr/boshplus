@@ -7,6 +7,13 @@ export function studentSubjectNames(profile: AcademicProfile): string[] {
   return picked.length ? picked : getSubjectsForAcademicPath(profile.path, profile.specialization).map((s) => s.name);
 }
 
+/** Subject names with the GCE Board code where one is known, for example "Mathematics (GCE code 570)". */
+function studentSubjectsWithCodes(profile: AcademicProfile): string[] {
+  const picked = profile.subjects.map((id) => getSubject(id)).filter((s): s is NonNullable<ReturnType<typeof getSubject>> => !!s);
+  if (!picked.length) return studentSubjectNames(profile);
+  return picked.map((s) => (s.code ? `${s.name} (GCE code ${s.code})` : s.name));
+}
+
 /**
  * The system prompt for the AI tutor. It carries the student's academic context so answers, examples
  * and practice questions stay at their level and never drift into another path.
@@ -16,7 +23,7 @@ export function buildTutorContext(profile: AcademicProfile): string {
   const specialization = getSpecialization(profile.path, profile.specialization)?.title;
   return [
     `The student is preparing for ${profile.path} (${info.audience}).`,
-    `Their subjects are ${studentSubjectNames(profile).join(', ')}.`,
+    `Their subjects are ${studentSubjectsWithCodes(profile).join(', ')}.`,
     `Their specialization is ${specialization ?? 'N/A'}.`,
     ...(profile.examDate ? [`Their target exam date is ${profile.examDate}.`] : []),
     '',

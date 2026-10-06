@@ -12,6 +12,12 @@ export interface Subject extends PathScoped {
   id: string;
   name: string;
   blurb: string;
+  /**
+   * Cameroon GCE Board subject code (for example `570`), where one was confirmed. The codes come from third-party
+   * listings of the Board's syllabuses (kamerpower.com, open-exam-prep.com), not from Board documents, so check them
+   * against the official syllabus before relying on them. Subjects without a confirmed code have none.
+   */
+  code?: string;
   /** Fixed subject colour token (same everywhere in the app). */
   key: SubjectKey;
   /** Material Symbols name. */
@@ -24,26 +30,37 @@ type Seed = Omit<Subject, 'academicPath'>;
 const forPath = (academicPath: AcademicPath, seeds: Seed[]): Subject[] => seeds.map((s) => ({ ...s, academicPath }));
 
 const GCE_OL = forPath('GCE_OL', [
-  { id: 'ol-math', name: 'Mathematics', blurb: 'Algebra, geometry & statistics', key: 'math', icon: 'functions', glyph: '∑ √' },
-  { id: 'ol-english', name: 'English Language', blurb: 'Grammar, comprehension & essays', key: 'english', icon: 'menu_book' },
-  { id: 'ol-french', name: 'French', blurb: 'Grammar, reading & writing', key: 'english', icon: 'translate' },
-  { id: 'ol-physics', name: 'Physics', blurb: 'Mechanics, heat & electricity', key: 'physics', icon: 'wifi_tethering' },
-  { id: 'ol-chem', name: 'Chemistry', blurb: 'Matter, reactions & the periodic table', key: 'chemistry', icon: 'science' },
-  { id: 'ol-bio', name: 'Biology', blurb: 'Cells, plants & human body', key: 'biology', icon: 'mood' },
-  { id: 'ol-cs', name: 'Computer Science', blurb: 'Computing basics & programming', key: 'compsci', icon: 'terminal', glyph: '</>' },
-  { id: 'ol-econ', name: 'Economics', blurb: 'Demand, supply & money', key: 'economics', icon: 'trending_up' },
-  { id: 'ol-geo', name: 'Geography', blurb: 'Physical & human geography', key: 'biology', icon: 'public' },
+  { id: 'ol-math', code: '570', name: 'Mathematics', blurb: 'Algebra, geometry & statistics', key: 'math', icon: 'functions', glyph: '∑ √' },
+  { id: 'ol-english', code: '530', name: 'English Language', blurb: 'Grammar, comprehension & essays', key: 'english', icon: 'menu_book' },
+  { id: 'ol-french', code: '545', name: 'French', blurb: 'Grammar, reading & writing', key: 'english', icon: 'translate' },
+  { id: 'ol-physics', code: '580', name: 'Physics', blurb: 'Mechanics, heat & electricity', key: 'physics', icon: 'wifi_tethering' },
+  { id: 'ol-chem', code: '515', name: 'Chemistry', blurb: 'Matter, reactions & the periodic table', key: 'chemistry', icon: 'science' },
+  { id: 'ol-bio', code: '510', name: 'Biology', blurb: 'Cells, plants & human body', key: 'biology', icon: 'mood' },
+  { id: 'ol-cs', code: '595', name: 'Computer Science', blurb: 'Computing basics & programming', key: 'compsci', icon: 'terminal', glyph: '</>' },
+  { id: 'ol-econ', code: '525', name: 'Economics', blurb: 'Demand, supply & money', key: 'economics', icon: 'trending_up' },
+  { id: 'ol-geo', code: '550', name: 'Geography', blurb: 'Physical & human geography', key: 'biology', icon: 'public' },
+  { id: 'ol-addmath', code: '575', name: 'Additional Mathematics', blurb: 'Calculus, algebra, trigonometry & kinematics', key: 'math', icon: 'functions', glyph: '∑ √' },
+  { id: 'ol-logic', code: '590', name: 'Logic', blurb: 'Reasoning & argument', key: 'math', icon: 'psychology' },
+  { id: 'ol-food', code: '540', name: 'Food and Nutrition', blurb: 'Nutrition, food & health', key: 'biology', icon: 'restaurant' },
+  { id: 'ol-citizenship', code: '562', name: 'Citizenship Education', blurb: 'Rights, duties & society', key: 'english', icon: 'volunteer_activism' },
 ]);
 
 const GCE_AL = forPath('GCE_AL', [
-  { id: 'al-math', name: 'Mathematics', blurb: 'Pure maths: calculus, vectors & series', key: 'math', icon: 'functions', glyph: '∑ √' },
-  { id: 'al-physics', name: 'Physics', blurb: 'Mechanics, waves & fields', key: 'physics', icon: 'wifi_tethering' },
-  { id: 'al-chem', name: 'Chemistry', blurb: 'Organic & physical chemistry', key: 'chemistry', icon: 'science' },
-  { id: 'al-bio', name: 'Biology', blurb: 'Genetics, ecology & physiology', key: 'biology', icon: 'mood' },
-  { id: 'al-cs', name: 'Computer Science', blurb: 'Algorithms, data & OOP', key: 'compsci', icon: 'terminal', glyph: '</>' },
-  { id: 'al-econ', name: 'Economics', blurb: 'Micro & macro economics', key: 'economics', icon: 'trending_up' },
-  { id: 'al-english', name: 'Literature in English', blurb: 'Prose, poetry & drama', key: 'english', icon: 'menu_book' },
-  { id: 'al-geo', name: 'Geography', blurb: 'Physical, human & regional geography', key: 'biology', icon: 'public' },
+  { id: 'al-math', code: '765', name: 'Pure Mathematics with Mechanics', blurb: 'Calculus, vectors & series (mechanics on the way)', key: 'math', icon: 'functions', glyph: '∑ √' },
+  { id: 'al-math-stats', code: '770', name: 'Pure Mathematics with Statistics', blurb: 'Calculus, vectors & statistics', key: 'math', icon: 'functions', glyph: '∑ √' },
+  { id: 'al-further-math', code: '775', name: 'Further Mathematics', blurb: 'Complex numbers, matrices & further calculus', key: 'math', icon: 'functions', glyph: '∑ √' },
+  { id: 'al-physics', code: '780', name: 'Physics', blurb: 'Mechanics, waves & fields', key: 'physics', icon: 'wifi_tethering' },
+  { id: 'al-chem', code: '715', name: 'Chemistry', blurb: 'Organic & physical chemistry', key: 'chemistry', icon: 'science' },
+  { id: 'al-bio', code: '710', name: 'Biology', blurb: 'Genetics, ecology & physiology', key: 'biology', icon: 'mood' },
+  { id: 'al-cs', code: '795', name: 'Computer Science', blurb: 'Algorithms, data & OOP', key: 'compsci', icon: 'terminal', glyph: '</>' },
+  { id: 'al-econ', code: '725', name: 'Economics', blurb: 'Micro & macro economics', key: 'economics', icon: 'trending_up' },
+  { id: 'al-english', code: '735', name: 'Literature in English', blurb: 'Prose, poetry & drama', key: 'english', icon: 'menu_book' },
+  { id: 'al-geo', code: '750', name: 'Geography', blurb: 'Physical, human & regional geography', key: 'biology', icon: 'public' },
+  { id: 'al-accounting', code: '705', name: 'Accounting', blurb: 'Ledgers, statements & analysis', key: 'economics', icon: 'calculate' },
+  { id: 'al-english-lang', code: '730', name: 'English Language', blurb: 'Language, comprehension & essays', key: 'english', icon: 'menu_book' },
+  { id: 'al-french', code: '745', name: 'French', blurb: 'Grammar, reading & writing', key: 'english', icon: 'translate' },
+  { id: 'al-philosophy', code: '790', name: 'Philosophy', blurb: 'Ideas, ethics & argument', key: 'english', icon: 'psychology' },
+  { id: 'al-religious', code: '785', name: 'Religious Studies', blurb: 'Belief, texts & ethics', key: 'english', icon: 'church' },
 ]);
 
 const HND = forPath('HND', [

@@ -52,6 +52,7 @@ export function SubjectCard({ subject, blurb, tag, selected, onToggle }: { subje
                 ) : null}
               </View>
               <Text variant="body-sm" weight="600" className="mt-0.5 text-brand-ink2" style={{ fontSize: 13 }}>
+                {subject.code ? `Code ${subject.code} · ` : ''}
                 {blurb}
               </Text>
             </View>
