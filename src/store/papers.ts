@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { appStorage } from './storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -87,7 +87,7 @@ export const usePapersStore = create<PapersState>()(
     }),
     {
       name: 'boshplus-papers',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
       // The last attempt is just a hand-off to the results screen; everything else is remembered.
       partialize: (s) => ({ best: s.best, sessions: s.sessions, saved: s.saved, downloads: s.downloads }),
     },

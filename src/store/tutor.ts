@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { appStorage } from './storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -56,7 +56,7 @@ export const useTutorStore = create<TutorState>()(
           return { usage: { day: today, count: (s.usage.day === today ? s.usage.count : 0) + 1 } };
         }),
     }),
-    { name: 'boshplus-tutor', storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ threads: s.threads, usage: s.usage }) },
+    { name: 'boshplus-tutor', storage: createJSONStorage(() => appStorage), partialize: (s) => ({ threads: s.threads, usage: s.usage }) },
   ),
 );
 

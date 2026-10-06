@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { appStorage } from './storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -36,7 +36,7 @@ export const useAcademicStore = create<AcademicState>()(
     {
       name: 'boshplus-academic',
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
       partialize: (s) => ({ profile: s.profile, epoch: s.epoch }),
       // A stored profile with an unknown path (an old build, a hand-edited value) is discarded rather than guessed at.
       merge: (persisted, current) => {

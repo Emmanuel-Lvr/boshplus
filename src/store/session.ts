@@ -2,12 +2,17 @@ import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
+import { serverStorage } from './storage';
+
 /** Keychain / Keystore backed storage so the mock session survives reloads. */
-const secureStorage: StateStorage = {
+const deviceStorage: StateStorage = {
   getItem: (name) => SecureStore.getItemAsync(name),
   setItem: (name, value) => SecureStore.setItemAsync(name, value),
   removeItem: (name) => SecureStore.deleteItemAsync(name),
 };
+
+/** SecureStore has no server-side (or web) implementation, so server rendering gets the no-op storage. */
+const secureStorage: StateStorage = typeof window === 'undefined' ? serverStorage : deviceStorage;
 
 interface SessionState {
   /** True once onboarding + sign-up has been completed. Placeholder until Clerk is wired. */

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { appStorage } from './storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -187,7 +187,7 @@ export const useUserStore = create<UserState>()(
         const { questionsAnswered: _a, questionsCorrect: _c, ...rest } = (old ?? {}) as Record<string, unknown>;
         return { ...rest, pathStats: {} } as never;
       },
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
       partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setPremium: _h, ...rest }) => rest,
     },
   ),

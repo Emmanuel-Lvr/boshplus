@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { appStorage } from './storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -67,7 +67,7 @@ export const useOnboardingStore = create<OnboardingState>()(
     {
       name: 'boshplus-onboarding',
       version: 2,
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
       // v1 stored a five-way `path` plus a separate `level`; those answers cannot be mapped safely, so start fresh.
       migrate: (old) => ({ ...INITIAL, granted: !!(old as { granted?: boolean } | null)?.granted }),
       partialize: (s) => ({
