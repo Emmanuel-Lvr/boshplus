@@ -30,7 +30,7 @@ export interface AnimatedPillNavigationProps {
 
 export const NAV_HEIGHT = 68;
 /** Distance from the bottom edge of the screen to the pill: just above the home indicator, never touching the edge. */
-export const navBottomOffset = (insetBottom: number) => Math.max(insetBottom - 4, 0) + 16;
+export const navBottomOffset = (insetBottom: number) => Math.max(insetBottom - 14, 0) + 6;
 
 /** Narrow phones get a smaller side margin so every tab keeps a comfortable touch target. */
 const sideMargin = (screen: number) => (screen < 360 ? 8 : 16);
@@ -239,7 +239,7 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
 
   const compact = useAnimatedStyle(() => {
     const c = navCompact.value;
-    return { opacity: 1 - 0.12 * c, transform: [{ scale: 1 - 0.06 * c }, { translateY: 4 * c }] };
+    return { opacity: 1 - 0.15 * c, transform: [{ scale: 1 - 0.16 * c }, { translateY: 10 * c }] };
   });
 
   const select = (i: number) => {

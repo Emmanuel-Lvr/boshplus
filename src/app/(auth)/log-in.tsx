@@ -7,6 +7,7 @@ import { AuthHero, AuthScreen, OrDivider } from '@/components/auth/AuthScreen';
 import { AppleMark, GoogleMark } from '@/components/auth/SocialMarks';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
 import { useStreak, useUserStore } from '@/store/user';
 import { colors } from '@/theme';
@@ -53,6 +54,15 @@ export default function LogInScreen() {
   };
 
   const social = (provider: string) => Alert.alert(`${provider} sign-in`, `${provider} sign-in arrives with the account service. For now, log in with your email.`);
+  // Placeholder until real Apple sign-in exists: no Apple credential is checked. Someone who has already set up
+  // BoshPlus on this device keeps their exam path; a fresh device gets GCE Advanced Level (the path with the most
+  // content) so they can reach Home straight away and change it in Profile -> Academic Profile.
+  const apple = () => {
+    const academic = useAcademicStore.getState();
+    if (!academic.profile) academic.commit({ path: 'GCE_AL', subjects: [] });
+    useSessionStore.getState().signIn();
+    router.replace('/(tabs)');
+  };
   const createAccount = () => (router.canGoBack() ? router.back() : router.replace('/(auth)/journey'));
 
   return (
@@ -140,7 +150,7 @@ export default function LogInScreen() {
       <OrDivider />
 
       <View className="gap-3">
-        <Pressable accessibilityRole="button" accessibilityLabel="Continue with Apple" onPress={() => social('Apple')}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Continue with Apple" onPress={apple}>
           {({ pressed }) => (
             <View className="h-[52px] flex-row items-center justify-center gap-3 rounded-2xl" style={{ backgroundColor: '#191930', transform: [{ translateY: pressed ? 2 : 0 }], boxShadow: pressed ? '0 0 0 0 transparent' : '0 3px 0 0 #0b0b16' }}>
               <AppleMark />
