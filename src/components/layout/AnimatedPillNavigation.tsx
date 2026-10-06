@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
-import { Pressable, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -30,7 +30,9 @@ export interface AnimatedPillNavigationProps {
 
 export const NAV_HEIGHT = 68;
 /** Distance from the bottom edge of the screen to the pill: just above the home indicator, never touching the edge. */
-export const navBottomOffset = (insetBottom: number) => Math.max(insetBottom - 14, 0) + 6;
+/** Android phones sit the pill a little higher: their gesture / button bar is drawn right under it. */
+const ANDROID_LIFT = 14;
+export const navBottomOffset = (insetBottom: number) => Math.max(insetBottom - 14, 0) + 6 + (Platform.OS === 'android' ? ANDROID_LIFT : 0);
 
 /** Narrow phones get a smaller side margin so every tab keeps a comfortable touch target. */
 const sideMargin = (screen: number) => (screen < 360 ? 8 : 16);
