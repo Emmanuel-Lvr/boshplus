@@ -52,9 +52,13 @@ export function latexToUnicode(input: string): string {
 
 /**
  * Looks for $...$ and $$...$$ pieces that are maths and rewrites them as Unicode; everything else stays as written.
- * Inline maths follows the LaTeX convention (nothing next to the dollar signs but the formula, and it does not start
- * with a digit), which keeps "costs $5 and then $10" intact.
+ * Between single dollar signs the text counts as maths when it contains a LaTeX marker (a backslash, ^, _ or a brace),
+ * or when it follows the LaTeX convention for simple formulas (no space next to the dollars, and it does not start
+ * with a digit). Together these keep "costs $5 and then $10" intact.
  */
 export function plainMaths(text: string): string {
-  return text.replace(/\$\$([^$]+)\$\$|\$([^\s$\d][^$\n]*[^\s$]|[A-Za-z])\$/g, (_, block: string | undefined, inline: string | undefined) => latexToUnicode(block ?? inline ?? ''));
+  return text.replace(
+    /\$\$([^$]+)\$\$|\$([^$\n]*[\\^_{][^$\n]*)\$|\$([^\s$\d][^$\n]*[^\s$]|[A-Za-z])\$/g,
+    (_, block: string | undefined, marked: string | undefined, simple: string | undefined) => latexToUnicode(block ?? marked ?? simple ?? ''),
+  );
 }

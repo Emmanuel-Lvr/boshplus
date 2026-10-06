@@ -17,6 +17,10 @@ describe('plainMaths', () => {
     expect(plainMaths('Hint: if $y = uv$, then $x$ is the variable.')).toBe('Hint: if y = uv, then x is the variable.');
   });
 
+  it('converts options that start with a digit when they contain LaTeX', () => {
+    expect(plainMaths('A) $4x^3 \\ln x + x^3$\nD) $4x^3 + \\frac{1}{x}$')).toBe('A) 4x³ ln x + x³\nD) 4x³ + 1/x');
+  });
+
   it('leaves money and ordinary text alone', () => {
     expect(plainMaths('It costs $5 and then $10.')).toBe('It costs $5 and then $10.');
     expect(plainMaths('Plain text with x² already.')).toBe('Plain text with x² already.');

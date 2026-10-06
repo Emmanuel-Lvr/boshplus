@@ -13,6 +13,10 @@ import { SegmentedProgress } from '@/components/ui/SegmentedProgress';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { findLesson } from '@/content';
+import { lessonHelpPrompt } from '@/data/tutor-handoff';
+import { useT } from '@/i18n';
+import { openTutorWith } from '@/lib/tutor-handoff';
+import { useSettingsStore } from '@/store/settings';
 import { useAcademicPath } from '@/store/academic';
 import { useUserStore } from '@/store/user';
 import { colors, glass, shadowSm } from '@/theme';
@@ -21,6 +25,8 @@ type Completion = 'idle' | 'completing' | 'done';
 
 export default function LessonScreen() {
   const router = useRouter();
+  const t = useT();
+  const language = useSettingsStore((st) => st.language);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const path = useAcademicPath();
   // A lesson id from another academic path is simply not found.
@@ -180,9 +186,9 @@ export default function LessonScreen() {
             <Text variant="body-sm" className="text-on-surface-variant">
               Stuck on a step? Ask Professor Ollie to walk through another example with you.
             </Text>
-            <Pressable onPress={() => router.push('/tutor')} accessibilityRole="link" className="mt-1">
+            <Pressable onPress={() => openTutorWith(lessonHelpPrompt(lesson.title, ref.course.subject, language))} accessibilityRole="link" className="mt-1">
               <Text variant="label-md" className="text-primary">
-                Explain with another example →
+                {t('lesson.another')}
               </Text>
             </Pressable>
           </View>

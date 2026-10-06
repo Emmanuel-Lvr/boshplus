@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
+import { explainMistakePrompt } from '@/data/tutor-handoff';
+import { useT } from '@/i18n';
+import { openTutorWith } from '@/lib/tutor-handoff';
+import { useSettingsStore } from '@/store/settings';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -11,6 +15,8 @@ import { colors, isDark, subjects } from '@/theme';
 /** One question in the bank: tap to reveal the correct answer and the explanation. */
 export function MistakeCard({ entry }: { entry: MistakeEntry }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
+  const language = useSettingsStore((st) => st.language);
   const { mistake, paper, subject, question } = entry;
   const accent = subjects[subject.key];
 
@@ -69,6 +75,19 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
               <Text variant="body-sm" className="text-on-surface-variant" style={{ lineHeight: 19 }}>
                 {question.explanation.map((seg) => seg.text).join('')}
               </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  haptic.tap();
+                  openTutorWith(explainMistakePrompt(question, mistake.lastPicked, language));
+                }}
+                className="h-10 flex-row items-center justify-center gap-1.5 rounded-xl bg-tertiary-fixed"
+              >
+                <Icon name="smart_toy" size={18} color={colors['on-tertiary-fixed']} />
+                <Text variant="label-md" weight="800" className="text-on-tertiary-fixed">
+                  {t('mistakes.explain')}
+                </Text>
+              </Pressable>
             </View>
           ) : null}
 

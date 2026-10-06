@@ -13,6 +13,10 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
+import { paperReviewPrompt } from '@/data/tutor-handoff';
+import { useT } from '@/i18n';
+import { openTutorWith } from '@/lib/tutor-handoff';
+import { useSettingsStore } from '@/store/settings';
 import { useAcademicPath } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
 import { useUserStore } from '@/store/user';
@@ -34,6 +38,8 @@ function verdict(pct: number) {
 
 export default function PaperResultsScreen() {
   const router = useRouter();
+  const t = useT();
+  const language = useSettingsStore((st) => st.language);
   const last = usePapersStore((s) => s.last);
   const reward = useUserStore((s) => s.lastReward);
   const leveledUp = reward?.source === 'paper' && reward.toLevel > reward.fromLevel ? reward.toLevel : null;
@@ -190,12 +196,22 @@ export default function PaperResultsScreen() {
             onPress={() => router.replace({ pathname: '/quiz', params: { paper: paper.id } })}
           />
           <TactileButton
-            label="Ask Professor Ollie to explain"
+            label={t('paper.explain')}
             tone="tertiary"
             size="md"
             labelWeight="700"
             leadingIcon="smart_toy"
-            onPress={() => router.push('/tutor')}
+            onPress={() =>
+              mistakes.length === 0
+                ? router.push('/tutor')
+                : openTutorWith(
+                    paperReviewPrompt(
+                      mistakes.map(({ question, picked }) => ({ question, picked })),
+                      { subject: subject.name, year: paper.year, score: `${last.correct}/${last.total}` },
+                      language,
+                    ),
+                  )
+            }
           />
           <TactileButton
             label="Back to past papers"

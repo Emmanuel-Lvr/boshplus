@@ -10,6 +10,10 @@ import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
+import { weakSpotsPrompt } from '@/data/tutor-handoff';
+import { useT } from '@/i18n';
+import { openTutorWith } from '@/lib/tutor-handoff';
+import { useSettingsStore } from '@/store/settings';
 import { Text } from '@/components/ui/Text';
 import { prioritise, resolveMistakes, REVIEW_BATCH } from '@/data/mistakes';
 import { useAcademicPath } from '@/store/academic';
@@ -18,6 +22,8 @@ import { colors, game, shadowSm, subjects } from '@/theme';
 
 export default function MistakesScreen() {
   const router = useRouter();
+  const t = useT();
+  const language = useSettingsStore((st) => st.language);
   const path = useAcademicPath();
   const items = useMistakesStore((s) => s.items);
   const lastReview = useMistakesStore((s) => s.lastReview);
@@ -44,6 +50,16 @@ export default function MistakesScreen() {
     setLastReview(null);
     router.push({ pathname: '/quiz', params: { mode: 'mistakes', ...(activeFilter ? { subject: activeFilter } : {}) } });
   };
+
+  // The few most-missed questions of the chosen subject (or of everything), handed to the tutor to find the pattern.
+  const coach = () =>
+    openTutorWith(
+      weakSpotsPrompt(
+        visible.slice(0, 4).map((e) => ({ question: e.question, picked: e.mistake.lastPicked })),
+        activeFilter ? (visible[0]?.subject.name ?? null) : null,
+        language,
+      ),
+    );
 
   return (
     <Screen
@@ -146,6 +162,13 @@ export default function MistakesScreen() {
                 })}
               </ScrollView>
             </Surface>
+
+            <Pressable accessibilityRole="button" onPress={coach} className="h-12 flex-row items-center justify-center gap-2 rounded-2xl bg-tertiary-fixed" style={{ boxShadow: `0 3px 0 0 ${colors['tertiary-fixed-dim']}` }}>
+              <Icon name="smart_toy" size={20} color={colors['on-tertiary-fixed']} />
+              <Text variant="label-lg" weight="800" className="text-on-tertiary-fixed">
+                {t('mistakes.coach')}
+              </Text>
+            </Pressable>
 
             <View className="gap-3.5">
               {visible.map((e) => (

@@ -40,6 +40,27 @@ function OllieAvatar() {
   );
 }
 
+/** The student's own message; a long one (a scanned question, a set of mistakes) collapses to a few lines. */
+function UserText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const t = useT();
+  const long = text.length > 320;
+  return (
+    <View className="gap-1.5">
+      <Text variant="body-md" className="text-on-primary" numberOfLines={long && !open ? 6 : undefined}>
+        {text}
+      </Text>
+      {long ? (
+        <Pressable accessibilityRole="button" onPress={() => setOpen((v) => !v)} hitSlop={8}>
+          <Text variant="label-md" weight="800" className="text-on-primary" style={{ opacity: 0.85 }}>
+            {open ? t('tutor.showLess') : t('tutor.showMore')}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 const timeOf = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 export default function TutorScreen() {
@@ -309,9 +330,7 @@ export default function TutorScreen() {
               }}
             >
               <View className="bg-primary-container p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopRightRadius: 4, boxShadow: `0 3px 0 0 ${colors.primary}` }}>
-                <Text variant="body-md" className="text-on-primary">
-                  {m.text}
-                </Text>
+                <UserText text={m.text} />
               </View>
               <Text variant="label-sm" weight="500" className="px-1 text-outline">
                 {timeOf(m.at)}
