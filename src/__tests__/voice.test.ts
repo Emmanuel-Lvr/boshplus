@@ -1,8 +1,8 @@
 /** @jest-environment node */
 import { describe, expect, it } from '@jest/globals';
 
-import { speechKey, splitForSpeech } from '@/lib/speech-text';
-import { isQuotaError, retryDelayMs } from '@/server/speak';
+import { piecesForSpeech, speechKey, splitForSpeech } from '@/lib/speech-text';
+import { isQuotaError, retryDelayMs, timeoutBlockMs } from '@/server/speak';
 import { chooseVoice } from '@/lib/voices';
 
 describe('splitForSpeech', () => {
@@ -28,6 +28,39 @@ describe('splitForSpeech', () => {
   it('gives the same key for the same text and different keys for different text', () => {
     expect(speechKey('hello')).toBe(speechKey('hello'));
     expect(speechKey('hello')).not.toBe(speechKey('hello!'));
+  });
+});
+
+describe('piecesForSpeech', () => {
+  const answer =
+    'A derivative measures how fast something changes. Think of the speedometer in a car, which shows your speed at one instant. ' +
+    'To find it, you take the limit of the slope between two points as they come together. Then you simplify the result. ' +
+    'For example, the derivative of x squared is two x. That means the slope doubles as x grows.';
+
+  it('starts with a short piece so the voice can begin sooner, and loses no words', () => {
+    const pieces = piecesForSpeech(answer);
+    expect(pieces[0].length).toBeLessThanOrEqual(110);
+    expect(pieces.join(' ')).toBe(answer);
+  });
+
+  it('leaves a short answer as one piece', () => {
+    expect(piecesForSpeech('Well done, that is correct.')).toEqual(['Well done, that is correct.']);
+    expect(piecesForSpeech('')).toEqual([]);
+  });
+
+  it('keeps every word of an opening made of many short sentences', () => {
+    const many = Array.from({ length: 14 }, (_, i) => `Sentence number ${i + 1} is here.`).join(' ');
+    const pieces = piecesForSpeech(many.slice(0, 500));
+    expect(pieces.join(' ').replace(/\s+/g, ' ')).toBe(splitForSpeech(many.slice(0, 500), 520, 6).join(' '));
+  });
+});
+
+describe('timeoutBlockMs', () => {
+  it('waits longer each time a model keeps timing out, up to half an hour', () => {
+    expect(timeoutBlockMs(1)).toBe(90_000);
+    expect(timeoutBlockMs(2)).toBe(270_000);
+    expect(timeoutBlockMs(3)).toBe(810_000);
+    expect(timeoutBlockMs(10)).toBe(30 * 60_000);
   });
 });
 

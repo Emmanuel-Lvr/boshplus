@@ -4,7 +4,7 @@ import * as Speech from 'expo-speech';
 
 import type { Language } from '@/store/settings';
 import { postJson } from './api';
-import { plainForSpeech, speechKey, splitForSpeech } from './speech-text';
+import { piecesForSpeech, plainForSpeech, speechKey } from './speech-text';
 import { chooseVoice, type SystemVoice } from './voices';
 
 export type SpeakState = 'loading' | 'playing' | 'idle';
@@ -15,15 +15,16 @@ let player: AudioPlayer | null = null;
 let releasePlayback: (() => void) | null = null;
 
 /** The first piece must come quickly or the phone's own voice takes over; later pieces are made while the first plays. */
-const FIRST_PIECE_TIMEOUT_MS = 15_000;
+const FIRST_PIECE_TIMEOUT_MS = 9_000;
 const LATER_PIECE_TIMEOUT_MS = 30_000;
 /**
  * When the natural voice fails, it is not tried again for a while: on the free tier the daily allowance runs out after a
  * few answers, and asking again would only make the student wait before the phone's own voice starts.
  */
 let naturalBlockedUntil = 0;
+/** A block is only ever made longer: a quota refusal (30 minutes) must not be shortened by the general failure that follows it. */
 const block = (ms: number) => {
-  naturalBlockedUntil = Date.now() + ms;
+  naturalBlockedUntil = Math.max(naturalBlockedUntil, Date.now() + ms);
 };
 
 /** How many pieces are being made ahead of the one that is playing. */
@@ -117,10 +118,9 @@ function playFile(uri: string, id: number): Promise<void> {
  */
 async function speakNaturally(text: string, language: Language, id: number, onState: (s: SpeakState) => void): Promise<boolean> {
   if (Date.now() < naturalBlockedUntil) return false;
-  let pieces = splitForSpeech(text, 520, 6);
-  if (!pieces.length) return false;
   // The first piece is kept short so the voice starts sooner; the rest are made while it plays.
-  if (pieces[0].length > 190) pieces = [...splitForSpeech(pieces[0], 150, 4), ...pieces.slice(1)];
+  const pieces = piecesForSpeech(text);
+  if (!pieces.length) return false;
   const keys = pieces.map((p) => `${language}-${speechKey(p)}`);
   const jobs = new Map<number, Promise<string>>();
   const start = (i: number) => {
@@ -140,7 +140,7 @@ async function speakNaturally(text: string, language: Language, id: number, onSt
     try {
       uri = await jobs.get(i)!;
     } catch {
-      block(5 * 60_000);
+      block(2 * 60_000);
       if (i === 0) return false;
       // A later piece could not be made: carry on from here with the phone's own voice.
       await speakWithSystemVoice(pieces.slice(i).join(' '), language, id, onState);

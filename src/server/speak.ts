@@ -6,7 +6,8 @@ import { TutorServerError } from './tutor-providers';
 const MODELS = (process.env.TTS_MODEL ?? 'gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts').split(',').map((m) => m.trim()).filter(Boolean);
 /** A warm, patient voice. Others to try: Achird (friendly), Aoede (breezy), Puck (upbeat), Kore (firm). */
 const VOICE = process.env.TTS_VOICE ?? 'Sulafat';
-const TIMEOUT_MS = 12_000;
+/** The phone gives up on the first piece a little after this (see FIRST_PIECE_TIMEOUT_MS in src/lib/speech.ts). */
+const TIMEOUT_MS = 8_000;
 
 const STYLE = 'a warm, patient and encouraging teacher, speaking at a natural, relaxed pace with a friendly tone';
 
@@ -16,6 +17,26 @@ const STYLE = 'a warm, patient and encouraging teacher, speaking at a natural, r
  */
 // Kept on globalThis so a development server that reloads this file for every request does not forget it.
 const blockedUntil: Map<string, number> = ((globalThis as { __boshSpeakBlocked?: Map<string, number> }).__boshSpeakBlocked ??= new Map());
+const strikes: Map<string, number> = ((globalThis as { __boshSpeakStrikes?: Map<string, number> }).__boshSpeakStrikes ??= new Map());
+
+/** How long a model that timed out is skipped: 90 seconds the first time, then longer for as long as it keeps failing. */
+export function timeoutBlockMs(strikeCount: number): number {
+  return Math.min(90_000 * 3 ** Math.max(0, strikeCount - 1), 30 * 60_000);
+}
+
+/** Remembers why a model failed so the next request does not wait for it again. Never shortens a block that is already set. */
+function noteFailure(model: string, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  let ms = 0;
+  if (isQuotaError(error)) {
+    ms = Math.min(retryDelayMs(message), 3 * 3600_000);
+  } else if (/timed? ?out|abort/i.test(message)) {
+    const count = (strikes.get(model) ?? 0) + 1;
+    strikes.set(model, count);
+    ms = timeoutBlockMs(count);
+  }
+  if (ms) blockedUntil.set(model, Math.max(blockedUntil.get(model) ?? 0, Date.now() + ms));
+}
 
 /** "Please retry in 1h40m39s" -> milliseconds; a sensible default when the message does not say. */
 export function retryDelayMs(message: string): number {
@@ -64,25 +85,30 @@ export async function generateSpeech(text: string): Promise<string> {
   if (!available.length) throw new TutorServerError('rate_limited', 'The natural voice has reached its limit for now.', 429);
   for (const model of available) {
     try {
+      const request = ai.interactions.create({
+        model,
+        input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: STYLE }] }] }],
+        response_format: { type: 'audio' },
+        generation_config: { speech_config: [{ voice: VOICE }] },
+      } as never);
+      // A model that is out of quota can take far longer to say so (35 seconds has been seen) than a student will wait.
+      // The wait is capped below, but when the refusal finally arrives it is still remembered, so the next request skips the model.
+      request.catch((error: unknown) => {
+        if (isQuotaError(error)) noteFailure(model, error);
+      });
       // The SDK retries on its own for far longer than a student will wait, so the wait is capped here.
-      const response = await withTimeout(
-        ai.interactions.create({
-          model,
-          input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: STYLE }] }] }],
-          response_format: { type: 'audio' },
-          generation_config: { speech_config: [{ voice: VOICE }] },
-        } as never),
-        TIMEOUT_MS,
-      );
+      const response = await withTimeout(request, TIMEOUT_MS);
       const audio = findAudio(response);
-      if (audio) return audio;
+      if (audio) {
+        strikes.delete(model);
+        return audio;
+      }
       last = new Error('no audio in the response');
     } catch (error) {
       last = error;
-      const message = error instanceof Error ? error.message : String(error);
       // The interactions endpoint throws its own error class, so the quota is recognised by its message as well.
-      if (isQuotaError(error)) blockedUntil.set(model, Date.now() + Math.min(retryDelayMs(message), 3 * 3600_000));
-      else if (/timed? ?out|abort/i.test(message)) blockedUntil.set(model, Date.now() + 90_000);
+      noteFailure(model, error);
+      const message = error instanceof Error ? error.message : String(error);
       const retryable = isQuotaError(error) || (error instanceof ApiError ? error.status >= 500 : /timed? ?out|abort|fetch|network|5\d\d/i.test(message));
       if (!retryable) break;
       console.warn(`[speak] ${model} unavailable, trying the next model`);

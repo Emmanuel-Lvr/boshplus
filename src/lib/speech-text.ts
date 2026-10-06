@@ -45,6 +45,18 @@ export function splitForSpeech(text: string, max = 280, limit = 8): string[] {
   return pieces.slice(0, limit);
 }
 
+/**
+ * The pieces an answer is read in. The first is kept short because the voice cannot start until it is made; the rest
+ * of the opening piece follows in mid-sized pieces, and the later pieces are longer since they are made while one plays.
+ */
+export function piecesForSpeech(text: string, opening = 110): string[] {
+  const pieces = splitForSpeech(text, 520, 6);
+  if (!pieces.length || pieces[0].length <= opening) return pieces;
+  // `limit` is only a safety net here: the opening piece is at most 520 characters, so it never cuts anything off.
+  const [first, ...remainder] = splitForSpeech(pieces[0], opening, 20);
+  return [first, ...splitForSpeech(remainder.join(' '), 240, 6), ...pieces.slice(1)];
+}
+
 /** A short, stable key for a piece of text (used to remember its audio). */
 export function speechKey(text: string): string {
   let h = 5381;
