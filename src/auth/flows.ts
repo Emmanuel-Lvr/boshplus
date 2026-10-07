@@ -44,15 +44,27 @@ const UNSUPPORTED = "This account needs an extra security step that the app can'
  * A failure for the screen to show. The wording comes from errors.ts, which keeps every failed log-in sounding the same
  * so nobody can use the messages to find out which emails have an account.
  */
-const fail = (error: unknown, context: AuthContext): { ok: false; message: string; code?: string } => ({ ok: false, message: friendlyAuthError(error, context), code: (error as ClerkErrorLike | null)?.code });
+const fail = (error: unknown, context: AuthContext): { ok: false; message: string; code?: string } => {
+  logForDeveloper(context, error);
+  return { ok: false, message: friendlyAuthError(error, context), code: (error as ClerkErrorLike | null)?.code };
+};
+
+/** While developing, the real reason Clerk gave is printed in the terminal; the student only ever sees the friendly sentence. Never in a release build or in tests. */
+function logForDeveloper(context: AuthContext, error: unknown): void {
+  if (!__DEV__ || process.env.NODE_ENV === 'test') return;
+  const e = error as ClerkErrorLike | null;
+  console.warn(`[auth] ${context} failed: code=${e?.code ?? 'none'} message=${e?.longMessage ?? e?.message ?? String(error)}`);
+}
+
 const unsupported = (): { ok: false; message: string; code: string } => ({ ok: false, message: UNSUPPORTED, code: 'unsupported' });
 
 /** Wraps a call so that an exception (no network, a bug in a library) becomes a failure the screen can show. */
 async function guarded<T>(context: AuthContext, run: () => Promise<FlowResult<T & string>>): Promise<FlowResult<T & string>> {
   try {
     return await run();
-  } catch {
-    return fail({ code: 'network_error' }, context);
+  } catch (error) {
+    logForDeveloper(context, error);
+    return { ok: false, message: friendlyAuthError({ code: 'network_error' }, context), code: 'network_error' };
   }
 }
 
