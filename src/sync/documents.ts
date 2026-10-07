@@ -1,0 +1,167 @@
+import { changeAcademicPath } from '@/academic/switch';
+import { isAcademicPath, type AcademicProfile } from '@/academic';
+import { useAcademicStore } from '@/store/academic';
+import { useMistakesStore, type Mistake } from '@/store/mistakes';
+import { useOnboardingStore } from '@/store/onboarding';
+import { usePapersStore } from '@/store/papers';
+import { useSettingsStore } from '@/store/settings';
+import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
+import { useUserStore } from '@/store/user';
+
+import type { Adapter, Doc } from './engine';
+import { canonical, mergeChats, mergeFields, mergeMistakes, mergeProgress, same } from './merge';
+
+/**
+ * The five kinds of data kept in the account, as the app's real stores see them. Anything that arrives from the account
+ * is checked here before it is allowed into a store: the network is not trusted to send well-formed data.
+ */
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const nonNegative = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
+const text = (v: unknown, max = 200): string | undefined => (typeof v === 'string' && v.length <= max ? v : undefined);
+
+/* ------------------------------------------------------------------ progress */
+
+const progressAdapter: Adapter = {
+  key: 'progress',
+  read: () => {
+    const u = useUserStore.getState();
+    return {
+      totalXp: u.totalXp,
+      streak: u.streak,
+      longestStreak: u.longestStreak,
+      lastActive: u.lastActive,
+      pathStats: u.pathStats,
+      lessonsDone: u.lessonsDone,
+      scores: u.scores,
+      daily: u.daily,
+      papersBest: usePapersStore.getState().best,
+    };
+  },
+  apply: (doc) => {
+    const patch: Record<string, unknown> = {};
+    const xp = nonNegative(doc.totalXp);
+    if (xp !== undefined) patch.totalXp = xp;
+    const streak = nonNegative(doc.streak);
+    if (streak !== undefined) patch.streak = streak;
+    const longest = nonNegative(doc.longestStreak);
+    if (longest !== undefined) patch.longestStreak = longest;
+    if (doc.lastActive === null || (typeof doc.lastActive === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(doc.lastActive))) patch.lastActive = doc.lastActive;
+    if (isObj(doc.pathStats)) patch.pathStats = doc.pathStats;
+    if (Array.isArray(doc.lessonsDone)) patch.lessonsDone = doc.lessonsDone.filter((id): id is string => typeof id === 'string');
+    if (isObj(doc.scores)) patch.scores = doc.scores;
+    if (isObj(doc.daily)) patch.daily = doc.daily;
+    useUserStore.setState(patch);
+    if (isObj(doc.papersBest)) usePapersStore.setState({ best: doc.papersBest as never });
+  },
+  // Progress only grows, so it needs no reference copy. With nothing in the account yet, merging with itself tidies it.
+  merge: (_base, local, remote) => mergeProgress(local, remote ?? local),
+};
+
+/* ------------------------------------------------------------------ profile */
+
+const profileAdapter: Adapter = {
+  key: 'profile',
+  read: () => ({ name: useUserStore.getState().name, academic: useAcademicStore.getState().profile }),
+  apply: (doc) => {
+    const name = text(doc.name, 60)?.trim();
+    if (name && name !== useUserStore.getState().name) useUserStore.setState({ name });
+    const academic = doc.academic;
+    // An account that has no profile yet never removes this phone's one, and a malformed profile is ignored.
+    if (isObj(academic) && isAcademicPath(academic.path) && !same(academic, useAcademicStore.getState().profile)) {
+      changeAcademicPath(academic as unknown as AcademicProfile);
+    }
+  },
+  merge: (base, local, remote) => {
+    const merged = mergeFields(base, local, remote);
+    return merged.academic ? merged : { ...merged, academic: local.academic ?? null };
+  },
+};
+
+/* ------------------------------------------------------------------ mistakes */
+
+const validMistake = (m: unknown): m is Mistake =>
+  isObj(m) && typeof m.key === 'string' && typeof m.paperId === 'string' && typeof m.questionId === 'string' && nonNegative(m.wrongCount) !== undefined && typeof m.lastPicked === 'number' && typeof m.addedAt === 'number';
+
+const mistakesAdapter: Adapter = {
+  key: 'mistakes',
+  read: () => ({ items: useMistakesStore.getState().items }),
+  apply: (doc) => {
+    if (!isObj(doc.items)) return;
+    useMistakesStore.setState({ items: Object.fromEntries(Object.entries(doc.items).filter(([, m]) => validMistake(m))) as Record<string, Mistake> });
+  },
+  merge: mergeMistakes,
+};
+
+/* ------------------------------------------------------------------ chats (only when the student turns the backup on) */
+
+const chatsAdapter: Adapter = {
+  key: 'chats',
+  enabled: () => useSettingsStore.getState().syncChats,
+  read: () => {
+    const flat: Record<string, unknown> = {};
+    for (const [path, chats] of Object.entries(useTutorStore.getState().chats)) for (const chat of chats ?? []) flat[chat.id] = { ...chat, path };
+    return { chats: flat };
+  },
+  apply: (doc) => {
+    if (!isObj(doc.chats)) return;
+    const byPath: Record<string, Chat[]> = {};
+    for (const raw of Object.values(doc.chats)) {
+      if (!isObj(raw) || typeof raw.id !== 'string' || !isAcademicPath(raw.path) || !Array.isArray(raw.messages) || typeof raw.updatedAt !== 'number') continue;
+      const { path, ...chat } = raw as Record<string, unknown> & { path: string };
+      (byPath[path] ??= []).push(chat as unknown as Chat);
+    }
+    const chats = Object.fromEntries(Object.entries(byPath).map(([path, list]) => [path, list.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, KEEP_CHATS)]));
+    useTutorStore.setState((s) => ({
+      chats,
+      // The chat being shown stays shown, unless it no longer exists.
+      activeChat: Object.fromEntries(Object.entries(s.activeChat).map(([path, id]) => [path, id && chats[path as keyof typeof chats]?.some((c) => c.id === id) ? id : null])),
+    }));
+  },
+  merge: mergeChats,
+};
+
+/* ------------------------------------------------------------------ settings (preferences, not privacy choices) */
+
+const LANGUAGES = ['en', 'fr'];
+const MODES = ['guided', 'direct'];
+
+const settingsAdapter: Adapter = {
+  key: 'settings',
+  read: () => {
+    const s = useSettingsStore.getState();
+    return { language: s.language, tutorMode: s.tutorMode, naturalVoice: s.naturalVoice, soundEffects: s.soundEffects, ollieTips: s.ollieTips };
+  },
+  apply: (doc) => {
+    const patch: Record<string, unknown> = {};
+    if (typeof doc.language === 'string' && LANGUAGES.includes(doc.language)) patch.language = doc.language;
+    if (typeof doc.tutorMode === 'string' && MODES.includes(doc.tutorMode)) patch.tutorMode = doc.tutorMode;
+    for (const flag of ['naturalVoice', 'soundEffects', 'ollieTips'] as const) if (typeof doc[flag] === 'boolean') patch[flag] = doc[flag];
+    useSettingsStore.setState(patch);
+  },
+  merge: mergeFields,
+};
+
+/**
+ * Every document, in the order they are synced. Not here on purpose: the AI-consent and analytics choices (a student
+ * agrees on each phone), the chat-backup switch itself, and the Premium flag (that will come from the server, not the phone).
+ */
+export const storeAdapters = (): Adapter[] => [profileAdapter, progressAdapter, mistakesAdapter, settingsAdapter, chatsAdapter];
+
+/** True when this phone has changes the account has not seen: something differs from the last copy both agreed on. */
+export function hasUnsyncedChanges(base: Partial<Record<Adapter['key'], Doc>>): boolean {
+  return storeAdapters().some((a) => (!a.enabled || a.enabled()) && (base[a.key] === undefined || canonical(a.read()) !== canonical(base[a.key])));
+}
+
+/**
+ * Removes one student's data from this phone, so the next person to sign in starts clean and cannot see it. Device
+ * preferences (language, voice, sounds) stay. Only call this once the data is safely in the account, or the student has agreed.
+ */
+export function wipeLocalAccountData(): void {
+  useUserStore.setState({ name: 'Student', email: null, totalXp: 0, streak: 0, longestStreak: 0, lastActive: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
+  usePapersStore.setState({ best: {}, last: null, sessions: {}, saved: [], downloads: {} });
+  useMistakesStore.setState({ items: {}, lastReview: null });
+  useTutorStore.getState().clearAll();
+  useOnboardingStore.getState().reset();
+  useAcademicStore.setState({ profile: null, epoch: 0 });
+}

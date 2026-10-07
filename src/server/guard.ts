@@ -1,16 +1,21 @@
 /**
- * Abuse and cost protection shared by every AI route (/api/tutor, /api/ocr, /api/transcribe).
+ * Abuse and cost protection shared by every AI route (/api/tutor, /api/ocr, /api/transcribe) and by /api/sync.
  *
- * Who is asking: the app sends a random install id in `x-bosh-client` (see src/lib/api.ts); without it the caller's IP
- * is used. This is NOT authentication: an install id can be forged. It stops accidents, loops and casual abuse, and the
- * global daily budget caps the worst case. When real accounts exist (Clerk), return the user id from `identityOf`.
+ * Who is asking, in order of trust:
+ *   1. A signed-in student: the app sends the Clerk session token as `Authorization: Bearer ...`; when its signature
+ *      checks out (see src/server/auth.ts) the limits count per student, on every device they use.
+ *   2. Otherwise the random install id in `x-bosh-client` (see src/lib/api.ts), or failing that the caller's IP. This is
+ *      NOT authentication: an install id can be forged. It stops accidents, loops and casual abuse.
+ * The global daily budget (AI routes only) caps the worst case.
  *
  * Counters live in memory by default (they reset when the server restarts and are per server instance). Set
  * UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN to keep them in Redis so they survive restarts and are shared
  * between instances, which is what a hosted deployment needs.
  */
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'speak';
+import { userIdOf } from './auth';
+
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'speak' | 'sync';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -20,6 +25,8 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   practice: { perMinute: 4, perDay: 30 },
   // An answer is read aloud a few sentences at a time, so one answer is several requests.
   speak: { perMinute: 24, perDay: 400 },
+  // Saving is debounced in the app, a few documents at a time; a phone that has been offline pushes several at once.
+  sync: { perMinute: 40, perDay: 2000 },
 };
 
 /** Requests allowed across all students per day; keeps a bug or an attack from running up a bill. */
@@ -66,11 +73,17 @@ export function identityOf(request: Request): string {
   return `ip:${(request.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim()}`;
 }
 
+/** The identity limits are counted against: the verified student when there is one, otherwise the install id or IP. */
+export async function identityFor(request: Request): Promise<string> {
+  const user = await userIdOf(request);
+  return user ? `u:${user}` : identityOf(request);
+}
+
 const tooMany = (message: string, status = 429) => Response.json({ error: 'rate_limited', message }, { status });
 
 /** Returns a ready-made error Response when the caller is over a limit, or null when the request may go ahead. */
 export async function guard(request: Request, kind: AiKind): Promise<Response | null> {
-  const who = identityOf(request);
+  const who = await identityFor(request);
   const limits = LIMITS[kind];
   const minute = Math.floor(Date.now() / 60000);
   const day = new Date().toISOString().slice(0, 10);
@@ -81,7 +94,8 @@ export async function guard(request: Request, kind: AiKind): Promise<Response | 
   if ((await bump(`d:${kind}:${who}:${day}`, 90000)) > limits.perDay) {
     return tooMany('You have reached the daily limit for this feature. It resets tomorrow.');
   }
-  if ((await bump(`g:${day}`, 90000)) > GLOBAL_DAILY_BUDGET) {
+  // Saving a student's progress costs us almost nothing: it does not count against the AI budget.
+  if (kind !== 'sync' && (await bump(`g:${day}`, 90000)) > GLOBAL_DAILY_BUDGET) {
     console.warn('[guard] global daily AI budget reached');
     return tooMany('Professor Ollie is very busy today. Please try again tomorrow.', 503);
   }

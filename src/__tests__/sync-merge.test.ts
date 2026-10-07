@@ -1,0 +1,256 @@
+import { describe, expect, it } from '@jest/globals';
+
+import { betterRatio, canonical, mergeChat, mergeChats, mergeCollection, mergeFields, mergeMistake, mergeMistakes, mergeProgress, same, type ChatLike, type MistakeLike } from '@/sync/merge';
+
+/** A small seeded random generator, so the "random" tests give the same documents every run. */
+function rng(seed: number) {
+  let s = seed >>> 0;
+  const next = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  };
+  return { next, int: (n: number) => Math.floor(next() * n), pick: <T,>(items: T[]) => items[Math.floor(next() * items.length)] };
+}
+
+const DAYS = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
+const LESSONS = ['l1', 'l2', 'l3', 'l4', 'l5'];
+
+function randomProgress(r: ReturnType<typeof rng>) {
+  const streak = r.int(8);
+  const stat = () => {
+    const answered = r.int(60);
+    return { answered, correct: r.int(answered + 1) };
+  };
+  const ratio = () => {
+    const total = 1 + r.int(10);
+    return { correct: r.int(total + 1), total };
+  };
+  return {
+    totalXp: r.int(500),
+    streak,
+    longestStreak: streak + r.int(4), // valid data: the longest streak is never shorter than the current one
+    lastActive: r.pick([null, ...DAYS]),
+    pathStats: Object.fromEntries(['GCE_AL', 'GCE_OL'].filter(() => r.next() > 0.3).map((p) => [p, stat()])),
+    lessonsDone: LESSONS.filter(() => r.next() > 0.5),
+    scores: Object.fromEntries(['lesson:l1', 'lesson:l2', 'unit:u1'].filter(() => r.next() > 0.4).map((k) => [k, ratio()])),
+    daily: Object.fromEntries(DAYS.filter(() => r.next() > 0.4).map((d) => [d, { xp: r.int(100), questions: r.int(30), lessons: r.int(3) }])),
+    papersBest: Object.fromEntries(['p1', 'p2', 'p3'].filter(() => r.next() > 0.4).map((k) => [k, ratio()])),
+  };
+}
+
+describe('canonical / same', () => {
+  it('ignores key order and undefined fields', () => {
+    expect(same({ a: 1, b: { c: [1, 2], d: 3 } }, { b: { d: 3, c: [1, 2] }, a: 1, z: undefined })).toBe(true);
+    expect(same({ a: 1 }, { a: 2 })).toBe(false);
+    expect(same([1, 2], [2, 1])).toBe(false);
+    expect(canonical(undefined)).toBe('null');
+  });
+});
+
+describe('mergeProgress', () => {
+  const a = { totalXp: 300, streak: 4, longestStreak: 6, lastActive: '2026-10-03', pathStats: { GCE_AL: { answered: 40, correct: 30 } }, lessonsDone: ['l1', 'l2'], scores: { 'lesson:l1': { correct: 3, total: 6 } }, daily: { '2026-10-03': { xp: 40, questions: 10, lessons: 1 } }, papersBest: { p1: { correct: 5, total: 10 } } };
+  const b = { totalXp: 250, streak: 2, longestStreak: 9, lastActive: '2026-10-04', pathStats: { GCE_AL: { answered: 55, correct: 30 }, HND: { answered: 5, correct: 5 } }, lessonsDone: ['l2', 'l3'], scores: { 'lesson:l1': { correct: 5, total: 6 } }, daily: { '2026-10-03': { xp: 10, questions: 12, lessons: 0 }, '2026-10-04': { xp: 20, questions: 5, lessons: 0 } }, papersBest: { p1: { correct: 4, total: 10 }, p2: { correct: 9, total: 10 } } };
+
+  it('never loses what either phone earned', () => {
+    const m = mergeProgress(a, b) as unknown as { totalXp: number; longestStreak: number; lessonsDone: string[]; scores: Record<string, unknown>; papersBest: Record<string, unknown>; daily: Record<string, unknown> };
+    expect(m.totalXp).toBe(300);
+    expect(m.longestStreak).toBe(9);
+    expect(m.lessonsDone).toEqual(['l1', 'l2', 'l3']);
+    expect(m.scores['lesson:l1']).toEqual({ correct: 5, total: 6 });
+    expect(m.papersBest).toEqual({ p1: { correct: 5, total: 10 }, p2: { correct: 9, total: 10 } });
+    // The day both phones were active keeps the larger number of each thing.
+    expect(m.daily['2026-10-03']).toEqual({ xp: 40, questions: 12, lessons: 1 });
+    expect(m.daily['2026-10-04']).toEqual({ xp: 20, questions: 5, lessons: 0 });
+  });
+
+  it('takes the streak of whichever phone was active most recently, and the longer one on the same day', () => {
+    expect(mergeProgress(a, b)).toMatchObject({ lastActive: '2026-10-04', streak: 2 });
+    expect(mergeProgress({ ...a, lastActive: '2026-10-04', streak: 5 }, b)).toMatchObject({ lastActive: '2026-10-04', streak: 5 });
+    expect(mergeProgress({ ...a, lastActive: null, streak: 0 }, b)).toMatchObject({ lastActive: '2026-10-04', streak: 2 });
+  });
+
+  it('keeps question statistics whole: the side that has answered more, so correct never exceeds answered', () => {
+    const m = mergeProgress(a, b) as typeof a & { pathStats: Record<string, { answered: number; correct: number }> };
+    expect(m.pathStats.GCE_AL).toEqual({ answered: 55, correct: 30 });
+    expect(m.pathStats.HND).toEqual({ answered: 5, correct: 5 });
+  });
+
+  it('forgets days older than the 30 days the app keeps', () => {
+    const m = mergeProgress({ daily: { '2026-08-01': { xp: 1, questions: 1, lessons: 0 }, '2026-10-04': { xp: 1, questions: 1, lessons: 0 } } }, {}) as { daily: Record<string, unknown> };
+    expect(Object.keys(m.daily)).toEqual(['2026-10-04']);
+  });
+
+  it('copes with missing or damaged fields', () => {
+    expect(() => mergeProgress({}, {})).not.toThrow();
+    expect(() => mergeProgress({ totalXp: 'lots', scores: [], daily: null, lessonsDone: 'l1' } as never, { totalXp: 5 })).not.toThrow();
+    expect(mergeProgress({ totalXp: 'lots' } as never, { totalXp: 5 }).totalXp).toBe(5);
+  });
+
+  it('gives the same answer whichever phone is "local", repeating it changes nothing, and grouping does not matter (200 random documents)', () => {
+    const r = rng(7);
+    for (let i = 0; i < 200; i++) {
+      const x = randomProgress(r);
+      const y = randomProgress(r);
+      const z = randomProgress(r);
+      const xy = mergeProgress(x, y);
+      expect(canonical(xy)).toBe(canonical(mergeProgress(y, x)));
+      expect(canonical(mergeProgress(xy, xy))).toBe(canonical(xy));
+      expect(canonical(mergeProgress(x, xy))).toBe(canonical(xy)); // nothing new in x that xy lacks
+      expect(canonical(mergeProgress(xy, z))).toBe(canonical(mergeProgress(x, mergeProgress(y, z))));
+    }
+  });
+
+  it('never lowers anything either side had (200 random documents)', () => {
+    const r = rng(11);
+    for (let i = 0; i < 200; i++) {
+      const x = randomProgress(r);
+      const y = randomProgress(r);
+      const m = mergeProgress(x, y) as ReturnType<typeof randomProgress>;
+      expect(m.totalXp).toBeGreaterThanOrEqual(Math.max(x.totalXp, y.totalXp));
+      expect(m.longestStreak).toBeGreaterThanOrEqual(Math.max(x.longestStreak, y.longestStreak));
+      for (const id of [...x.lessonsDone, ...y.lessonsDone]) expect(m.lessonsDone).toContain(id);
+      for (const side of [x, y]) {
+        for (const [k, v] of Object.entries(side.scores)) expect(m.scores[k as keyof typeof m.scores].correct / m.scores[k as keyof typeof m.scores].total).toBeGreaterThanOrEqual(v.correct / v.total);
+        for (const [k, v] of Object.entries(side.papersBest)) expect(m.papersBest[k as keyof typeof m.papersBest].correct / m.papersBest[k as keyof typeof m.papersBest].total).toBeGreaterThanOrEqual(v.correct / v.total);
+        for (const [path, st] of Object.entries(side.pathStats)) expect(m.pathStats[path as keyof typeof m.pathStats].answered).toBeGreaterThanOrEqual(st.answered);
+      }
+    }
+  });
+});
+
+describe('betterRatio', () => {
+  it('prefers the higher share, then the larger test', () => {
+    expect(betterRatio({ correct: 3, total: 6 }, { correct: 5, total: 6 })).toEqual({ correct: 5, total: 6 });
+    expect(betterRatio({ correct: 1, total: 2 }, { correct: 5, total: 10 })).toEqual({ correct: 5, total: 10 });
+    expect(betterRatio(undefined, { correct: 1, total: 2 })).toEqual({ correct: 1, total: 2 });
+    expect(betterRatio({ correct: 0, total: 0 }, { correct: 1, total: 4 })).toEqual({ correct: 1, total: 4 });
+  });
+});
+
+describe('mergeFields (settings and the profile)', () => {
+  it('on a first sync takes the account\'s values, and only adds what the account lacks', () => {
+    expect(mergeFields(undefined, { language: 'en', soundEffects: true, ollieTips: false }, { language: 'fr', soundEffects: false })).toEqual({ language: 'fr', soundEffects: false, ollieTips: false });
+  });
+
+  it('afterwards keeps what this phone changed and takes everything else from the account', () => {
+    const base = { language: 'en', soundEffects: true, tutorMode: 'guided' };
+    const local = { language: 'en', soundEffects: false, tutorMode: 'guided' }; // this phone turned sounds off
+    const remote = { language: 'fr', soundEffects: true, tutorMode: 'direct' }; // another phone changed the language and mode
+    expect(mergeFields(base, local, remote)).toEqual({ language: 'fr', soundEffects: false, tutorMode: 'direct' });
+  });
+
+  it('keeps this phone\'s change when both changed the same field (and the other phone then takes it)', () => {
+    const base = { language: 'en' };
+    expect(mergeFields(base, { language: 'fr' }, { language: 'en', x: 1 })).toEqual({ language: 'fr', x: 1 });
+    // The other phone, with nothing changed of its own, takes what was saved.
+    expect(mergeFields({ language: 'en' }, { language: 'en' }, { language: 'fr' })).toEqual({ language: 'fr' });
+  });
+
+  it('is simply the local copy when the account has nothing yet', () => {
+    expect(mergeFields(undefined, { a: 1 }, undefined)).toEqual({ a: 1 });
+  });
+});
+
+describe('mergeCollection (three-way)', () => {
+  const pickBigger = (a: number, b: number) => Math.max(a, b);
+
+  it('keeps new items from either side', () => {
+    expect(mergeCollection({ a: 1 }, { a: 1, b: 2 }, { a: 1, c: 3 }, pickBigger)).toEqual({ a: 1, b: 2, c: 3 });
+  });
+
+  it('removes what one side removed, if the other did not change it', () => {
+    expect(mergeCollection({ a: 1, b: 2 }, { a: 1 }, { a: 1, b: 2 }, pickBigger)).toEqual({ a: 1 }); // removed on this phone
+    expect(mergeCollection({ a: 1, b: 2 }, { a: 1, b: 2 }, { a: 1 }, pickBigger)).toEqual({ a: 1 }); // removed on the account
+  });
+
+  it('lets an edit beat a removal', () => {
+    expect(mergeCollection({ a: 1, b: 2 }, { a: 1 }, { a: 1, b: 7 }, pickBigger)).toEqual({ a: 1, b: 7 }); // removed here, edited there
+    expect(mergeCollection({ a: 1, b: 2 }, { a: 1, b: 7 }, { a: 1 }, pickBigger)).toEqual({ a: 1, b: 7 }); // edited here, removed there
+  });
+
+  it('combines an item both sides have', () => {
+    expect(mergeCollection({ a: 1 }, { a: 3 }, { a: 5 }, pickBigger)).toEqual({ a: 5 });
+  });
+
+  it('with no base, removes nothing', () => {
+    expect(mergeCollection(undefined, { a: 1 }, { b: 2 }, pickBigger)).toEqual({ a: 1, b: 2 });
+  });
+});
+
+describe('mistakes', () => {
+  const m = (key: string, wrongCount: number, lastPicked = 0, addedAt = 100): MistakeLike => ({ key, paperId: 'p', questionId: key, lastPicked, wrongCount, addedAt });
+
+  it('keeps the higher wrong count and the latest wrong answer, whichever way round', () => {
+    const a = m('q1', 2, 1, 200);
+    const b = m('q1', 3, 2, 100);
+    expect(mergeMistake(a, b)).toEqual({ ...b, addedAt: 100 });
+    expect(mergeMistake(b, a)).toEqual({ ...b, addedAt: 100 });
+  });
+
+  it('breaks a tie the same way from both sides, so two phones cannot keep overwriting each other', () => {
+    const a = m('q1', 2, 1);
+    const b = m('q1', 2, 3);
+    expect(canonical(mergeMistake(a, b))).toBe(canonical(mergeMistake(b, a)));
+  });
+
+  it('does not bring back a mistake that was fixed on another phone, but keeps new ones', () => {
+    const base = { items: { q1: m('q1', 1), q2: m('q2', 1) } };
+    const fixedHere = { items: { q2: m('q2', 1), q3: m('q3', 1) } }; // q1 fixed here, q3 new here
+    const remote = { items: { q1: m('q1', 1), q2: m('q2', 1), q4: m('q4', 1) } }; // q4 new elsewhere
+    expect(Object.keys((mergeMistakes(base, fixedHere, remote) as { items: object }).items).sort()).toEqual(['q2', 'q3', 'q4']);
+  });
+
+  it('keeps a mistake that the other phone got wrong again after this one fixed it', () => {
+    const base = { items: { q1: m('q1', 1) } };
+    const fixedHere = { items: {} };
+    const wrongAgain = { items: { q1: m('q1', 2) } };
+    expect((mergeMistakes(base, fixedHere, wrongAgain) as { items: Record<string, MistakeLike> }).items.q1.wrongCount).toBe(2);
+  });
+
+  it('is just the local items when the account has none, and copes with junk', () => {
+    expect(mergeMistakes(undefined, { items: { q1: m('q1', 1) } }, undefined)).toEqual({ items: { q1: m('q1', 1) } });
+    expect(() => mergeMistakes({ items: 'x' }, { items: null }, { items: [] })).not.toThrow();
+  });
+});
+
+describe('chats', () => {
+  const msg = (id: string, at: number, role: 'user' | 'assistant' = 'user', extra: object = {}) => ({ id, role, text: `text ${id}`, at, ...extra });
+  const chat = (id: string, updatedAt: number, messages = [msg('m1', 1)], title = `Chat ${id}`): ChatLike => ({ id, path: 'GCE_AL', title, createdAt: 1, updatedAt, messages });
+
+  it('puts the messages of both copies together in order, without doubles', () => {
+    const a = chat('c1', 20, [msg('m1', 1), msg('m2', 2, 'assistant'), msg('m3', 3)]);
+    const b = chat('c1', 30, [msg('m1', 1), msg('m2', 2, 'assistant'), msg('m4', 4, 'assistant')]);
+    const merged = mergeChat(a, b);
+    expect(merged.messages.map((x) => x.id)).toEqual(['m1', 'm2', 'm3', 'm4']);
+    expect(merged.updatedAt).toBe(30);
+    expect(canonical(mergeChat(a, b))).toBe(canonical(mergeChat(b, a)));
+  });
+
+  it('keeps a rating either phone gave a reply, and the title of the newer copy', () => {
+    const a = chat('c1', 20, [msg('m1', 1, 'assistant', { rating: 'up' })], 'Old title');
+    const b = chat('c1', 30, [msg('m1', 1, 'assistant')], 'Renamed');
+    const merged = mergeChat(a, b);
+    expect(merged.messages[0].rating).toBe('up');
+    expect(merged.title).toBe('Renamed');
+    // An empty title never replaces a real one.
+    expect(mergeChat(chat('c1', 40, [msg('m1', 1)], ''), chat('c1', 30, [msg('m1', 1)], 'Kept')).title).toBe('Kept');
+  });
+
+  it('keeps only the last 40 messages of a long chat', () => {
+    const many = (from: number) => Array.from({ length: 30 }, (_, i) => msg(`m${from + i}`, from + i));
+    expect(mergeChat(chat('c1', 1, many(0)), chat('c1', 2, many(20))).messages).toHaveLength(40);
+  });
+
+  it('breaks an exact tie the same way from both sides', () => {
+    const a = chat('c1', 20, [msg('m1', 1)], 'A title');
+    const b = chat('c1', 20, [msg('m1', 1)], 'B title');
+    expect(canonical(mergeChat(a, b))).toBe(canonical(mergeChat(b, a)));
+  });
+
+  it('keeps a chat deleted on one phone deleted, and new chats from both', () => {
+    const base = { chats: { c1: chat('c1', 10), c2: chat('c2', 10) } };
+    const local = { chats: { c2: chat('c2', 10), c3: chat('c3', 15) } }; // c1 deleted here, c3 new here
+    const remote = { chats: { c1: chat('c1', 10), c2: chat('c2', 10), c4: chat('c4', 16) } };
+    expect(Object.keys((mergeChats(base, local, remote) as { chats: object }).chats).sort()).toEqual(['c2', 'c3', 'c4']);
+  });
+});

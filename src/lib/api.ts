@@ -1,3 +1,4 @@
+import { currentToken } from '@/sync/auth';
 import { appStorage } from '@/store/storage';
 
 const KEY = 'boshplus-client-id';
@@ -22,11 +23,15 @@ async function clientId(): Promise<string> {
   return id;
 }
 
-/** `fetch` for our own API routes: JSON POST with the install id attached. Relative paths resolve against the server origin. */
+/**
+ * `fetch` for our own API routes: JSON POST with the install id attached, and, when a student is signed in, their session
+ * token, so the server counts the limits per account instead of per phone. Relative paths resolve against the server origin.
+ */
 export async function postJson(path: string, body: unknown): Promise<Response> {
+  const [id, token] = await Promise.all([clientId(), currentToken()]);
   return fetch(path, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-bosh-client': await clientId() },
+    headers: { 'content-type': 'application/json', 'x-bosh-client': id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
   });
 }

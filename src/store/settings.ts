@@ -30,6 +30,9 @@ interface SettingsState {
   /** The student has used Listen with the natural voice, so the start of each new answer is made ahead of time (see prefetchSpeech). */
   usedListen: boolean;
   setUsedListen: (used: boolean) => void;
+  /** Back up saved chats with the account, so they follow the student to a new phone. Off until the student turns it on: chats can hold personal details. */
+  syncChats: boolean;
+  setSyncChats: (on: boolean) => void;
   /** Professor Ollie may pop up with a tip (a streak at risk, mistakes to fix, the next lesson). */
   ollieTips: boolean;
   setOllieTips: (on: boolean) => void;
@@ -56,6 +59,8 @@ export const useSettingsStore = create<SettingsState>()(
       setVoiceTipSeen: (voiceTipSeen) => set({ voiceTipSeen }),
       usedListen: false,
       setUsedListen: (usedListen) => set({ usedListen }),
+      syncChats: false,
+      setSyncChats: (syncChats) => set({ syncChats }),
       ollieTips: true,
       setOllieTips: (ollieTips) => set({ ollieTips }),
       soundEffects: true,
