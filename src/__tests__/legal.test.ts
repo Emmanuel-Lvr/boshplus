@@ -37,7 +37,10 @@ describe('the Privacy Policy and Terms of Service', () => {
     expect(text).toContain('Share anonymous usage statistics');
     expect(STRINGS.en['settings.analytics']).toBe('Share anonymous usage statistics');
     expect(text).toContain('Delete my account');
-    expect(text).toContain(STRINGS.en['settings.title']);
+    // Where the policy says to find things: Settings → Your account, and Settings → AI & privacy.
+    expect(text).toContain(`${STRINGS.en['settings.screenTitle']} → Your account`);
+    expect(text).toContain(`${STRINGS.en['settings.screenTitle']} → ${STRINGS.en['settings.sectionAi']}`);
+    expect(text).not.toMatch(/Profile →/);
   });
 
   it('says what happens to the data when the account is deleted, and that the student can do it in the app', () => {

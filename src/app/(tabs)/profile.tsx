@@ -1,10 +1,9 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
-import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
@@ -17,13 +16,10 @@ import { Text } from '@/components/ui/Text';
 import { getSpecialization, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
 import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
-import { accountsEnabled } from '@/auth/config';
-import { AccountCard } from '@/components/profile/AccountCard';
-import { SettingsCard } from '@/components/profile/SettingsCard';
+import { useT } from '@/i18n';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
-import { useSessionStore } from '@/store/session';
 import { useProgress, type Progress } from '@/store/user';
 import { colors } from '@/theme';
 
@@ -104,6 +100,7 @@ function WeeklyChart({ progress }: { progress: Progress }) {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const t = useT();
   const progress = useProgress();
   const { name, streak, level, xp, xpForNextLevel, totalXp } = progress;
   const levelPct = (xp / xpForNextLevel) * 100;
@@ -121,7 +118,7 @@ export default function ProfileScreen() {
   const badges = badgeList(progress);
 
   return (
-    <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={24}>
+    <Screen header={<AppHeader streak={streak} level={level} onOpenSettings={() => router.push('/settings')} />} bottomPad={24}>
       <View className="gap-space-md px-gutter pb-space-lg">
         {/* Profile card */}
         <Surface className="gap-space-sm overflow-hidden rounded-xl bg-surface-container-lowest p-space-md">
@@ -341,28 +338,21 @@ export default function ProfileScreen() {
           />
         </View>
 
-        <SettingsCard />
-
-        {accountsEnabled ? (
-          <AccountCard />
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              haptic.warning();
-              Alert.alert('Log out?', 'Your progress stays saved on this device. Log back in with the same email to continue.', [
-                { text: 'Stay', style: 'cancel' },
-                { text: 'Log out', style: 'destructive', onPress: () => useSessionStore.getState().signOut() },
-              ]);
-            }}
-            className="h-12 flex-row items-center justify-center gap-2 rounded-xl"
-          >
-            <Icon name="logout" size={20} color={colors['on-surface-variant']} />
-            <Text variant="label-lg" className="text-on-surface-variant">
-              Log out
-            </Text>
-          </Pressable>
-        )}
+        {/* Account, language, AI & privacy, voice and the legal pages live on their own screen. */}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('settings.open')} onPress={() => router.push('/settings')}>
+          <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
+            <View className="h-11 w-11 items-center justify-center rounded-xl bg-surface-container">
+              <Icon name="settings" size={24} color={colors['on-surface-variant']} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text variant="headline-sm">{t('settings.open')}</Text>
+              <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
+                {t('settings.openHelp')}
+              </Text>
+            </View>
+            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
+          </Surface>
+        </Pressable>
       </View>
     </Screen>
   );

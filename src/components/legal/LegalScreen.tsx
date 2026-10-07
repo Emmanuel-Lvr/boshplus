@@ -1,30 +1,20 @@
-import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/ui/Icon';
+import { BackHeader } from '@/components/layout/BackHeader';
 import { Text } from '@/components/ui/Text';
 import { LEGAL, type LegalDocument } from '@/legal/documents';
-import { colors } from '@/theme';
 
 /**
  * A long document (the Privacy Policy or the Terms) with a back button. It sits outside both the signed-in and the
- * signed-out parts of the app, so it opens from the sign-up screen and from Profile alike.
+ * signed-out parts of the app, so it opens from the sign-up screen and from Settings alike.
  */
 export function LegalScreen({ document }: { document: LegalDocument }) {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
-      <View className="h-16 flex-row items-center gap-space-sm px-margin" style={{ boxShadow: '0 1px 8px rgba(0,0,0,0.04)' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} className="h-11 w-11 items-center justify-center rounded-xl">
-          <Icon name="arrow_back" size={24} color={colors['on-surface-variant']} />
-        </Pressable>
-        <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1} className="flex-1">
-          {document.title}
-        </Text>
-      </View>
+    <View className="flex-1 bg-surface">
+      <BackHeader title={document.title} />
       <ScrollView className="flex-1" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: Math.max(insets.bottom, 16) + 32 }} showsVerticalScrollIndicator={false}>
         <View className="w-full max-w-md gap-space-md self-center">
           <Text variant="label-sm" className="uppercase tracking-wider text-on-surface-variant">

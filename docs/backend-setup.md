@@ -14,7 +14,7 @@ now also know *which student* is asking, so limits count per account.
 | App: merge rules, sync engine, retry/backoff, account switching, wipe on sign-out | Built, tested (including two simulated phones edited and cut off at random) |
 | End to end: real client code, real server routes, real SQL | Verified locally with the stand-in stack below |
 | App: Clerk sign-up (with emailed code), log-in (new-phone code, forgotten password), log-out, delete account | Built. The decisions are tested with scripted stand-ins for Clerk (`src/auth/flows.ts`, `src/__tests__/auth-flows.test.ts`), and the compiler checks they fit Clerk's real types. **Not yet tried against a real Clerk account**: see "Trying it on a phone" below. |
-| App: sync starts after sign-in, "Restoring your progress" on a new phone, "Back up my chats" switch, "Backed up ..." line, "Back up now" | Built (Profile > Your account) |
+| App: sync starts after sign-in, "Restoring your progress" on a new phone, "Back up my chats" switch, "Backed up ..." line, "Back up now" | Built (Settings > Your account) |
 | Premium checked on the server, payments | Not started |
 
 Without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` the app behaves exactly as it did before accounts: the old placeholder sign-up and
@@ -58,11 +58,11 @@ server first (`npx expo start --go --lan`) so the server routes pick up the Supa
 
 1. **Create an account**: finish onboarding, use a real email you can open. You should get a 6-digit code by email; enter it. You land on Home with your XP.
 2. **Check the database**: in Supabase > Table Editor > `user_data`, a few rows (`profile`, `progress`, ...) should appear within about ten seconds.
-3. **Profile > Your account** should say "Backed up just now".
-4. **New phone**: log out (Profile > Log out), then log in again with the same email and password. Expect "Restoring your progress...", then Home with the same XP and mistakes. A phone Clerk has not seen before asks for an emailed code first.
+3. **Profile > Settings > Your account** should say "Backed up just now".
+4. **New phone**: log out (Settings > Your account > Log out), then log in again with the same email and password. Expect "Restoring your progress...", then Home with the same XP and mistakes. A phone Clerk has not seen before asks for an emailed code first.
 5. **Wrong password**: the message must be the same whether the email has an account or not.
 6. **Forgot password**: use a real email; check the code, set a new password, and you are logged in.
-7. **Offline**: turn on airplane mode, earn some XP, open Profile: it should say there is no connection. Turn it off and tap "Back up now".
+7. **Offline**: turn on airplane mode, earn some XP, open Settings: it should say there is no connection. Turn it off and tap "Back up now".
 8. **Delete my account**: only on a test account. The rows in `user_data` must disappear. Without `CLERK_SECRET_KEY` on the server the app tries to remove the login from the phone's side; if your Clerk dashboard does not allow students to delete their own account (User & authentication > Account deletion), the login stays and the app says so.
 
 Things to know about the first run:

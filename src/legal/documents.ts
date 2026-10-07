@@ -1,5 +1,5 @@
 /**
- * The Privacy Policy and Terms of Service shown inside the app (Profile → Privacy Policy / Terms, and the links on the
+ * The Privacy Policy and Terms of Service shown inside the app (Profile → Settings → About, and the links on the
  * sign-up screen). Every statement here describes what the app and its server really do today; src/__tests__/legal.test.ts
  * checks the facts that are easy to get out of step. When a feature changes what is collected or who receives it (payments,
  * a new AI provider, new analytics), change the text here in the same commit and move `LEGAL.updated` forward.
@@ -45,7 +45,7 @@ export const PRIVACY: LegalDocument = {
         'Your study profile: your exam path and subjects.',
         'Your progress: XP, streak, lessons finished, quiz and past-paper scores, the questions you got wrong, and how active you were each day.',
         'Your settings: language, tutor mode, read-aloud voice, sounds and tips.',
-        'Your AI chats and scan history: saved on your phone. They go to your account only if you turn on "Back up my chats" in Profile. It is off unless you switch it on.',
+        'Your AI chats and scan history: saved on your phone. They go to your account only if you turn on "Back up my chats" in Settings. It is off unless you switch it on.',
         'What you send to the AI: the questions you type, the photos you scan and the voice notes you record. If you use the natural read-aloud voice, the text of the answer is sent as well, so that audio can be made.',
         'Technical information: your IP address and a random number that identifies your installation of the app. We use them only to stop abuse, by counting how many requests are made. These counters expire within a day.',
         'Usage statistics: only if you switch on "Share anonymous usage statistics". They record which features are used, never your questions, photos or name.',
@@ -81,10 +81,10 @@ export const PRIVACY: LegalDocument = {
     {
       heading: 'Your choices',
       bullets: [
-        'Delete your account: Profile → Your account → Delete my account. This erases everything we hold about you in our database and removes your login.',
-        'Back up my chats: switch it off in Profile and your backed-up chats are deleted from our database.',
-        'Delete AI chats and scans from this phone: Profile → Language & privacy.',
-        'AI features, usage statistics and the natural voice can each be switched off in Profile.',
+        'Delete your account: Settings → Your account → Delete my account. This erases everything we hold about you in our database and removes your login.',
+        'Back up my chats: switch it off in Settings and your backed-up chats are deleted from our database.',
+        'Delete AI chats and scans from this phone: Settings → AI & privacy.',
+        'AI features, usage statistics and the natural voice can each be switched off in Settings.',
         `See, correct or ask us to delete your data: write to ${LEGAL.contactEmail}. If the app cannot remove your login automatically, we will remove it for you.`,
       ],
     },
@@ -124,7 +124,7 @@ export const TERMS: LegalDocument = {
       bullets: [
         'Give a real email address and keep your password private. You are responsible for what happens under your account.',
         'One account is for one person.',
-        'You can delete your account at any time in Profile → Your account.',
+        'You can delete your account at any time in Settings → Your account.',
       ],
     },
     {

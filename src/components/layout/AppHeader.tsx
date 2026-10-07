@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -9,10 +9,12 @@ import { colors } from '@/theme';
 export interface AppHeaderProps {
   streak: number;
   level: number;
+  /** When given, the round button at the right becomes a Settings gear (Profile) instead of the plain person badge. */
+  onOpenSettings?: () => void;
 }
 
 /** Brand + stat pills shown in the top bar of the main tab screens. */
-export function AppHeader({ streak, level }: AppHeaderProps) {
+export function AppHeader({ streak, level, onOpenSettings }: AppHeaderProps) {
   return (
     <>
       <View className="flex-row items-center gap-space-xs">
@@ -34,9 +36,15 @@ export function AppHeader({ streak, level }: AppHeaderProps) {
             Lv {level}
           </Text>
         </View>
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
-          <Icon name="person" size={18} color={colors['on-primary']} />
-        </View>
+        {onOpenSettings ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={onOpenSettings} hitSlop={8} className="h-8 w-8 items-center justify-center rounded-full bg-primary">
+            <Icon name="settings" size={18} color={colors['on-primary']} />
+          </Pressable>
+        ) : (
+          <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
+            <Icon name="person" size={18} color={colors['on-primary']} />
+          </View>
+        )}
       </View>
     </>
   );
