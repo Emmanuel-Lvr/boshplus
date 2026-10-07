@@ -1,9 +1,10 @@
+import { splitFollowUps } from '@/server/followups';
 import { guard } from '@/server/guard';
 import { parseProfile, systemPromptFor, type TutorProfileInput } from '@/server/tutor-prompt';
 import { generateReply, hasKey, keyName, pickProvider, TutorServerError, type Turn } from '@/server/tutor-providers';
 
 /**
- * POST /api/tutor  { profile, messages: [{ role, content }] }  ->  { reply }
+ * POST /api/tutor  { profile, messages: [{ role, content }] }  ->  { reply, followUps }
  *
  * Runs on the server only: the AI key never reaches the app bundle. The system prompt is built here from a
  * validated academic profile, so the app cannot choose its own instructions. The provider (Gemini or Claude)
@@ -53,11 +54,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    return json({ reply: await generateReply(provider, systemPromptFor(profile, {
-        language: body.language === 'fr' ? 'fr' : 'en',
-        mode: body.mode === 'direct' ? 'direct' : 'guided',
-        focus: typeof body.focus === 'string' && profile.subjects.includes(body.focus) ? body.focus : undefined,
-      }), messages) });
+    const raw = await generateReply(provider, systemPromptFor(profile, {
+      language: body.language === 'fr' ? 'fr' : 'en',
+      mode: body.mode === 'direct' ? 'direct' : 'guided',
+      focus: typeof body.focus === 'string' && profile.subjects.includes(body.focus) ? body.focus : undefined,
+    }), messages);
+    // The suggestions Ollie wrote for this answer come back separately, so the student never sees the block itself.
+    const answer = splitFollowUps(raw);
+    if (!answer.reply) return json({ error: 'empty', message: 'Ollie had nothing to say. Please try again.' }, 502);
+    return json(answer);
   } catch (error) {
     if (error instanceof TutorServerError) return json({ error: error.code, message: error.message }, error.status);
     console.error('[tutor] unexpected', error instanceof Error ? error.message : error);

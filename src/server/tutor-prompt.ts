@@ -2,6 +2,7 @@ import { getSubject, sanitizeSubjects } from '@/academic/subjects';
 import { buildTutorContext } from '@/academic/tutor-context';
 import { isAcademicPath, type AcademicProfile } from '@/academic/types';
 
+import { FOLLOWUP_INSTRUCTION } from './followups';
 import { gceContextFor, officialSyllabusFor } from './syllabus';
 
 /** What the app sends about the student. Treated as untrusted: everything is validated before it reaches the prompt. */
@@ -61,5 +62,5 @@ export function systemPromptFor(profile: AcademicProfile, options: { language?: 
       : 'TEACHING STYLE. Guide the student: start with a hint or one guiding question, let them try, and give the full answer when they are stuck or ask for it.';
   const focusName = focus ? getSubject(focus)?.name : undefined;
   const focusLine = focusName ? `FOCUS. The student is working on ${focusName} right now: keep to that subject unless they ask about another.` : '';
-  return `${PERSONA}\n\n${style}${focusLine ? `\n${focusLine}` : ''}${speak ? `\n\n${speak}` : ''}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
+  return `${PERSONA}\n\n${style}${focusLine ? `\n${focusLine}` : ''}${speak ? `\n\n${speak}` : ''}\n\n${FOLLOWUP_INSTRUCTION}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
 }

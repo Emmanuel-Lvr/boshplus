@@ -4,7 +4,11 @@
  * backslashes. Only text between $...$ that really looks like LaTeX is touched, so prices such as "$5" are left alone.
  */
 
-const SUPER: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '−': '⁻', n: 'ⁿ', x: 'ˣ', i: 'ⁱ' };
+const SUPER: Record<string, string> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '−': '⁻', '=': '⁼', '(': '⁽', ')': '⁾',
+  // Unicode has a superscript for every letter but q, which is enough for exponents such as a^m, x^n or e^(kt).
+  a: 'ᵃ', b: 'ᵇ', c: 'ᶜ', d: 'ᵈ', e: 'ᵉ', f: 'ᶠ', g: 'ᵍ', h: 'ʰ', i: 'ⁱ', j: 'ʲ', k: 'ᵏ', l: 'ˡ', m: 'ᵐ', n: 'ⁿ', o: 'ᵒ', p: 'ᵖ', r: 'ʳ', s: 'ˢ', t: 'ᵗ', u: 'ᵘ', v: 'ᵛ', w: 'ʷ', x: 'ˣ', y: 'ʸ', z: 'ᶻ',
+};
 const SUB: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', n: 'ₙ', x: 'ₓ', i: 'ᵢ' };
 
 const SYMBOLS: Record<string, string> = {
@@ -38,7 +42,7 @@ export function latexToUnicode(input: string): string {
     if (s === before) break;
   }
   s = s
-    .replace(/\^\s*([0-9nxi+\-−])/g, (_, a: string) => SUPER[a] ?? `^${a}`)
+    .replace(/\^\s*([0-9a-z+\-−])/g, (_, a: string) => SUPER[a] ?? `^${a}`)
     .replace(/_\s*([0-9nxi])/g, (_, a: string) => SUB[a] ?? `_${a}`)
     .replace(/\\(?:left|right|big|Big|bigg)\s*([()[\]|.])/g, (_, c: string) => (c === '.' ? '' : c))
     .replace(/\\(sin|cos|tan|sec|csc|cot|log|ln|lim|exp|max|min|det)\b/g, '$1')
@@ -50,15 +54,57 @@ export function latexToUnicode(input: string): string {
   return s;
 }
 
+/** Rewrites `^` exponents that are written in plain text (outside dollar signs): a^m, x^-1, (x+1)^2, e^(kt), a^(m+n). */
+function loosePowers(text: string): string {
+  return text.replace(/([A-Za-z0-9)\]])\^(\([^()\n]{1,14}\)|[-−+]?[0-9A-Za-z]{1,4})(?![A-Za-z0-9])/g, (whole, base: string, power: string) => {
+    const inner = power.startsWith('(') ? power.slice(1, -1) : power;
+    const out = [...inner].map((c) => SUPER[c]);
+    return out.every(Boolean) ? `${base}${out.join('')}` : whole;
+  });
+}
+
+/** `sqrt(x)` and the comparison signs people type in plain text. */
+function plainSymbols(text: string): string {
+  return text
+    .replace(/\bsqrt\(([^()\n]+)\)/g, (_, a: string) => (a.trim().length > 1 ? `√(${a.trim()})` : `√${a.trim()}`))
+    .replace(/(\S)\s<=\s(\S)/g, '$1 ≤ $2')
+    .replace(/(\S)\s>=\s(\S)/g, '$1 ≥ $2')
+    .replace(/(\S)\s!=\s(\S)/g, '$1 ≠ $2');
+}
+
+const DOLLAR_MATHS =
+  /\$\$([^$]+)\$\$|\$([^$\n]*[\\^_{][^$\n]*)\$|\$([^\s$\d][^$\n]*[^\s$]|[A-Za-z])\$|\$(?=\d[^$\n]*[A-Za-z])(\d(?:[^$\n]*[^\s$])?)\$(?!\d)/g;
+
 /**
  * Looks for $...$ and $$...$$ pieces that are maths and rewrites them as Unicode; everything else stays as written.
  * Between single dollar signs the text counts as maths when it contains a LaTeX marker (a backslash, ^, _ or a brace),
- * or when it follows the LaTeX convention for simple formulas (no space next to the dollars, and it does not start
- * with a digit). Together these keep "costs $5 and then $10" intact.
+ * or when it follows the LaTeX convention for simple formulas (no space next to the dollars). One that starts with a
+ * digit must also contain a letter ("$1/x$", "$2x+3$"), so "costs $5 and then $10" stays intact. Exponents written
+ * in plain text (a^m) are tidied too. Code (fenced or inline) is never touched.
  */
 export function plainMaths(text: string): string {
-  return text.replace(
-    /\$\$([^$]+)\$\$|\$([^$\n]*[\\^_{][^$\n]*)\$|\$([^\s$\d][^$\n]*[^\s$]|[A-Za-z])\$/g,
-    (_, block: string | undefined, marked: string | undefined, simple: string | undefined) => latexToUnicode(block ?? marked ?? simple ?? ''),
-  );
+  return text
+    .split(/(```[\s\S]*?```|`[^`\n]*`)/g)
+    .map((part, i) => {
+      if (i % 2 === 1) return part;
+      const converted = part.replace(DOLLAR_MATHS, (_, block?: string, marked?: string, simple?: string, digit?: string) => latexToUnicode(block ?? marked ?? simple ?? digit ?? ''));
+      return plainSymbols(loosePowers(converted));
+    })
+    .join('');
+}
+
+/** Words that are part of an equation, not of a sentence. */
+const MATHS_WORDS = new Set(['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'log', 'ln', 'exp', 'lim', 'max', 'min', 'det', 'sqrt', 'dx', 'dy', 'dz', 'dt', 'du', 'dv', 'dw', 'ds']);
+
+/**
+ * True for a short line that is an equation rather than a sentence ("dy/dx = udv/dx + vdu/dx", "(x − 3)(x − 4) = 0"),
+ * so it can be set on a line of its own. It needs a relation sign, no ending punctuation, and no real words.
+ */
+export function looksLikeFormula(line: string): boolean {
+  const t = line.trim();
+  if (t.length < 3 || t.length > 70) return false;
+  if (!/[=≤≥≠≈<>]/.test(t)) return false;
+  if (/[.:;?!,]$/.test(t) || /\*\*|`/.test(t)) return false;
+  const words = t.match(/[A-Za-z]{4,}/g) ?? [];
+  return words.every((w) => MATHS_WORDS.has(w.toLowerCase()));
 }

@@ -19,19 +19,26 @@ import Animated, {
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
+import { readNudgeContext } from '@/lib/nudge-context';
+import { chooseNudge, type Nudge } from '@/lib/nudges';
+import { openTutorWith } from '@/lib/tutor-handoff';
+import { nudgeHistory, useOllieStore } from '@/store/ollie';
+import { useSettingsStore } from '@/store/settings';
 import { colors } from '@/theme';
 
 /** Bottom padding a screen should add so its last content scrolls clear of the floating mascot. */
 export const MR_OLI_CLEARANCE = 100;
 
-const MESSAGES = ['Need help? 👋', 'Ask Ollie!', "Let's study! 📚", 'Stuck on something?'];
 /** The mascot art is 641 × 768. */
 const ASPECT = 641 / 768;
 
-const FIRST_BUBBLE_MS = 4000;
-const BUBBLE_VISIBLE_MS = 3500;
-const BUBBLE_GAP_MS = [14000, 24000] as const;
+/** The first look for something worth saying, and how often to look again (src/lib/nudges.ts decides whether there is anything, and how often). */
+const FIRST_CHECK_MS = 5000;
+const CHECK_MS = 60_000;
+/** A tip is a sentence to read, so it stays long enough to read it. */
+const BUBBLE_VISIBLE_MS = 8000;
 const BOUNCE_GAP_MS = [7000, 12000] as const;
 const OPEN_DELAY_MS = 150;
 
@@ -41,49 +48,78 @@ const between = ([lo, hi]: readonly [number, number]) => lo + Math.random() * (h
 const mascotHeight = (screenWidth: number) => Math.round(Math.min(88, Math.max(72, screenWidth * 0.2)));
 
 /**
- * Shows an occasional message beside the mascot. It owns its own state, so a bubble appearing or
- * disappearing re-renders only this small component, never the mascot or the screen behind it.
+ * Shows a tip beside the mascot when there is something useful to say (a streak at risk, mistakes to fix, the next
+ * lesson), never more than a few a day. Tapping it does what it says; the cross closes it for the day. It owns its own
+ * state, so a bubble appearing or disappearing re-renders only this small component, never the mascot or the screen.
  */
-const SpeechBubble = memo(function SpeechBubble({ maxWidth, onPress }: { maxWidth: number; onPress: () => void }) {
-  const [text, setText] = useState<string | null>(null);
-  const lastIndex = useRef(-1);
+const SpeechBubble = memo(function SpeechBubble({ maxWidth, onNudge }: { maxWidth: number; onNudge: (nudge: Nudge) => void }) {
+  const t = useT();
+  const [nudge, setNudge] = useState<Nudge | null>(null);
 
   // Only while the screen is in front: the timers stop when another screen covers it.
   useFocusEffect(
     useCallback(() => {
       let timer: ReturnType<typeof setTimeout>;
-      const show = () => {
-        let i = Math.floor(Math.random() * MESSAGES.length);
-        if (i === lastIndex.current) i = (i + 1) % MESSAGES.length;
-        lastIndex.current = i;
-        setText(MESSAGES[i]);
-        timer = setTimeout(hide, BUBBLE_VISIBLE_MS);
+      const later = () => {
+        timer = setTimeout(check, CHECK_MS);
       };
-      const hide = () => {
-        setText(null);
-        timer = setTimeout(show, between(BUBBLE_GAP_MS));
+      const check = () => {
+        if (!useSettingsStore.getState().ollieTips) return later();
+        const now = Date.now();
+        const next = chooseNudge(readNudgeContext(), nudgeHistory(now), now);
+        if (!next) return later();
+        useOllieStore.getState().markShown(next.id, now);
+        setNudge(next);
+        timer = setTimeout(() => {
+          setNudge(null);
+          later();
+        }, BUBBLE_VISIBLE_MS);
       };
-      timer = setTimeout(show, FIRST_BUBBLE_MS);
+      timer = setTimeout(check, FIRST_CHECK_MS);
       return () => {
         clearTimeout(timer);
-        setText(null);
+        setNudge(null);
       };
     }, []),
   );
 
-  if (!text) return null;
+  if (!nudge) return null;
+  const text = t(nudge.textKey, nudge.vars);
   return (
     <Animated.View entering={FadeInRight.springify().damping(14).stiffness(180)} exiting={FadeOutRight.duration(180)} style={{ marginRight: 6, marginBottom: 22 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Professor Ollie says: ${text}. Open the AI tutor`} onPress={onPress}>
-        <View
-          className="bg-surface-container-lowest px-3 py-2"
-          style={{ maxWidth, borderRadius: 16, borderBottomRightRadius: 4, boxShadow: `0 3px 0 0 ${colors['outline-variant']}, 0 8px 16px rgba(24,60,230,0.10)` }}
+      <View
+        className="flex-row items-start bg-surface-container-lowest"
+        style={{ maxWidth, borderRadius: 16, borderBottomRightRadius: 4, boxShadow: `0 3px 0 0 ${colors['outline-variant']}, 0 8px 16px rgba(24,60,230,0.10)` }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={text}
+          accessibilityHint="Opens it with Professor Ollie"
+          onPress={() => {
+            setNudge(null);
+            onNudge(nudge);
+          }}
+          className="shrink py-2 pl-3 pr-1"
         >
-          <Text variant="label-md" weight="800">
+          <Text variant="label-md" weight="800" numberOfLines={4}>
             {text}
           </Text>
-        </View>
-      </Pressable>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('ollie.dismiss')}
+          hitSlop={8}
+          onPress={() => {
+            haptic.select();
+            useOllieStore.getState().dismiss(nudge.id, Date.now());
+            setNudge(null);
+          }}
+          className="items-center justify-center rounded-full"
+          style={{ width: 24, height: 24, margin: 4 }}
+        >
+          <Icon name="close" size={14} color={colors.outline} />
+        </Pressable>
+      </View>
     </Animated.View>
   );
 });
@@ -91,7 +127,7 @@ const SpeechBubble = memo(function SpeechBubble({ maxWidth, onPress }: { maxWidt
 /**
  * Professor Ollie, BoshPlus's AI tutor, floating above the tab bar. Hand it to a screen's `overlay` (it positions
  * itself to the right and lets every touch outside the mascot through). It bobs and sways, now and then
- * hops, squishes when pressed, speaks up once in a while, and opens the AI Tutor when tapped.
+ * hops, squishes when pressed, speaks up with a useful tip when it has one, and opens the AI Tutor when tapped.
  */
 export const FloatingMrOli = memo(function FloatingMrOli() {
   const router = useRouter();
@@ -157,10 +193,27 @@ export const FloatingMrOli = memo(function FloatingMrOli() {
     openTimer.current = setTimeout(() => router.push('/tutor'), OPEN_DELAY_MS);
   }, [press, router]);
 
+  // A tip does what it says: go to a screen, or open the tutor on its topic.
+  const onNudge = useCallback(
+    (nudge: Nudge) => {
+      const { action } = nudge;
+      if (action.type === 'route') {
+        haptic.tap();
+        router.push(action.href as never);
+      } else if (action.prompt) {
+        haptic.tap();
+        openTutorWith(action.prompt);
+      } else {
+        open();
+      }
+    },
+    [open, router],
+  );
+
   return (
     <View pointerEvents="box-none" style={{ alignItems: 'flex-end', paddingRight: side }}>
       <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-        <SpeechBubble maxWidth={Math.min(190, width - side * 2 - mascotWidth - 24)} onPress={open} />
+        <SpeechBubble maxWidth={Math.min(220, width - side * 2 - mascotWidth - 24)} onNudge={onNudge} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Professor Ollie, your AI tutor"

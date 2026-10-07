@@ -22,13 +22,6 @@ export function tutorChipsFor(profile: AcademicProfile, language: Language = 'en
   ];
 }
 
-/** The level and subjects Professor Ollie is working with, so the student can see he is focused on their own path. */
-export function tutorFocusLine(profile: AcademicProfile, language: Language = 'en'): string {
-  const names = studentSubjectNames(profile);
-  const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', ');
-  return translate(language, 'tutor.focus', { path: pathInfo(profile.path).label, subjects: shown });
-}
-
 /** A sample question for the Practice card. */
 export const tutorSamplePrompt = (path: AcademicPath) => TUTOR_DEMOS[path].sample;
 

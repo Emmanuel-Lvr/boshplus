@@ -47,6 +47,11 @@ export function lessonHelpPrompt(lesson: string, subject: string, language: Lang
   return translate(language, 'handoff.lessonHelp', { lesson, subject });
 }
 
+/** Asks the tutor for a short preview of the lesson the student is about to start. */
+export function lessonPreviewPrompt(lesson: string, subject: string, language: Language): string {
+  return translate(language, 'handoff.lessonPreview', { lesson, subject });
+}
+
 /** Asks the tutor to go through the questions the student missed in an AI practice set. */
 export function practiceReviewPrompt(
   wrong: { question: QuizQuestion; picked: number | undefined }[],

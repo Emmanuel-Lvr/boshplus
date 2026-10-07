@@ -14,16 +14,22 @@ export class TutorError extends Error {
   }
 }
 
+/** Professor Ollie's answer, and the questions he suggests the student might ask next (none when he did not write any). */
+export interface TutorAnswer {
+  reply: string;
+  followUps: string[];
+}
+
 /**
- * Asks Professor Ollie. The request goes to our own server route (`/api/tutor`), which holds the Anthropic key,
- * builds the system prompt from the academic profile, and calls Claude. Failed bubbles are not sent as history.
+ * Asks Professor Ollie. The request goes to our own server route (`/api/tutor`), which holds the AI key,
+ * builds the system prompt from the academic profile, and calls the model. Failed bubbles are not sent as history.
  */
 export async function askTutor(
   profile: AcademicProfile,
   thread: ChatMessage[],
   language: 'en' | 'fr' = 'en',
   options: { mode?: 'guided' | 'direct'; focus?: string } = {},
-): Promise<string> {
+): Promise<TutorAnswer> {
   const messages = thread.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.text }));
   let response: Response;
   try {
@@ -31,13 +37,16 @@ export async function askTutor(
   } catch {
     throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
   }
-  let data: { reply?: string; error?: string; message?: string } = {};
+  let data: { reply?: string; followUps?: unknown; error?: string; message?: string } = {};
   try {
     data = await response.json();
   } catch {
     // Not JSON: handled below as a server error.
   }
-  if (response.ok && data.reply) return data.reply;
+  if (response.ok && data.reply) {
+    const followUps = Array.isArray(data.followUps) ? data.followUps.filter((q): q is string => typeof q === 'string' && !!q.trim()).slice(0, 3) : [];
+    return { reply: data.reply, followUps };
+  }
   const code = (['not_configured', 'rate_limited', 'unavailable'] as const).find((c) => c === data.error) ?? 'server';
   throw new TutorError(code, data.message ?? 'Something went wrong. Please try again.');
 }

@@ -5,6 +5,17 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { AcademicPath } from '@/academic';
 import { dayKey } from '@/lib/progress';
 
+/** One saved conversation with Professor Ollie. */
+export interface Chat {
+  id: string;
+  /** What the first question was about (the student can rename it). */
+  title: string;
+  createdAt: number;
+  /** When the last message was added: the history lists the most recent first. */
+  updatedAt: number;
+  messages: ChatMessage[];
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -15,6 +26,8 @@ export interface ChatMessage {
   error?: boolean;
   /** The student's verdict on a reply, kept on the phone. */
   rating?: 'up' | 'down';
+  /** Questions Professor Ollie suggested the student might ask next about this reply. */
+  followUps?: string[];
 }
 
 /**
@@ -28,21 +41,38 @@ export const FREE_TUTOR_QUESTIONS_PER_DAY = 10;
 /** Free students can start this many AI practice sets a day; Premium is unlimited. */
 export const FREE_PRACTICE_SETS_PER_DAY = 3;
 const KEEP_MESSAGES = 40;
+/** Older chats beyond this many (per path) are forgotten, oldest first. */
+export const KEEP_CHATS = 30;
+const EMPTY: ChatMessage[] = [];
+
+/** A short title for a chat from the student's first message; a question taken from the app ("Question: ...") is used on its own. */
+export function chatTitle(text: string): string {
+  const asked = text.match(/(?:^|\n)Question\s*:\s*(.+)/i)?.[1];
+  const flat = (asked ?? text).replace(/\s+/g, ' ').trim();
+  return flat.length > 48 ? `${flat.slice(0, 47).trimEnd()}…` : flat;
+}
 
 interface TutorState {
-  /** One conversation per academic path: the tutor never mixes paths. */
-  threads: Partial<Record<AcademicPath, ChatMessage[]>>;
+  /** Saved conversations per academic path, most recent first: the tutor never mixes paths. */
+  chats: Partial<Record<AcademicPath, Chat[]>>;
+  /** The conversation being shown on each path. None means a new one starts with the next question. */
+  activeChat: Partial<Record<AcademicPath, string | null>>;
   usage: { day: string; count: number };
   /** AI practice sets started today. */
   practice: { day: string; count: number };
+  /** Adds a message to the chat being shown, starting a new chat when there is none. */
   add: (path: AcademicPath, message: Omit<ChatMessage, 'id' | 'at'>) => ChatMessage;
   /** Removes the trailing failed reply, so a retry does not stack error bubbles. */
   dropTrailingError: (path: AcademicPath) => void;
-  clear: (path: AcademicPath) => void;
+  /** Starts a fresh chat; the one being shown stays saved. */
+  newChat: (path: AcademicPath) => void;
+  openChat: (path: AcademicPath, id: string) => void;
+  renameChat: (path: AcademicPath, id: string, title: string) => void;
+  deleteChat: (path: AcademicPath, id: string) => void;
   /** Forgets every conversation on this phone. */
   clearAll: () => void;
   rate: (path: AcademicPath, id: string, rating: 'up' | 'down' | undefined) => void;
-  /** Forgets every conversation except the one for `path` (used when the academic path changes). */
+  /** Forgets every conversation except those for `path` (used when the academic path changes). */
   keepOnly: (path: AcademicPath) => void;
   /** Counts one answered question against today's allowance. */
   consume: () => void;
@@ -50,26 +80,77 @@ interface TutorState {
   consumePractice: () => void;
 }
 
+/** The chat being shown on `path`, if any. */
+export const activeChatOf = (s: Pick<TutorState, 'chats' | 'activeChat'>, path: AcademicPath): Chat | undefined => s.chats[path]?.find((c) => c.id === s.activeChat[path]);
+
+/** The messages of the chat being shown on `path` (an empty list when a new chat is about to start). */
+export const threadOf = (s: Pick<TutorState, 'chats' | 'activeChat'>, path: AcademicPath): ChatMessage[] => activeChatOf(s, path)?.messages ?? EMPTY;
+
+/** Version 1 kept one list of messages per path (`threads`); each becomes a saved chat. */
+export function migrateTutorState(persisted: unknown, version: number): unknown {
+  const old = persisted as { threads?: Record<string, ChatMessage[]>; usage?: unknown; practice?: unknown } | null;
+  if (!old || version >= 1) return old;
+  const chats: Record<string, Chat[]> = {};
+  const activeChat: Record<string, string> = {};
+  for (const [path, messages] of Object.entries(old.threads ?? {})) {
+    if (!messages?.length) continue;
+    const first = messages.find((m) => m.role === 'user');
+    const chat: Chat = { id: `chat-${messages[0].at}-saved`, title: first ? chatTitle(first.text) : 'Chat', createdAt: messages[0].at, updatedAt: messages[messages.length - 1].at, messages };
+    chats[path] = [chat];
+    activeChat[path] = chat.id;
+  }
+  return { chats, activeChat, usage: old.usage, practice: old.practice };
+}
+
 export const useTutorStore = create<TutorState>()(
   persist(
     (set) => ({
-      threads: {},
+      chats: {},
+      activeChat: {},
       usage: { day: dayKey(), count: 0 },
       practice: { day: dayKey(), count: 0 },
       add: (path, message) => {
-        const full: ChatMessage = { ...message, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now() };
-        set((s) => ({ threads: { ...s.threads, [path]: [...(s.threads[path] ?? []), full].slice(-KEEP_MESSAGES) } }));
+        const now = Date.now();
+        const full: ChatMessage = { ...message, id: `${now}-${Math.random().toString(36).slice(2, 7)}`, at: now };
+        set((s) => {
+          const list = s.chats[path] ?? [];
+          const current = list.find((c) => c.id === s.activeChat[path]) ?? { id: `chat-${now}-${Math.random().toString(36).slice(2, 7)}`, title: '', createdAt: now, updatedAt: now, messages: [] };
+          const updated: Chat = {
+            ...current,
+            title: current.title || (message.role === 'user' ? chatTitle(message.text) : ''),
+            updatedAt: now,
+            messages: [...current.messages, full].slice(-KEEP_MESSAGES),
+          };
+          return {
+            chats: { ...s.chats, [path]: [updated, ...list.filter((c) => c.id !== updated.id)].slice(0, KEEP_CHATS) },
+            activeChat: { ...s.activeChat, [path]: updated.id },
+          };
+        });
         return full;
       },
       dropTrailingError: (path) =>
         set((s) => {
-          const thread = s.threads[path] ?? [];
-          return thread.at(-1)?.error ? { threads: { ...s.threads, [path]: thread.slice(0, -1) } } : s;
+          const chat = activeChatOf(s, path);
+          if (!chat?.messages.at(-1)?.error) return s;
+          return { chats: { ...s.chats, [path]: (s.chats[path] ?? []).map((c) => (c.id === chat.id ? { ...c, messages: c.messages.slice(0, -1) } : c)) } };
         }),
-      clear: (path) => set((s) => ({ threads: { ...s.threads, [path]: [] } })),
-      clearAll: () => set({ threads: {} }),
-      rate: (path, id, rating) => set((s) => ({ threads: { ...s.threads, [path]: (s.threads[path] ?? []).map((m) => (m.id === id ? { ...m, rating } : m)) } })),
-      keepOnly: (path) => set((s) => ({ threads: s.threads[path] ? { [path]: s.threads[path] } : {} })),
+      newChat: (path) => set((s) => ({ activeChat: { ...s.activeChat, [path]: null } })),
+      openChat: (path, id) => set((s) => (s.chats[path]?.some((c) => c.id === id) ? { activeChat: { ...s.activeChat, [path]: id } } : s)),
+      renameChat: (path, id, title) =>
+        set((s) => {
+          const next = title.replace(/\s+/g, ' ').trim().slice(0, 60);
+          return next ? { chats: { ...s.chats, [path]: (s.chats[path] ?? []).map((c) => (c.id === id ? { ...c, title: next } : c)) } } : s;
+        }),
+      deleteChat: (path, id) =>
+        set((s) => ({
+          chats: { ...s.chats, [path]: (s.chats[path] ?? []).filter((c) => c.id !== id) },
+          activeChat: s.activeChat[path] === id ? { ...s.activeChat, [path]: null } : s.activeChat,
+        })),
+      clearAll: () => set({ chats: {}, activeChat: {} }),
+      rate: (path, id, rating) =>
+        set((s) => ({ chats: { ...s.chats, [path]: (s.chats[path] ?? []).map((c) => (c.messages.some((m) => m.id === id) ? { ...c, messages: c.messages.map((m) => (m.id === id ? { ...m, rating } : m)) } : c)) } })),
+      keepOnly: (path) =>
+        set((s) => ({ chats: s.chats[path] ? { [path]: s.chats[path] } : {}, activeChat: s.activeChat[path] !== undefined ? { [path]: s.activeChat[path] } : {} })),
       consume: () =>
         set((s) => {
           const today = dayKey();
@@ -81,7 +162,13 @@ export const useTutorStore = create<TutorState>()(
           return { practice: { day: today, count: (s.practice.day === today ? s.practice.count : 0) + 1 } };
         }),
     }),
-    { name: 'boshplus-tutor', storage: createJSONStorage(() => appStorage), partialize: (s) => ({ threads: s.threads, usage: s.usage, practice: s.practice }) },
+    {
+      name: 'boshplus-tutor',
+      version: 1,
+      migrate: (persisted, version) => migrateTutorState(persisted, version) as never,
+      storage: createJSONStorage(() => appStorage),
+      partialize: (s) => ({ chats: s.chats, activeChat: s.activeChat, usage: s.usage, practice: s.practice }),
+    },
   ),
 );
 

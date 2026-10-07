@@ -3,7 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 import { AppState } from 'react-native';
 
-import type { Language } from '@/store/settings';
+import { useSettingsStore, type Language } from '@/store/settings';
 import { postJson } from './api';
 import { piecesForSpeech, plainForSpeech, speechKey } from './speech-text';
 import { chooseVoice, voiceTier, type SystemVoice, type VoiceTier } from './voices';
@@ -94,15 +94,31 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
+/** Pieces being made right now, so a Listen tap that arrives while the same piece is being made ahead of time waits for it instead of asking again. */
+const making = new Map<string, Promise<string>>();
+
 /** Makes one piece of speech (or finds it already made) and returns the audio file. Rejects when the server cannot. */
-async function makePiece(piece: string, key: string, i: number): Promise<string> {
+function makePiece(piece: string, key: string, i: number): Promise<string> {
+  const file = cached(key, i);
+  if (file.exists && file.size > 1000) return Promise.resolve(file.uri);
+  const id = `${key}-${i}`;
+  const running = making.get(id);
+  if (running) return running;
+  const job = requestPiece(piece, key, i).finally(() => making.delete(id));
+  making.set(id, job);
+  return job;
+}
+
+async function requestPiece(piece: string, key: string, i: number): Promise<string> {
   const timeout = i === 0 ? FIRST_PIECE_TIMEOUT_MS : LATER_PIECE_TIMEOUT_MS;
   const file = cached(key, i);
-  if (file.exists && file.size > 1000) return file.uri;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const response = await Promise.race([
     postJson('/api/speak', { text: piece }),
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeout)),
-  ]);
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), timeout);
+    }),
+  ]).finally(() => clearTimeout(timer));
   const data = (await response.json()) as { audio?: string };
   if (response.status === 429) block(30 * 60_000);
   if (!response.ok || !data.audio) throw new Error('no audio');
@@ -110,6 +126,23 @@ async function makePiece(piece: string, key: string, i: number): Promise<string>
   file.create();
   file.write(base64ToBytes(data.audio));
   return file.uri;
+}
+
+/**
+ * Makes the opening piece of a new answer while the student is still reading it, so Listen can start at once. It costs
+ * one voice request per answer, so it only runs for students who already use Listen with the natural voice, and never
+ * while the natural voice is blocked (for example after its daily allowance ran out).
+ */
+export async function prefetchSpeech(rawText: string): Promise<void> {
+  const { language, naturalVoice, usedListen, aiConsent } = useSettingsStore.getState();
+  if (!naturalVoice || !usedListen || !aiConsent || Date.now() < naturalBlockedUntil) return;
+  const first = piecesForSpeech(plainForSpeech(rawText))[0];
+  if (!first) return;
+  try {
+    await makePiece(first, `${language}-${speechKey(first)}`, 0);
+  } catch {
+    block(2 * 60_000);
+  }
 }
 
 function playFile(uri: string, id: number): Promise<void> {

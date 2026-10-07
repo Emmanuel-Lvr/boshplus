@@ -96,7 +96,9 @@ export function SettingsCard() {
   const analytics = useSettingsStore((s) => s.analytics);
   const naturalVoice = useSettingsStore((s) => s.naturalVoice);
   const soundEffects = useSettingsStore((s) => s.soundEffects);
-  const { setLanguage, setAiConsent, setAnalytics, setNaturalVoice, setSoundEffects } = useSettingsStore.getState();
+  const ollieTips = useSettingsStore((s) => s.ollieTips);
+  const tutorMode = useSettingsStore((s) => s.tutorMode);
+  const { setLanguage, setAiConsent, setAnalytics, setNaturalVoice, setSoundEffects, setOllieTips, setTutorMode } = useSettingsStore.getState();
 
   const clear = () =>
     Alert.alert(t('settings.clearTitle'), t('settings.clearBody'), [
@@ -161,6 +163,8 @@ export function SettingsCard() {
           if (on) playSound('correct');
         }}
       />
+      <Row title={t('settings.tutorHints')} help={t('settings.tutorHintsHelp')} value={tutorMode === 'guided'} onChange={(on) => setTutorMode(on ? 'guided' : 'direct')} />
+      <Row title={t('settings.ollieTips')} help={t('settings.ollieTipsHelp')} value={ollieTips} onChange={setOllieTips} />
       <Row title={t('settings.analytics')} help={t('settings.analyticsHelp')} value={analytics} onChange={setAnalytics} />
 
       <Pressable accessibilityRole="button" onPress={clear} className="h-11 flex-row items-center justify-center gap-1.5 rounded-xl bg-surface-container-high">

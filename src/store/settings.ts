@@ -27,6 +27,12 @@ interface SettingsState {
   /** The tip about downloading a better voice for the phone has been shown once; it is not shown again. */
   voiceTipSeen: boolean;
   setVoiceTipSeen: (seen: boolean) => void;
+  /** The student has used Listen with the natural voice, so the start of each new answer is made ahead of time (see prefetchSpeech). */
+  usedListen: boolean;
+  setUsedListen: (used: boolean) => void;
+  /** Professor Ollie may pop up with a tip (a streak at risk, mistakes to fix, the next lesson). */
+  ollieTips: boolean;
+  setOllieTips: (on: boolean) => void;
   /** Short sound effects for answers and finished lessons (see src/lib/sounds.ts). */
   soundEffects: boolean;
   setSoundEffects: (on: boolean) => void;
@@ -48,6 +54,10 @@ export const useSettingsStore = create<SettingsState>()(
       setNaturalVoice: (naturalVoice) => set({ naturalVoice }),
       voiceTipSeen: false,
       setVoiceTipSeen: (voiceTipSeen) => set({ voiceTipSeen }),
+      usedListen: false,
+      setUsedListen: (usedListen) => set({ usedListen }),
+      ollieTips: true,
+      setOllieTips: (ollieTips) => set({ ollieTips }),
       soundEffects: true,
       setSoundEffects: (soundEffects) => set({ soundEffects }),
       tutorMode: 'guided',

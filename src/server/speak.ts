@@ -1,6 +1,10 @@
 import { ApiError, GoogleGenAI } from '@google/genai';
 
+import { isQuotaError, noteFailure, noteSuccess, retryDelayMs, timeoutBlockMs, usableModels, watchForLateRefusal } from './model-health';
 import { TutorServerError } from './tutor-providers';
+
+// Re-exported for the tests that cover them.
+export { isQuotaError, retryDelayMs, timeoutBlockMs };
 
 /** Tried in order: the fuller model sounds best and is usually quicker; the lite one is the backup. `TTS_MODEL` can list others. */
 const MODELS = (process.env.TTS_MODEL ?? 'gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts').split(',').map((m) => m.trim()).filter(Boolean);
@@ -10,47 +14,6 @@ const VOICE = process.env.TTS_VOICE ?? 'Sulafat';
 const TIMEOUT_MS = 8_000;
 
 const STYLE = 'a warm, patient and encouraging teacher, speaking at a natural, relaxed pace with a friendly tone';
-
-/**
- * Models that just ran out of quota or timed out, with the time they may be tried again. Without this every request
- * would wait for the failing model first, which on the free tier (10 voice requests a day) means a long wait each time.
- */
-// Kept on globalThis so a development server that reloads this file for every request does not forget it.
-const blockedUntil: Map<string, number> = ((globalThis as { __boshSpeakBlocked?: Map<string, number> }).__boshSpeakBlocked ??= new Map());
-const strikes: Map<string, number> = ((globalThis as { __boshSpeakStrikes?: Map<string, number> }).__boshSpeakStrikes ??= new Map());
-
-/** How long a model that timed out is skipped: 90 seconds the first time, then longer for as long as it keeps failing. */
-export function timeoutBlockMs(strikeCount: number): number {
-  return Math.min(90_000 * 3 ** Math.max(0, strikeCount - 1), 30 * 60_000);
-}
-
-/** Remembers why a model failed so the next request does not wait for it again. Never shortens a block that is already set. */
-function noteFailure(model: string, error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error);
-  let ms = 0;
-  if (isQuotaError(error)) {
-    ms = Math.min(retryDelayMs(message), 3 * 3600_000);
-  } else if (/timed? ?out|abort/i.test(message)) {
-    const count = (strikes.get(model) ?? 0) + 1;
-    strikes.set(model, count);
-    ms = timeoutBlockMs(count);
-  }
-  if (ms) blockedUntil.set(model, Math.max(blockedUntil.get(model) ?? 0, Date.now() + ms));
-}
-
-/** "Please retry in 1h40m39s" -> milliseconds; a sensible default when the message does not say. */
-export function retryDelayMs(message: string): number {
-  const m = message.match(/retry in\s+(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+(?:\.\d+)?)s)?/i);
-  if (!m || (!m[1] && !m[2] && !m[3])) return 10 * 60_000;
-  return (Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0)) * 1000;
-}
-
-/** True for "429 Rate limit exceeded ..." / "quota" failures, whichever error class the SDK used. */
-export function isQuotaError(error: unknown): boolean {
-  const status = (error as { status?: unknown } | null)?.status;
-  const message = error instanceof Error ? error.message : String(error ?? '');
-  return status === 429 || /^\s*429\b|rate limit|quota|RESOURCE_EXHAUSTED/i.test(message);
-}
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
@@ -81,7 +44,7 @@ function findAudio(response: unknown): string | undefined {
 export async function generateSpeech(text: string): Promise<string> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY, httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: 1 } } });
   let last: unknown;
-  const available = MODELS.filter((m) => (blockedUntil.get(m) ?? 0) < Date.now());
+  const available = usableModels(MODELS);
   if (!available.length) throw new TutorServerError('rate_limited', 'The natural voice has reached its limit for now.', 429);
   for (const model of available) {
     try {
@@ -91,16 +54,13 @@ export async function generateSpeech(text: string): Promise<string> {
         response_format: { type: 'audio' },
         generation_config: { speech_config: [{ voice: VOICE }] },
       } as never);
-      // A model that is out of quota can take far longer to say so (35 seconds has been seen) than a student will wait.
-      // The wait is capped below, but when the refusal finally arrives it is still remembered, so the next request skips the model.
-      request.catch((error: unknown) => {
-        if (isQuotaError(error)) noteFailure(model, error);
-      });
+      // A model out of quota can take far longer to say so (35 seconds has been seen) than a student will wait.
+      watchForLateRefusal(model, request);
       // The SDK retries on its own for far longer than a student will wait, so the wait is capped here.
       const response = await withTimeout(request, TIMEOUT_MS);
       const audio = findAudio(response);
       if (audio) {
-        strikes.delete(model);
+        noteSuccess(model);
         return audio;
       }
       last = new Error('no audio in the response');

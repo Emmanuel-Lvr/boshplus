@@ -1,4 +1,5 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { File } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
@@ -14,15 +15,26 @@ const MAX_SECONDS = 60;
 export type VoiceState = 'idle' | 'recording' | 'transcribing';
 
 /**
+ * Speech does not need CD quality: the transcriber listens at 16 kHz mono, so recording that way makes the upload
+ * about a quarter of the size (4 KB a second instead of 16), which is most of the wait on a mobile connection.
+ * Metering lets the screen draw the microphone level while the student speaks.
+ */
+const VOICE_NOTE = { ...RecordingPresets.HIGH_QUALITY, sampleRate: 16_000, numberOfChannels: 1, bitRate: 32_000, isMeteringEnabled: true };
+
+/**
  * Tap-to-talk dictation: `toggle()` starts recording, and a second call stops it, sends it for transcription
- * and hands the text to `onText`. Asks for the microphone the first time, and says so kindly if it is refused.
+ * and hands the text to `onText`. `cancel()` throws a recording away, or stops waiting for a transcript that is on its
+ * way (its text is then dropped). Asks for the microphone the first time, and says so kindly if it is refused.
  */
 export function useVoiceInput(onText: (text: string) => void) {
-  // Metering lets the screen draw the microphone level while the student speaks.
-  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
+  const recorder = useAudioRecorder(VOICE_NOTE);
   const [state, setState] = useState<VoiceState>('idle');
   const stateRef = useRef<VoiceState>('idle');
   const limitTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Counts recordings sent for transcription; cancelling bumps it so a late answer for an earlier one is ignored.
+  const runRef = useRef(0);
+  // The recorder being stopped after a cancel: a new recording waits for it.
+  const stopping = useRef<Promise<void>>(Promise.resolve());
   const onTextRef = useRef(onText);
   useEffect(() => {
     onTextRef.current = onText;
@@ -36,6 +48,7 @@ export function useVoiceInput(onText: (text: string) => void) {
   const finish = useCallback(async () => {
     clearTimeout(limitTimer.current);
     if (stateRef.current !== 'recording') return;
+    const run = ++runRef.current;
     update('transcribing');
     try {
       await recorder.stop();
@@ -43,12 +56,42 @@ export function useVoiceInput(onText: (text: string) => void) {
       const uri = recorder.uri;
       if (!uri) throw new TutorError('server', 'I could not save that recording. Please try again.');
       const text = await transcribeVoiceNote(uri);
+      if (run !== runRef.current) return; // Cancelled while it was being written down.
       if (text) onTextRef.current(text);
       else Alert.alert("I didn't catch that", 'Tap the microphone and try again, a little closer this time.');
     } catch (e) {
-      Alert.alert('Voice question', e instanceof TutorError ? e.message : 'Something went wrong. Please try again.');
+      if (run === runRef.current) Alert.alert('Voice question', e instanceof TutorError ? e.message : 'Something went wrong. Please try again.');
     } finally {
-      update('idle');
+      if (run === runRef.current) update('idle');
+    }
+  }, [recorder]);
+
+  const cancel = useCallback(() => {
+    clearTimeout(limitTimer.current);
+    const was = stateRef.current;
+    if (was === 'idle') return;
+    runRef.current += 1;
+    update('idle');
+    track('voice_cancelled', { while: was });
+    if (was === 'recording') {
+      // The recording is thrown away without being sent anywhere.
+      stopping.current = (async () => {
+        try {
+          await recorder.stop();
+        } catch {
+          // Already stopped.
+        }
+        try {
+          await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+        } catch {
+          // Carry on with the current session.
+        }
+        try {
+          if (recorder.uri) new File(recorder.uri).delete();
+        } catch {
+          // Already gone: nothing to clean up.
+        }
+      })();
     }
   }, [recorder]);
 
@@ -64,6 +107,7 @@ export function useVoiceInput(onText: (text: string) => void) {
       return;
     }
     try {
+      await stopping.current;
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
@@ -101,5 +145,5 @@ export function useVoiceInput(onText: (text: string) => void) {
     }
   }, [recorder]);
 
-  return { state, toggle, getLevel };
+  return { state, toggle, cancel, getLevel };
 }

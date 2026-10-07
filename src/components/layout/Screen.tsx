@@ -38,6 +38,8 @@ export interface ScreenProps {
   scroll?: boolean;
   /** Gives a screen control of the scroll view (a chat scrolling to its newest message). */
   scrollRef?: Ref<ScrollView>;
+  /** Called on every scroll, for a screen that reacts to where it is scrolled to (a "jump to latest" button). */
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 
 /**
@@ -59,6 +61,7 @@ export function Screen({
   bottomPad = 0,
   scroll = true,
   scrollRef,
+  onScroll: onScrollProp,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const [topHeight, setTopHeight] = useState(0);
@@ -73,6 +76,8 @@ export function Screen({
   // Scrolling down shrinks the pill a little; scrolling up (or reaching the top) restores it.
   const lastY = useRef(0);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScrollProp?.(e);
+    if (!tabBar) return;
     const y = e.nativeEvent.contentOffset.y;
     const delta = y - lastY.current;
     lastY.current = y;
@@ -90,7 +95,7 @@ export function Screen({
   return (
     <View className="flex-1 bg-surface">
       {scroll ? (
-        <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar ? onScroll : undefined} scrollEventThrottle={16}>
+        <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar || onScrollProp ? onScroll : undefined} scrollEventThrottle={16}>
           {body}
         </ScrollView>
       ) : (
@@ -120,7 +125,7 @@ export function Screen({
       {overlay ? (
         <View
           pointerEvents="box-none"
-          style={{ position: 'absolute', left: 0, right: 0, bottom: tabBar ? navReserve + 8 : insets.bottom }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: footer ? bottom + 8 : tabBar ? navReserve + 8 : insets.bottom }}
         >
           {overlay}
         </View>

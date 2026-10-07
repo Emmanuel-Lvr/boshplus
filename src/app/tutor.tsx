@@ -1,38 +1,49 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 
-import { getSubject, pathInfo } from '@/academic';
 import { images } from '@/assets';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
+import { ChatHistorySheet } from '@/components/tutor/ChatHistorySheet';
+import { JumpToLatest } from '@/components/tutor/JumpToLatest';
 import { MicButton } from '@/components/tutor/MicButton';
 import { ReplyBubble } from '@/components/tutor/ReplyBubble';
 import { StarterGrid } from '@/components/tutor/StarterGrid';
-import { TutorStrip } from '@/components/tutor/TutorStrip';
 import { TypingDots } from '@/components/tutor/TypingDots';
-import { Waveform } from '@/components/tutor/Waveform';
+import { RecordingBar } from '@/components/tutor/RecordingBar';
 import { Icon } from '@/components/ui/Icon';
 import { Float } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { tutorChipsFor, tutorFocusLine } from '@/data/tutor';
+import { tutorChipsFor } from '@/data/tutor';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useVoiceInput } from '@/hooks/use-voice-input';
 import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { ensureAiConsent } from '@/lib/consent';
+import { haptic } from '@/lib/haptics';
 import { stopSpeaking } from '@/lib/speech';
 import { askTutor, TutorError } from '@/lib/tutor';
 import { useAcademicProfile } from '@/store/academic';
 import { useScanStore } from '@/store/scan';
 import { useSettingsStore } from '@/store/settings';
-import { FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, useTutorStore } from '@/store/tutor';
+import { FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, threadOf, useTutorStore, type Chat } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
 import { colors, glass, shadowSm } from '@/theme';
 
 const BUBBLE_RADIUS = 16;
+const NO_CHATS: Chat[] = [];
+
+/** A plain icon button for the header, with a full-size touch target. */
+function HeaderButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full">
+      <Icon name={icon} size={24} color={colors['on-surface']} />
+    </Pressable>
+  );
+}
 
 function OllieAvatar() {
   return (
@@ -63,46 +74,46 @@ function UserText({ text }: { text: string }) {
   );
 }
 
-const timeOf = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
 export default function TutorScreen() {
   const router = useRouter();
   const keyboard = useKeyboardHeight();
   const t = useT();
   const language = useSettingsStore((st) => st.language);
   const mode = useSettingsStore((st) => st.tutorMode);
-  const setMode = useSettingsStore((st) => st.setTutorMode);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [focus, setFocus] = useState<string | null>(null);
   /** The id of an answer that has just arrived, so it is revealed progressively once. */
   const [freshId, setFreshId] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  // Shown while the student is scrolled well away from the newest message.
+  const [farFromEnd, setFarFromEnd] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyOpenedAt, setHistoryOpenedAt] = useState(0);
+  const openHistory = () => {
+    setHistoryOpenedAt(Date.now());
+    setHistoryOpen(true);
+  };
   const containerY = useRef(0);
+  /** Counts the questions sent to the tutor; stopping one moves it on, so a late answer to it is dropped. */
+  const run = useRef(0);
   const positions = useRef<Record<string, number>>({});
   // Dictation: the spoken question lands in the input box so the student can check it before sending.
   const voice = useVoiceInput((text) => setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text)));
 
   // The tutor always speaks to the student's own academic path and subjects (see buildTutorContext).
   const profile = useAcademicProfile();
-  const level = pathInfo(profile.path);
-  const subjects = useMemo(
-    () => profile.subjects.flatMap((id) => {
-      const s = getSubject(id);
-      return s ? [{ id, label: s.name }] : [];
-    }),
-    [profile.subjects],
-  );
-  const focusName = focus ? getSubject(focus)?.name : undefined;
-  const starters = tutorChipsFor(profile, language, focusName);
-  const followUps = [
+  const starters = tutorChipsFor(profile, language);
+  // Used only when Professor Ollie did not suggest anything for an answer (an older chat, or a reply without suggestions).
+  const genericFollowUps = [
     { label: t('tutor.fu.simpler'), prompt: t('tutor.fu.simplerPrompt') },
     { label: t('tutor.fu.example'), prompt: t('tutor.fu.examplePrompt') },
     { label: t('tutor.fu.quiz'), prompt: t('tutor.fu.quizPrompt') },
   ];
 
   // One conversation per academic path, kept on the device.
-  const thread = useTutorStore((st) => st.threads[profile.path]) ?? [];
+  const thread = useTutorStore((st) => threadOf(st, profile.path));
+  const chats = useTutorStore((st) => st.chats[profile.path]) ?? NO_CHATS;
+  const activeChatId = useTutorStore((st) => st.activeChat[profile.path]);
   const usage = useTutorStore((st) => st.usage);
   const premium = useUserStore((st) => st.premium);
   const left = questionsLeft(usage, premium);
@@ -126,22 +137,49 @@ export default function TutorScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastId, busy]);
 
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    const far = contentSize.height - (contentOffset.y + layoutMeasurement.height) > 360;
+    setFarFromEnd((was) => (was === far ? was : far));
+  };
+
   /** Sends the conversation so far (ending with the student's question) and adds Professor Ollie's reply or a friendly error. */
   const ask = async () => {
-    const history = useTutorStore.getState().threads[profile.path] ?? [];
+    const myRun = ++run.current;
+    const history = threadOf(useTutorStore.getState(), profile.path);
     setBusy(true);
     try {
-      const reply = await askTutor(profile, history, language, { mode, focus: focus ?? undefined });
-      track('tutor_answered', { path: profile.path, mode });
-      const message = useTutorStore.getState().add(profile.path, { role: 'assistant', text: reply });
+      const { reply, followUps } = await askTutor(profile, history, language, { mode });
+      if (myRun !== run.current) return; // The student stopped it while it was being answered.
+      track('tutor_answered', { path: profile.path, mode, suggested: followUps.length });
+      const message = useTutorStore.getState().add(profile.path, { role: 'assistant', text: reply, followUps });
       setFreshId(message.id);
       useTutorStore.getState().consume();
     } catch (e) {
+      if (myRun !== run.current) return;
       const text = e instanceof TutorError ? e.message : 'Something went wrong. Please try again.';
       useTutorStore.getState().add(profile.path, { role: 'assistant', text, error: true });
     } finally {
-      setBusy(false);
+      if (myRun === run.current) setBusy(false);
     }
+  };
+
+  /** Stops waiting for an answer: the question stays, with a note and a Try again button. */
+  const stop = () => {
+    if (!busy) return;
+    run.current += 1;
+    setBusy(false);
+    haptic.tap();
+    useTutorStore.getState().add(profile.path, { role: 'assistant', text: t('tutor.stopped'), error: true });
+  };
+
+  /** Leaves the chat being shown: stops reading aloud and drops an answer that is still on its way, so it cannot land in another chat. */
+  const leaveChat = () => {
+    stopSpeaking();
+    run.current += 1;
+    setBusy(false);
+    setFreshId(null);
+    positions.current = {};
   };
 
   const send = async (override?: string) => {
@@ -169,6 +207,11 @@ export default function TutorScreen() {
     if (!pendingScan) return;
     const id = setTimeout(() => {
       useScanStore.getState().setPending(null);
+      // A scanned question, or a topic Ollie was asked about from another screen, gets a chat of its own.
+      if (threadOf(useTutorStore.getState(), profile.path).length) {
+        leaveChat();
+        useTutorStore.getState().newChat(profile.path);
+      }
       void send(pendingScan);
     }, 0);
     return () => clearTimeout(id);
@@ -182,20 +225,28 @@ export default function TutorScreen() {
     void ask();
   };
 
-  const newChat = () =>
-    Alert.alert(t('tutor.newChatTitle'), t('tutor.newChatBody'), [
-      { text: t('settings.cancel'), style: 'cancel' },
-      {
-        text: t('tutor.newChatYes'),
-        style: 'destructive',
-        onPress: () => {
-          stopSpeaking();
-          useTutorStore.getState().clear(profile.path);
-          setFreshId(null);
-          positions.current = {};
-        },
-      },
-    ]);
+  // The chat being shown stays saved; a new one starts with the next question.
+  const newChat = () => {
+    if (!thread.length) return;
+    haptic.select();
+    leaveChat();
+    useTutorStore.getState().newChat(profile.path);
+  };
+
+  const openChat = (id: string) => {
+    setHistoryOpen(false);
+    if (id === activeChatId) return;
+    leaveChat();
+    useTutorStore.getState().openChat(profile.path, id);
+    // Back at the end of the conversation once it is on screen. Long answers settle their height a moment after
+    // they appear, so the scroll is repeated once the layout has settled.
+    for (const wait of [120, 450]) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), wait);
+  };
+
+  const deleteChat = (id: string) => {
+    if (id === activeChatId) leaveChat();
+    useTutorStore.getState().deleteChat(profile.path, id);
+  };
 
   const canSend = input.trim().length > 0 && !busy && voice.state === 'idle';
   const recording = voice.state === 'recording';
@@ -204,11 +255,20 @@ export default function TutorScreen() {
   return (
     <Screen
       scrollRef={scrollRef}
+      onScroll={onScroll}
+      overlay={<JumpToLatest visible={farFromEnd} onPress={() => scrollRef.current?.scrollToEnd({ animated: true })} />}
       tabBar={false}
       headerPadding={8}
-      header={<FlowHeader title={t('tutor.title')} />}
-      belowHeader={
-        <TutorStrip subjects={subjects} focus={focus} onFocus={setFocus} mode={mode} onMode={setMode} onNewChat={newChat} canClear={thread.length > 0} />
+      header={
+        <FlowHeader
+          title={t('tutor.title')}
+          actions={
+            <>
+              {chats.length > 0 ? <HeaderButton icon="history" label={t('tutor.historyOpen')} onPress={openHistory} /> : null}
+              {thread.length > 0 ? <HeaderButton icon="add_comment" label={t('tutor.newChat')} onPress={newChat} /> : null}
+            </>
+          }
+        />
       }
       footerBlur
       footerBackground={glass(0.85)}
@@ -237,34 +297,36 @@ export default function TutorScreen() {
               className="flex-row items-end gap-1 rounded-3xl bg-surface-container-lowest p-1.5"
               style={{ boxShadow: `0 3px 0 0 ${recording ? colors.error : colors['outline-variant']}` }}
             >
-              <Pressable accessibilityRole="button" accessibilityLabel="Scan question" onPress={() => router.push('/scanner')} className="h-10 w-10 items-center justify-center rounded-full">
-                <Icon name="document_scanner" size={20} color={colors['on-surface-variant']} />
-              </Pressable>
-              <MicButton state={voice.state} onPress={voice.toggle} getLevel={voice.getLevel} />
               {recording ? (
-                <Waveform getLevel={voice.getLevel} />
+                <RecordingBar getLevel={voice.getLevel} onCancel={voice.cancel} onDone={voice.toggle} />
               ) : (
-                <TextInput
-                  value={input}
-                  onChangeText={setInput}
-                  multiline
-                  placeholder={transcribing ? t('tutor.transcribing') : t('tutor.placeholder')}
-                  placeholderTextColor={colors.outline}
-                  className="min-w-0 flex-1 px-1 text-on-surface"
-                  style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 20, maxHeight: 112, paddingTop: 10, paddingBottom: 10 }}
-                />
+                <>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Scan question" onPress={() => router.push('/scanner')} className="h-10 w-10 items-center justify-center rounded-full">
+                    <Icon name="document_scanner" size={20} color={colors['on-surface-variant']} />
+                  </Pressable>
+                  <MicButton state={voice.state} onPress={voice.toggle} onCancel={voice.cancel} />
+                  <TextInput
+                    value={input}
+                    onChangeText={setInput}
+                    multiline
+                    placeholder={transcribing ? t('tutor.transcribing') : t('tutor.placeholder')}
+                    placeholderTextColor={colors.outline}
+                    className="min-w-0 flex-1 px-1 text-on-surface"
+                    style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 20, maxHeight: 112, paddingTop: 10, paddingBottom: 10 }}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={busy ? t('tutor.stop') : t('tutor.send')}
+                    accessibilityState={{ disabled: !busy && !canSend }}
+                    disabled={!busy && !canSend}
+                    onPress={busy ? stop : () => void send()}
+                    className="h-10 w-10 items-center justify-center rounded-full"
+                    style={{ backgroundColor: busy || canSend ? colors['primary-container'] : colors['surface-container-high'], boxShadow: busy || canSend ? `0 3px 0 0 ${colors.primary}` : undefined }}
+                  >
+                    <Icon name={busy ? 'stop' : 'arrow_upward'} size={20} color={busy || canSend ? colors['on-primary'] : colors.outline} />
+                  </Pressable>
+                </>
               )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('tutor.send')}
-                accessibilityState={{ disabled: !canSend }}
-                disabled={!canSend}
-                onPress={() => void send()}
-                className="h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: canSend ? colors['primary-container'] : colors['surface-container-high'], boxShadow: canSend ? `0 3px 0 0 ${colors.primary}` : undefined }}
-              >
-                <Icon name="arrow_upward" size={20} color={canSend ? colors['on-primary'] : colors.outline} />
-              </Pressable>
             </View>
           </View>
         </View>
@@ -279,28 +341,18 @@ export default function TutorScreen() {
         {thread.length === 0 ? (
           <>
             {/* Professor Ollie pops in as the screen slides up, then keeps floating gently. */}
-            <View className="items-center">
+            <View className="items-center gap-1 pt-space-sm">
               <Animated.View entering={ZoomIn.springify().damping(12).stiffness(140).delay(120)}>
                 <Float amplitude={5} tilt={1.5} duration={3000}>
-                  <Image source={images.tutor} contentFit="contain" style={{ width: 104, height: 125 }} accessibilityLabel="Professor Ollie, your AI tutor" />
+                  <Image source={images.tutor} contentFit="contain" style={{ width: 96, height: 115 }} accessibilityLabel="Professor Ollie, your AI tutor" />
                 </Float>
               </Animated.View>
-              <Animated.View entering={FadeIn.delay(260).duration(300)} className="mt-1 flex-row items-center gap-1.5 self-center rounded-2xl bg-surface-container px-3 py-1.5" style={{ maxWidth: '100%' }}>
-                <Icon name={level.icon} size={14} color={colors.primary} />
-                <Text variant="label-sm" weight="700" className="text-center text-on-surface-variant" style={{ flexShrink: 1 }}>
-                  {tutorFocusLine(profile, language)}
+              <Animated.View entering={FadeIn.delay(260).duration(300)}>
+                <Text variant="headline-sm" className="px-space-md text-center">
+                  {t('tutor.welcome')}
                 </Text>
               </Animated.View>
             </View>
-
-            <Animated.View entering={FadeInUp.delay(300).springify().damping(16)} className="flex-row items-start gap-space-xs self-start" style={{ maxWidth: '92%' }}>
-              <OllieAvatar />
-              <View className="shrink bg-surface-container-lowest p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
-                <Text variant="body-md" weight="700">
-                  {t('tutor.welcome')}
-                </Text>
-              </View>
-            </Animated.View>
 
             <StarterGrid starters={starters} onPick={(prompt) => void send(prompt)} />
           </>
@@ -311,7 +363,7 @@ export default function TutorScreen() {
             <Animated.View
               key={m.id}
               entering={FadeInDown.duration(260)}
-              className="items-end gap-1 self-end"
+              className="items-end self-end"
               style={{ maxWidth: '85%' }}
               onLayout={(e: LayoutChangeEvent) => {
                 positions.current[m.id] = e.nativeEvent.layout.y;
@@ -320,9 +372,6 @@ export default function TutorScreen() {
               <View className="bg-primary-container p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopRightRadius: 4, boxShadow: `0 3px 0 0 ${colors.primary}` }}>
                 <UserText text={m.text} />
               </View>
-              <Text variant="label-sm" weight="500" className="px-1 text-outline">
-                {timeOf(m.at)}
-              </Text>
             </Animated.View>
           ) : (
             <Animated.View
@@ -354,9 +403,7 @@ export default function TutorScreen() {
                 <ReplyBubble
                   text={m.text}
                   fresh={m.id === freshId}
-                  rating={m.rating}
-                  onRate={(r) => useTutorStore.getState().rate(profile.path, m.id, r)}
-                  followUps={m.id === lastAssistantId && !busy ? followUps : undefined}
+                  followUps={m.id === lastAssistantId && !busy ? (m.followUps?.length ? m.followUps.map((q) => ({ label: q, prompt: q })) : genericFollowUps) : undefined}
                   onFollowUp={(prompt) => void send(prompt)}
                   onProgress={m.id === freshId ? () => scrollToAnswerStart(m.id) : undefined}
                 />
@@ -373,6 +420,17 @@ export default function TutorScreen() {
             </View>
           </Animated.View>
         ) : null}
+
+        <ChatHistorySheet
+          visible={historyOpen}
+          chats={chats}
+          activeId={activeChatId}
+          now={historyOpenedAt}
+          onClose={() => setHistoryOpen(false)}
+          onOpen={openChat}
+          onRename={(id, title) => useTutorStore.getState().renameChat(profile.path, id, title)}
+          onDelete={deleteChat}
+        />
       </View>
     </Screen>
   );

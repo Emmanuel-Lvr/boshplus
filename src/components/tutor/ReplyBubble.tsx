@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
+import { prefetchSpeech } from '@/lib/speech';
 import { colors } from '@/theme';
 import { ReplyActions } from './ReplyActions';
 import { RichText } from './RichText';
@@ -39,14 +40,12 @@ export interface FollowUp {
 }
 
 /**
- * One of Professor Ollie's answers: the text (revealed progressively when it has just arrived), then listen / copy /
- * rate buttons, then quick follow-up questions on the newest answer.
+ * One of Professor Ollie's answers: the text (revealed progressively when it has just arrived), then listen and copy
+ * buttons, then quick follow-up questions on the newest answer.
  */
 export function ReplyBubble({
   text,
   fresh,
-  rating,
-  onRate,
   followUps,
   onFollowUp,
   onRevealed,
@@ -54,8 +53,6 @@ export function ReplyBubble({
 }: {
   text: string;
   fresh: boolean;
-  rating?: 'up' | 'down';
-  onRate: (rating: 'up' | 'down' | undefined) => void;
   followUps?: FollowUp[];
   onFollowUp: (prompt: string) => void;
   onRevealed?: () => void;
@@ -63,6 +60,12 @@ export function ReplyBubble({
   onProgress?: () => void;
 }) {
   const { shown, done, skip } = useReveal(text, fresh);
+
+  // A new answer: start making the opening of its spoken version now, while it is being read.
+  useEffect(() => {
+    if (fresh) void prefetchSpeech(text);
+  }, [fresh, text]);
+
   useEffect(() => {
     if (done) onRevealed?.();
     // Only when the reveal finishes.
@@ -88,7 +91,7 @@ export function ReplyBubble({
       </Pressable>
       {done ? (
         <>
-          <ReplyActions text={text} rating={rating} onRate={onRate} />
+          <ReplyActions text={text} />
           {followUps?.length ? <FollowUpChips items={followUps} onPick={onFollowUp} /> : null}
         </>
       ) : null}
@@ -105,8 +108,9 @@ function FollowUpChips({ items, onPick }: { items: FollowUp[]; onPick: (prompt: 
           key={f.label}
           accessibilityRole="button"
           onPress={() => onPick(f.prompt)}
-          className="rounded-full bg-surface-container-lowest px-3 py-1.5"
-          style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
+          className="rounded-2xl bg-surface-container-lowest px-3 py-1.5"
+          // Questions written for the answer can be long: they wrap inside the chip instead of running off the screen.
+          style={{ maxWidth: '100%', boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
         >
           <Text variant="label-md" weight="700" className="text-primary">
             {f.label}
