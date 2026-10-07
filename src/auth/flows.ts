@@ -1,4 +1,4 @@
-import { friendlyAuthError, GENERAL_ERROR, type AuthContext } from './errors';
+import { errorCode, friendlyAuthError, GENERAL_ERROR, isNetworkError, type AuthContext } from './errors';
 
 /**
  * The steps of signing up, logging in and resetting a password, as plain functions over a small description of what
@@ -11,6 +11,8 @@ export interface ClerkErrorLike {
   code?: string;
   longMessage?: string;
   message?: string;
+  /** A failed request: the specific reasons (the outer `code` is then only "api_response_error"). */
+  errors?: { code?: string; longMessage?: string; message?: string }[];
 }
 type Outcome = Promise<{ error: ClerkErrorLike | null }>;
 /** Clerk finishes by "navigating"; the app does its own navigation, so this does nothing. */
@@ -46,14 +48,14 @@ const UNSUPPORTED = "This account needs an extra security step that the app can'
  */
 const fail = (error: unknown, context: AuthContext): { ok: false; message: string; code?: string } => {
   logForDeveloper(context, error);
-  return { ok: false, message: friendlyAuthError(error, context), code: (error as ClerkErrorLike | null)?.code };
+  return { ok: false, message: friendlyAuthError(error, context), code: errorCode(error) ?? undefined };
 };
 
 /** While developing, the real reason Clerk gave is printed in the terminal; the student only ever sees the friendly sentence. Never in a release build or in tests. */
 function logForDeveloper(context: AuthContext, error: unknown): void {
   if (!__DEV__ || process.env.NODE_ENV === 'test') return;
   const e = error as ClerkErrorLike | null;
-  console.warn(`[auth] ${context} failed: code=${e?.code ?? 'none'} message=${e?.longMessage ?? e?.message ?? String(error)}`);
+  console.warn(`[auth] ${context} failed: code=${errorCode(error) ?? 'none'} message=${e?.errors?.[0]?.longMessage ?? e?.longMessage ?? e?.message ?? String(error)}`);
 }
 
 const unsupported = (): { ok: false; message: string; code: string } => ({ ok: false, message: UNSUPPORTED, code: 'unsupported' });
@@ -137,14 +139,14 @@ export function verifySignIn(signIn: SignInLike, code: string): Promise<FlowResu
 export function startPasswordReset(signIn: SignInLike, email: string): Promise<FlowResult<'code'>> {
   return guarded<'code'>('sign-in', async () => {
     const created = await signIn.create({ identifier: email.trim().toLowerCase() });
-    if (created.error) return created.error.code === 'form_identifier_not_found' ? { ok: true, next: 'code' } : fail(created.error, 'sign-in');
+    if (created.error) return errorCode(created.error) === 'form_identifier_not_found' ? { ok: true, next: 'code' } : fail(created.error, 'sign-in');
     const sent = await signIn.resetPasswordEmailCode.sendCode();
     return sent.error ? fail(sent.error, 'sign-in') : { ok: true, next: 'code' };
   });
 }
 
 /** Only these failures are the same for every email. Anything else could differ between an account and no account. */
-const isHonest = (error: ClerkErrorLike) => ['network_error', 'clerk_network_error', 'too_many_requests', 'rate_limit_exceeded'].includes(error.code ?? '');
+const isHonest = (error: ClerkErrorLike) => isNetworkError(error) || ['too_many_requests', 'rate_limit_exceeded'].includes(errorCode(error) ?? '');
 
 export function resendResetCode(signIn: SignInLike): Promise<FlowResult<'code'>> {
   return guarded<'code'>('code', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { friendlyAuthError } from '@/auth/errors';
+import { errorCode, friendlyAuthError } from '@/auth/errors';
 
 import { resendResetCode, resendSignInCode, resendSignUpCode, startPasswordReset, startSignIn, startSignUp, submitNewPassword, verifyResetCode, verifySignIn, verifySignUp, type ClerkErrorLike, type SignInLike, type SignUpLike } from '@/auth/flows';
 
@@ -236,6 +236,45 @@ describe('what the student is told when something goes wrong', () => {
   it('reads the code from either shape Clerk uses for an error', () => {
     expect(friendlyAuthError({ errors: [{ code: 'form_code_incorrect' }] }, 'code')).toMatch(/isn't right/);
     expect(friendlyAuthError({ code: 'form_code_incorrect' }, 'code')).toMatch(/isn't right/);
+  });
+
+  // The shape Clerk really sends for a failed request (seen on a phone): the outer code is always "api_response_error",
+  // and the reason is on the first item of `errors`. Reading only the outer code showed "Something went wrong" for all of these.
+  const apiError = (code: string, longMessage: string) => ({ code: 'api_response_error', message: longMessage, errors: [{ code, message: longMessage, longMessage }] });
+
+  it('finds the real reason inside an API response error, not the generic "api_response_error" on the outside', () => {
+    expect(friendlyAuthError(apiError('form_identifier_exists', 'That email address is taken. Please try another.'), 'sign-up')).toMatch(/already has an account/);
+    expect(friendlyAuthError(apiError('form_password_pwned', 'Password has been found in an online data breach.'), 'sign-up')).toMatch(/data leak/);
+    expect(friendlyAuthError(apiError('form_password_incorrect', 'Password is incorrect. Try again, or use another method.'), 'sign-in')).toMatch(/don't match/);
+    expect(errorCode(apiError('form_code_incorrect', 'Incorrect code'))).toBe('form_code_incorrect');
+    expect(errorCode({ code: 'api_response_error' })).toBe('api_response_error');
+  });
+
+  it('keeps a password reset the same for an email with no account, even in the shape Clerk really sends', async () => {
+    const unknown = { error: apiError('form_identifier_not_found', "Couldn't find your account.") };
+    const noAccount = fakeSignIn({ create: unknown });
+    expect(await startPasswordReset(noAccount.signIn, 'nobody@example.com')).toEqual({ ok: true, next: 'code' });
+    expect(noAccount.calls).not.toContain('reset-send');
+    // Resending for an email with no account says nothing more either.
+    expect(await resendResetCode(fakeSignIn({ sendReset: { error: apiError('form_identifier_not_found', 'x') } }).signIn)).toEqual({ ok: true, next: 'code' });
+  });
+
+  it('is honest about a dropped connection while sending a reset code, instead of pretending the code was sent', async () => {
+    const dropped = { error: { message: 'ClerkJS: Network error at "https://x.clerk.accounts.dev" - Error: fetch failed: The network connection was lost.' } };
+    expect(await startPasswordReset(fakeSignIn({ create: dropped }).signIn, 'a@example.com')).toMatchObject({ ok: false, message: expect.stringMatching(/internet connection/) });
+    expect(await resendResetCode(fakeSignIn({ sendReset: dropped }).signIn)).toMatchObject({ ok: false, message: expect.stringMatching(/internet connection/) });
+  });
+
+  it('tells the student the password length Clerk actually asks for, because it is a dashboard setting', () => {
+    expect(friendlyAuthError(apiError('form_password_length_too_short', 'Passwords must be 15 characters or more.'), 'sign-up')).toBe('Use at least 15 characters for your password.');
+    expect(friendlyAuthError({ code: 'form_password_length_too_short' }, 'sign-up')).toBe('Use at least 8 characters for your password.');
+  });
+
+  it('recognises a dropped connection that arrives as an error with no code', () => {
+    const dropped = { message: 'ClerkJS: Network error at "https://example.clerk.accounts.dev/v1/client/sign_ins" - Error: fetch failed: The network connection was lost.' };
+    expect(friendlyAuthError(dropped, 'sign-in')).toMatch(/internet connection/);
+    expect(friendlyAuthError({ message: 'Network request failed' }, 'sign-in')).toMatch(/internet connection/);
+    expect(friendlyAuthError({ message: 'some other problem' }, 'sign-in')).toBe('Something went wrong. Please try again.');
   });
 
   it('gives a sign-up its own password hint, but a log-in only ever says "don\'t match"', () => {
