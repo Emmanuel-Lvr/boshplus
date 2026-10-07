@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Pressable, Switch, View } from 'react-native';
 
@@ -91,6 +92,7 @@ function PhoneVoiceInfo() {
 /** Language, AI consent, anonymous analytics, and deleting the AI data kept on the phone. */
 export function SettingsCard() {
   const t = useT();
+  const router = useRouter();
   const language = useSettingsStore((s) => s.language);
   const aiConsent = useSettingsStore((s) => s.aiConsent);
   const analytics = useSettingsStore((s) => s.analytics);
@@ -173,6 +175,19 @@ export function SettingsCard() {
           {t('settings.clear')}
         </Text>
       </Pressable>
+
+      <View className="flex-row justify-center gap-space-md">
+        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} hitSlop={8}>
+          <Text variant="label-md" className="text-primary">
+            {t('settings.privacyPolicy')}
+          </Text>
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/terms')} hitSlop={8}>
+          <Text variant="label-md" className="text-primary">
+            {t('settings.terms')}
+          </Text>
+        </Pressable>
+      </View>
     </Surface>
   );
 }

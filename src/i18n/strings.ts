@@ -196,6 +196,8 @@ const en = {
   'settings.clearYes': 'Delete',
   'settings.cancel': 'Cancel',
   'settings.cleared': 'Deleted from this phone.',
+  'settings.privacyPolicy': 'Privacy Policy',
+  'settings.terms': 'Terms of Service',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -391,6 +393,8 @@ const fr: Record<StringKey, string> = {
   'settings.clearYes': 'Supprimer',
   'settings.cancel': 'Annuler',
   'settings.cleared': 'Supprimé de ce téléphone.',
+  'settings.privacyPolicy': 'Politique de confidentialité',
+  'settings.terms': "Conditions d'utilisation",
 };
 
 export const STRINGS: Record<Language, Record<StringKey, string>> = { en, fr };

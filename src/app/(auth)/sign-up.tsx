@@ -13,6 +13,7 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { accountsEnabled } from '@/auth/config';
 import { useSignUpController } from '@/auth/useSignUpController';
+import { LEGAL } from '@/legal/documents';
 import { useAcademicStore } from '@/store/academic';
 import { useDraftPath, useSetupXp } from '@/store/onboarding';
 import { colors } from '@/theme';
@@ -130,12 +131,12 @@ export default function SignUpScreen() {
             {agreed ? <Icon name="check" size={16} color={colors['on-primary']} /> : null}
           </View>
           <Text variant="body-sm" className="flex-1 text-on-surface-variant" style={{ lineHeight: 17 }}>
-            I agree to the{' '}
-            <Text variant="body-sm" weight="800" className="text-primary" style={{ textDecorationLine: 'underline' }}>
+            I am {LEGAL.minAge} or older and I agree to the{' '}
+            <Text variant="body-sm" weight="800" accessibilityRole="link" onPress={() => router.push('/terms')} className="text-primary" style={{ textDecorationLine: 'underline' }}>
               Terms of Service
             </Text>{' '}
             and{' '}
-            <Text variant="body-sm" weight="800" className="text-primary" style={{ textDecorationLine: 'underline' }}>
+            <Text variant="body-sm" weight="800" accessibilityRole="link" onPress={() => router.push('/privacy')} className="text-primary" style={{ textDecorationLine: 'underline' }}>
               Privacy Policy
             </Text>
           </Text>
