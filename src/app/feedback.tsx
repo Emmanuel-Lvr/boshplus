@@ -195,11 +195,16 @@ export default function FeedbackScreen() {
   const leveledUp = !!reward && reward.toLevel > reward.fromLevel;
 
   // A reward arrives with a success tick and a chime (a fanfare for a new level), once.
+  const streakKept = !!reward && reward.streakExtended;
   useEffect(() => {
     if (!hasReward) return;
     haptic.success();
     playSound(leveledUp ? 'levelUp' : 'complete');
-  }, [hasReward, leveledUp]);
+    // The first activity of the day keeps the streak going: its own sound follows once the chime has faded.
+    if (!streakKept) return;
+    const id = setTimeout(() => playSound('streak'), leveledUp ? 2200 : 1300);
+    return () => clearTimeout(id);
+  }, [hasReward, leveledUp, streakKept]);
 
   // Opened without finishing anything (for example from a stale link): nothing to celebrate.
   if (!reward) return <Redirect href="/(tabs)" />;

@@ -5,25 +5,26 @@ import { Alert, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent, 
 import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 
 import { images } from '@/assets';
-import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { ChatHistorySheet } from '@/components/tutor/ChatHistorySheet';
 import { JumpToLatest } from '@/components/tutor/JumpToLatest';
 import { MicButton } from '@/components/tutor/MicButton';
 import { ReplyBubble } from '@/components/tutor/ReplyBubble';
 import { StarterGrid } from '@/components/tutor/StarterGrid';
+import { TutorHeader } from '@/components/tutor/TutorHeader';
 import { TypingDots } from '@/components/tutor/TypingDots';
 import { RecordingBar } from '@/components/tutor/RecordingBar';
 import { Icon } from '@/components/ui/Icon';
 import { Float } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
-import { tutorChipsFor } from '@/data/tutor';
+import { tutorChipsFor, tutorSubtitle } from '@/data/tutor';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useVoiceInput } from '@/hooks/use-voice-input';
 import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { stopSpeaking } from '@/lib/speech';
 import { askTutor, TutorError } from '@/lib/tutor';
 import { useAcademicProfile } from '@/store/academic';
@@ -35,15 +36,6 @@ import { colors, glass, shadowSm } from '@/theme';
 
 const BUBBLE_RADIUS = 16;
 const NO_CHATS: Chat[] = [];
-
-/** A plain icon button for the header, with a full-size touch target. */
-function HeaderButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full">
-      <Icon name={icon} size={24} color={colors['on-surface']} />
-    </Pressable>
-  );
-}
 
 function OllieAvatar() {
   return (
@@ -153,6 +145,7 @@ export default function TutorScreen() {
       if (myRun !== run.current) return; // The student stopped it while it was being answered.
       track('tutor_answered', { path: profile.path, mode, suggested: followUps.length });
       const message = useTutorStore.getState().add(profile.path, { role: 'assistant', text: reply, followUps });
+      playSound('reply');
       setFreshId(message.id);
       useTutorStore.getState().consume();
     } catch (e) {
@@ -260,14 +253,13 @@ export default function TutorScreen() {
       tabBar={false}
       headerPadding={8}
       header={
-        <FlowHeader
-          title={t('tutor.title')}
-          actions={
-            <>
-              {chats.length > 0 ? <HeaderButton icon="history" label={t('tutor.historyOpen')} onPress={openHistory} /> : null}
-              {thread.length > 0 ? <HeaderButton icon="add_comment" label={t('tutor.newChat')} onPress={newChat} /> : null}
-            </>
-          }
+        <TutorHeader
+          subtitle={tutorSubtitle(profile, language)}
+          typing={busy}
+          hasHistory={chats.length > 0}
+          canStartNew={thread.length > 0}
+          onHistory={openHistory}
+          onNewChat={newChat}
         />
       }
       footerBlur

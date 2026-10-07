@@ -30,6 +30,13 @@ describe('playSound', () => {
     expect(mockPlayer.play).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the audio session alone when asked to, so the microphone can start', async () => {
+    playSound('micOn', { keepSession: true });
+    await flush();
+    expect(mockSetMode).not.toHaveBeenCalled();
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing when sound effects are turned off', async () => {
     useSettingsStore.setState({ soundEffects: false });
     playSound('wrong');
@@ -43,5 +50,28 @@ describe('playSound', () => {
     expect(() => playSound('levelUp')).not.toThrow();
     await flush();
     expect(mockPlayer.play).not.toHaveBeenCalled();
+  });
+});
+
+describe('the sound files', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require('node:fs') as typeof import('node:fs');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const path = require('node:path') as typeof import('node:path');
+  const dir = path.join(__dirname, '..', '..', 'assets', 'sounds');
+  const info = (name: string) => {
+    const b = fs.readFileSync(path.join(dir, `${name}.wav`));
+    return { riff: b.toString('ascii', 0, 4), channels: b.readUInt16LE(22), rate: b.readUInt32LE(24), bits: b.readUInt16LE(34), seconds: (b.length - 44) / (b.readUInt32LE(24) * 2) };
+  };
+
+  it('has a valid mono 16-bit WAV for every sound the app can play', () => {
+    for (const name of ['select', 'correct', 'wrong', 'complete', 'levelUp', 'reply', 'micOn', 'micOff', 'streak']) {
+      expect(info(name)).toMatchObject({ riff: 'RIFF', channels: 1, rate: 44100, bits: 16 });
+    }
+  });
+
+  it('keeps the microphone blips short, so they are over before the recording begins', () => {
+    expect(info('micOn').seconds).toBeLessThan(0.4);
+    expect(info('micOff').seconds).toBeLessThan(0.4);
   });
 });

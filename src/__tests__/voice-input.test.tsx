@@ -36,6 +36,8 @@ jest.mock('@/lib/transcribe', () => ({ transcribeVoiceNote: (uri: string) => moc
 jest.mock('@/lib/consent', () => ({ ensureAiConsent: async () => true }));
 jest.mock('@/lib/haptics', () => ({ haptic: { select: () => {}, tap: () => {} } }));
 jest.mock('@/lib/analytics', () => ({ track: () => {} }));
+const mockSound = jest.fn<(name: string) => void>();
+jest.mock('@/lib/sounds', () => ({ playSound: (name: string) => mockSound(name) }));
 
 type Voice = ReturnType<typeof useVoiceInput>;
 
@@ -136,5 +138,21 @@ describe('useVoiceInput', () => {
     await press(() => voice().cancel());
     expect(voice().state).toBe('idle');
     expect(mockRecorder.stop).not.toHaveBeenCalled();
+    expect(mockSound).not.toHaveBeenCalled();
+  });
+
+  it('blips when the microphone starts and when it stops, whether the note is kept or thrown away', async () => {
+    mockTranscribe.mockResolvedValue('A question.');
+    const kept = mount(onText);
+    await press(() => kept().toggle());
+    expect(mockSound.mock.calls.map(([n]) => n)).toEqual(['micOn']);
+    await press(() => kept().toggle());
+    expect(mockSound.mock.calls.map(([n]) => n)).toEqual(['micOn', 'micOff']);
+
+    mockSound.mockClear();
+    const dropped = mount(onText);
+    await press(() => dropped().toggle());
+    await press(() => dropped().cancel());
+    expect(mockSound.mock.calls.map(([n]) => n)).toEqual(['micOn', 'micOff']);
   });
 });

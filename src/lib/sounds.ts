@@ -9,6 +9,9 @@ import { useSettingsStore } from '@/store/settings';
  * - `wrong`     a wrong answer (soft on purpose)
  * - `complete`  a lesson, quiz or practice session finished
  * - `levelUp`   the student reached a new level
+ * - `reply`     Professor Ollie's answer has arrived
+ * - `micOn` / `micOff`  the microphone starts / stops (short and dry, so they do not ring into the recording)
+ * - `streak`    the day's streak was kept or extended
  *
  * The files are made by scripts/sounds/generate.py (nothing here is a licensed sample).
  */
@@ -18,6 +21,10 @@ const SOURCES = {
   wrong: require('../../assets/sounds/wrong.wav'),
   complete: require('../../assets/sounds/complete.wav'),
   levelUp: require('../../assets/sounds/levelUp.wav'),
+  reply: require('../../assets/sounds/reply.wav'),
+  micOn: require('../../assets/sounds/micOn.wav'),
+  micOff: require('../../assets/sounds/micOff.wav'),
+  streak: require('../../assets/sounds/streak.wav'),
 } as const;
 
 export type SoundName = keyof typeof SOURCES;
@@ -38,13 +45,19 @@ export function warmSounds(): void {
   }
 }
 
-/** Plays a sound effect, unless the student turned them off in Profile. Never throws: a missing sound must not break a screen. */
-export function playSound(name: SoundName): void {
+/**
+ * Plays a sound effect, unless the student turned them off in Profile. Never throws: a missing sound must not break a screen.
+ *
+ * `keepSession` plays the sound without touching the audio session. It is for the moment the microphone is starting:
+ * changing the session then (even to say "quiet on silent") collides with the recorder getting ready and the
+ * recording fails to start. The price is that this one blip follows the recording session, which iOS plays on silent.
+ */
+export function playSound(name: SoundName, options: { keepSession?: boolean } = {}): void {
   if (!useSettingsStore.getState().soundEffects) return;
   void (async () => {
     try {
       // Reading aloud and recording leave "plays in silent mode" on; sound effects stay quiet when the phone is on silent.
-      await setAudioModeAsync({ playsInSilentMode: false });
+      if (!options.keepSession) await setAudioModeAsync({ playsInSilentMode: false });
       const player = playerFor(name);
       await player.seekTo(0);
       player.play();

@@ -6,6 +6,7 @@ import { Alert, Linking } from 'react-native';
 import { track } from '@/lib/analytics';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { transcribeVoiceNote } from '@/lib/transcribe';
 import { TutorError } from '@/lib/tutor';
 
@@ -53,6 +54,8 @@ export function useVoiceInput(onText: (text: string) => void) {
     try {
       await recorder.stop();
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      // Only once the session is back to playback: a blip played while it is switching can be cut off or break the switch.
+      playSound('micOff');
       const uri = recorder.uri;
       if (!uri) throw new TutorError('server', 'I could not save that recording. Please try again.');
       const text = await transcribeVoiceNote(uri);
@@ -86,6 +89,7 @@ export function useVoiceInput(onText: (text: string) => void) {
         } catch {
           // Carry on with the current session.
         }
+        playSound('micOff');
         try {
           if (recorder.uri) new File(recorder.uri).delete();
         } catch {
@@ -109,6 +113,9 @@ export function useVoiceInput(onText: (text: string) => void) {
     try {
       await stopping.current;
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      // The start blip plays while the recorder gets ready, so it is over before anything is recorded. It must not touch
+      // the audio session (see playSound), which is already set up for recording.
+      playSound('micOn', { keepSession: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
       haptic.select();

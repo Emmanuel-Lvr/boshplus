@@ -1,10 +1,35 @@
 import { translate } from '@/i18n';
 import type { Language } from '@/store/settings';
-import { pathInfo, studentSubjectNames, tutorHeaderLabel, type AcademicPath, type AcademicProfile } from '@/academic';
+import { getSubject, pathInfo, studentSubjectNames, tutorHeaderLabel, type AcademicPath, type AcademicProfile } from '@/academic';
 
 /** The header strip: the student's path and main subject, the current topic and the teaching mode. */
 export function tutorContextFor(profile: AcademicProfile) {
   return { course: tutorHeaderLabel(profile), topic: TUTOR_DEMOS[profile.path].topic, mode: 'Socratic Mode' };
+}
+
+/** About as many characters as fit on the line under the name on a phone before it would be cut off. */
+const SUBTITLE_FITS = 36;
+
+/**
+ * The line under Professor Ollie's name: the student's level and their subjects, written out ("GCE O/L · Chemistry,
+ * Physics, Biology"). When that is too long for the line the level goes first, then subjects are left off the end with a
+ * count ("Chemistry, Physics +1 more"), so a subject is never cut off mid-word. Just the level when none was picked.
+ */
+export function tutorSubtitle(profile: AcademicProfile, language: Language = 'en'): string {
+  const { short } = pathInfo(profile.path);
+  const names = profile.subjects.map((id) => getSubject(id)?.name).filter((n): n is string => !!n);
+  if (!names.length) return short;
+
+  const all = names.join(', ');
+  if (`${short} · ${all}`.length <= SUBTITLE_FITS) return `${short} · ${all}`;
+  if (all.length <= SUBTITLE_FITS) return all;
+
+  // As many whole subject names as fit, then how many more there are.
+  for (let shown = names.length - 1; shown >= 1; shown--) {
+    const line = `${names.slice(0, shown).join(', ')} ${translate(language, 'tutor.moreSubjects', { n: names.length - shown })}`;
+    if (line.length <= SUBTITLE_FITS || shown === 1) return line;
+  }
+  return names[0];
 }
 
 /** Suggested prompts, worded for the student's own path and first subject (and language) so Professor Ollie is asked path-appropriate questions. */
