@@ -4,10 +4,11 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AccountsRoot, useAccountsStatus } from '@/auth/AccountsRoot';
 import { warmSounds } from '@/lib/sounds';
 import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
@@ -15,16 +16,38 @@ import { colors, FONT_ASSETS } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+/** How long the splash screen waits for the login service before showing the app anyway (a phone with no signal). */
+const ACCOUNTS_WAIT_MS = 4000;
+
 export default function RootLayout() {
+  // The login service mounts first and on its own: it has to start before the app is allowed to show, and it never waits for fonts.
+  return (
+    <AccountsRoot>
+      <RootStack />
+    </AccountsRoot>
+  );
+}
+
+function RootStack() {
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
   const scheme = useColorScheme();
   const sessionHydrated = useSessionStore((s) => s.hydrated);
   const academicHydrated = useAcademicStore((s) => s.hydrated);
   const signedIn = useSessionStore((s) => s.signedIn);
   const hasProfile = useAcademicStore((s) => s.profile !== null);
-  const hydrated = sessionHydrated && academicHydrated;
+  // With accounts, wait until the login service knows who is signed in (or has had its few seconds), so the app never
+  // flashes the wrong screen first. Without accounts this is true at once.
+  const accountsLoaded = useAccountsStatus((s) => s.loaded);
+  const [accountsWaitOver, setAccountsWaitOver] = useState(false);
+  const accountsSettled = accountsLoaded || accountsWaitOver;
+  const hydrated = sessionHydrated && academicHydrated && accountsSettled;
   // The app proper needs a signed-in student AND an academic profile: without one there is no path to show.
   const ready = signedIn && hasProfile;
+
+  useEffect(() => {
+    const id = setTimeout(() => setAccountsWaitOver(true), ACCOUNTS_WAIT_MS);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     if ((fontsLoaded || fontError) && hydrated) SplashScreen.hideAsync();

@@ -17,6 +17,8 @@ import { Text } from '@/components/ui/Text';
 import { getSpecialization, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
 import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
+import { accountsEnabled } from '@/auth/config';
+import { AccountCard } from '@/components/profile/AccountCard';
 import { SettingsCard } from '@/components/profile/SettingsCard';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
@@ -341,22 +343,26 @@ export default function ProfileScreen() {
 
         <SettingsCard />
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            haptic.warning();
-            Alert.alert('Log out?', 'Your progress stays saved on this device. Log back in with the same email to continue.', [
-              { text: 'Stay', style: 'cancel' },
-              { text: 'Log out', style: 'destructive', onPress: () => useSessionStore.getState().signOut() },
-            ]);
-          }}
-          className="h-12 flex-row items-center justify-center gap-2 rounded-xl"
-        >
-          <Icon name="logout" size={20} color={colors['on-surface-variant']} />
-          <Text variant="label-lg" className="text-on-surface-variant">
-            Log out
-          </Text>
-        </Pressable>
+        {accountsEnabled ? (
+          <AccountCard />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              haptic.warning();
+              Alert.alert('Log out?', 'Your progress stays saved on this device. Log back in with the same email to continue.', [
+                { text: 'Stay', style: 'cancel' },
+                { text: 'Log out', style: 'destructive', onPress: () => useSessionStore.getState().signOut() },
+              ]);
+            }}
+            className="h-12 flex-row items-center justify-center gap-2 rounded-xl"
+          >
+            <Icon name="logout" size={20} color={colors['on-surface-variant']} />
+            <Text variant="label-lg" className="text-on-surface-variant">
+              Log out
+            </Text>
+          </Pressable>
+        )}
       </View>
     </Screen>
   );

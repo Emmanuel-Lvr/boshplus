@@ -13,11 +13,12 @@ now also know *which student* is asking, so limits count per account.
 | Database: `supabase/migrations/0001_user_data.sql` | Built, tested on a real Postgres (`npm run test:db`) |
 | App: merge rules, sync engine, retry/backoff, account switching, wipe on sign-out | Built, tested (including two simulated phones edited and cut off at random) |
 | End to end: real client code, real server routes, real SQL | Verified locally with the stand-in stack below |
-| **App: Clerk sign-up / log-in / log-out / delete-account screens** | **Not built yet.** Needs your Clerk key to test against. The current sign-up is still the placeholder. |
-| **App: starting the sync after sign-in, "Back up my chats" switch, "Last synced" line** | **Not built yet** (the code exists: `startSync()` in `src/sync`; it waits for the sign-in screens) |
+| App: Clerk sign-up (with emailed code), log-in (new-phone code, forgotten password), log-out, delete account | Built. The decisions are tested with scripted stand-ins for Clerk (`src/auth/flows.ts`, `src/__tests__/auth-flows.test.ts`), and the compiler checks they fit Clerk's real types. **Not yet tried against a real Clerk account**: see "Trying it on a phone" below. |
+| App: sync starts after sign-in, "Restoring your progress" on a new phone, "Back up my chats" switch, "Backed up ..." line, "Back up now" | Built (Profile > Your account) |
 | Premium checked on the server, payments | Not started |
 
-Until the sign-in screens exist the app behaves exactly as before; nothing syncs.
+Without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` the app behaves exactly as it did before accounts: the old placeholder sign-up and
+log-in run, and nothing syncs. With the key, the real screens replace them (the Google/Apple placeholder buttons disappear).
 
 ## What you need to do (about 20 minutes)
 
@@ -49,6 +50,24 @@ CLERK_SECRET_KEY=
 
 Production (EAS Hosting): add the same variables in the hosting environment (see `docs/deploy.md`). Only the publishable
 key starts with `EXPO_PUBLIC_`; the others are server-only.
+
+## Trying it on a phone (the part only you can do)
+
+I cannot create accounts or log in against your real Clerk project, so this is what to try, in order. Restart the dev
+server first (`npx expo start --go --lan`) so the server routes pick up the Supabase keys from `.env.local`.
+
+1. **Create an account**: finish onboarding, use a real email you can open. You should get a 6-digit code by email; enter it. You land on Home with your XP.
+2. **Check the database**: in Supabase > Table Editor > `user_data`, a few rows (`profile`, `progress`, ...) should appear within about ten seconds.
+3. **Profile > Your account** should say "Backed up just now".
+4. **New phone**: log out (Profile > Log out), then log in again with the same email and password. Expect "Restoring your progress...", then Home with the same XP and mistakes. A phone Clerk has not seen before asks for an emailed code first.
+5. **Wrong password**: the message must be the same whether the email has an account or not.
+6. **Forgot password**: use a real email; check the code, set a new password, and you are logged in.
+7. **Offline**: turn on airplane mode, earn some XP, open Profile: it should say there is no connection. Turn it off and tap "Back up now".
+8. **Delete my account**: only on a test account. The rows in `user_data` must disappear. Without `CLERK_SECRET_KEY` on the server the app tries to remove the login from the phone's side; if your Clerk dashboard does not allow students to delete their own account (User & authentication > Account deletion), the login stays and the app says so.
+
+Things to know about the first run:
+- If the account already has a login but no saved profile (someone created it and quit before finishing), signing in sends them through the setup questions and then saves the profile without asking for a second sign-up.
+- iOS may keep the Clerk login in the Keychain after the app is deleted. A reinstalled app can therefore start signed in but empty; it then restores from the account by itself.
 
 ## Trying the backend without any account
 

@@ -6,7 +6,7 @@ import { useUserStore } from '@/store/user';
 import { SyncHttpError, type AccountApi } from '@/sync/api';
 import { storeAdapters, wipeLocalAccountData } from '@/sync/documents';
 import type { DocKey, PutOutcome, RemoteDoc } from '@/sync/engine';
-import { deleteAccountEverywhere, forgetStudentOnThisPhone, saveBeforeSignOut, syncOnce, type SyncDeps } from '@/sync';
+import { deleteAccountEverywhere, forgetStudentOnThisPhone, saveBeforeSignOut, syncOnce, waitForSync, type SyncDeps } from '@/sync';
 import { useSyncStore } from '@/sync/state';
 
 /** The account's side, kept in memory with the same rules as the database. */
@@ -166,12 +166,13 @@ describe('signing out and deleting the account', () => {
     expect(useSyncStore.getState().userId).toBeNull();
   });
 
-  it('deletes the account\'s data and then the phone\'s own copy', async () => {
+  it('deletes the account\'s data, and leaves the phone\'s own copy for the sign-out to clear', async () => {
     useUserStore.setState({ totalXp: 123 });
     await syncOnce('full', deps());
     expect(await deleteAccountEverywhere(deps())).toMatchObject({ accountDeleted: true });
     expect(account.docs.size).toBe(0);
-    expect(useUserStore.getState().totalXp).toBe(0);
+    // Wiping now would pull the profile out from under the screens that are still showing it.
+    expect(useUserStore.getState().totalXp).toBe(123);
   });
 
   it('keeps the phone\'s data if the server could not delete the account\'s', async () => {
@@ -181,5 +182,34 @@ describe('signing out and deleting the account', () => {
     expect(useUserStore.getState().totalXp).toBe(123);
     signedInAs = null;
     await expect(deleteAccountEverywhere(deps())).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('waitForSync', () => {
+  it('says "synced" when the next sync finishes', async () => {
+    const waiting = waitForSync(2000);
+    useSyncStore.getState().markSynced();
+    await expect(waiting).resolves.toBe('synced');
+  });
+
+  it('says "failed" when the sync cannot reach the account, and "timeout" when nothing happens', async () => {
+    const failing = waitForSync(2000);
+    useSyncStore.getState().setStatus('offline');
+    await expect(failing).resolves.toBe('failed');
+    await expect(waitForSync(30)).resolves.toBe('timeout');
+  });
+
+  it('does not take forgetting an account for a finished sync', async () => {
+    useSyncStore.getState().markSynced();
+    const waiting = waitForSync(60);
+    useSyncStore.getState().forget();
+    await expect(waiting).resolves.toBe('timeout');
+  });
+
+  it('follows a real sync of a new phone from start to finish', async () => {
+    account.docs.set('profile', { version: 1, data: { path: 'GCE_AL', subjects: [] } as never });
+    const waiting = waitForSync(2000);
+    await syncOnce('full', deps());
+    await expect(waiting).resolves.toBe('synced');
   });
 });

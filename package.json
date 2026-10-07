@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
-    "@clerk/clerk-expo": "^2.20.1",
+    "@clerk/expo": "^4.8.1",
     "@expo-google-fonts/material-symbols-outlined": "^0.4.60",
     "@expo-google-fonts/nunito-sans": "^0.4.2",
     "@expo/ui": "~57.0.21",

@@ -64,8 +64,11 @@ export async function syncOnce(reason: RunReason, deps: SyncDeps = defaults): Pr
 }
 
 /** Starts keeping the phone and the account in step. Returns a function that stops it. */
+let activeScheduler: SyncScheduler | null = null;
+
 export function startSync(deps: SyncDeps = defaults): () => void {
   const scheduler = new SyncScheduler((reason) => syncOnce(reason, deps));
+  activeScheduler = scheduler;
   const changed = () => scheduler.changed();
 
   const unsubscribe = [useUserStore.subscribe(changed), usePapersStore.subscribe(changed), useMistakesStore.subscribe(changed), useTutorStore.subscribe(changed), useAcademicStore.subscribe(changed)];
@@ -91,6 +94,7 @@ export function startSync(deps: SyncDeps = defaults): () => void {
   scheduler.full();
   return () => {
     scheduler.stop();
+    if (activeScheduler === scheduler) activeScheduler = null;
     unsubscribe.forEach((u) => u());
     app.remove();
     auth();
@@ -123,11 +127,41 @@ export function forgetStudentOnThisPhone(): void {
   useSyncStore.getState().forget();
 }
 
-/** Deleting the account: removes everything from the server (and the login, where the server can), then from this phone. */
+/**
+ * Deleting the account: removes everything from the server (and the login, where the server can). It does not touch this
+ * phone's copy: the caller signs out with `signOutStudent({ wipe: true })`, which clears it once the screens are gone.
+ */
 export async function deleteAccountEverywhere(deps: SyncDeps = defaults): Promise<{ documents: number; accountDeleted: boolean }> {
   const auth = deps.auth();
   if (!auth?.userId()) throw new SyncHttpError(401, 'unauthorized', 'Please sign in again.');
-  const result = await deps.api(auth.getToken).deleteAccount();
-  forgetStudentOnThisPhone();
-  return result;
+  return deps.api(auth.getToken).deleteAccount();
+}
+
+export type WaitResult = 'synced' | 'failed' | 'timeout';
+
+/**
+ * Waits for the next sync to finish, fail, or run out of time, whichever comes first. Used right after logging in on a
+ * new phone, to show "Restoring your progress" until the student's profile has arrived.
+ */
+export function waitForSync(timeoutMs = 12_000): Promise<WaitResult> {
+  return new Promise((resolve) => {
+    const startedAt = useSyncStore.getState().lastSyncedAt;
+    let unsubscribe = () => {};
+    const finish = (result: WaitResult) => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish('timeout'), timeoutMs);
+    unsubscribe = useSyncStore.subscribe((state, previous) => {
+      // Forgetting an account sets the time back to null: that is not a finished sync.
+      if (state.lastSyncedAt !== null && state.lastSyncedAt !== startedAt) finish('synced');
+      else if (state.status !== previous.status && (state.status === 'offline' || state.status === 'error')) finish('failed');
+    });
+  });
+}
+
+/** Asks the running sync to check everything now (the "Back up now" button). Does nothing when sync is not running. */
+export function syncNow(): void {
+  activeScheduler?.full();
 }
