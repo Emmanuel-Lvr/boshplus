@@ -1,5 +1,5 @@
 import { getSubject, getSubjectsForAcademicPath, sanitizeSubjects } from './subjects';
-import type { AcademicPath } from './types';
+import type { AcademicPath, AcademicProfile } from './types';
 
 export type StudyPhase = 'foundation' | 'revision' | 'sprint';
 
@@ -51,6 +51,17 @@ export function daysUntil(isoDate: string, now: Date = new Date()): number {
   const [y, m, d] = isoDate.split('-').map(Number);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.ceil((new Date(y, m - 1, d).getTime() - today.getTime()) / 86_400_000);
+}
+
+/**
+ * How many questions a day the student is aiming for: the goal they were given at onboarding, or else the pace for
+ * how close their exam is. Home's quests, the Practice screen and the study plan all read it from here, so they agree.
+ * An exam date that has already passed counts as no exam date.
+ */
+export function dailyGoalFor(profile: Pick<AcademicProfile, 'examDate' | 'studyGoal'>, now: Date = new Date()): number {
+  if (profile.studyGoal && profile.studyGoal > 0) return profile.studyGoal;
+  const daysLeft = profile.examDate ? daysUntil(profile.examDate, now) : null;
+  return PACE[phaseFor(daysLeft !== null && daysLeft > 0 ? daysLeft : null)];
 }
 
 export function phaseFor(daysLeft: number | null): StudyPhase {

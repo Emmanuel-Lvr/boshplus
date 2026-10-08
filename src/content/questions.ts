@@ -65,18 +65,36 @@ export function getQuestions(query: QuestionQuery): PathQuestion[] {
   return limit ? pool.slice(0, limit) : pool;
 }
 
+/** How many questions one round of daily practice asks. */
+export const DAILY_ROUND = 10;
+
+/** Which round of daily practice comes next: one more for every full round of questions already answered today on this path. */
+export const practiceRound = (answeredToday: number): number => Math.floor(Math.max(0, answeredToday) / DAILY_ROUND);
+
+/**
+ * Round number `batch` (from 0) out of a shuffled pool: the next `size` questions after the previous rounds, wrapping
+ * round to the start when the pool runs out. A pool that fits in one round is returned whole.
+ */
+export function takeRound<T>(pool: readonly T[], batch: number, size: number = DAILY_ROUND): T[] {
+  if (pool.length <= size) return [...pool];
+  const start = (Math.max(0, batch) * size) % pool.length;
+  const round = pool.slice(start, start + size);
+  return round.length < size ? [...round, ...pool.slice(0, size - round.length)] : round;
+}
+
 /**
  * Today's mixed practice: questions from the lessons the student has finished; before any lesson is
  * done, the first lesson of their course; for paths without lessons, past-paper questions from
- * their subjects. Always the student's own path.
+ * their subjects. Always the student's own path. The pool is shuffled once per day (by `seed`), and `batch`
+ * picks which round of it to ask, so a student who does round after round in one day is not asked the same questions.
  */
-export function dailyPractice(opts: { academicPath: AcademicPath; subjects: readonly string[]; doneLessonIds: readonly string[]; seed: string; size?: number }): PathQuestion[] {
-  const { academicPath, subjects, doneLessonIds, seed, size = 10 } = opts;
+export function dailyPractice(opts: { academicPath: AcademicPath; subjects: readonly string[]; doneLessonIds: readonly string[]; seed: string; size?: number; batch?: number }): PathQuestion[] {
+  const { academicPath, subjects, doneLessonIds, seed, size = DAILY_ROUND, batch = 0 } = opts;
   const mine = subjects.filter((id) => getSubject(id)?.academicPath === academicPath);
-  const finished = getQuestions({ academicPath, subjects: mine.length ? mine : undefined, lessonIds: doneLessonIds, lessonsOnly: true, seed, limit: size });
-  if (finished.length) return finished;
+  const finished = getQuestions({ academicPath, subjects: mine.length ? mine : undefined, lessonIds: doneLessonIds, lessonsOnly: true, seed });
+  if (finished.length) return takeRound(finished, batch, size);
   const firstLesson = getCourses(academicPath).flatMap((c) => courseLessons(c).slice(0, 1))[0];
-  if (firstLesson) return getQuestions({ academicPath, lessonIds: [firstLesson.id], lessonsOnly: true, seed, limit: size });
-  const inSubjects = getQuestions({ academicPath, subjects: mine.length ? mine : undefined, seed, limit: size });
-  return inSubjects.length ? inSubjects : getQuestions({ academicPath, seed, limit: size });
+  if (firstLesson) return takeRound(getQuestions({ academicPath, lessonIds: [firstLesson.id], lessonsOnly: true, seed }), batch, size);
+  const inSubjects = getQuestions({ academicPath, subjects: mine.length ? mine : undefined, seed });
+  return takeRound(inSubjects.length ? inSubjects : getQuestions({ academicPath, seed }), batch, size);
 }

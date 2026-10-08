@@ -13,7 +13,7 @@ import { Glow } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
-import { daysUntil, pathInfo } from '@/academic';
+import { dailyGoalFor, daysUntil, pathInfo } from '@/academic';
 import { MONTH_NAMES } from '@/data/onboarding';
 import { dailyDrillFor, practiceHeader } from '@/data/practice';
 import { weekActivity } from '@/data/profile';
@@ -272,7 +272,7 @@ export default function PracticeScreen() {
             <View>
               <Text variant="headline-sm">Weekly Drill Consistency</Text>
               <Text variant="body-sm" className="text-on-surface-variant">
-                {`Target: ${profile.studyGoal ?? 30} questions/day`}
+                {`Target: ${dailyGoalFor(profile)} questions/day`}
               </Text>
             </View>
             <View className="flex-row items-center gap-1 rounded-full bg-surface-container-lowest px-2.5 py-1" style={{ boxShadow: shadowSm }}>

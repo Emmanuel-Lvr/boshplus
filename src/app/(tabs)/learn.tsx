@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -17,68 +18,70 @@ import { courseStats, currentLesson, findLesson, getActiveCourse, type Course } 
 import { buildPath, currentUnitId, type PathItem } from '@/data/learn';
 import { useAcademicProfile } from '@/store/academic';
 import { useProgress } from '@/store/user';
-import { colors, glass, inkOnSurface, isDark, shadowSm } from '@/theme';
+import { colors, glass, inkOnSurface, isDark } from '@/theme';
 
 function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; onUnit: (id: string) => void }) {
-  const { lessonIds, scores } = useProgress();
+  const { lessonIds, scores, totalXp } = useProgress();
   const stats = courseStats(course, lessonIds, scores);
   const theme = course.theme;
+  const ink = inkOnSurface(theme.ink);
   const currentId = currentUnitId(course, lessonIds);
-  const chips = [{ id: 'all', label: 'All Units' }, ...course.units.map((u, i) => ({ id: u.id, label: `Unit ${i + 1}: ${u.short}`, current: u.id === currentId }))];
+  const picked = course.units.findIndex((u) => u.id === unit);
+  const chips = [{ id: 'all', label: 'All Worlds' }, ...course.units.map((u, i) => ({ id: u.id, label: `Unit ${i + 1}: ${u.short}`, current: u.id === currentId }))];
 
   return (
     <View className="px-gutter pb-space-sm pt-space-xs" style={{ backgroundColor: glass(0.95), boxShadow: '0 2px 12px rgba(24,60,230,0.06)' }}>
-      <View className="mb-space-xs flex-row items-center justify-between gap-space-sm">
-        <View className="min-w-0 flex-1 flex-row items-center gap-space-sm">
-          <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: `${theme.accent}26` }}>
-            <Icon name={course.icon} size={22} color={inkOnSurface(theme.ink)} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <View className="flex-row">
-              <View className="rounded-full px-1.5 py-0.5" style={{ backgroundColor: `${theme.accent}33` }}>
-                <Text variant="label-sm" className="uppercase tracking-wider" style={{ color: inkOnSurface(theme.ink) }}>
-                  {course.levelTag}
-                </Text>
-              </View>
-            </View>
-            <Text variant="headline-sm" numberOfLines={1}>
-              {course.subject}
-            </Text>
-          </View>
+      <View className="mb-space-xs flex-row items-center gap-space-sm">
+        <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: theme.accent, boxShadow: `0 3px 0 0 ${theme.edge}` }}>
+          <Icon name={course.icon} size={24} color="#ffffff" />
         </View>
-        <View className="flex-row items-center gap-1 rounded-xl bg-surface-container px-2 py-1">
-          <Icon name="verified" size={18} color={colors.secondary} />
-          <Text variant="stats-counter" style={{ fontSize: 12, lineHeight: 16 }}>
-            {stats.avg === null ? '— Avg' : `${stats.avg}% Avg`}
+        <View className="min-w-0 flex-1 gap-0.5">
+          <View className="flex-row">
+            <View className="shrink rounded-full px-2 py-0.5" style={{ backgroundColor: `${theme.accent}33` }}>
+              <Text variant="label-sm" numberOfLines={1} className="uppercase tracking-wider" style={{ color: ink }}>
+                {`${course.subject} · ${course.levelTag}`}
+              </Text>
+            </View>
+          </View>
+          <Text variant="headline-sm" weight="800" numberOfLines={1}>
+            {picked >= 0 ? `Unit ${picked + 1}: ${course.units[picked].title}` : 'All Worlds'}
+          </Text>
+        </View>
+        <View
+          accessible
+          accessibilityLabel={`${totalXp.toLocaleString('en-US')} XP in total`}
+          className="flex-row items-center gap-1 rounded-full bg-surface-container-lowest px-2.5 py-1.5"
+          style={{ borderWidth: 1.5, borderColor: colors['secondary-container'] }}
+        >
+          <Icon name="stars" size={18} color={colors.secondary} />
+          <Text variant="stats-counter" weight="800" className="text-secondary" style={{ fontSize: 14, lineHeight: 18 }}>
+            {totalXp.toLocaleString('en-US')}
           </Text>
         </View>
       </View>
 
-      <View className="rounded-xl bg-surface-container-lowest p-space-xs" style={{ boxShadow: shadowSm }}>
-        <View className="mb-1.5 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-1">
-            <Icon name="checklist" size={16} color={inkOnSurface(theme.ink)} />
-            <Text variant="label-md" className="text-on-surface-variant">
-              {stats.done}/{stats.total} Lessons ({stats.percent}%)
+      <View className="gap-1.5 rounded-2xl bg-surface-container-lowest p-space-sm" style={{ borderWidth: 1.5, borderColor: `${theme.accent}40` }}>
+        <View className="flex-row items-center justify-between gap-2">
+          <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
+            <View className="h-2 w-2 rounded-full" style={{ backgroundColor: theme.accent }} />
+            <Text variant="label-sm" weight="800" numberOfLines={2} className="shrink uppercase text-on-surface-variant" style={{ letterSpacing: 0.4 }}>
+              {picked >= 0 ? course.units[picked].blurb : `${course.subject}: ${stats.total} lessons across ${course.units.length} units`}
             </Text>
           </View>
-          <View className="flex-row items-center gap-0.5">
-            <Icon name="stars" size={16} color={colors.secondary} />
-            <Text variant="label-md" className="text-secondary">
-              {stats.xp.toLocaleString('en-US')} XP
+          <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: `${theme.accent}26` }}>
+            <Text variant="label-md" weight="800" style={{ color: ink }}>
+              {`${stats.done}/${stats.total} Lessons (${stats.percent}%)`}
             </Text>
           </View>
         </View>
-        <View className="h-3 w-full overflow-hidden rounded-full bg-surface-container">
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: stats.percent }} className="h-2.5 w-full overflow-hidden rounded-full bg-surface-container">
           {stats.percent > 0 ? (
-            <View className="h-full rounded-full" style={{ width: `${stats.percent}%`, backgroundColor: theme.accent, boxShadow: `0 2px 4px ${theme.accent}66` }}>
-              <View className="h-1 w-full rounded-full bg-white/40" />
-            </View>
+            <LinearGradient colors={[theme.accent, colors['primary-container']]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: '100%', width: `${stats.percent}%`, borderRadius: 9999 }} />
           ) : null}
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, paddingTop: 4, paddingBottom: 2 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingTop: 8, paddingBottom: 2 }}>
         {chips.map((u) => {
           const active = unit === u.id;
           return (
@@ -90,10 +93,10 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
                 haptic.select();
                 onUnit(u.id);
               }}
-              className="flex-row items-center gap-1 rounded-full px-3 py-1.5"
-              style={{ backgroundColor: active ? theme.accent : colors['surface-container'], boxShadow: active ? `0 2px 0 0 ${theme.edge}` : undefined }}
+              className="flex-row items-center gap-1 rounded-full px-3.5 py-2"
+              style={{ backgroundColor: active ? theme.accent : colors['surface-container'], boxShadow: `0 2px 0 0 ${active ? theme.edge : colors['outline-variant']}` }}
             >
-              {'current' in u && u.current ? <Icon name="play_circle" size={15} color={active ? '#ffffff' : theme.ink} /> : null}
+              {active ? <Icon name="castle" size={16} color="#ffffff" /> : 'current' in u && u.current ? <Icon name="play_circle" size={15} color={ink} /> : null}
               <Text variant="body-sm" weight="700" style={{ color: active ? '#ffffff' : colors['on-surface-variant'] }}>
                 {u.label}
               </Text>
@@ -104,6 +107,9 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
     </View>
   );
 }
+
+/** Little scenery along the trail, one on alternate nodes, on the side the path has swung away from. */
+const DECOR = ['☁️', '💎', '⭐', '✨', '☁️', '🏆', '⭐'];
 
 /** The winding path: nodes are measured, then a smooth trail is drawn through their centres. */
 function LearnPath({ course, items, onItem }: { course: Course; items: PathItem[]; onItem: (item: PathItem) => void }) {
@@ -137,7 +143,7 @@ function LearnPath({ course, items, onItem }: { course: Course; items: PathItem[
   const done = doneUntil >= 0 ? points.slice(0, doneUntil + 1) : [];
 
   return (
-    <View className="w-full max-w-md self-center px-gutter pb-32 pt-space-md">
+    <View className="w-full max-w-md self-center px-gutter pb-32 pt-space-lg">
       <View className="items-center gap-10" onLayout={onColumnLayout}>
         {points.length === items.length && width > 0 ? (
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -145,6 +151,17 @@ function LearnPath({ course, items, onItem }: { course: Course; items: PathItem[
               <Path d={curve(points)} fill="none" stroke={isDark() ? colors['outline-variant'] : '#d5d8e8'} strokeDasharray="2 1" strokeLinecap="round" strokeWidth={14} />
               {done.length > 1 ? <Path d={curve(done)} fill="none" stroke={theme.accent} strokeLinecap="round" strokeWidth={10} /> : null}
             </Svg>
+          </View>
+        ) : null}
+        {points.length === items.length && width > 0 ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            {items.map(({ node }, i) =>
+              i % 2 === 1 && tops[i] !== undefined ? (
+                <Text key={`decor-${i}`} variant="headline-md" accessibilityElementsHidden importantForAccessibility="no" style={{ position: 'absolute', top: tops[i] + 8, left: nodeOffsetX(node) > 0 ? 4 : undefined, right: nodeOffsetX(node) > 0 ? undefined : 4, fontSize: 22, opacity: 0.9 }}>
+                  {DECOR[(i >> 1) % DECOR.length]}
+                </Text>
+              ) : null,
+            )}
           </View>
         ) : null}
         {items.map((item, i) => (
@@ -209,33 +226,36 @@ export default function LearnScreen() {
       overlay={
         ref ? (
           <View className="px-gutter pb-space-xs" pointerEvents="box-none">
-            <View className="w-full max-w-md gap-space-sm self-center rounded-2xl bg-surface-container-lowest p-space-sm" style={{ boxShadow: '0 10px 25px rgba(20,20,43,0.12)' }}>
+            <View
+              className="w-full max-w-md self-center rounded-2xl bg-surface-container-lowest p-space-sm"
+              style={{ borderWidth: 2, borderColor: `${course.theme.accent}55`, boxShadow: '0 10px 25px rgba(20,20,43,0.12)' }}
+            >
               <View className="flex-row items-center justify-between gap-space-sm">
-                <View className="min-w-0 flex-1">
+                <View className="min-w-0 flex-1 gap-0.5">
                   <View className="flex-row items-center gap-1.5">
-                    <Icon name="school" size={16} color={course.theme.ink} />
-                    <Text variant="label-sm" weight="700" style={{ color: course.theme.ink }}>
-                      NEXT UP • {ref.unit.short.toUpperCase()}
+                    <Icon name="swords" size={16} color={inkOnSurface(course.theme.ink)} />
+                    <Text variant="label-sm" weight="900" className="uppercase" style={{ color: inkOnSurface(course.theme.ink) }}>
+                      Continue quest
                     </Text>
                   </View>
-                  <Text variant="headline-sm" weight="800" numberOfLines={1} style={{ fontSize: 14, lineHeight: 20 }}>
-                    {ref.lesson.title}
+                  <Text variant="headline-sm" weight="800" numberOfLines={1} style={{ fontSize: 15, lineHeight: 20 }}>
+                    {`Lesson ${ref.number} — ${ref.lesson.title}`}
                   </Text>
-                  <View className="flex-row items-center gap-0.5">
-                    <Icon name="stars" size={13} color={colors.secondary} />
-                    <Text variant="label-sm" weight="700" className="text-secondary" style={{ fontSize: 11 }}>
-                      +{ref.lesson.xp} XP available
+                  <View className="flex-row items-center gap-1">
+                    <Icon name="stars" size={14} color={colors.secondary} />
+                    <Text variant="label-sm" weight="700" numberOfLines={1} className="shrink text-secondary" style={{ fontSize: 11, letterSpacing: 0 }}>
+                      {`+${ref.lesson.xp} XP available · ~${ref.lesson.minutes} mins`}
                     </Text>
                   </View>
                 </View>
                 <TactileButton
-                  label={`Jump to Lesson ${ref.number}`}
+                  label={`Play Lesson ${ref.number}`}
                   size="md"
                   fullWidth={false}
                   bgColor={course.theme.accent}
                   edgeColor={course.theme.edge}
-                  trailingIcon="arrow_forward"
-                  labelWeight="700"
+                  trailingIcon="play_arrow"
+                  labelWeight="800"
                   onPress={() => router.push({ pathname: '/lesson', params: { id: ref.lesson.id } })}
                 />
               </View>

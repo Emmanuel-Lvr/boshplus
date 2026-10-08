@@ -16,7 +16,7 @@ import { Text } from '@/components/ui/Text';
 import { reviewBatch } from '@/data/mistakes';
 import { pathInfo } from '@/academic';
 import { findLesson, findUnit, lessonIdsForPath, lessonScoreKey, unitScoreKey, unitTestQuestions } from '@/content';
-import { dailyPractice } from '@/content/questions';
+import { dailyPractice, practiceRound } from '@/content/questions';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { quizSession, type QuizQuestion } from '@/data/quiz';
 import { dayKey } from '@/lib/progress';
@@ -60,7 +60,9 @@ export default function QuizScreen() {
       return { title: 'Unit Test', label: `${unitRef.course.subject} · ${unitRef.unit.title}`, questions: unitTestQuestions(unitRef.unit), scoreKey: unitScoreKey(unitRef.unit.id), returnTo: '/(tabs)/learn' };
     }
     const done = lessonIdsForPath(path, useUserStore.getState().lessonsDone);
-    const questions = dailyPractice({ academicPath: path, subjects: profile.subjects, doneLessonIds: done, seed: dayKey() });
+    // Each round asks the next questions of today's shuffled pool: how many were answered today says which round this is.
+    const answeredToday = useUserStore.getState().daily[dayKey()]?.paths?.[path]?.questions ?? 0;
+    const questions = dailyPractice({ academicPath: path, subjects: profile.subjects, doneLessonIds: done, seed: dayKey(), batch: practiceRound(answeredToday) });
     return { title: 'Daily Practice', label: `${pathInfo(path).short} · Mixed practice`, questions, scoreKey: undefined, returnTo: '/(tabs)' };
   });
 

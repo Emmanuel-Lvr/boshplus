@@ -1,0 +1,56 @@
+import { View } from 'react-native';
+
+import { Card } from '@/components/ui/Card';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Text } from '@/components/ui/Text';
+import { levelTitle } from '@/data/home';
+import { colors } from '@/theme';
+
+export interface LevelCardProps {
+  level: number;
+  /** XP earned inside the current level, and what the level costs. */
+  xp: number;
+  xpForNextLevel: number;
+}
+
+/** The student's level, its title, and how far they are from the next one. */
+export function LevelCard({ level, xp, xpForNextLevel }: LevelCardProps) {
+  const { title, emoji } = levelTitle(level);
+  const toNext = Math.max(0, xpForNextLevel - xp);
+  return (
+    <Card
+      lipSize={4}
+      radius={20}
+      className="gap-3 p-4"
+    >
+      <View accessible accessibilityLabel={`Level ${level}, ${title}. ${xp} of ${xpForNextLevel} XP. ${toNext} XP to level ${level + 1}.`} className="gap-3">
+        <View className="flex-row items-center justify-between gap-2">
+          <View className="min-w-0 flex-1 flex-row items-center gap-2">
+            <View className="h-8 min-w-8 items-center justify-center rounded-lg bg-primary-container px-1.5">
+              <Text variant="label-lg" weight="900" className="text-white">
+                {level}
+              </Text>
+            </View>
+            <Text variant="headline-sm" weight="800" numberOfLines={1} className="shrink">
+              {`${title} ${emoji}`}
+            </Text>
+          </View>
+          <View className="rounded-full bg-primary-fixed px-2.5 py-1.5">
+            <Text variant="label-md" weight="800" className="text-primary">
+              {`+${toNext.toLocaleString('en-US')} XP to Lvl ${level + 1} 🚀`}
+            </Text>
+          </View>
+        </View>
+        <ProgressBar value={(xp / xpForNextLevel) * 100} height={14} inset={2} gloss gradient={[colors['primary-container'], colors.primary, colors.tertiary]} />
+        <View className="flex-row items-center justify-between">
+          <Text variant="label-md" weight="700" className="text-on-surface-variant">
+            {`Current: ${xp.toLocaleString('en-US')} XP`}
+          </Text>
+          <Text variant="label-md" weight="800" className="text-tertiary">
+            {`Goal: ${xpForNextLevel.toLocaleString('en-US')} XP`}
+          </Text>
+        </View>
+      </View>
+    </Card>
+  );
+}
