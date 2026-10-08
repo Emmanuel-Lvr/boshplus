@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountsRoot, useAccountsStatus } from '@/auth/AccountsRoot';
 import { warmSounds } from '@/lib/sounds';
+import { startReminders } from '@/reminders';
 import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
 import { colors, FONT_ASSETS } from '@/theme';
@@ -56,6 +57,9 @@ function RootStack() {
   useEffect(() => {
     warmSounds();
   }, []);
+
+  // Study reminders keep themselves matching the student's settings for as long as the app is running.
+  useEffect(() => startReminders(), []);
 
   if ((!fontsLoaded && !fontError) || !hydrated) return null;
 

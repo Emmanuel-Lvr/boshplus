@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.anonymous.boshplus"
+      "bundleIdentifier": "com.boshplus.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.boshplus.app"
     },
     "web": {
       "output": "server",
@@ -47,6 +48,14 @@
         "expo-audio",
         {
           "microphonePermission": "BoshPlus uses the microphone so you can ask Professor Ollie questions by voice."
+        }
+      ],
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#3d5afe"
         }
       ]
     ],

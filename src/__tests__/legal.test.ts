@@ -43,6 +43,15 @@ describe('the Privacy Policy and Terms of Service', () => {
     expect(text).not.toMatch(/Profile →/);
   });
 
+  it('says that reminders are off until switched on, and stay on the phone', () => {
+    const text = allText(PRIVACY);
+    expect(text).toContain(`${STRINGS.en['settings.screenTitle']} → ${STRINGS.en['settings.sectionStudy']}`);
+    expect(text).toMatch(/Study reminders and streak alerts are off until you switch them on/);
+    expect(text).toMatch(/we do not receive anything about them/);
+    expect(STRINGS.en['settings.reminder']).toBe('Study reminder');
+    expect(STRINGS.en['settings.streakAlert']).toBe('Streak alert');
+  });
+
   it('says what happens to the data when the account is deleted, and that the student can do it in the app', () => {
     const text = allText(PRIVACY);
     expect(text).toMatch(/Delete my account/);

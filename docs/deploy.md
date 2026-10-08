@@ -33,15 +33,25 @@ npx eas-cli submit --platform all
 
 You will be asked to configure `eas.json` and your Apple / Google developer accounts the first time.
 
+**For a first test with a few real students, follow `docs/first-test-build.md`**: it takes you through an Android test build step by step (no store account needed), and `eas.json` and the app ID are already set up for it.
+
+## Study reminders
+
+Study reminders and streak alerts are **local notifications**: the phone schedules and shows them itself, so they need no server, no push tokens and no Apple or Google push setup. They work in Expo Go and in store builds, and they are off until a student switches them on in Settings → Study (the first switch asks the phone for permission).
+
+- **Android store builds:** add the `expo-notifications` plugin to `app.json` with a 96x96 all-white PNG with a transparent background as `icon` and a `color`; without it Android may show a plain grey square instead of the BoshPlus mark. Plugin options: https://docs.expo.dev/versions/v57.0.0/sdk/notifications/
+- **After installing a library that has native code while the dev server is running** (this happened with `expo-notifications`), restart it with `npx expo start --clear` and fully reload the app. Hot reload can only load part of the new library and fails with `Requiring unknown module`; the app then behaves as if the library were missing.
+- **Testing a reminder quickly:** reminders are planned in `src/reminders/plan.ts` and scheduled in `src/reminders/index.ts`. In development the terminal prints `[reminders] scheduled: ...` after a change.
+
 ## Before real students use it
 
 These are not done yet and need your decision or your accounts:
 
 | Item | Why it matters |
 |---|---|
-| **Real accounts (Clerk + Supabase)** | The server side is built and tested (login checking, `/api/sync`, the database); the sign-up / log-in screens are not yet. Sign-in is still a placeholder: the password is not checked and progress lives only on the phone. Follow `docs/backend-setup.md`. The AI routes already count limits per account once a student's login token is sent. |
+| **Real accounts (Clerk + Supabase)** | Built and tested: sign-up, log-in, password reset, cloud sync, log out and delete account. Before launch: (1) create a **production** Clerk instance (the app currently uses a development one) and put its keys in the build and server environments; (2) set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` in the EAS build environment, because **a build without it silently ships the old placeholder login, which does not check passwords**; (3) add `CLERK_SECRET_KEY` to the server so "Delete my account" also removes the login. Follow `docs/backend-setup.md`. |
 | **Paid Gemini key** | On Google's free tier, prompts, photos and voice notes may be used to improve Google's products. Students may be minors. |
-| **Privacy policy** | The in-app consent text (`consent.body` in `src/i18n/strings.ts`) is a draft. Have it reviewed, and publish a policy page for the app stores. |
+| **Privacy policy and terms** | They exist inside the app (`src/legal/documents.ts`, opened from Settings and the sign-up screen) and describe what the app does today, but they were written by an AI assistant: have a qualified person review them, particularly for students aged 13 to 17. The app stores also want a public web page. Update the text in the same change whenever what the app collects changes. |
 | **Redis counters** | Required for the limits to hold on a hosted server. |
 | **French review** | The French interface text was written by an AI assistant and needs a native speaker's review. |
 | **Content** | Lessons and questions need subject-expert review; only A Level Maths has lessons. |

@@ -85,6 +85,7 @@ export const PRIVACY: LegalDocument = {
         'Back up my chats: switch it off in Settings and your backed-up chats are deleted from our database.',
         'Delete AI chats and scans from this phone: Settings → AI & privacy.',
         'AI features, usage statistics and the natural voice can each be switched off in Settings.',
+        'Study reminders and streak alerts are off until you switch them on in Settings → Study. They are set up on your phone only: we do not receive anything about them.',
         `See, correct or ask us to delete your data: write to ${LEGAL.contactEmail}. If the app cannot remove your login automatically, we will remove it for you.`,
       ],
     },

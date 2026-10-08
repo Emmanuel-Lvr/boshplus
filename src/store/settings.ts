@@ -39,6 +39,15 @@ interface SettingsState {
   /** Short sound effects for answers and finished lessons (see src/lib/sounds.ts). */
   soundEffects: boolean;
   setSoundEffects: (on: boolean) => void;
+  /** A notification every day at `reminderMinutes` telling the student it is time to study. Off until they switch it on (see src/reminders). */
+  reminders: boolean;
+  setReminders: (on: boolean) => void;
+  /** When the daily reminder arrives, in minutes after midnight on the phone's own clock (18 * 60 is 6 pm). */
+  reminderMinutes: number;
+  setReminderMinutes: (minutes: number) => void;
+  /** One evening notification when a streak is about to end because nothing has been studied today. Off until switched on. */
+  streakAlert: boolean;
+  setStreakAlert: (on: boolean) => void;
   /** `guided`: hints and questions first. `direct`: the full answer straight away. */
   tutorMode: TutorMode;
   setTutorMode: (mode: TutorMode) => void;
@@ -65,6 +74,12 @@ export const useSettingsStore = create<SettingsState>()(
       setOllieTips: (ollieTips) => set({ ollieTips }),
       soundEffects: true,
       setSoundEffects: (soundEffects) => set({ soundEffects }),
+      reminders: false,
+      setReminders: (reminders) => set({ reminders }),
+      reminderMinutes: 18 * 60,
+      setReminderMinutes: (reminderMinutes) => set({ reminderMinutes }),
+      streakAlert: false,
+      setStreakAlert: (streakAlert) => set({ streakAlert }),
       tutorMode: 'guided',
       setTutorMode: (tutorMode) => set({ tutorMode }),
       setLanguage: (language) => set({ language }),

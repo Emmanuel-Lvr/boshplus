@@ -26,6 +26,8 @@ jest.mock('@/components/profile/AccountCard', () => {
   return { AccountCard: () => <Text>ACCOUNT CARD</Text> };
 });
 jest.mock('@/components/settings/PhoneVoiceInfo', () => ({ PhoneVoiceInfo: () => null }));
+// The reminder controls have their own tests (reminders-settings.test.tsx) and would reach for the notifications library.
+jest.mock('@/components/settings/RemindersRows', () => ({ RemindersRows: () => null }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn() } }));
 jest.mock('@/lib/sounds', () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
