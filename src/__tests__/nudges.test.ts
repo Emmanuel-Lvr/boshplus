@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { addDays, dayKey } from '@/lib/progress';
 import { readNudgeContext } from '@/lib/nudge-context';
 import { chooseNudge, COOLDOWN_MS, DAILY_CAP, endOfDay, MIN_GAP_MS, type NudgeContext, type NudgeHistory } from '@/lib/nudges';
-import { getPastPapers } from '@/data/past-questions';
+import { getSamplePapers } from '@/data/past-questions';
 import { nudgeHistory, useOllieStore } from '@/store/ollie';
 import { useAcademicStore } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
@@ -95,8 +95,8 @@ describe('the Ollie history', () => {
 });
 
 describe('readNudgeContext', () => {
-  const al = getPastPapers('GCE_AL')[0];
-  const ol = getPastPapers('GCE_OL')[0];
+  const al = getSamplePapers('GCE_AL')[0];
+  const ol = getSamplePapers('GCE_OL')[0];
   const mistake = (paperId: string, questionId: string) => ({ key: `${paperId}:${questionId}`, paperId, questionId, lastPicked: 0, wrongCount: 2, addedAt: 1 });
 
   beforeEach(() => {

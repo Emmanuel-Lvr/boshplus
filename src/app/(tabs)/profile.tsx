@@ -260,14 +260,14 @@ export default function ProfileScreen() {
           <View>
             <Text variant="headline-sm">Subject Mastery & Performance</Text>
             <Text variant="body-sm" className="text-on-surface-variant">
-              Your best lesson quiz and past-paper scores
+              Your best lesson quiz and practice-paper scores
             </Text>
           </View>
           {mastery.length === 0 ? (
             <View className="flex-row items-center gap-space-sm rounded-lg bg-surface-container-low p-space-sm">
               <Icon name="history_edu" size={24} color={colors.primary} />
               <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-                Finish a lesson quiz or sit a {info.short} past paper and your subject mastery will show up here.
+                Finish a lesson quiz or sit a {info.short} practice paper and your subject mastery will show up here.
               </Text>
               <Pressable accessibilityRole="button" onPress={() => router.push('/past-questions')}>
                 <Text variant="label-md" weight="700" className="text-primary">

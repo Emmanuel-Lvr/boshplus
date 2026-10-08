@@ -1,11 +1,12 @@
 import { getContentForAcademicPath, getSubject, type AcademicPath, type PathScoped, type Subject } from '@/academic';
+import { useAiPapers } from '@/store/ai-papers';
 
 import type { QuizQuestion } from './quiz';
 
 /**
- * Sample past-paper content. Each subject has one playable sample set; the older years
- * reuse it and are Premium-gated (the paywall opens instead). Real papers plug in here
- * once the backend exists.
+ * Papers. The ones students see are written by the AI for their own subjects (`getPastPapers`, kept in the AI papers store,
+ * see src/papers). The small hand-written sample bank below is NOT shown as papers any more: it is only the built-in backup
+ * for quizzes when the AI cannot answer, and the source of questions in mistakes saved before papers were written by the AI.
  *
  * Every paper carries its `academicPath`, and the raw bank below is private: screens can only
  * reach papers through the path-scoped accessors at the bottom of this file.
@@ -17,14 +18,20 @@ export interface PastPaper extends PathScoped {
   subjectId: string;
   /** Subject name, for display and search. */
   subject: string;
+  /** Only meaningful for the old sample papers. Never show it for an AI paper: use `label`. */
   year: number;
   paper: number;
+  /** What the student is told this paper is: "Practice Paper 2" for an AI paper, "Sample questions" for an old hand-written sample (its year is not a real exam). */
+  label: string;
   title: string;
   durationMin: number;
   difficulty: 'Easy' | 'Medium' | 'Hard';
   /** Free papers open directly; the rest need Premium. */
   free: boolean;
   questions: QuizQuestion[];
+  /** Written by the AI for this student (see src/papers). */
+  ai?: boolean;
+  createdAt?: number;
 }
 
 const q = (
@@ -120,6 +127,7 @@ const ALL_PAPERS: PastPaper[] = Object.keys(SETS).flatMap((subjectId, si) => {
     subject: subject.name,
     year,
     paper: 1,
+    label: 'Sample questions',
     title: 'Multiple Choice',
     durationMin: SETS[subject.id].length * 4,
     difficulty: (['Medium', 'Hard', 'Easy'] as const)[(si + yi) % 3],
@@ -128,16 +136,20 @@ const ALL_PAPERS: PastPaper[] = Object.keys(SETS).flatMap((subjectId, si) => {
   }));
 });
 
-/** Every paper of one academic path, newest first. This is the only way to list papers. */
-export const getPastPapers = (path: AcademicPath): PastPaper[] => getContentForAcademicPath(ALL_PAPERS, path).sort((a, b) => b.year - a.year || a.subject.localeCompare(b.subject));
+/** The old hand-written sample papers of one path: the built-in backup, never listed to students as papers. */
+export const getSamplePapers = (path: AcademicPath): PastPaper[] => getContentForAcademicPath(ALL_PAPERS, path).sort((a, b) => b.year - a.year || a.subject.localeCompare(b.subject));
 
-/** One paper by id, or undefined when it does not exist *for this path* (stale links, other-path ids). */
-export const getPaper = (path: AcademicPath, id?: string): PastPaper | undefined => getPastPapers(path).find((p) => p.id === id);
+/** Every practice paper the AI has written for this student on one academic path, newest first. This is the way to list papers. */
+export const getPastPapers = (path: AcademicPath): PastPaper[] =>
+  getContentForAcademicPath(Object.values(useAiPapers.getState().papers), path).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || a.subject.localeCompare(b.subject));
+
+/** One paper by id, or undefined when it does not exist *for this path* (stale links, other-path ids). Looks at AI papers first, then the old samples (for old mistakes). */
+export const getPaper = (path: AcademicPath, id?: string): PastPaper | undefined => getPastPapers(path).find((p) => p.id === id) ?? getSamplePapers(path).find((p) => p.id === id);
 
 /** The subjects of `path` that have at least one paper. */
 export const getPaperSubjects = (path: AcademicPath): Subject[] => {
   const ids = new Set(getPastPapers(path).map((p) => p.subjectId));
-  return [...ids].map((id) => getSubject(id)!);
+  return [...ids].map((id) => getSubject(id)).filter((s): s is Subject => !!s);
 };
 
 export const papersFor = (path: AcademicPath, subjectId: string): PastPaper[] => getPastPapers(path).filter((p) => p.subjectId === subjectId);

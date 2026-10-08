@@ -36,7 +36,7 @@ export function paperHtml(paper: PastPaper): string {
     .foot{margin-top:24px;color:#8f92a1;font-size:11px}
   </style></head><body>
     <div class="brand">BoshPlus &middot; Past Questions</div>
-    <h1>${esc(subject.name)} &mdash; ${esc(exam.label)} ${paper.year}</h1>
+    <h1>${esc(subject.name)} &mdash; ${esc(exam.label)} &middot; ${esc(paper.label)}</h1>
     <p class="meta">Paper ${paper.paper} (${esc(paper.title)}) &middot; ${paper.questions.length} questions &middot; ${paper.durationMin} min &middot; Answer every question.</p>
     ${questions}
     <h2>Marking scheme</h2>

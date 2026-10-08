@@ -1,8 +1,9 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { getActiveCourse } from '@/content';
 import { dailyChallengeFor, examDaysLeft, firstSentence, heroFor, hrefKey, levelTitle, missionTasks, recommendationsFor, resetLabel, resumeFor, streakNote, type HomeHref } from '@/data/home';
-import { getPastPapers } from '@/data/past-questions';
+import type { PastPaper } from '@/data/past-questions';
+import { useAiPapers } from '@/store/ai-papers';
 
 // Wednesday 7 October 2026, mid-afternoon.
 const NOW = new Date(2026, 9, 7, 15, 0, 0);
@@ -172,10 +173,46 @@ describe('resumeFor', () => {
   });
 });
 
+/** A practice paper the AI has written, as the store keeps it. */
+const aiPaper = (subjectId: string, number: number): PastPaper => ({
+  id: `ai-${subjectId}-${number}`,
+  academicPath: 'GCE_AL',
+  subjectId,
+  subject: subjectId,
+  year: 2026,
+  paper: number,
+  label: `Practice Paper ${number}`,
+  title: 'AI-written · exam style',
+  durationMin: 30,
+  difficulty: 'Medium',
+  free: number === 1,
+  ai: true,
+  createdAt: number,
+  questions: [],
+});
+
 describe('recommendationsFor', () => {
   const path = 'GCE_AL' as const;
-  const papers = getPastPapers(path).filter((p) => p.free);
-  const base = { path, doneIds: [], scores: {}, subjectIds: [...new Set(papers.map((p) => p.subjectId))], best: {} };
+  const base = { path, doneIds: [], scores: {}, subjectIds: ['al-math', 'al-physics'], best: {} };
+
+  beforeEach(() => {
+    useAiPapers.setState({ papers: { a: aiPaper('al-math', 1), b: aiPaper('al-physics', 1), c: aiPaper('al-math', 2) } });
+  });
+  afterEach(() => {
+    useAiPapers.setState({ papers: {} });
+  });
+
+  it('offers only free, not-yet-attempted practice papers of the student’s subjects, with the paper’s own label', () => {
+    const papers = recommendationsFor(base).filter((r) => r.id.startsWith('paper-'));
+    expect(papers.map((r) => r.title).sort()).toEqual(['Practice Paper 1', 'Practice Paper 1']);
+    expect(papers.every((r) => r.tag === 'Practice paper')).toBe(true);
+    expect(recommendationsFor({ ...base, best: { 'ai-al-math-1': { correct: 3, total: 5 } } }).filter((r) => r.id.startsWith('paper-'))).toHaveLength(1);
+  });
+
+  it('has nothing to offer from papers until some have been written', () => {
+    useAiPapers.setState({ papers: {} });
+    expect(recommendationsFor(base)).toEqual([]);
+  });
 
   it('never lists the generic mixed-practice quiz: the Daily Boss Quiz card is that', () => {
     expect(recommendationsFor(base).some((r) => r.id === 'practice')).toBe(false);

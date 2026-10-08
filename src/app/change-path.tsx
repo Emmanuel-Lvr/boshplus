@@ -19,10 +19,10 @@ import { colors } from '@/theme';
 type Step = 'path' | 'specialty' | 'subjects' | 'confirm';
 
 const PATH_BLURB: Record<AcademicPath, string> = {
-  GCE_OL: 'Forms 1 to 5 syllabus and O Level past papers',
-  GCE_AL: 'Lower & Upper Sixth syllabus and A Level past papers',
-  HND: 'Higher National Diploma programmes and past papers',
-  BTS: 'Brevet de Technicien Supérieur programmes and past papers',
+  GCE_OL: 'Forms 1 to 5 syllabus and O Level practice papers',
+  GCE_AL: 'Lower & Upper Sixth syllabus and A Level practice papers',
+  HND: 'Higher National Diploma programmes and practice papers',
+  BTS: 'Brevet de Technicien Supérieur programmes and practice papers',
 };
 
 /**
@@ -172,7 +172,7 @@ export default function ChangePathScreen() {
             </View>
             <View className="gap-2.5 rounded-xl bg-surface-container-low p-space-md">
               {[
-                `Home, Learn, Practice, Past Papers, Community and the AI tutor switch to ${info.short} only.`,
+                `Home, Learn, Practice, Papers, Community and the AI tutor switch to ${info.short} only.`,
                 `${pathInfo(current.path).short} bookmarks, unfinished papers and downloaded PDFs are removed from this device.`,
                 'Your XP, level and streak stay. Your scores for the old path are kept in case you come back.',
                 'Your study plan is rebuilt for the new path. Set your exam date again in Academic Profile.',

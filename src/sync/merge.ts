@@ -192,12 +192,19 @@ export interface MistakeLike {
   lastPicked: number;
   wrongCount: number;
   addedAt: number;
+  /** The question itself, for AI-written ones. Whichever side has it keeps it. */
+  question?: unknown;
+  subjectId?: string;
+  label?: string;
 }
 
 export function mergeMistake(a: MistakeLike, b: MistakeLike): MistakeLike {
   // The side that has seen it go wrong more often knows the latest wrong answer.
   const latest = a.wrongCount !== b.wrongCount ? (a.wrongCount > b.wrongCount ? a : b) : tieBreak(a, b);
-  return { ...latest, wrongCount: Math.max(a.wrongCount, b.wrongCount), addedAt: Math.min(a.addedAt, b.addedAt) };
+  // A copy made before questions were saved whole must not erase the saved question from a newer one. When the winning copy
+  // has none, only the other side can.
+  const saved = latest.question !== undefined ? latest : [a, b].find((m) => m.question !== undefined);
+  return { ...latest, ...(saved ? { question: saved.question, subjectId: saved.subjectId, label: saved.label } : {}), wrongCount: Math.max(a.wrongCount, b.wrongCount), addedAt: Math.min(a.addedAt, b.addedAt) };
 }
 
 export function mergeMistakes(base: Json | undefined, local: Json, remote: Json | undefined): Json {

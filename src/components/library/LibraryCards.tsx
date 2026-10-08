@@ -27,7 +27,7 @@ export function ContinueCard({ paper, answered, onContinue }: { paper: PastPaper
             {examLabel(paper)}
           </Text>
           <Text variant="headline-md" numberOfLines={2}>
-            {subject.name} — {paper.year} Paper {paper.paper}
+            {subject.name} — {paper.label}
           </Text>
         </View>
         <View className="h-16 w-16 items-center justify-center rounded-2xl bg-primary-fixed">
@@ -164,7 +164,7 @@ const PERKS = [
   { icon: 'fact_check', label: 'Solutions' },
   { icon: 'library_books', label: 'Exam Papers' },
 ];
-const CHECKS = ['Download past papers', 'Offline access', 'Solution PDFs', 'Full exam library'];
+const CHECKS = ['Download practice papers', 'Offline access', 'Solution PDFs', 'Full exam library'];
 
 /** Premium offline upsell, written as part of the study flow rather than an ad. */
 export function OfflinePromoCard({ onUnlock }: { onUnlock: () => void }) {
@@ -181,7 +181,7 @@ export function OfflinePromoCard({ onUnlock }: { onUnlock: () => void }) {
         Take your preparation offline.
       </Text>
       <Text variant="body-md" className="mt-1 text-on-surface-variant">
-        Download past papers and study anywhere with BoshPlus Premium.
+        Download your practice papers and study anywhere with BoshPlus Premium.
       </Text>
 
       <View className="mt-4 flex-row justify-between">

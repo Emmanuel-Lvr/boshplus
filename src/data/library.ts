@@ -1,5 +1,5 @@
-import { pathInfo, type AcademicPath, type Subject } from '@/academic';
-import { getPastPapers, getPaperSubjects, getPaperSubject, type PastPaper } from '@/data/past-questions';
+import { getSubject, getSubjectsForAcademicPath, pathInfo, type AcademicPath, type Subject } from '@/academic';
+import { getPaperSubject, type PastPaper } from '@/data/past-questions';
 import type { PaperDownload, PaperSession } from '@/store/papers';
 
 /** Filters inside the library. The library is already limited to the student's academic path, so there is no GCE / HND chip. */
@@ -15,6 +15,8 @@ export const LIBRARY_CHIPS: { id: LibraryChip; label: string }[] = [
 export interface LibraryContext {
   /** Every list in the library is built from this path's papers only. */
   academicPath: AcademicPath;
+  /** The practice papers the AI has written for this student on this path. */
+  papers: PastPaper[];
   /** Subject ids the student studies; empty means "every subject of the path". */
   subjectIds: string[];
   saved: string[];
@@ -23,7 +25,7 @@ export interface LibraryContext {
 }
 
 /** The path's papers. The one place the library gets papers from. */
-const pathPapers = (ctx: LibraryContext) => getPastPapers(ctx.academicPath);
+const pathPapers = (ctx: LibraryContext) => ctx.papers;
 
 const CARD_LABEL: Record<AcademicPath, string> = { GCE_OL: 'GCE O LEVEL', GCE_AL: 'GCE A LEVEL', HND: 'HND', BTS: 'BTS' };
 
@@ -41,7 +43,7 @@ export const progressPct = (ctx: LibraryContext, paper: PastPaper) => {
 /** In-progress papers first, then free ones, then newest. */
 function byRelevance(ctx: LibraryContext) {
   return (a: PastPaper, b: PastPaper) =>
-    Number(hasProgress(ctx, b)) - Number(hasProgress(ctx, a)) || Number(b.free) - Number(a.free) || b.year - a.year;
+    Number(hasProgress(ctx, b)) - Number(hasProgress(ctx, a)) || Number(b.free) - Number(a.free) || (b.createdAt ?? b.year) - (a.createdAt ?? a.year);
 }
 
 export interface LibrarySubject {
@@ -52,13 +54,11 @@ export interface LibrarySubject {
   papers: number;
 }
 
-/** The subjects shown as quick filters: the student's own that have papers, or every subject of the path that has papers. */
+/** The subjects shown as quick filters: the student's own, or every subject of the path when they have not picked any. Each can have papers written for it, so none is left out for having none yet. */
 export function librarySubjects(ctx: LibraryContext): LibrarySubject[] {
-  const papers = pathPapers(ctx);
-  const withPapers = getPaperSubjects(ctx.academicPath).map((s) => ({ id: s.id, key: s.key, name: s.name, icon: s.icon, papers: papers.filter((p) => p.subjectId === s.id).length }));
-  const mine = withPapers.filter((s) => ctx.subjectIds.includes(s.id));
-  // They picked only subjects we have no papers for yet: show the path's papers rather than nothing.
-  return mine.length ? mine : withPapers;
+  const mine = ctx.subjectIds.map((id) => getSubject(id)).filter((s): s is Subject => !!s && s.academicPath === ctx.academicPath);
+  const subjects = mine.length ? mine : getSubjectsForAcademicPath(ctx.academicPath);
+  return subjects.map((s) => ({ id: s.id, key: s.key, name: s.name, icon: s.icon, papers: pathPapers(ctx).filter((p) => p.subjectId === s.id).length }));
 }
 
 export function papersForChip(chip: LibraryChip, ctx: LibraryContext): PastPaper[] {
@@ -82,7 +82,7 @@ export function matchesSearch(paper: PastPaper, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const info = pathInfo(paper.academicPath);
-  const haystack = `${getPaperSubject(paper).name} ${info.short} ${info.label} ${paper.year} paper ${paper.paper} ${paper.title}`.toLowerCase();
+  const haystack = `${getPaperSubject(paper).name} ${paper.subject} ${info.short} ${info.label} ${paper.label} paper ${paper.paper} ${paper.title}`.toLowerCase();
   return q.split(/\s+/).every((word) => haystack.includes(word));
 }
 

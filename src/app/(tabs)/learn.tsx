@@ -182,10 +182,10 @@ function NoLessons({ label }: { label: string }) {
       <Image source={images.thinking} contentFit="contain" style={{ width: 132, height: 143 }} accessibilityLabel="Ollie is thinking" />
       <Text variant="headline-sm">{label} lessons are on the way</Text>
       <Text variant="body-md" className="text-center text-on-surface-variant">
-        We are still writing the {label} lesson path. In the meantime you can practise with past papers and daily questions for your level.
+        We are still writing the {label} lesson path. In the meantime you can practise with exam-style papers and daily questions for your level.
       </Text>
       <View className="mt-2 w-full">
-        <TactileButton label="Practise past papers" labelWeight="800" trailingIcon="arrow_forward" radius={12} onPress={() => router.push('/past-questions')} />
+        <TactileButton label="Practise with papers" labelWeight="800" trailingIcon="arrow_forward" radius={12} onPress={() => router.push('/past-questions')} />
       </View>
     </View>
   );

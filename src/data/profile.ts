@@ -88,7 +88,7 @@ export function masteryRows(path: AcademicPath, best: Record<string, PaperResult
       name: subject.name,
       badge: weak ? (toFix ? `${toFix} to fix` : 'Needs work') : pct >= 80 ? 'Excellent' : pct >= 60 ? 'Good' : 'Improving',
       weak,
-      quiz: `${pct}% Past papers`,
+      quiz: `${pct}% Practice papers`,
       pct,
       fill: subjects[subject.key].color,
       detailLeft: 'Papers attempted',

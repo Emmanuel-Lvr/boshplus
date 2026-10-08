@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'speak' | 'sync';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'speak' | 'sync';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -23,6 +23,8 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   transcribe: { perMinute: 10, perDay: 50 },
   // One call writes a set of questions and then checks them: two model requests.
   practice: { perMinute: 4, perDay: 30 },
+  // A bank of questions for a lesson or a topic: written and checked in the background, a couple per lesson studied.
+  bank: { perMinute: 6, perDay: 80 },
   // An answer is read aloud a few sentences at a time, so one answer is several requests.
   speak: { perMinute: 24, perDay: 400 },
   // Saving is debounced in the app, a few documents at a time; a phone that has been offline pushes several at once.

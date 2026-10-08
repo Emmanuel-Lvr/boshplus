@@ -211,8 +211,8 @@ export function resumeFromPapers(path: AcademicPath, subjectIds: readonly string
     tintBg: '#e8ebff',
     tintText: '#183ce6',
     progress: Math.round((answered / paper.questions.length) * 100),
-    title: `${subject.name} ${paper.year} · Paper ${paper.paper}`,
-    subtitle: `Past paper · ${paper.questions.length} questions`,
+    title: `${subject.name} · ${paper.label}`,
+    subtitle: `Practice paper · ${paper.questions.length} questions`,
     minutesLeft: paper.durationMin,
     cta: started ? 'Continue' : 'Start',
     href: { pathname: '/quiz', params: { paper: paper.id } },
@@ -271,10 +271,10 @@ export function recommendationsFor(opts: {
     .map<Recommendation>((p) => ({
       id: `paper-${p.id}`,
       subject: getPaperSubject(p).name,
-      tag: 'Past paper',
+      tag: 'Practice paper',
       ...palette,
       xp: p.questions.length * 10,
-      title: `${p.year} · Paper ${p.paper}`,
+      title: p.label,
       minutes: p.durationMin,
       href: { pathname: '/quiz', params: { paper: p.id } },
     }));

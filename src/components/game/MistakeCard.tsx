@@ -17,11 +17,11 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
   const [open, setOpen] = useState(false);
   const t = useT();
   const language = useSettingsStore((st) => st.language);
-  const { mistake, paper, subject, question } = entry;
+  const { mistake, origin, subject, question } = entry;
   const accent = subjects[subject.key];
 
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${subject.name} ${paper.year}. ${question.prompt}`} onPress={() => {
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${subject.name}, ${origin.label}. ${question.prompt}`} onPress={() => {
       haptic.tap();
       setOpen((v) => !v);
     }}>
@@ -35,8 +35,8 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
                   {subject.name.toUpperCase()}
                 </Text>
               </View>
-              <Text variant="label-sm" weight="600" className="text-on-surface-variant" style={{ letterSpacing: 0 }}>
-                {paper.year} · Paper {paper.paper}
+              <Text variant="label-sm" weight="600" numberOfLines={1} className="shrink text-on-surface-variant" style={{ letterSpacing: 0 }}>
+                {origin.label}
               </Text>
             </View>
             {mistake.wrongCount > 1 ? (

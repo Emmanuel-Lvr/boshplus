@@ -12,7 +12,7 @@ const TABS: (PillNavItem & { route: string })[] = [
   { key: 'home', route: 'index', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   { key: 'learn', route: 'learn', label: 'Learn', icon: 'school-outline', activeIcon: 'school' },
   { key: 'practice', route: 'practice', label: 'Practice', icon: 'flash-outline', activeIcon: 'flash' },
-  { key: 'papers', route: 'past-questions', label: 'Past Papers', icon: 'documents-outline', activeIcon: 'documents' },
+  { key: 'papers', route: 'past-questions', label: 'Papers', icon: 'documents-outline', activeIcon: 'documents' },
   { key: 'profile', route: 'profile', label: 'Profile', icon: 'person-circle-outline', activeIcon: 'person-circle' },
 ];
 

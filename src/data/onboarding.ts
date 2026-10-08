@@ -24,8 +24,8 @@ export const learningPaths: { id: ExamFamily; icon: string; title: string; blurb
       { icon: 'verified', label: 'A-Levels' },
     ],
   },
-  { id: 'hnd', icon: 'engineering', title: 'HND Diploma', blurb: 'Vocational & technical diploma past exam questions, practical drills, and revision.' },
-  { id: 'bts', icon: 'workspace_premium', title: 'BTS', blurb: 'Brevet de Technicien Supérieur: professional programmes with past papers, case studies and revision.' },
+  { id: 'hnd', icon: 'engineering', title: 'HND Diploma', blurb: 'Vocational & technical diploma practice questions, practical drills, and revision.' },
+  { id: 'bts', icon: 'workspace_premium', title: 'BTS', blurb: 'Brevet de Technicien Supérieur: professional programmes with practice papers, case studies and revision.' },
 ];
 
 export const gceLevels: {
@@ -41,7 +41,7 @@ export const gceLevels: {
     icon: 'menu_book',
     title: 'GCE O Level',
     subtitle: 'Ordinary Level · Build your foundation',
-    points: ['Form 1 to Form 5 comprehensive syllabus', 'Fundamental sciences, arts & commercial drills', 'Past question bank spanning 2012–2024'],
+    points: ['Form 1 to Form 5 comprehensive syllabus', 'Fundamental sciences, arts & commercial drills', 'Practice questions written from your syllabus'],
   },
   {
     id: 'a',

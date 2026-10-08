@@ -1,5 +1,5 @@
 import { getContentForAcademicPath, getSubject, type AcademicPath, type PathScoped } from '@/academic';
-import { getPastPapers } from '@/data/past-questions';
+import { getSamplePapers } from '@/data/past-questions';
 import type { QuizQuestion } from '@/data/quiz';
 
 import { courseLessons, getCourses, hashString, mulberry32 } from './index';
@@ -40,7 +40,7 @@ function lessonQuestions(path: AcademicPath): PathQuestion[] {
 /** The papers reuse one question set across years, so only the newest paper of each subject counts. */
 function paperQuestions(path: AcademicPath): PathQuestion[] {
   const seen = new Set<string>();
-  return getPastPapers(path).flatMap((paper) => {
+  return getSamplePapers(path).flatMap((paper) => {
     if (seen.has(paper.subjectId)) return [];
     seen.add(paper.subjectId);
     return paper.questions.map<PathQuestion>((q) => ({ ...q, academicPath: paper.academicPath, subjectId: paper.subjectId, subject: paper.subject, source: 'paper', sourceId: paper.id }));

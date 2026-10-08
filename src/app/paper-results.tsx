@@ -90,7 +90,7 @@ export default function PaperResultsScreen() {
         <Surface className="items-center gap-space-sm overflow-hidden rounded-2xl bg-surface-container-lowest p-space-lg">
           <View className="rounded-full bg-primary-fixed px-3 py-1">
             <Text variant="label-sm" weight="800" className="tracking-wide text-on-primary-fixed" style={{ textTransform: 'uppercase' }}>
-              {subject.name} · {exam.short} {paper.year}
+              {subject.name} · {exam.short} · {paper.label}
             </Text>
           </View>
           <View className="flex-row items-center gap-space-md">
@@ -211,14 +211,14 @@ export default function PaperResultsScreen() {
                 : openTutorWith(
                     paperReviewPrompt(
                       mistakes.map(({ question, picked }) => ({ question, picked })),
-                      { subject: subject.name, year: paper.year, score: `${last.correct}/${last.total}` },
+                      { subject: subject.name, year: paper.label, score: `${last.correct}/${last.total}` },
                       language,
                     ),
                   )
             }
           />
           <TactileButton
-            label="Back to past papers"
+            label="Back to practice papers"
             tone="soft"
             size="md"
             height={44}

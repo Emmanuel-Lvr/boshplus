@@ -1,4 +1,6 @@
-import { getContentForAcademicPath, type AcademicPath } from '@/academic';
+// Not the '@/academic' barrel: it re-exports the colour theme (react-native), and the server reads this module too.
+import { getContentForAcademicPath } from '@/academic/filter';
+import type { AcademicPath } from '@/academic/types';
 import type { QuizQuestion } from '@/data/quiz';
 
 import { mathsAL } from './maths-al';

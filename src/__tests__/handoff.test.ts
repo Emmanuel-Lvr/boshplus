@@ -31,7 +31,7 @@ describe('tutor hand-off prompts', () => {
 
   it('builds a paper review with the score and subject', () => {
     const p = paperReviewPrompt([{ question: q, picked: 3 }], { subject: 'Maths', year: 2023, score: '3/5' }, 'en');
-    expect(p).toContain('Maths past paper (2023)');
+    expect(p).toContain('Maths practice paper (2023)');
     expect(p).toContain('3/5');
     expect(p).toContain('My answer: D) 22');
   });

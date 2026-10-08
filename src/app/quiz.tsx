@@ -13,13 +13,13 @@ import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
-import { reviewBatch } from '@/data/mistakes';
 import { pathInfo } from '@/academic';
-import { findLesson, findUnit, lessonIdsForPath, lessonScoreKey, unitScoreKey, unitTestQuestions } from '@/content';
-import { dailyPractice, practiceRound } from '@/content/questions';
+import { QuizPreparing, SourceChip } from '@/components/game/QuizPreparing';
+import { reviewBatch, snapshotOf } from '@/data/mistakes';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { quizSession, type QuizQuestion } from '@/data/quiz';
-import { dayKey } from '@/lib/progress';
+import { useStudySet } from '@/questions/useStudySet';
+import { useQuestionBank } from '@/store/question-bank';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
@@ -47,24 +47,10 @@ export default function QuizScreen() {
   // does not shift the list under the student.
   const [reviewItems] = useState(() => (reviewMode ? reviewBatch(path, useMistakesStore.getState().items, subjectFilter) : []));
 
-  // Lesson quiz, unit test or daily practice. Fixed when the session starts so it cannot reshuffle mid-quiz.
-  const [study] = useState(() => {
-    if (reviewMode || paper || paperId) return null;
-    const lessonRef = findLesson(path, lessonParam);
-    if (lessonRef) {
-      const course = lessonRef.course;
-      return { title: 'Lesson Quiz', label: `${course.subject} · ${lessonRef.lesson.title}`, questions: lessonRef.lesson.questions, scoreKey: lessonScoreKey(lessonRef.lesson.id), returnTo: '/(tabs)/learn' };
-    }
-    const unitRef = findUnit(path, unitParam);
-    if (unitRef) {
-      return { title: 'Unit Test', label: `${unitRef.course.subject} · ${unitRef.unit.title}`, questions: unitTestQuestions(unitRef.unit), scoreKey: unitScoreKey(unitRef.unit.id), returnTo: '/(tabs)/learn' };
-    }
-    const done = lessonIdsForPath(path, useUserStore.getState().lessonsDone);
-    // Each round asks the next questions of today's shuffled pool: how many were answered today says which round this is.
-    const answeredToday = useUserStore.getState().daily[dayKey()]?.paths?.[path]?.questions ?? 0;
-    const questions = dailyPractice({ academicPath: path, subjects: profile.subjects, doneLessonIds: done, seed: dayKey(), batch: practiceRound(answeredToday) });
-    return { title: 'Daily Practice', label: `${pathInfo(path).short} · Mixed practice`, questions, scoreKey: undefined, returnTo: '/(tabs)' };
-  });
+  // Lesson quiz, unit test or daily practice. The questions are AI-written for this student's lesson or syllabus (saved ones first,
+  // new ones written when needed), and fixed when the session starts so they cannot reshuffle mid-quiz.
+  const prepared = useStudySet({ enabled: !reviewMode && !paper && !paperId, lessonParam, unitParam });
+  const study = prepared.study;
 
   const questions: QuizQuestion[] = reviewMode ? reviewItems.map((e) => e.question) : paper ? paper.questions : (study?.questions ?? []);
   const session = useMemo(() => {
@@ -84,8 +70,8 @@ export default function QuizScreen() {
     const exam = pathInfo(paper.academicPath);
     return {
       ...quizSession,
-      title: 'Past Paper',
-      subjectLabel: `${subject.name} · ${exam.label} ${paper.year} · Paper ${paper.paper}`.toUpperCase(),
+      title: 'Practice Paper',
+      subjectLabel: `${subject.name} · ${exam.label} · ${paper.label}`.toUpperCase(),
       startNumber: 1,
       total: questions.length,
       runningXp: 0,
@@ -104,11 +90,14 @@ export default function QuizScreen() {
   const [answers, setAnswers] = useState<number[]>(resume?.answers ?? []);
   const [elapsed, setElapsed] = useState(resume?.seconds ?? 0);
 
-  // The timer is soft: reaching zero in a paper never ends it.
+  // The timer is soft: reaching zero in a paper never ends it. It starts when the questions are ready, not while they are written.
   useEffect(() => {
+    if (prepared.loading) return;
     const id = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [prepared.loading]);
+
+  if (prepared.loading) return <QuizPreparing lesson={!!lessonParam} unit={!!unitParam} />;
 
   // Nothing to review (for example, opened from a stale link): go back to the bank.
   if (reviewMode && questions.length === 0) return <Redirect href="/mistakes" />;
@@ -150,9 +139,13 @@ export default function QuizScreen() {
     if (reviewMode) {
       const entry = reviewItems[index];
       if (right) clear(entry.mistake.key);
-      else record(entry.paper.id, entry.question.id, selected);
+      else record(entry.origin.id, entry.question.id, selected);
     } else if (paper && !right) {
       record(paper.id, question.id, selected);
+    } else if (!right) {
+      // An AI-written question is saved whole with the mistake, since the AI will not write the same one twice.
+      const origin = study?.origins[question.id];
+      if (origin) record(origin.bankKey, question.id, selected, snapshotOf(question, origin));
     }
   };
 
@@ -173,6 +166,13 @@ export default function QuizScreen() {
       } else {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
         completeSession({ academicPath: path, xp: earnedXp, answered: questions.length, correct, source: 'quiz' });
+        // These AI-written questions have now been asked, so the next quiz starts with ones the student has not seen.
+        const askedByBank: Record<string, string[]> = {};
+        for (const q of questions) {
+          const origin = study?.origins[q.id];
+          if (origin) (askedByBank[origin.bankKey] ??= []).push(q.id);
+        }
+        for (const [bank, ids] of Object.entries(askedByBank)) useQuestionBank.getState().asked(bank, ids);
         if (study?.scoreKey) useUserStore.getState().recordScore(study.scoreKey, correct, questions.length);
         router.replace({ pathname: '/feedback', params: { to: study?.returnTo ?? '/(tabs)' } });
       }
@@ -271,6 +271,7 @@ export default function QuizScreen() {
               {session.subjectLabel}
             </Text>
           </View>
+          {study ? <SourceChip source={study.source} status={study.status} /> : null}
           <View className="flex-row items-center gap-0.5 rounded-full bg-secondary-fixed/50 px-2 py-0.5">
             <Icon name="local_fire_department" size={14} color={colors.secondary} />
             <Text variant="label-sm" weight="700" className="text-secondary">

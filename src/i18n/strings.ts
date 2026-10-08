@@ -9,7 +9,7 @@ const en = {
   'tab.home': 'Home',
   'tab.learn': 'Learn',
   'tab.practice': 'Practice',
-  'tab.papers': 'Past Papers',
+  'tab.papers': 'Papers',
   'tab.profile': 'Profile',
 
   'tutor.name': 'Professor Ollie',
@@ -111,7 +111,7 @@ const en = {
   'handoff.explainMistake': 'I got this question wrong. Explain why my answer is wrong and why the correct answer is right, in simple steps. Then give me one similar question to try.',
   'handoff.weakSpots':
     'I keep getting these {subject} questions wrong. Find what they have in common, teach me the idea I am missing in simple steps, then quiz me with one question at a time.',
-  'handoff.paperReview': 'I just did a {subject} past paper ({year}) and got {score}. Here are the questions I got wrong. Explain each one briefly, then tell me what to revise first.',
+  'handoff.paperReview': 'I just did a {subject} practice paper ({year}) and got {score}. Here are the questions I got wrong. Explain each one briefly, then tell me what to revise first.',
   'handoff.lessonHelp': 'I am studying "{lesson}" ({subject}) and I am stuck. Walk me through one more worked example, step by step, then ask me to try a similar one.',
   'handoff.noneYet': 'Nothing to explain yet.',
   'handoff.lessonPreview': 'I am about to start the lesson "{lesson}" ({subject}). Give me a short, friendly preview: the key ideas, one common mistake to avoid, and one easy warm-up question.',
@@ -230,7 +230,7 @@ const fr: Record<StringKey, string> = {
   'tab.home': 'Accueil',
   'tab.learn': 'Apprendre',
   'tab.practice': "S'entraîner",
-  'tab.papers': 'Anciens sujets',
+  'tab.papers': 'Sujets',
   'tab.profile': 'Profil',
 
   'tutor.name': 'Professeur Ollie',
@@ -332,7 +332,7 @@ const fr: Record<StringKey, string> = {
   'handoff.explainMistake': "Je me suis trompé(e) sur cette question. Explique-moi pourquoi ma réponse est fausse et pourquoi la bonne réponse est juste, en étapes simples. Puis donne-moi une question semblable à essayer.",
   'handoff.weakSpots':
     "Je me trompe souvent sur ces questions de {subject}. Trouve ce qu'elles ont en commun, explique-moi l'idée qui me manque en étapes simples, puis interroge-moi une question à la fois.",
-  'handoff.paperReview': "Je viens de faire un sujet d'examen de {subject} ({year}) et j'ai obtenu {score}. Voici les questions où je me suis trompé(e). Explique chacune brièvement, puis dis-moi quoi réviser en premier.",
+  'handoff.paperReview': "Je viens de faire un sujet d'entraînement de {subject} ({year}) et j'ai obtenu {score}. Voici les questions où je me suis trompé(e). Explique chacune brièvement, puis dis-moi quoi réviser en premier.",
   'handoff.lessonHelp': "J'étudie « {lesson} » ({subject}) et je suis bloqué(e). Montre-moi encore un exemple résolu, étape par étape, puis demande-moi d'en essayer un semblable.",
   'handoff.noneYet': "Rien à expliquer pour l'instant.",
   'handoff.lessonPreview': "Je vais commencer la leçon « {lesson} » ({subject}). Donne-moi un court aperçu bienveillant : les idées clés, une erreur fréquente à éviter et une question d'échauffement facile.",

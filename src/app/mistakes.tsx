@@ -106,10 +106,10 @@ export default function MistakesScreen() {
               No mistakes to fix!
             </Text>
             <Text variant="body-md" className="max-w-xs text-center text-on-surface-variant">
-              When you get a past-paper question wrong, it lands here so you can practise it until you get it right.
+              When you get a question wrong, it lands here so you can practise it until you get it right.
             </Text>
             <View className="mt-1 w-full">
-              <TactileButton label="Try a past paper" radius={12} labelWeight="800" trailingIcon="arrow_forward" onPress={() => router.replace('/past-questions')} />
+              <TactileButton label="Try a practice paper" radius={12} labelWeight="800" trailingIcon="arrow_forward" onPress={() => router.replace('/past-questions')} />
             </View>
           </Surface>
         ) : (

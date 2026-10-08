@@ -6,7 +6,7 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
 
-const BENEFITS = ['Download past papers', 'Offline access', 'Solution PDFs', 'Full exam library', 'Unlimited practice'];
+const BENEFITS = ['Download practice papers', 'Offline access', 'Solution PDFs', 'Full exam library', 'Unlimited practice'];
 
 /** Bottom sheet shown when a free student taps a locked PDF button. */
 export function PdfPaywallSheet({ visible, onClose, onUpgrade }: { visible: boolean; onClose: () => void; onUpgrade: () => void }) {

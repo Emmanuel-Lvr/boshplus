@@ -8,6 +8,7 @@ import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { LibraryPaperCard, type PdfState } from '@/components/library/LibraryPaperCard';
 import { ContinueCard, OfflinePromoCard, SmartPracticeCard, SubjectChipCard } from '@/components/library/LibraryCards';
+import { NewPaperCard, type NewPaperOption } from '@/components/library/NewPaperCard';
 import { PdfPaywallSheet } from '@/components/library/PdfPaywallSheet';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
@@ -17,7 +18,11 @@ import { REVIEW_BATCH, resolveMistakes } from '@/data/mistakes';
 import { pathInfo } from '@/academic';
 import { continuePaper, LIBRARY_CHIPS, librarySubjects, papersForChip, progressPct, type LibraryChip, type LibraryContext } from '@/data/library';
 import { searchContent } from '@/content/search';
-import { type PastPaper } from '@/data/past-questions';
+import { getPastPapers, type PastPaper } from '@/data/past-questions';
+import { ensureAiConsent } from '@/lib/consent';
+import { nextPaperNumber, paperSubjects, writePaper } from '@/papers/write';
+import { useAiPapers } from '@/store/ai-papers';
+import { useSettingsStore } from '@/store/settings';
 import { deletePdf, downloadPaperPdf, openPdf, pdfExists } from '@/lib/pdf';
 import { useMistakesStore } from '@/store/mistakes';
 import { useAcademicProfile } from '@/store/academic';
@@ -44,6 +49,8 @@ export default function PastQuestionsScreen() {
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<Record<string, number>>({});
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [writing, setWriting] = useState<string | null>(null);
+  const aiPapers = useAiPapers((s) => s.papers);
   const timers = useRef<Record<string, ReturnType<typeof setInterval>>>({});
 
   // Forget downloads whose file has gone (for example after the app data was cleared).
@@ -56,9 +63,16 @@ export default function PastQuestionsScreen() {
     return () => Object.values(running).forEach(clearInterval);
   }, []);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the store is read through `getPastPapers`; `aiPapers` says when to read it again.
+  const papers = useMemo(() => getPastPapers(profile.path), [profile.path, aiPapers]);
   const ctx: LibraryContext = useMemo(
-    () => ({ academicPath: profile.path, subjectIds: profile.subjects, saved, downloads, sessions }),
-    [profile.path, profile.subjects, saved, downloads, sessions],
+    () => ({ academicPath: profile.path, papers, subjectIds: profile.subjects, saved, downloads, sessions }),
+    [profile.path, papers, profile.subjects, saved, downloads, sessions],
+  );
+  const series = useMemo(() => paperSubjects(profile), [profile]);
+  const newPaperOptions: NewPaperOption[] = useMemo(
+    () => series.map((s) => { const number = nextPaperNumber(papers, s.subjectId); return { subjectId: s.subjectId, name: s.name, number, locked: number > 1 && !premium }; }),
+    [series, papers, premium],
   );
   const subjectCards = useMemo(() => librarySubjects(ctx), [ctx]);
   const resume = useMemo(() => continuePaper(ctx), [ctx]);
@@ -122,7 +136,7 @@ export default function PastQuestionsScreen() {
   };
 
   const onMore = (paper: PastPaper) =>
-    Alert.alert(`${paper.subject} ${paper.year}`, 'Downloaded PDF', [
+    Alert.alert(`${paper.subject} · ${paper.label}`, 'Downloaded PDF', [
       { text: 'Open', onPress: () => open(paper) },
       {
         text: 'Delete download',
@@ -138,6 +152,36 @@ export default function PastQuestionsScreen() {
   const upgrade = () => {
     setSheetOpen(false);
     router.push('/premium');
+  };
+
+  const write = async (option: NewPaperOption) => {
+    if (writing) return;
+    if (option.locked) {
+      router.push('/paywall');
+      return;
+    }
+    const subject = series.find((s) => s.subjectId === option.subjectId);
+    if (!subject) return;
+    if (!(await ensureAiConsent())) return;
+    setWriting(option.subjectId);
+    try {
+      const result = await writePaper(profile, subject, option.number, useSettingsStore.getState().language, () => useSettingsStore.getState().aiConsent);
+      if (result.status === 'ok' && result.paper) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.push({ pathname: '/quiz', params: { paper: result.paper.id } });
+      } else {
+        Alert.alert(
+          result.status === 'offline' ? 'No internet' : 'Ollie could not write that paper',
+          result.status === 'offline'
+            ? 'Papers are written when you ask for them, so they need an internet connection. Try again when you are online.'
+            : result.status === 'too-few'
+              ? 'Not enough of the questions passed Ollie\'s second check. Please try again.'
+              : (result.message ?? 'Something went wrong. Please try again in a moment.'),
+        );
+      }
+    } finally {
+      setWriting(null);
+    }
   };
 
   const startSmart = () => {
@@ -164,7 +208,7 @@ export default function PastQuestionsScreen() {
             >
               <View className="flex-row items-center gap-2">
                 <Text variant="headline-lg-mobile" className="tracking-tight">
-                  Past Papers
+                  Practice Papers
                 </Text>
                 {premium ? <Icon name="workspace_premium" size={22} color={colors.secondary} /> : null}
               </View>
@@ -172,7 +216,7 @@ export default function PastQuestionsScreen() {
           </View>
         </View>
         <Text variant="body-md" className="-mt-2 text-on-surface-variant">
-          Practice real {info.short} exam papers and level up your skills.
+          Exam-style {info.short} papers, written by Ollie from your syllabus and checked twice.
         </Text>
 
         <View className="flex-row gap-2">
@@ -266,6 +310,8 @@ export default function PastQuestionsScreen() {
           </Text>
         </View>
 
+        {!searching && newPaperOptions.length ? <NewPaperCard options={newPaperOptions} writing={writing} onWrite={write} /> : null}
+
         {list.length ? (
           <View className="gap-3.5">
             {list.map((paper) => (
@@ -318,12 +364,12 @@ export default function PastQuestionsScreen() {
 
 function EmptyState({ shortLabel, searching, query, chip, onClear }: { shortLabel: string; searching: boolean; query: string; chip: LibraryChip; onClear: () => void }) {
   const copy = searching
-    ? { icon: 'search_off', mascot: true, title: 'No papers found', body: `We couldn't find anything for "${query}". Try a subject or a year like 2024. Only ${shortLabel} papers are shown.` }
+    ? { icon: 'search_off', mascot: true, title: 'No papers found', body: `We couldn't find anything for "${query}". Try a subject name or "Paper 2". Only ${shortLabel} papers are shown.` }
     : chip === 'saved'
       ? { icon: 'bookmark', title: 'Nothing saved yet', body: 'Tap the bookmark on any paper to keep it here for quick access.' }
       : chip === 'downloaded'
         ? { icon: 'download', title: 'No downloads yet', body: 'Premium members can download papers as PDFs and read them offline.' }
-        : { icon: 'library_books', mascot: true, title: 'No papers here', body: 'Try another filter to see more papers.' };
+        : { icon: 'library_books', mascot: true, title: 'No papers yet', body: 'Ask Ollie to write your first paper above. It takes about 20 seconds.' };
   return (
     <View className="items-center gap-2 rounded-3xl bg-surface-container-lowest p-space-lg" style={{ borderWidth: 2, borderColor: colors['surface-container-high'] }}>
       {copy.mascot ? (
@@ -339,7 +385,7 @@ function EmptyState({ shortLabel, searching, query, chip, onClear }: { shortLabe
       </Text>
       <Pressable accessibilityRole="button" onPress={onClear} className="mt-1 h-11 items-center justify-center rounded-full bg-surface-container px-5">
         <Text variant="label-md" weight="800" className="text-primary">
-          {searching ? 'Clear search' : 'Browse all papers'}
+          {searching ? 'Clear search' : 'Show everything'}
         </Text>
       </Pressable>
     </View>

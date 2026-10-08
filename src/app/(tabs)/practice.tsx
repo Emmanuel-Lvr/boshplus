@@ -127,11 +127,6 @@ export default function PracticeScreen() {
           <View className="mt-3">
             <View className="flex-row items-center gap-2">
               <Text variant="headline-sm">{dailyDrill.title}</Text>
-              <View className="rounded bg-surface-container px-2 py-0.5">
-                <Text variant="label-sm" className="text-on-surface-variant">
-                  {dailyDrill.difficulty}
-                </Text>
-              </View>
             </View>
             <Text variant="body-sm" className="mt-1 text-on-surface-variant">
               {dailyDrill.description}
@@ -177,9 +172,9 @@ export default function PracticeScreen() {
             tileBg={colors['primary-fixed']}
             tileFg={colors.primary}
             tileEdge={colors['primary-fixed-dim']}
-            title="Past Papers"
-            badge={<ModeBadge label="By year" bg={colors['surface-container']} fg={colors.primary} />}
-            description={`Real ${info.short} past papers, marked instantly`}
+            title="Practice Papers"
+            badge={<ModeBadge label="AI-written" bg={colors['surface-container']} fg={colors.primary} />}
+            description={`Exam-style ${info.short} papers, marked instantly`}
             onPress={() => router.push('/past-questions')}
             footer={
               <FooterStat icon="school" color={colors.primary} label={info.short} />

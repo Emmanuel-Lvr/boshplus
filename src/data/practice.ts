@@ -1,4 +1,5 @@
 import { pathInfo, type AcademicProfile } from '@/academic';
+import { secondsUntilMidnight } from '@/data/home';
 
 export const practiceHeader = { title: 'Practice & Master', subtitle: 'Exam prep, daily drills & AI study tools' };
 
@@ -7,11 +8,11 @@ export function dailyDrillFor(profile: AcademicProfile) {
   const info = pathInfo(profile.path);
   return {
     title: `Daily ${info.short} Drill`,
-    difficulty: 'Medium',
     description: `10 Questions · Mixed ${info.label} practice`,
     xp: 100,
     streakBonus: 0,
     completed: '',
-    secondsLeft: 4 * 3600 + 32 * 60 + 12,
+    // Until the day's questions change (they are chosen per day on the device).
+    secondsLeft: secondsUntilMidnight(),
   };
 }

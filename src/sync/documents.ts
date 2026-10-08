@@ -2,6 +2,8 @@ import { changeAcademicPath } from '@/academic/switch';
 import { isAcademicPath, type AcademicProfile } from '@/academic';
 import { useAcademicStore } from '@/store/academic';
 import { useMistakesStore, type Mistake } from '@/store/mistakes';
+import { useAiPapers } from '@/store/ai-papers';
+import { useQuestionBank } from '@/store/question-bank';
 import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
 import { useSettingsStore } from '@/store/settings';
@@ -161,6 +163,9 @@ export function wipeLocalAccountData(): void {
   useUserStore.setState({ name: 'Student', email: null, totalXp: 0, streak: 0, longestStreak: 0, lastActive: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
   usePapersStore.setState({ best: {}, last: null, sessions: {}, saved: [], downloads: {} });
   useMistakesStore.setState({ items: {}, lastReview: null });
+  // Saved AI-written questions are made for this student's lessons and mistakes, so they go too.
+  useQuestionBank.getState().clear();
+  useAiPapers.getState().clear();
   useTutorStore.getState().clearAll();
   useOnboardingStore.getState().reset();
   useAcademicStore.setState({ profile: null, epoch: 0 });

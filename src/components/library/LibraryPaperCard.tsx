@@ -51,13 +51,14 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
             {examLabel(paper)}
           </Text>
         </View>
-        <View className="rounded-md bg-secondary-fixed px-2 py-1">
-          <Text variant="label-sm" weight="900" className="text-on-secondary-fixed" style={{ letterSpacing: 0.6 }}>
-            {paper.year}
+        <View className="flex-row items-center gap-1 rounded-md bg-tertiary-fixed px-2 py-1">
+          {paper.ai ? <Icon name="auto_awesome" size={12} color={colors.tertiary} /> : null}
+          <Text variant="label-sm" weight="900" className="text-tertiary" style={{ letterSpacing: 0.6 }}>
+            {paper.ai ? 'AI-WRITTEN' : String(paper.year)}
           </Text>
         </View>
-        <Text variant="label-sm" weight="800" className="flex-1 text-on-surface-variant" style={{ letterSpacing: 0.4 }}>
-          Paper {paper.paper}
+        <Text variant="label-sm" weight="800" numberOfLines={1} className="flex-1 text-on-surface-variant" style={{ letterSpacing: 0.4 }}>
+          {paper.label}
         </Text>
         {pdf === 'downloaded' ? (
           <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={onMore} hitSlop={8} className="h-8 w-8 items-center justify-center">
