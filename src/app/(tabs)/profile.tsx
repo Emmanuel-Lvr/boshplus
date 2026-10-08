@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/Text';
 import { getSpecialization, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
 import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
+import { MasteryRowView } from '@/components/profile/MasteryRowView';
 import { useT } from '@/i18n';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
@@ -277,30 +278,7 @@ export default function ProfileScreen() {
           ) : null}
           <View className="gap-space-md">
             {mastery.map((m) => (
-              <View key={m.name} className="gap-1.5">
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-2">
-                    <Text variant="label-lg">{m.name}</Text>
-                    <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: m.weak ? colors['error-container'] : colors['surface-container'] }}>
-                      <Text variant="label-sm" weight={m.weak ? '700' : undefined} style={{ color: m.weak ? colors.error : colors['on-surface-variant'] }}>
-                        {m.badge}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text variant="label-md" weight="900" style={{ color: m.weak ? colors.error : colors['on-surface'] }}>
-                    {m.quiz}
-                  </Text>
-                </View>
-                <ProgressBar value={m.pct} height={10} color={m.fill} />
-                <View className="flex-row items-center justify-between">
-                  <Text variant="body-sm" className="text-on-surface-variant">
-                    {m.detailLeft}
-                  </Text>
-                  <Text variant="body-sm" weight="700" style={{ color: m.weak ? colors.error : colors['on-surface'] }}>
-                    {m.detailRight}
-                  </Text>
-                </View>
-              </View>
+              <MasteryRowView key={m.name} row={m} />
             ))}
           </View>
         </Surface>
