@@ -26,9 +26,9 @@ describe('syllabus data files', () => {
     expect(missing).toEqual([]);
   });
 
-  it('holds the three official syllabuses published by the Board', () => {
+  it('holds the three syllabuses published by the Board, and the Lower and Upper Sixth Biology syllabus', () => {
     const withSyllabus = Object.entries(official as Record<string, { syllabus?: unknown }>).filter(([, v]) => v.syllabus).map(([k]) => k).sort();
-    expect(withSyllabus).toEqual(['A0730', 'O0550', 'O0590']);
+    expect(withSyllabus).toEqual(['A0710', 'A0730', 'O0550', 'O0590']);
   });
 
   it('keeps every path represented in the catalogue', () => {

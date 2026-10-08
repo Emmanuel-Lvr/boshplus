@@ -44,6 +44,8 @@ example
 
 # Official GCE Board PDFs (large; re-download with docs/gce-syllabuses/official/README.md)
 docs/gce-syllabuses/official/*.pdf
+# ...except the Biology syllabus: it cannot be re-downloaded (it was supplied to the project), so git must keep it.
+!docs/gce-syllabuses/official/0710-BIOLOGY-Lower-and-Upper-Sixth-Syllabus.pdf
 
 # Production export (expo export)
 /dist

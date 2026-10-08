@@ -20,3 +20,8 @@
 ## What is still missing
 
 The full topic and sub-topic lists live in Word files that kamerpower links on personal Dropbox accounts. They were **not** downloaded (files from untrusted sources are not fetched). If you download them yourself into this folder, they can be turned into proper syllabus data the same way the HND and BTS programmes were (see `docs/academic-context.md`). Not covered at all: Chemistry, Biology, Economics, Computer Science, Literature, History and Commerce syllabus documents.
+
+## Update: Biology (A Level, 0710) now has its syllabus
+
+A Lower and Upper Sixth Biology syllabus was supplied to the project and is built into the app's data (`docs/gce-syllabuses/official/README.md` says how). Unlike the topic domains above, this is the full topic list, with the content of each topic, for both years. Its publisher is not named in the file, so the app calls it "the Biology syllabus supplied to the project", not "the GCE Board's".
+

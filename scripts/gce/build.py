@@ -2,10 +2,10 @@
 
 Run from the repo root with PyMuPDF installed:  python scripts/gce/build.py
 Output keys are "<O|A><code>" (for example "O0550", "A0765"). Each entry may hold:
-  syllabus  condensed text of the Board's own syllabus (only for the syllabuses published on camgceb.org)
+  syllabus  condensed text of a syllabus: the Board's own (the ones published on camgceb.org), or a curated digest (see CURATED)
   report    {year, intro, weaknesses, recommendations} from the Board's subject (examiner) report
 """
-import json, re, sys, unicodedata
+import json, os, re, sys, unicodedata
 import pymupdf
 
 SRC = 'docs/gce-syllabuses/official'
@@ -15,6 +15,16 @@ SYLLABI = {  # file -> (key, name, label)
     '0730-ENGLISH-LANGUAGE-REVIEWED-SYLLABUS.pdf': ('A0730', 'English Language', 'GCE Board reviewed syllabus 0730 (Advanced Level)'),
     '0550-GEOGRAPHY-SYLLABUS-REVIEW-2022.pdf': ('O0550', 'Geography', 'GCE Board syllabus review 2022, 0550 (Ordinary Level)'),
     '0590-LOGIC-Syllabus-Review.pdf': ('O0590', 'Logic', 'GCE Board revised syllabus 0590 (Ordinary Level, first examined June 2025)'),
+}
+# Syllabuses whose PDF is a large table that text extraction scrambles (columns run together). For these, the text in the
+# digest file is written by hand from the PDF, topic by topic, and kept next to it. file -> (key, name, label, digest file).
+CURATED = {
+    '0710-BIOLOGY-Lower-and-Upper-Sixth-Syllabus.pdf': (
+        'A0710',
+        'Biology',
+        'Biology syllabus for Lower and Upper Sixth Forms (competency-based programme; the file supplied to the project does not name its publisher)',
+        'A0710-biology-digest.txt',
+    ),
 }
 # report file -> (level, year)
 REPORTS = {
@@ -123,6 +133,10 @@ def main():
     for f, (key, name, label) in SYLLABI.items():
         t = flat(text_of(f'{SRC}/{f}'))
         out.setdefault(key, {'name': name})['syllabus'] = {'source': label, 'text': condense(key, t)}
+    for f, (key, name, label, digest) in CURATED.items():
+        assert os.path.exists(f'{SRC}/{f}'), f'missing source PDF {f}'  # the digest must always sit next to the PDF it summarises
+        text = flat(open(f'{SRC}/{digest}', encoding='utf-8').read())
+        out.setdefault(key, {'name': name})['syllabus'] = {'source': label, 'text': text}
     for f, (level, year) in REPORTS.items():
         t = text_of(f'{SRC}/{f}')
         for code, (a, b) in sections(t, O_CODES if level == 'O' else A_CODES).items():

@@ -6,6 +6,8 @@ import { getOfficialSpecialty, resolveSpecialtyId } from '@/academic/syllabus';
 import type { AcademicProfile } from '@/academic/types';
 
 const MAX_CHARS = 9000;
+/** How much of one GCE subject's syllabus text goes to the AI. Long enough for the whole Biology syllabus (about 12,400 characters), so no topic is cut off. */
+export const MAX_SYLLABUS_CHARS = 12500;
 
 /**
  * The official programme text (objective, course units and topics) for a student's HND or BTS specialty,
@@ -37,8 +39,9 @@ const gceKey = (path: 'GCE_OL' | 'GCE_AL', code: string) => `${path === 'GCE_OL'
 
 /**
  * What the tutor knows about a GCE student's subjects, in two clearly separated parts:
- * - `official`: text published by the GCE Board itself (the revised syllabuses on camgceb.org for English Language,
- *   Geography and Logic, and the examiner subject reports: paper structure and what candidates got wrong).
+ * - `official`: syllabus text and examiner reports: the GCE Board's own revised syllabuses (camgceb.org: English Language,
+ *   Geography, Logic), the Lower and Upper Sixth Biology syllabus supplied to the project (its publisher is not named in the
+ *   file, so its `source` label says exactly that), and the examiner subject reports (paper structure, what candidates got wrong).
  * - `unofficial`: an outline gathered from public websites, used only for subjects with no official syllabus text.
  * Server only. See docs/gce-syllabuses/.
  */
@@ -52,7 +55,7 @@ export function gceContextFor(profile: AcademicProfile): { official: string | nu
     const key = gceKey(profile.path, code);
     const entry = OFFICIAL[key];
     const lines: string[] = [];
-    if (entry?.syllabus) lines.push(`  Official syllabus (${entry.syllabus.source}): ${entry.syllabus.text.slice(0, 10500)}`);
+    if (entry?.syllabus) lines.push(`  Official syllabus (${entry.syllabus.source}): ${entry.syllabus.text.slice(0, MAX_SYLLABUS_CHARS)}`);
     if (entry?.report) {
       lines.push(`  Examiner report ${entry.report.year}, paper structure: ${entry.report.intro.slice(0, 550)}`);
       if (entry.report.weaknesses) lines.push(`  Examiners found candidates weak at: ${entry.report.weaknesses.slice(0, 900)}`);

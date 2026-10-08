@@ -19,8 +19,11 @@ export interface TopicGroup {
 }
 
 /**
- * Topic headings copied from the GCE Board's own syllabuses (camgceb.org): the three it publishes for free.
- * Other GCE subjects use the unofficial outline gathered from public websites (see docs/gce-syllabuses).
+ * Topic headings from the syllabuses we hold: the three the GCE Board publishes for free (camgceb.org), and the Lower and
+ * Upper Sixth Biology syllabus (A0710; see docs/gce-syllabuses/official/A0710-biology-digest.txt). Other GCE subjects use the
+ * unofficial outline gathered from public websites (see docs/gce-syllabuses). The Biology topics keep the syllabus's own
+ * order and names, Lower Sixth first, then Upper Sixth; "Philosophy of Biology" (how to study biology) is left out because
+ * it has nothing a multiple-choice question could test.
  */
 const BOARD_TOPICS: Record<string, { title: string; hint: string }[]> = {
   O0550: [
@@ -39,6 +42,38 @@ const BOARD_TOPICS: Record<string, { title: string; hint: string }[]> = {
     { title: 'Mediate Inference (Syllogism)', hint: 'figures, moods and rules of the categorical syllogism' },
     { title: 'Other Types of Arguments', hint: 'hypothetical, disjunctive and other argument forms' },
     { title: 'Informal Fallacies', hint: 'fallacies of language, relevance and ambiguity' },
+  ],
+  A0710: [
+    { title: 'Microscopy (Lower Sixth)', hint: 'types and uses of microscopes, light vs electron microscope, parts of the light microscope, wet mounts, magnification and measuring size' },
+    { title: 'Organisms and the Variety of Life (Lower Sixth)', hint: 'taxonomy, classification, binomial nomenclature, five kingdoms; viruses, bacteria, protoctista, fungi, plants and animals: characteristics, life cycles, importance' },
+    { title: 'Biomolecules (Lower Sixth)', hint: 'carbohydrates, lipids, proteins and nucleic acids: elements, structure, sources, functions, food tests, DNA vs RNA' },
+    { title: 'Gene Control and Protein Synthesis (Lower Sixth)', hint: 'genetic code, introns and exons, Jacob-Monod hypothesis, DNA replication, transcription and translation' },
+    { title: 'Enzymology (Lower Sixth)', hint: 'properties, classification and structure of enzymes, cofactors, mechanism of action, factors affecting activity, inhibitors, uses' },
+    { title: 'Cytology (Lower Sixth)', hint: 'plant and animal cells, cell wall, membrane and transport (diffusion, osmosis, active transport), organelles, hypotonic, hypertonic and isotonic solutions' },
+    { title: 'Plant Tissues (Lower Sixth)', hint: 'classification of plant tissues, xylem and phloem: location, function, maintenance' },
+    { title: 'Animal Tissues (Lower Sixth)', hint: 'levels of organisation, classification, structure, function, location, body systems, related diseases' },
+    { title: 'Environmental Biology (Lower Sixth)', hint: 'ecosystems, energy flow, carbon, nitrogen and water cycles, food chains and pyramids, succession, pollution, climate change, conservation, natural disasters' },
+    { title: 'Biotechnology and Genetic Engineering (Lower Sixth)', hint: 'biotechnological processes, food technology, genetic engineering, insulin, DNA fingerprinting and PCR, monoclonal antibodies, genetic counselling' },
+    { title: 'Agriculture: Plant Production (Lower Sixth)', hint: 'soil, fertilizers and amendments, plant nutrition, plant diseases, farming methods, sustainable farming, Cameroon crops' },
+    { title: 'Coordination in Plants (Upper Sixth)', hint: 'plant hormones, tropism, nastism and taxism, photoperiodism, phytochrome, vernalisation, gibberellins and dormancy' },
+    { title: 'Growth and Development in Plants and Insects (Upper Sixth)', hint: 'types of growth, growth curves, primary growth in flowering plants, growth in insects and its hormones, apical dominance' },
+    { title: 'Nutrition in Plants (Upper Sixth)', hint: 'mineral nutrition and deficiency, transpiration, photosynthesis (pigments, spectra, light and dark reactions, C3, C4 and CAM), translocation' },
+    { title: 'Gaseous Exchange and Cellular Respiration (Upper Sixth)', hint: 'gaseous exchange in plants, respiratory surfaces and pigments, aerobic and anaerobic respiration, glycolysis, TCA cycle, electron transport' },
+    { title: 'Reproduction in Plants (Upper Sixth)', hint: 'vegetative propagation, flower structure, pollination, fertilization, fruits and seed dispersal, seed germination' },
+    { title: 'Classical Genetics (Upper Sixth)', hint: 'Mendel and Morgan, monohybrid and dihybrid crosses, gene interaction, multiple alleles, linkage, interpreting genetic results' },
+    { title: 'Evolution (Upper Sixth)', hint: 'Malthus, Wallace and Darwin, Darwinism and neo-Darwinism, sources of variation, mechanisms of evolution and speciation' },
+    { title: 'Nutrition in Animals and Humans (Upper Sixth)', hint: 'classes of food, balanced diet, the digestive system and its diseases, absorption' },
+    { title: 'Transport in Animals and Humans (Upper Sixth)', hint: 'blood vessels, the heart, blood groups and diseases, lymphatic system, immune system, first aid for bleeding' },
+    { title: 'Gaseous Exchange and Respiratory Diseases (Upper Sixth)', hint: 'the human respiratory system, ventilation and its control, respiratory diseases, effects of smoking' },
+    { title: 'Homeostasis (Upper Sixth)', hint: 'control of body temperature, blood sugar, water and salt, pH, ventilation and heart rate, diabetes' },
+    { title: 'Excretion and Osmoregulation (Upper Sixth)', hint: 'the excretory system, kidney structure and urine formation, water balance, liver, diseases' },
+    { title: 'Reproduction in Humans (Upper Sixth)', hint: 'reproductive systems, puberty, gamete formation, fertilization to birth, pregnancy, birth control, STIs and HIV/AIDS' },
+    { title: 'Growth and Development in Humans (Upper Sixth)', hint: 'factors affecting growth in humans, disorders, harmful and helpful practices' },
+    { title: 'Genetics in Humans (Upper Sixth)', hint: 'mutation, variation, population genetics, genetic diseases and counselling, pedigrees' },
+    { title: 'Coordination in Animals (Upper Sixth)', hint: 'eye, ear, nose and skin, neurons and impulse transmission, brain and spinal cord, reflexes, endocrine glands and hormones' },
+    { title: 'Support and Movement (Upper Sixth)', hint: 'types of skeleton, the human skeleton, long bone, joints, muscles, disorders, first aid for fractures' },
+    { title: 'First Aid (Upper Sixth)', hint: 'rules and first aid box, first aid for sports injuries, road accidents, animal bites, asthma' },
+    { title: 'Agriculture: Animal Production (Upper Sixth)', hint: 'rearing techniques, animal nutrition and rations, animal diseases, sustainable rearing of snail, bee, fish, birds and livestock' },
   ],
   A0730: [
     { title: 'Reading Comprehension', hint: 'understanding and answering questions on passages' },
