@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import type { AcademicProfile } from '@/academic';
-import { getPaper, getPastPapers, getPaperSubjects, getSamplePapers, papersFor } from '@/data/past-questions';
+import { paperHtml } from '@/lib/pdf';
+import { getPaper, getPaperSubject, getPastPapers, getPaperSubjects, getSamplePapers, papersFor } from '@/data/past-questions';
 import { LibraryContext, librarySubjects, matchesSearch, papersForChip } from '@/data/library';
 import type { PracticeQuestion } from '@/lib/practice';
 import { nextPaperNumber, PAPER_BATCHES, PAPER_MAX, PAPER_MIN, paperIsFree, paperSubjects, writePaper, type WriteDeps } from '@/papers/write';
@@ -124,6 +125,27 @@ describe('paperSubjects and numbering', () => {
   });
 });
 
+describe('a paper is named after what it is about', () => {
+  it('keeps the colour and icon of its subject but the name of its own title, so an HND programme paper is not called "Computer Science"', () => {
+    const programme = { subjectId: 'hnd-cs', name: 'Information Systems Management', group: 'hnd-information-systems-management' };
+    const hnd: AcademicProfile = { path: 'HND', subjects: ['hnd-cs'], specialization: 'hnd-information-systems-management' };
+    const w = world();
+    return writePaper(hnd, programme, 1, 'en', () => true, w.deps).then(({ paper }) => {
+      const subject = getPaperSubject(paper!);
+      expect(subject.name).toBe('Information Systems Management');
+      expect(subject.id).toBe('hnd-cs');
+      expect(subject.key).toBe('compsci');
+    });
+  });
+
+  it('is unchanged for a GCE paper, whose title is its subject', async () => {
+    const w = world();
+    const { paper } = await writePaper(maths, subject, 1, 'en', () => true, w.deps);
+    expect(getPaperSubject(paper!).name).toBe('Pure Mathematics with Mechanics');
+    expect(getPaperSubject(getSamplePapers('GCE_AL')[0]).name).toBe(getSamplePapers('GCE_AL')[0].subject);
+  });
+});
+
 describe('where papers are looked up', () => {
   it('lists only AI papers as papers, newest first, and only for their own path', async () => {
     const w = world();
@@ -169,6 +191,15 @@ describe('the library', () => {
     expect(librarySubjects(ctxFor()).map((s) => [s.id, s.papers])).toEqual([['al-math', 1], ['al-physics', 0]]);
   });
 
+  it('for HND and BTS lists the programmes that have papers, named as the papers name them, and nothing before the first paper', async () => {
+    const hnd: AcademicProfile = { path: 'HND', subjects: ['hnd-cs', 'hnd-db', 'hnd-network'], specialization: 'hnd-information-systems-management' };
+    const hndCtx = (): LibraryContext => ({ academicPath: 'HND', papers: getPastPapers('HND'), subjectIds: hnd.subjects, saved: [], downloads: {}, sessions: {} });
+    expect(librarySubjects(hndCtx())).toEqual([]);
+    const w = world();
+    await writePaper(hnd, { subjectId: 'hnd-cs', name: 'Information Systems Management', group: 'hnd-information-systems-management' }, 1, 'en', () => true, w.deps);
+    expect(librarySubjects(hndCtx()).map((s) => [s.id, s.name, s.papers])).toEqual([['hnd-cs', 'Information Systems Management', 1]]);
+  });
+
   it('falls back to every subject of the path when the student picked none', () => {
     expect(librarySubjects({ ...ctxFor(), subjectIds: [] }).length).toBeGreaterThan(2);
   });
@@ -187,5 +218,22 @@ describe('the library', () => {
     expect(matchesSearch(first, 'mathematics')).toBe(true);
     expect(matchesSearch(first, 'physics')).toBe(false);
     expect(matchesSearch(first, '2019')).toBe(false);
+  });
+});
+
+describe('the PDF of an AI paper', () => {
+  it('is titled with the paper’s own label and name, numbers every question, escapes markup, and gives a marking scheme with the right letters', async () => {
+    const w = world(async () => batch(9).map((x, i) => (i === 0 ? { ...x, prompt: 'Is 3 < 5 & 5 > 3?' } : x)));
+    const { paper } = await writePaper(maths, subject, 2, 'en', () => true, w.deps);
+    const html = paperHtml(paper!);
+    expect(html).toContain('Pure Mathematics with Mechanics');
+    expect(html).toContain('Practice Paper 2');
+    expect(html).toContain('AI-written · exam style');
+    expect(html).not.toMatch(/\b20(19|2\d)\b.*Paper 2/);
+    expect(html).toContain('3 &lt; 5 &amp; 5 &gt; 3');
+    expect(html).not.toContain('3 < 5 & 5');
+    const marks = [...html.matchAll(/<p><b>(\d+)\. ([A-D])<\/b>/g)];
+    expect(marks).toHaveLength(paper!.questions.length);
+    marks.forEach((m, i) => expect(m[2]).toBe('ABCD'[paper!.questions[i].correct]));
   });
 });

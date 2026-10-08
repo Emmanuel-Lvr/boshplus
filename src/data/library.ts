@@ -54,8 +54,18 @@ export interface LibrarySubject {
   papers: number;
 }
 
-/** The subjects shown as quick filters: the student's own, or every subject of the path when they have not picked any. Each can have papers written for it, so none is left out for having none yet. */
+/** The subjects shown as quick filters: the student's own, or every subject of the path when they have not picked any. Each can have papers written for it, so none is left out for having none yet (GCE). */
 export function librarySubjects(ctx: LibraryContext): LibrarySubject[] {
+  // HND and BTS papers are about the student's programme, not about one of the generic subjects: show the programmes that have papers, named as the papers name them.
+  if (ctx.academicPath === 'HND' || ctx.academicPath === 'BTS') {
+    const byId = new Map<string, LibrarySubject>();
+    for (const p of pathPapers(ctx)) {
+      const subject = getPaperSubject(p);
+      const have = byId.get(subject.id);
+      byId.set(subject.id, have ? { ...have, papers: have.papers + 1 } : { id: subject.id, key: subject.key, name: subject.name, icon: subject.icon, papers: 1 });
+    }
+    return [...byId.values()];
+  }
   const mine = ctx.subjectIds.map((id) => getSubject(id)).filter((s): s is Subject => !!s && s.academicPath === ctx.academicPath);
   const subjects = mine.length ? mine : getSubjectsForAcademicPath(ctx.academicPath);
   return subjects.map((s) => ({ id: s.id, key: s.key, name: s.name, icon: s.icon, papers: pathPapers(ctx).filter((p) => p.subjectId === s.id).length }));

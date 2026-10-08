@@ -280,10 +280,10 @@ export default function PastQuestionsScreen() {
           <ContinueCard paper={resume} answered={sessions[resume.id].answers.length} onContinue={() => practice(resume)} />
         ) : null}
 
-        {!searching ? (
+        {!searching && subjectCards.length ? (
           <View className="gap-space-sm">
             <View className="flex-row items-center justify-between">
-              <Text variant="headline-sm">Your Subjects</Text>
+              <Text variant="headline-sm">{info.family === 'GCE' ? 'Your Subjects' : 'Your Programme'}</Text>
               {subjectFilter ? (
                 <Pressable accessibilityRole="button" onPress={() => setSubjectFilter(null)}>
                   <Text variant="label-md" weight="800" className="text-primary">

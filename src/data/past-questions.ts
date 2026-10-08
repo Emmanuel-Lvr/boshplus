@@ -154,5 +154,9 @@ export const getPaperSubjects = (path: AcademicPath): Subject[] => {
 
 export const papersFor = (path: AcademicPath, subjectId: string): PastPaper[] => getPastPapers(path).filter((p) => p.subjectId === subjectId);
 
-/** The subject a paper belongs to. */
-export const getPaperSubject = (paper: PastPaper): Subject => getSubject(paper.subjectId)!;
+/**
+ * The subject a paper belongs to, for its colour and icon, with the paper's own name. For HND and BTS the paper is about the
+ * student's programme (for example "Information Systems Management"), while its subject is only one of the generic subjects,
+ * so the name always comes from the paper.
+ */
+export const getPaperSubject = (paper: PastPaper): Subject => ({ ...getSubject(paper.subjectId)!, name: paper.subject });
