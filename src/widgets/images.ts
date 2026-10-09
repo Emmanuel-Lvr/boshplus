@@ -6,7 +6,7 @@ import { images } from '@/assets';
 import type { WidgetPose } from './snapshot';
 
 /** Bump when Ollie's artwork changes, so the widget picks up the new files. */
-const VERSION = 1;
+const VERSION = 3;
 
 /**
  * Puts one of Ollie's existing pictures into the folder the app shares with its widget (the widget cannot read the app's own

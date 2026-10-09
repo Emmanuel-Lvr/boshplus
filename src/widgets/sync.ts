@@ -1,6 +1,6 @@
 import { AppState, Platform } from 'react-native';
 
-import { dailyGoalFor } from '@/academic';
+import { dailyGoalFor, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
 import { resumeFor, resumeFromPapers } from '@/data/home';
 import { useAcademicStore } from '@/store/academic';
@@ -35,20 +35,19 @@ export function readWidgetInput(): WidgetInput {
   const profile = useAcademicStore.getState().profile;
   const signedIn = useSessionStore.getState().signedIn;
   const base = { signedIn, name: user.name, streak: user.streak, longestStreak: user.longestStreak, lastActive: user.lastActive, daily: user.daily };
-  if (!profile) return { ...base, path: null, goal: 0, hasLessons: false, resume: null };
+  if (!profile) return { ...base, path: null, track: '', goal: 0, hasLessons: false, resume: null };
 
   const course = getActiveCourse(profile.path, profile.subjects);
-  const lessonIds = user.lessonsDone;
   let resume: WidgetInput['resume'] = null;
   if (course) {
-    const r = resumeFor(course, lessonIds);
-    resume = { title: r.title, href: r.href };
+    const r = resumeFor(course, user.lessonsDone);
+    resume = { title: r.title, href: r.href, progress: r.progress, minutes: r.minutesLeft, tip: r.tip };
   } else {
     const { sessions, best } = usePapersStore.getState();
     const r = resumeFromPapers(profile.path, profile.subjects, sessions, best);
-    if (r) resume = { title: r.title, href: r.href };
+    if (r) resume = { title: r.title, href: r.href, progress: r.progress, minutes: r.minutesLeft };
   }
-  return { ...base, path: profile.path, goal: dailyGoalFor(profile), hasLessons: !!course, resume };
+  return { ...base, path: profile.path, track: pathInfo(profile.path).short, goal: dailyGoalFor(profile), hasLessons: !!course, resume };
 }
 
 /** One pass runs at a time, in order, so two quick changes cannot leave the widget half-updated. */
