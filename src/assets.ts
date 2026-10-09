@@ -30,7 +30,6 @@ export const images = {
   oops: require('../assets/images/mascot/mascot-oops.png'),
   /** "Level 19 unlocked" art for the level-up card (the level number is baked into the image). */
   levelBadge: require('../assets/images/mascot/level-badge.png'),
-  forumDiagram: require('../assets/images/stitch/forum-diagram.jpg'),
   scannerBg: require('../assets/images/stitch/scanner-bg.jpg'),
   progressStudent: require('../assets/images/stitch/progress-student.jpg'),
   avatars: [

@@ -15,6 +15,7 @@ now also know *which student* is asking, so limits count per account.
 | End to end: real client code, real server routes, real SQL | Verified locally with the stand-in stack below |
 | App: Clerk sign-up (with emailed code), log-in (new-phone code, forgotten password), log-out, delete account | Built. The decisions are tested with scripted stand-ins for Clerk (`src/auth/flows.ts`, `src/__tests__/auth-flows.test.ts`), and the compiler checks they fit Clerk's real types. **Not yet tried against a real Clerk account**: see "Trying it on a phone" below. |
 | App: sync starts after sign-in, "Restoring your progress" on a new phone, "Back up my chats" switch, "Backed up ..." line, "Back up now" | Built (Settings > Your account) |
+| Student forum (Profile > Community > Student Forum): `/api/community`, `supabase/migrations/0002_community.sql`, safety check in `src/server/community-safety.ts` | Built, tested on a real Postgres and end to end against the stand-in stack with the real Gemini check. Needs step 1b below on your Supabase. |
 | Premium checked on the server, payments | Not started |
 
 Without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` the app behaves exactly as it did before accounts: the old placeholder sign-up and
@@ -25,6 +26,8 @@ log-in run, and nothing syncs. With the key, the real screens replace them (the 
 ### 1. Supabase (the database)
 1. Create a project at https://supabase.com (free tier is fine). Pick a region close to your students.
 2. Open **SQL Editor**, paste the whole of `supabase/migrations/0001_user_data.sql`, run it.
+   1b. Then run **`supabase/migrations/0002_community.sql`** the same way (it needs 0001 first). It adds the student forum: posts, replies,
+   likes and reports. Until you do, the forum shows an error instead of posts and everything else keeps working. It is safe to run twice.
 3. **Project Settings > API Keys**: copy the **Project URL** and the **secret key** (`sb_secret_...`).
    The secret key is a password for the whole database: it goes only on the server, never in the app, never in git.
 

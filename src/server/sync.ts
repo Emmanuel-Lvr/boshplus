@@ -1,4 +1,5 @@
-import { rpc, type DbConfig } from './supabase';
+import { eraseForum } from './community';
+import { DbError, rpc, type DbConfig } from './supabase';
 
 /**
  * Cloud sync of a student's data: one JSON document per area (see supabase/migrations). The server treats each document
@@ -73,6 +74,13 @@ export interface EraseResult {
  */
 export async function eraseUser(userId: string, config?: DbConfig | null, env: Record<string, string | undefined> = process.env): Promise<EraseResult> {
   const documents = await rpc<number>('sync_delete_user', { p_user: userId }, config);
+  // What the student wrote in the forum leaves with them. A database that has not had the forum migration yet has nothing to remove.
+  try {
+    await eraseForum(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] forum content could not be removed (is supabase/migrations/0002_community.sql applied?)');
+  }
   const secret = env.CLERK_SECRET_KEY?.trim();
   if (!secret) return { documents, accountDeleted: false };
   try {

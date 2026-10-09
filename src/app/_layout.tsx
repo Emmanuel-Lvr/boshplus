@@ -84,6 +84,8 @@ function RootStack() {
           <Stack.Screen name="academic-profile" />
           <Stack.Screen name="change-path" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="discussion" />
+          <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="paywall" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         </Stack.Protected>
         <Stack.Protected guard={!ready}>

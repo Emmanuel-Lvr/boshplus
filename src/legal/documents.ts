@@ -11,7 +11,7 @@ export const LEGAL = {
   /** The youngest student we allow. */
   minAge: 13,
   /** Shown at the top of both documents. */
-  updated: '7 October 2026',
+  updated: '9 October 2026',
 } as const;
 
 export interface LegalSection {
@@ -45,8 +45,9 @@ export const PRIVACY: LegalDocument = {
         'Your study profile: your exam path and subjects.',
         'Your progress: XP, streak, lessons finished, quiz and past-paper scores, the questions you got wrong, and how active you were each day.',
         'Your settings: language, tutor mode, read-aloud voice, sounds and tips.',
+        'What you post in the Community forum: the questions and replies you write, which course and topic they belong to, and the likes and reports you make. Other students on your course see your posts with your first name and your level beside them, never your email address.',
         'Your AI chats and scan history: saved on your phone. They go to your account only if you turn on "Back up my chats" in Settings. It is off unless you switch it on.',
-        'What you send to the AI: the questions you type, the photos you scan and the voice notes you record. If you use the natural read-aloud voice, the text of the answer is sent as well, so that audio can be made.',
+        'What you send to the AI: the questions you type, the photos you scan, the voice notes you record and the forum posts you write (the AI reads each post once, to check it is safe, before it appears). If you use the natural read-aloud voice, the text of the answer is sent as well, so that audio can be made.',
         'Technical information: your IP address and a random number that identifies your installation of the app. We use them only to stop abuse, by counting how many requests are made. These counters expire within a day.',
         'Usage statistics: only if you switch on "Share anonymous usage statistics". They record which features are used, never your questions, photos or name.',
       ],
@@ -67,7 +68,7 @@ export const PRIVACY: LegalDocument = {
       bullets: [
         'Clerk: signs you in and holds your email address.',
         'Supabase: the database where your profile, progress, mistakes, settings and (if you chose) chats are stored.',
-        "Google (Gemini AI): receives your questions, photos, voice notes and answers to read aloud, to produce a reply. Google handles that content under its own terms and privacy policy. Please do not include your name, phone number or other personal details in what you send. If we move to a different AI provider, we will update this policy.",
+        "Google (Gemini AI): receives your questions, photos, voice notes, forum posts and answers to read aloud, to produce a reply or to check a post. Google handles that content under its own terms and privacy policy. Please do not include your name, phone number or other personal details in what you send. If we move to a different AI provider, we will update this policy.",
         'Our hosting provider: runs our server and may keep standard server logs, such as the time and IP address of a request, for a short time for security.',
         'PostHog: only if you switch on usage statistics.',
       ],
@@ -75,13 +76,14 @@ export const PRIVACY: LegalDocument = {
     {
       heading: 'What our server keeps',
       paragraphs: [
-        'Our server passes your questions, photos and voice notes to the AI provider and returns the answer. It does not save them. Your account data in the database is kept until you delete your account. Photos and voice notes are not stored in your account.',
+        'Our server passes your questions, photos and voice notes to the AI provider and returns the answer. It does not save them. Forum posts and replies are saved in our database so other students can read them, and stay until you delete them or delete your account. A post that several students report is hidden from the forum, and we may keep it for review. Your account data in the database is kept until you delete your account. Photos and voice notes are not stored in your account.',
       ],
     },
     {
       heading: 'Your choices',
       bullets: [
-        'Delete your account: Settings → Your account → Delete my account. This erases everything we hold about you in our database and removes your login.',
+        'Delete your account: Settings → Your account → Delete my account. This erases everything we hold about you in our database, including your forum posts, replies and likes, and removes your login.',
+        'Delete a forum post or reply of yours at any time, from the post itself (the ⋯ button).',
         'Back up my chats: switch it off in Settings and your backed-up chats are deleted from our database.',
         'Delete AI chats and scans from this phone: Settings → AI & privacy.',
         'AI features, usage statistics and the natural voice can each be switched off in Settings.',
@@ -136,6 +138,17 @@ export const TERMS: LegalDocument = {
         'send the AI tutor anything unlawful, abusive or harmful, or other people’s personal details;',
         'copy, resell or scrape the app’s lessons, questions or answers;',
         'use the app to cheat in an exam.',
+      ],
+    },
+    {
+      heading: 'The community forum',
+      paragraphs: ['The forum is a place for students on the same course to help each other. By posting you agree to:'],
+      bullets: [
+        'be kind: no insults, bullying, hate, threats or sexual content;',
+        'keep personal details out: no phone numbers, email addresses, links or social media accounts, yours or anyone else’s;',
+        'never buy, sell or share leaked exam papers or answers;',
+        'post only your own words and questions about your studies.',
+        'Every post and reply is checked by software before it appears, and other students can report it. We may hide or delete content, and close accounts that break these rules. Answers from other students can be wrong, so check anything important with your textbook or teacher. If something upsets you, tell a parent or teacher, and write to us at the contact address below.',
       ],
     },
     {

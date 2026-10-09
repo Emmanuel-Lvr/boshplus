@@ -101,7 +101,7 @@ const en = {
 
   'consent.title': 'Before you use AI',
   'consent.body':
-    "To answer you, BoshPlus sends your questions, photos and voice notes to our server and to Google's Gemini AI. Please do not include your name, phone number or other personal details. If you are under 18, ask a parent or teacher first. You can turn this off any time in Profile.",
+    "To answer you, BoshPlus sends your questions, photos, voice notes and forum posts to our server and to Google's Gemini AI. Please do not include your name, phone number or other personal details. If you are under 18, ask a parent or teacher first. You can turn this off any time in Profile.",
   'consent.yes': 'I agree',
   'consent.no': 'Not now',
 
@@ -322,7 +322,7 @@ const fr: Record<StringKey, string> = {
 
   'consent.title': "Avant d'utiliser l'IA",
   'consent.body':
-    "Pour te répondre, BoshPlus envoie tes questions, photos et notes vocales à notre serveur et à l'IA Gemini de Google. N'y mets pas ton nom, ton numéro de téléphone ni d'autres informations personnelles. Si tu as moins de 18 ans, demande d'abord à un parent ou à un professeur. Tu peux désactiver cela à tout moment dans Profil.",
+    "Pour te répondre, BoshPlus envoie tes questions, photos, notes vocales et messages du forum à notre serveur et à l'IA Gemini de Google. N'y mets pas ton nom, ton numéro de téléphone ni d'autres informations personnelles. Si tu as moins de 18 ans, demande d'abord à un parent ou à un professeur. Tu peux désactiver cela à tout moment dans Profil.",
   'consent.yes': "J'accepte",
   'consent.no': 'Pas maintenant',
 

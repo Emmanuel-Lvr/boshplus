@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'speak' | 'sync';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'speak' | 'sync' | 'forum' | 'forumWrite';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -29,7 +29,14 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   speak: { perMinute: 24, perDay: 400 },
   // Saving is debounced in the app, a few documents at a time; a phone that has been offline pushes several at once.
   sync: { perMinute: 40, perDay: 2000 },
+  // Reading the forum, liking, reporting: no AI involved.
+  forum: { perMinute: 90, perDay: 4000 },
+  // A new post or reply is read by the safety check first (one model request), so it is limited like the AI features.
+  forumWrite: { perMinute: 4, perDay: 40 },
 };
+
+/** Kinds that cost us no AI request, so they do not count towards the global AI budget. */
+const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum'];
 
 /** Requests allowed across all students per day; keeps a bug or an attack from running up a bill. */
 const GLOBAL_DAILY_BUDGET = Number(process.env.AI_DAILY_BUDGET ?? 20000);
@@ -96,8 +103,8 @@ export async function guard(request: Request, kind: AiKind): Promise<Response | 
   if ((await bump(`d:${kind}:${who}:${day}`, 90000)) > limits.perDay) {
     return tooMany('You have reached the daily limit for this feature. It resets tomorrow.');
   }
-  // Saving a student's progress costs us almost nothing: it does not count against the AI budget.
-  if (kind !== 'sync' && (await bump(`g:${day}`, 90000)) > GLOBAL_DAILY_BUDGET) {
+  // Saving a student's progress or reading the forum costs us almost nothing: it does not count against the AI budget.
+  if (!FREE_OF_AI.includes(kind) && (await bump(`g:${day}`, 90000)) > GLOBAL_DAILY_BUDGET) {
     console.warn('[guard] global daily AI budget reached');
     return tooMany('Professor Ollie is very busy today. Please try again tomorrow.', 503);
   }
