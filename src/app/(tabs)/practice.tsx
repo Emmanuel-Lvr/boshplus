@@ -1,21 +1,19 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
 import { FooterStat, ModeBadge, PracticeModeCard } from '@/components/game/PracticeModeCard';
+import { ChallengeCard } from '@/components/home/ChallengeCard';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { Glow } from '@/components/ui/motion';
-import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { useCountdown } from '@/hooks/use-countdown';
 import { dailyGoalFor, daysUntil, pathInfo } from '@/academic';
 import { MONTH_NAMES } from '@/data/onboarding';
-import { dailyDrillFor, practiceHeader } from '@/data/practice';
+import { dailyChallengeFor } from '@/data/home';
+import { practiceHeader } from '@/data/practice';
 import { weekActivity } from '@/data/profile';
 import { resolveMistakes } from '@/data/mistakes';
 import { tutorSamplePrompt } from '@/data/tutor';
@@ -24,7 +22,6 @@ import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { useProgress } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
-import { MONO_FONT } from '@/components/ui/CodeBlock';
 
 const barColor = (tone: 'primary' | 'today' | 'empty') => ({ primary: colors['primary-container'], today: colors['secondary-container'], empty: colors['surface-container-high'] })[tone];
 
@@ -36,8 +33,7 @@ export default function PracticeScreen() {
   const week = useMemo(() => weekActivity(progress.daily), [progress.daily]);
   const profile = useAcademicProfile();
   const info = pathInfo(profile.path);
-  const dailyDrill = dailyDrillFor(profile);
-  const countdown = useCountdown(dailyDrill.secondsLeft);
+  const challenge = dailyChallengeFor(profile, dailyGoalFor(profile));
   const mistakeItems = useMistakesStore((m) => m.items);
   // Shown only when the student set an exam date and it is still ahead.
   const daysLeft = profile.examDate ? daysUntil(profile.examDate) : null;
@@ -73,9 +69,8 @@ export default function PracticeScreen() {
 
         {/* Exam countdown */}
         {exam ? (
-        <View className="rounded-xl bg-surface-container-high p-3.5" style={{ boxShadow: shadowSm }}>
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1 flex-row items-center gap-2.5">
+          <Pressable accessibilityRole="button" accessibilityLabel={`${exam.name}, ${exam.daysLeft} days left. Open practice papers`} onPress={() => router.push('/past-questions')} className="rounded-xl bg-surface-container-high p-3.5" style={{ boxShadow: shadowSm }}>
+            <View className="flex-row items-center gap-2.5">
               <Image source={images.exam} contentFit="contain" style={{ width: 66, height: 64, marginVertical: -6 }} accessibilityLabel="Ollie is ready for exam day" />
               <View className="flex-1">
                 <View className="flex-row flex-wrap items-center gap-1.5">
@@ -87,83 +82,22 @@ export default function PracticeScreen() {
                   </View>
                 </View>
                 <View className="mt-0.5 flex-row items-center gap-1">
-                  <Icon name="cloud_done" size={14} color={colors.primary} />
-                  <Text variant="body-sm" className="text-on-surface-variant">
-                    Mock papers ready to practise
+                  <Icon name="history_edu" size={14} color={colors.primary} />
+                  <Text variant="body-sm" className="flex-1 text-on-surface-variant">
+                    Practice papers to get you ready
                   </Text>
                 </View>
               </View>
+              <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Manage offline storage" className="h-8 w-8 items-center justify-center rounded-full bg-surface-container">
-              <Icon name="download_for_offline" size={18} color={colors['on-surface-variant']} />
-            </Pressable>
-          </View>
-        </View>
+          </Pressable>
         ) : null}
 
-        {/* Daily challenge */}
-        <View className="overflow-hidden rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}>
-          <Glow color="rgba(24,60,230,0.1)" size={176} style={{ position: 'absolute', right: -48, top: -48 }} />
-          <LinearGradient
-            colors={[colors.primary, colors.tertiary, colors['secondary-container']]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6 }}
-          />
-          <View className="flex-row items-start justify-between">
-            <View className="flex-row items-center gap-1 rounded-full bg-primary-container px-2.5 py-1">
-              <Icon name="bolt" size={14} color={colors['on-primary']} />
-              <Text variant="label-sm" className="uppercase tracking-wider text-on-primary">
-                Daily Challenge
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-1">
-              <Icon name="schedule" size={15} color={colors.primary} />
-              <Text variant="label-sm" style={{ fontFamily: MONO_FONT, letterSpacing: 0 }}>
-                {countdown}
-              </Text>
-            </View>
-          </View>
-          <View className="mt-3">
-            <View className="flex-row items-center gap-2">
-              <Text variant="headline-sm">{dailyDrill.title}</Text>
-            </View>
-            <Text variant="body-sm" className="mt-1 text-on-surface-variant">
-              {dailyDrill.description}
-            </Text>
-          </View>
-          <View className="mt-3.5 flex-row flex-wrap items-center gap-2">
-            <View className="flex-row items-center gap-1 rounded-lg bg-secondary-fixed px-2.5 py-1">
-              <Icon name="stars" size={16} color={colors.secondary} />
-              <Text variant="label-md" className="text-on-secondary-fixed">
-                +{dailyDrill.xp} XP
-              </Text>
-            </View>
-            {dailyDrill.streakBonus ? (
-              <View className="flex-row items-center gap-1 rounded-lg bg-surface-container-high px-2.5 py-1">
-                <Icon name="local_fire_department" size={16} color={colors.secondary} />
-                <Text variant="label-md">+{dailyDrill.streakBonus} Streak Bonus</Text>
-              </View>
-            ) : null}
-            {dailyDrill.completed ? (
-              <View className="ml-auto flex-row items-center gap-1">
-                <Icon name="group" size={16} color={colors.primary} />
-                <Text variant="body-sm" className="text-on-surface-variant">
-                  {dailyDrill.completed}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          <View className="mt-4">
-            <TactileButton label="Start Daily Challenge" labelWeight="800" trailingIcon="arrow_forward" onPress={() => router.push('/quiz')} radius={12} />
-          </View>
-        </View>
+        {/* The same daily boss quiz as on Home: one quiz, one card design, one wording. */}
+        <ChallengeCard title={challenge.title} description={challenge.description} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
 
-        <View className="flex-row items-center justify-between pt-1">
+        <View className="pt-1">
           <Text variant="headline-sm">Practice Modes</Text>
-          <Text variant="label-sm" className="tracking-wide text-primary">
-            View Syllabus
-          </Text>
         </View>
 
         <View className="flex-row flex-wrap justify-between gap-y-3">
@@ -200,24 +134,6 @@ export default function PracticeScreen() {
             description={mistakeCount > 0 ? 'Review flagged test questions' : 'Wrong answers collect here to practise'}
             onPress={() => router.push('/mistakes')}
             footer={weakest ? <FooterStat icon="priority_high" color={colors.error} label={`${weakest} focus`} strong /> : <FooterStat icon="check_circle" color={colors.primary} label="Nothing to fix" />}
-          />
-          <PracticeModeCard
-            icon="workspace_premium"
-            tileBg={colors['secondary-fixed']}
-            tileFg={colors.secondary}
-            tileEdge={colors['secondary-fixed-dim']}
-            title={`${info.short} Mocks`}
-            badge={<ModeBadge label="PREMIUM" bg={colors['secondary-container']} fg={colors['on-secondary-container']} bold />}
-            description="3-hour timed simulations"
-            onPress={() => router.push('/paywall')}
-            footer={
-              <View className="flex-row items-center justify-between">
-                <FooterStat icon="timer" color={colors.secondary} label="3 hours" />
-                <Text variant="label-sm" weight="800" className="text-primary" style={{ fontSize: 11 }}>
-                  Papers 1 & 2 →
-                </Text>
-              </View>
-            }
           />
           <PracticeModeCard
             icon="document_scanner"
