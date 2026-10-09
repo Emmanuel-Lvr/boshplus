@@ -187,5 +187,24 @@ export const reportContent = (userId: string, t: Target, reason: ReportReason, c
 export const deleteContent = (userId: string, t: Target, config?: DbConfig | null) =>
   rpc<{ ok: true } | Refusal>('forum_delete', { p_user: userId, p_kind: t.kind, p_id: t.id }, config);
 
+export interface ActivityItem {
+  id: string;
+  title: string;
+  /** How many replies other students have written on this question. */
+  replies: number;
+  latestAt: string;
+}
+
+/** The student's own questions that other students have replied to. The app compares the counts with what the student has already seen. */
+export async function myActivity(userId: string, config?: DbConfig | null): Promise<ActivityItem[]> {
+  const raw = await rpc<unknown>('forum_my_activity', { p_user: userId, p_limit: 30 }, config);
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r: any): ActivityItem[] =>
+    isId(r?.id) && typeof r.title === 'string' && Number.isFinite(r.replies) && r.replies > 0
+      ? [{ id: r.id, title: r.title.slice(0, 140), replies: Math.floor(r.replies), latestAt: typeof r.latestAt === 'string' ? r.latestAt : '' }]
+      : [],
+  );
+}
+
 /** Account deletion: everything the student wrote, liked or reported in the forum. Returns how many posts and replies were removed. */
 export const eraseForum = (userId: string, config?: DbConfig | null) => rpc<number>('forum_delete_user', { p_user: userId }, config);

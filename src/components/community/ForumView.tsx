@@ -8,10 +8,12 @@ import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { CommunityError, communityApi, type ForumPost } from '@/community/api';
+import { useActivity } from '@/community/activity';
+import { communityApi, messageOf, type ForumPost } from '@/community/api';
 import { timeAgo } from '@/community/format';
 import { feedFilters } from '@/community/topics';
 import { useDebounced, useFeed } from '@/community/useFeed';
+import { useT } from '@/i18n';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { useProgress } from '@/store/user';
 import { colors, glass, shadowMd, shadowSm } from '@/theme';
@@ -20,12 +22,13 @@ import { Avatar, ForumProblem, LevelBadge, LikeButton, PostSkeleton, StatusBadge
 const SHADOW_XL = '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)';
 
 export function CommunitySwitch({ active, onChange }: { active: 'league' | 'forum'; onChange: (v: 'league' | 'forum') => void }) {
+  const t = useT();
   return (
     <View className="flex-row gap-1 rounded-full bg-surface-container p-1">
       {(
         [
-          ['league', 'trophy', 'Weekly League'],
-          ['forum', 'forum', 'Student Forum'],
+          ['league', 'trophy', t('community.league')],
+          ['forum', 'forum', t('community.forum')],
         ] as const
       ).map(([id, icon, label]) => {
         const on = active === id;
@@ -53,6 +56,7 @@ export function CommunitySwitch({ active, onChange }: { active: 'league' | 'foru
 }
 
 function PostCard({ post, onOpen, onLike }: { post: ForumPost; onOpen: () => void; onLike: () => void }) {
+  const t = useT();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${post.title}, by ${post.authorName}`} onPress={onOpen}>
       <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
@@ -85,11 +89,11 @@ function PostCard({ post, onOpen, onLike }: { post: ForumPost; onOpen: () => voi
         </View>
 
         <View className="flex-row items-center justify-between pt-1">
-          <LikeButton liked={post.liked} count={post.likes} onPress={onLike} label="Like this question" />
+          <LikeButton liked={post.liked} count={post.likes} onPress={onLike} label={t('forum.likeQuestion')} />
           <View className="flex-row items-center gap-1.5 px-3">
             <Icon name="chat_bubble_outline" size={18} color={colors['on-surface-variant']} />
             <Text variant="label-md" className="text-on-surface-variant">
-              {post.replies} {post.replies === 1 ? 'Reply' : 'Replies'}
+              {t(post.replies === 1 ? 'forum.replies.one' : 'forum.replies.other', { n: post.replies })}
             </Text>
           </View>
         </View>
@@ -100,6 +104,7 @@ function PostCard({ post, onOpen, onLike }: { post: ForumPost; onOpen: () => voi
 
 export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => void }) {
   const router = useRouter();
+  const t = useT();
   const { streak, level } = useProgress();
   const path = useAcademicPath();
   const mine = useAcademicStore((s) => s.profile?.subjects);
@@ -108,6 +113,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
   const searchText = useDebounced(query.trim(), 350);
   const filters = useMemo(() => feedFilters(path, mine), [path, mine]);
   const feed = useFeed(path, topic, searchText);
+  const news = useActivity();
   const filtered = topic !== 'all' || searchText !== '';
 
   async function like(post: ForumPost) {
@@ -119,7 +125,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
       feed.patch(post.id, result);
     } catch (e) {
       feed.patch(post.id, { liked: post.liked, likes: post.likes });
-      Alert.alert("Couldn't like that", e instanceof CommunityError ? e.message : 'Please try again.');
+      Alert.alert(t('forum.cantLike'), messageOf(e));
     }
   }
 
@@ -138,7 +144,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Search questions, past papers, study tips..."
+              placeholder={t('forum.searchPlaceholder')}
               placeholderTextColor={colors['on-surface-variant']}
               returnKeyType="search"
               autoCorrect={false}
@@ -147,7 +153,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
               style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 13 }}
             />
             {query ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} className="absolute right-2.5 h-7 w-7 items-center justify-center rounded-full">
+              <Pressable accessibilityRole="button" accessibilityLabel={t('forum.clearSearch')} onPress={() => setQuery('')} className="absolute right-2.5 h-7 w-7 items-center justify-center rounded-full">
                 <Icon name="close" size={18} color={colors['on-surface-variant']} />
               </Pressable>
             ) : null}
@@ -186,20 +192,43 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
         <View pointerEvents="box-none" className="items-end px-4 pb-4">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Ask a question"
+            accessibilityLabel={t('forum.askA11y')}
             onPress={() => router.push('/ask')}
             className="h-14 flex-row items-center gap-2.5 rounded-full bg-primary-container px-5"
             style={{ boxShadow: SHADOW_XL }}
           >
             <Icon name="edit_square" size={26} color={colors['on-primary']} />
             <Text variant="label-lg" className="tracking-wide text-on-primary">
-              Ask Question
+              {t('forum.ask')}
             </Text>
           </Pressable>
         </View>
       }
     >
       <View className="gap-space-md px-gutter pb-space-xl pt-space-sm">
+        {news.total > 0 ? (
+          <View className="gap-1 rounded-xl bg-primary-fixed p-space-sm" style={{ boxShadow: shadowSm }}>
+            <View className="flex-row items-center gap-1.5">
+              <Icon name="notifications_active" size={18} color={colors.primary} />
+              <Text variant="label-lg" className="text-primary">
+                {news.total === 1 ? t('forum.newOne') : t('forum.newMany', { n: news.total })}
+              </Text>
+            </View>
+            {news.items.slice(0, 3).map((n) => (
+              <Pressable key={n.id} accessibilityRole="button" accessibilityLabel={`${n.title}: ${n.unread} new`} onPress={() => router.push({ pathname: '/discussion', params: { id: n.id } })} className="min-h-[36px] flex-row items-center gap-2">
+                <Text variant="body-sm" numberOfLines={1} className="flex-1 text-on-surface">
+                  {n.title}
+                </Text>
+                <View className="rounded-full bg-primary px-2 py-0.5">
+                  <Text variant="label-sm" className="text-on-primary">
+                    +{n.unread}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
         {feed.status === 'loading' ? (
           <>
             <PostSkeleton />
@@ -222,14 +251,14 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
               <Icon name="groups" size={28} color={colors.primary} />
             </View>
             <Text variant="headline-sm" className="text-center">
-              {filtered ? 'No discussions match' : 'No questions yet'}
+              {filtered ? t('forum.emptyTitleFiltered') : t('forum.emptyTitle')}
             </Text>
             <Text variant="body-sm" className="max-w-xs text-center text-on-surface-variant">
-              {filtered ? 'Try other words or another topic, or ask it yourself.' : 'Be the first to ask your course a question. Students who know the answer can reply.'}
+              {filtered ? t('forum.emptyBodyFiltered') : t('forum.emptyBody')}
             </Text>
             <Pressable accessibilityRole="button" onPress={() => router.push('/ask')} className="mt-2 h-10 items-center justify-center rounded-full bg-primary px-5" style={{ boxShadow: shadowMd }}>
               <Text variant="label-md" className="text-on-primary">
-                Ask a Question
+                {t('forum.askCta')}
               </Text>
             </Pressable>
           </View>
@@ -238,7 +267,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
         {feed.status === 'ready' && feed.hasMore ? (
           <Pressable accessibilityRole="button" disabled={feed.loadingMore} onPress={() => void feed.loadMore()} className="h-11 items-center justify-center self-center rounded-full bg-surface-container px-6">
             <Text variant="label-md" className="text-primary">
-              {feed.loadingMore ? 'Loading…' : feed.moreFailed ? 'Could not load more. Tap to retry' : 'Show more'}
+              {feed.loadingMore ? t('forum.loading') : feed.moreFailed ? t('forum.moreFailed') : t('forum.showMore')}
             </Text>
           </Pressable>
         ) : null}

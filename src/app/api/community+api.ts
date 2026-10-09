@@ -9,6 +9,7 @@ import {
   isId,
   listPosts,
   markSolved,
+  myActivity,
   parseListQuery,
   parseNewPost,
   parseNewReply,
@@ -27,6 +28,7 @@ import { DbError, dbConfigFromEnv } from '@/server/supabase';
  *
  *   GET  ?path=GCE_AL&topic=all&q=words&before=<iso>   -> { posts, next }     the feed of one course (newest first, 20 a page)
  *   GET  ?post=<id>                                    -> { post, replies }   one discussion
+ *   GET  ?mine=1                                       -> { items }           my questions that others replied to: [{ id, title, replies, latestAt }]
  *   POST { action: 'post',   path, topic, title, body, name }                 ask a question      -> { post }
  *   POST { action: 'reply',  post, body, name }                               answer              -> { reply }
  *   POST { action: 'like',   kind, id }                                       like / un-like      -> { liked, likes }
@@ -72,6 +74,7 @@ export async function GET(request: Request) {
   if ('response' in who) return who.response;
   const params = new URL(request.url).searchParams;
   try {
+    if (params.get('mine') !== null) return json({ items: await myActivity(who.userId) });
     const postId = params.get('post');
     if (postId !== null) {
       if (!isId(postId)) return json({ error: 'bad_request', message: 'That discussion could not be found.' }, 400);

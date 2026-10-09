@@ -6,6 +6,7 @@ import { useAiPapers } from '@/store/ai-papers';
 import { useQuestionBank } from '@/store/question-bank';
 import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
+import { useSeenStore } from '@/community/activity';
 import { usePremiumStore } from '@/premium/store';
 import { useSettingsStore } from '@/store/settings';
 import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
@@ -174,4 +175,6 @@ export function wipeLocalAccountData(): void {
   useSettingsStore.setState({ leagueJoined: false });
   // Premium belongs to the account too: the next student on this phone must not get it.
   usePremiumStore.getState().reset();
+  // Which replies a student has looked at is theirs too.
+  useSeenStore.getState().reset();
 }

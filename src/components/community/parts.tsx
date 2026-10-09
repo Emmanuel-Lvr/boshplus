@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
+import { useT } from '@/i18n';
 import { Text } from '@/components/ui/Text';
 import { avatarFor, initialsOf } from '@/community/format';
 import { topicLook } from '@/community/topics';
@@ -42,18 +43,19 @@ export function TopicTag({ topic }: { topic: string }) {
 }
 
 export function StatusBadge({ solved }: { solved: boolean }) {
+  const t = useT();
   return solved ? (
     <View className="flex-row items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1">
       <Icon name="check_circle" size={14} color="#065f46" />
       <Text variant="label-sm" className="text-emerald-800">
-        SOLVED
+        {t('forum.solved')}
       </Text>
     </View>
   ) : (
     <View className="flex-row items-center gap-1 rounded-full bg-surface-container px-2.5 py-1">
       <View className="h-2 w-2 rounded-full bg-primary-container" />
       <Text variant="label-sm" className="text-on-surface-variant">
-        Open Discussion
+        {t('forum.open')}
       </Text>
     </View>
   );
@@ -61,11 +63,12 @@ export function StatusBadge({ solved }: { solved: boolean }) {
 
 /** The thumbs-up pill: a post's or reply's like button. */
 export function LikeButton({ liked, count, onPress, label }: { liked: boolean; count: number; onPress: () => void; label: string }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: liked }}
-      accessibilityLabel={`${label}: ${count} ${count === 1 ? 'like' : 'likes'}`}
+      accessibilityLabel={`${label}: ${t(count === 1 ? 'forum.likes.one' : 'forum.likes.other', { n: count })}`}
       onPress={onPress}
       className="h-10 flex-row items-center gap-1.5 rounded-full px-3.5"
       style={{ backgroundColor: liked ? colors['primary-fixed'] : colors['surface-container-low'], boxShadow: shadowSm }}
@@ -98,6 +101,7 @@ export function PostSkeleton() {
 
 /** What to show when the forum cannot be reached or is not set up, with a way to try again. */
 export function ForumProblem({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <View className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">
       <Icon name="cloud_off" size={32} color={colors.outline} />
@@ -107,7 +111,7 @@ export function ForumProblem({ message, onRetry }: { message: string; onRetry?: 
       {onRetry ? (
         <Pressable accessibilityRole="button" onPress={onRetry} className="mt-1 h-10 items-center justify-center rounded-full bg-primary px-5">
           <Text variant="label-md" className="text-on-primary">
-            Try again
+            {t('community.tryAgain')}
           </Text>
         </Pressable>
       ) : null}
@@ -118,10 +122,11 @@ export function ForumProblem({ message, onRetry }: { message: string; onRetry?: 
 /** The content of a `Screen` header on a page opened from the forum: a back arrow, the title, and optional buttons at the right. */
 export function BackBar({ title, right }: { title: string; right?: ReactNode }) {
   const router = useRouter();
+  const t = useT();
   return (
     <>
       <View className="flex-1 flex-row items-center gap-1">
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} className="h-11 w-11 items-center justify-center rounded-xl">
+        <Pressable accessibilityRole="button" accessibilityLabel={t('community.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} className="h-11 w-11 items-center justify-center rounded-xl">
           <Icon name="arrow_back" size={24} color={colors['on-surface-variant']} />
         </Pressable>
         <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1} className="flex-1">

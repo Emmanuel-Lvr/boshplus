@@ -1,5 +1,6 @@
 import type { AcademicPath } from '@/academic';
 import type { ForumPostJson, ForumReplyJson, ReportReason, TargetKind } from '@/server/community';
+import { t, type StringKey } from '@/i18n';
 import { currentToken } from '@/sync/auth';
 
 export type ForumPost = ForumPostJson;
@@ -48,12 +49,22 @@ export interface Discussion {
   replies: ForumReply[];
 }
 
+export interface ActivityItem {
+  id: string;
+  title: string;
+  /** How many replies other students have written on this question. */
+  replies: number;
+  latestAt: string;
+}
+
 export interface CommunityApi {
   feed(query: FeedQuery): Promise<FeedPage>;
   discussion(id: string): Promise<Discussion>;
   ask(input: { path: AcademicPath; topic: string; title: string; body: string; name: string }): Promise<ForumPost>;
   reply(input: { post: string; body: string; name: string }): Promise<ForumReply>;
   like(kind: TargetKind, id: string): Promise<{ liked: boolean; likes: number }>;
+  /** The student's own questions that other students have replied to. */
+  activity(): Promise<ActivityItem[]>;
   /** The asker picks the answer; `null` takes the choice back. */
   solve(post: string, reply: string | null): Promise<void>;
   report(kind: TargetKind, id: string, reason: ReportReason): Promise<{ hidden: boolean }>;
@@ -68,7 +79,7 @@ const WRITE_TIMEOUT_MS = 45_000;
 export function createCommunityApi(getToken: () => Promise<string | null> = currentToken, fetchImpl: typeof fetch = fetch): CommunityApi {
   async function call(method: 'GET' | 'POST', query: string, body?: unknown): Promise<any> {
     const token = await getToken();
-    if (!token) throw new CommunityError(401, 'unauthorized', 'Please sign in again.');
+    if (!token) throw new CommunityError(401, 'unauthorized', t('community.loginAgain'));
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
     let response: Response;
@@ -80,7 +91,7 @@ export function createCommunityApi(getToken: () => Promise<string | null> = curr
         signal: controller.signal,
       });
     } catch {
-      throw new CommunityError(0, 'offline', 'Could not reach the community. Check your connection and try again.');
+      throw new CommunityError(0, 'offline', t('community.offline'));
     } finally {
       clearTimeout(timer);
     }
@@ -94,7 +105,7 @@ export function createCommunityApi(getToken: () => Promise<string | null> = curr
       throw new CommunityError(
         response.status,
         typeof data?.error === 'string' ? data.error : 'server',
-        typeof data?.message === 'string' ? data.message : 'Something went wrong. Please try again.',
+        typeof data?.message === 'string' ? data.message : t('community.genericError'),
         typeof data?.reason === 'string' ? data.reason : undefined,
       );
     }
@@ -114,6 +125,10 @@ export function createCommunityApi(getToken: () => Promise<string | null> = curr
     async discussion(id) {
       const data = await call('GET', `?post=${encodeURIComponent(id)}`);
       return { post: data.post, replies: Array.isArray(data.replies) ? data.replies : [] };
+    },
+    async activity() {
+      const data = await call('GET', '?mine=1');
+      return Array.isArray(data?.items) ? data.items : [];
     },
     async ask(input) {
       return (await send({ action: 'post', ...input })).post;
@@ -139,3 +154,15 @@ export function createCommunityApi(getToken: () => Promise<string | null> = curr
 }
 
 export const communityApi: CommunityApi = createCommunityApi();
+
+/** What to tell the student about a failed call, in their language: the safety refusals are worded here from the server's reason code. */
+export function messageOf(e: unknown): string {
+  if (!(e instanceof CommunityError)) return t('community.genericError');
+  if (e.blocked && e.reason) {
+    const key = `blocked.${e.reason}` as StringKey;
+    const worded = t(key);
+    // An unknown reason would come back as the key itself; fall back to the server's own wording.
+    if (worded !== key && worded) return worded;
+  }
+  return e.message;
+}

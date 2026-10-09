@@ -15,6 +15,7 @@ import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
 import { LEGAL } from '@/legal/documents';
+import { useIsAdmin } from '@/moderation/useIsAdmin';
 import { useScanStore } from '@/store/scan';
 import { useSessionStore } from '@/store/session';
 import { useSettingsStore, type Language } from '@/store/settings';
@@ -30,6 +31,8 @@ const LANGUAGES: { id: Language; label: string }[] = [
 export default function SettingsScreen() {
   const t = useT();
   const router = useRouter();
+  // Only the owner (the server's ADMIN_USER_IDS) sees the moderation page.
+  const isOwner = useIsAdmin();
   const insets = useSafeAreaInsets();
   const language = useSettingsStore((s) => s.language);
   const aiConsent = useSettingsStore((s) => s.aiConsent);
@@ -155,6 +158,12 @@ export default function SettingsScreen() {
             <LinkRow title={t('settings.terms')} onPress={() => router.push('/terms')} />
             <LinkRow title={t('settings.contact')} detail={LEGAL.contactEmail} onPress={contact} />
           </SettingsSection>
+
+          {isOwner ? (
+            <SettingsSection icon="admin_panel_settings" title="Moderation">
+              <LinkRow title="Reported and hidden posts" detail="Review what students reported" onPress={() => router.push('/moderation')} />
+            </SettingsSection>
+          ) : null}
         </View>
       </ScrollView>
     </View>

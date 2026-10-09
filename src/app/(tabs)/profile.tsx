@@ -21,6 +21,7 @@ import { useT } from '@/i18n';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
+import { useActivity } from '@/community/activity';
 import { usePremium } from '@/premium/store';
 import { useProgress, type Progress } from '@/store/user';
 import { colors } from '@/theme';
@@ -105,6 +106,7 @@ export default function ProfileScreen() {
   const t = useT();
   const progress = useProgress();
   const premium = usePremium();
+  const news = useActivity();
   const { name, streak, level, xp, xpForNextLevel, totalXp } = progress;
   const levelPct = (xp / xpForNextLevel) * 100;
   const bestScores = usePapersStore((st) => st.best);
@@ -227,6 +229,13 @@ export default function ProfileScreen() {
                 Student forum and weekly league
               </Text>
             </View>
+            {news.total > 0 ? (
+              <View accessibilityLabel={`${news.total} new replies`} className="rounded-full bg-primary px-2 py-0.5">
+                <Text variant="label-sm" className="text-on-primary">
+                  {news.total} new
+                </Text>
+              </View>
+            ) : null}
             <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
           </Surface>
         </Pressable>

@@ -8,17 +8,18 @@ import { ReportSheet } from '@/components/community/ReportSheet';
 import { Icon } from '@/components/ui/Icon';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
-import { CommunityError, communityApi, type Discussion, type ForumReply, type ReportReason, type TargetKind } from '@/community/api';
+import { CommunityError, communityApi, messageOf, type Discussion, type ForumReply, type ReportReason, type TargetKind } from '@/community/api';
+import { useSeenStore } from '@/community/activity';
 import { timeAgo } from '@/community/format';
 import { useForumSignal } from '@/community/signal';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ensureAiConsent } from '@/lib/consent';
 import { useUserStore } from '@/store/user';
 import { colors, glass, shadowSm } from '@/theme';
 
 const REPLY_MAX = 1500;
-const messageOf = (e: unknown) => (e instanceof CommunityError ? e.message : 'Something went wrong. Please try again.');
 
 function ReplyCard({
   reply,
@@ -37,13 +38,14 @@ function ReplyCard({
   onReport: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   return (
     <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={isAnswer ? { borderWidth: 2, borderColor: '#34d399' } : undefined}>
       {isAnswer ? (
         <View className="flex-row items-center gap-1 self-start rounded-full bg-emerald-100 px-2.5 py-1">
           <Icon name="verified" size={14} color="#065f46" />
           <Text variant="label-sm" className="text-emerald-800">
-            BEST ANSWER
+            {t('discussion.bestAnswer')}
           </Text>
         </View>
       ) : null}
@@ -55,7 +57,7 @@ function ReplyCard({
           {reply.byAsker ? (
             <View className="rounded bg-surface-container px-1.5">
               <Text variant="label-sm" className="text-on-surface-variant">
-                Asked this
+                {t('discussion.askedThis')}
               </Text>
             </View>
           ) : null}
@@ -68,22 +70,22 @@ function ReplyCard({
         {reply.body}
       </Text>
       <View className="flex-row items-center justify-between">
-        <LikeButton liked={reply.liked} count={reply.likes} onPress={onLike} label="Like this reply" />
+        <LikeButton liked={reply.liked} count={reply.likes} onPress={onLike} label={t('forum.likeReply')} />
         <View className="flex-row items-center">
           {canChoose ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={isAnswer ? 'Remove as best answer' : 'Mark as best answer'} onPress={onChoose} className="h-10 flex-row items-center gap-1 rounded-full px-3">
+            <Pressable accessibilityRole="button" accessibilityLabel={isAnswer ? t('discussion.removeBest') : t('discussion.markBest')} onPress={onChoose} className="h-10 flex-row items-center gap-1 rounded-full px-3">
               <Icon name="check_circle" size={20} color={isAnswer ? '#065f46' : colors['on-surface-variant']} />
               <Text variant="label-sm" style={{ color: isAnswer ? '#065f46' : colors['on-surface-variant'] }}>
-                {isAnswer ? 'Undo' : 'This helped'}
+                {isAnswer ? t('discussion.undo') : t('discussion.thisHelped')}
               </Text>
             </Pressable>
           ) : null}
           {reply.mine ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Delete my reply" onPress={onDelete} className="h-10 w-10 items-center justify-center rounded-full">
+            <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.deleteReply')} onPress={onDelete} className="h-10 w-10 items-center justify-center rounded-full">
               <Icon name="delete" size={20} color={colors['on-surface-variant']} />
             </Pressable>
           ) : (
-            <Pressable accessibilityRole="button" accessibilityLabel="Report this reply" onPress={onReport} className="h-10 w-10 items-center justify-center rounded-full">
+            <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.reportReply')} onPress={onReport} className="h-10 w-10 items-center justify-center rounded-full">
               <Icon name="flag" size={20} color={colors['on-surface-variant']} />
             </Pressable>
           )}
@@ -234,6 +236,14 @@ export default function DiscussionScreen() {
   }
 
   const post = data?.post;
+
+  // Looking at your own question means you have seen the replies on it (the ones other students wrote).
+  const markSeen = useSeenStore((s) => s.markSeen);
+  const ownQuestion = !!post?.mine;
+  const othersReplies = data ? data.replies.filter((r) => !r.mine).length : 0;
+  useEffect(() => {
+    if (ownQuestion && id) markSeen(id, othersReplies);
+  }, [ownQuestion, id, othersReplies, markSeen]);
   const canSend = draft.trim().length > 0 && !sending;
 
   return (
