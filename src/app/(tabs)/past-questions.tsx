@@ -27,6 +27,7 @@ import { deletePdf, downloadPaperPdf, openPdf, pdfExists } from '@/lib/pdf';
 import { useMistakesStore } from '@/store/mistakes';
 import { useAcademicProfile } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
+import { Reveal } from '@/components/ui/motion';
 import { usePremium } from '@/premium/store';
 import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
@@ -302,13 +303,17 @@ export default function PastQuestionsScreen() {
           </Text>
         </View>
 
-        {!searching && newPaperOptions.length ? <NewPaperCard options={newPaperOptions} writing={writing} onWrite={write} /> : null}
+        {!searching && newPaperOptions.length ? (
+          <Reveal index={0}>
+            <NewPaperCard options={newPaperOptions} writing={writing} onWrite={write} />
+          </Reveal>
+        ) : null}
 
         {list.length ? (
           <View className="gap-3.5">
-            {list.map((paper) => (
+            {list.map((paper, i) => (
+              <Reveal key={paper.id} index={i}>
               <LibraryPaperCard
-                key={paper.id}
                 paper={paper}
                 progress={progressPct(ctx, paper)}
                 best={best[paper.id]}
@@ -325,6 +330,7 @@ export default function PastQuestionsScreen() {
                 onPdf={() => onPdf(paper)}
                 onMore={() => onMore(paper)}
               />
+              </Reveal>
             ))}
           </View>
         ) : (

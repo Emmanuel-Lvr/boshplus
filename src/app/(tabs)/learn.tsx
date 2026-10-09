@@ -9,6 +9,7 @@ import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { PathNode, nodeAnchorY, nodeOffsetX } from '@/components/game/PathNode';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { Reveal } from '@/components/ui/motion';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -166,7 +167,9 @@ function LearnPath({ course, items, onItem }: { course: Course; items: PathItem[
         ) : null}
         {items.map((item, i) => (
           <View key={`${item.node.kind}-${item.node.title}`} onLayout={onNodeLayout(i)} className="items-center" style={{ alignSelf: 'stretch' }}>
-            <PathNode node={item.node} theme={theme} onPress={() => onItem(item)} />
+            <Reveal index={i} step={70}>
+              <PathNode node={item.node} theme={theme} onPress={() => onItem(item)} />
+            </Reveal>
           </View>
         ))}
       </View>

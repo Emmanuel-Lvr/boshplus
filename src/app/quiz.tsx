@@ -11,6 +11,7 @@ import { QuizFeedbackBar, type FeedbackState } from '@/components/game/QuizFeedb
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
+import { SwapIn, Reveal } from '@/components/ui/motion';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
@@ -264,7 +265,8 @@ export default function QuizScreen() {
         />
       }
     >
-      <View className="w-full max-w-[640px] gap-space-md self-center px-gutter pt-space-md">
+      {/* Keyed by question: each new question slides in, and its answers follow one after another. */}
+      <SwapIn key={index} className="w-full max-w-[640px] gap-space-md self-center px-gutter pt-space-md">
         <View className="flex-row flex-wrap items-center gap-space-xs">
           <View className="rounded-full bg-primary-fixed px-3 py-1">
             <Text variant="label-sm" weight="800" className="tracking-wide text-on-primary-fixed">
@@ -304,21 +306,22 @@ export default function QuizScreen() {
 
         <View className="gap-space-sm pt-space-xs">
           {question.options.map((text, i) => (
-            <AnswerTile
-              key={`${index}-${i}`}
-              letter={LETTERS[i]}
-              text={text}
-              state={tileState(i)}
-              xp={question.xp}
-              disabled={checked}
-              onPress={() => {
-                playSound('select');
-                setSelected(i);
-              }}
-            />
+            <Reveal key={`${index}-${i}`} index={i} step={70}>
+              <AnswerTile
+                letter={LETTERS[i]}
+                text={text}
+                state={tileState(i)}
+                xp={question.xp}
+                disabled={checked}
+                onPress={() => {
+                  playSound('select');
+                  setSelected(i);
+                }}
+              />
+            </Reveal>
           ))}
         </View>
-      </View>
+      </SwapIn>
     </Screen>
   );
 }

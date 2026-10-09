@@ -68,7 +68,7 @@ function RootStack() {
     // colour (read from `colors` while rendering) is recomputed. Persisted data and the session are untouched.
     <SafeAreaProvider key={scheme}>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
+      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.surface } }}>
         <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="quiz" />

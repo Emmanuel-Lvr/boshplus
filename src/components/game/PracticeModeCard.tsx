@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
 import { Icon } from '@/components/ui/Icon';
+import { Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
 
@@ -19,12 +20,15 @@ export interface PracticeModeCardProps {
   description: string;
   footer?: ReactNode;
   onPress?: () => void;
+  /** Place in the grid: cards appear one after another. */
+  index?: number;
 }
 
 /** One box in the "Practice Modes" grid: icon tile and badge on top, title and blurb, a ruled footer. */
-export function PracticeModeCard({ icon, tileBg, tileFg, tileEdge, title, emoji, badge, description, footer, onPress }: PracticeModeCardProps) {
+export function PracticeModeCard({ icon, tileBg, tileFg, tileEdge, title, emoji, badge, description, footer, onPress, index = 0 }: PracticeModeCardProps) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} onPressIn={() => onPress && haptic.tap()} style={{ width: '48.5%' }}>
+    <Reveal index={index} style={{ width: '48.5%' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} onPressIn={() => onPress && haptic.tap()}>
       {({ pressed }) => (
         <View
           className="justify-between rounded-xl bg-surface-container-lowest p-3"
@@ -61,6 +65,7 @@ export function PracticeModeCard({ icon, tileBg, tileFg, tileEdge, title, emoji,
         </View>
       )}
     </Pressable>
+    </Reveal>
   );
 }
 

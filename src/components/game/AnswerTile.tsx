@@ -1,8 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Icon } from '@/components/ui/Icon';
+import { usePop, useShake } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { colors, game, isDark } from '@/theme';
 
@@ -35,8 +37,12 @@ export function AnswerTile({ letter, text, state = 'default', xp, disabled, onPr
   const accent = state === 'correct' ? '#22c55e' : game.rose;
   const labelColor = isDark() ? (state === 'correct' ? '#86efac' : '#fda4af') : state === 'correct' ? '#15803d' : '#9f1239';
   const from = gradientFrom(state);
+  // A wrong answer shakes; a right one gives a little pop.
+  const shake = useShake(state === 'incorrect');
+  const pop = usePop(state === 'correct', 1.035);
 
   return (
+    <Animated.View style={[shake, pop]}>
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: state === 'selected', disabled }}
@@ -119,5 +125,6 @@ export function AnswerTile({ letter, text, state = 'default', xp, disabled, onPr
         </View>
       )}
     </Pressable>
+    </Animated.View>
   );
 }

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
-import { Glow } from '@/components/ui/motion';
+import { Glow, SlideUp } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { premiumPerks } from '@/data/premium';
@@ -21,8 +21,9 @@ export default function PaywallScreen() {
   return (
     <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(25,25,48,0.4)' }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('paywall.dismiss')} onPress={() => router.back()} style={{ flex: 1 }} />
+      <SlideUp style={{ width: '100%', maxWidth: 512, alignSelf: 'center', maxHeight: '92%' }}>
       <View
-        className="w-full max-w-lg self-center overflow-hidden bg-surface-container-lowest"
+        className="w-full self-center overflow-hidden bg-surface-container-lowest"
         style={{ maxHeight: '92%', borderTopLeftRadius: 32, borderTopRightRadius: 32, boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', paddingBottom: insets.bottom }}
       >
         <View className="w-full items-center pb-1 pt-3">
@@ -79,6 +80,7 @@ export default function PaywallScreen() {
           </Pressable>
         </View>
       </View>
+      </SlideUp>
     </View>
   );
 }

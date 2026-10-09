@@ -7,7 +7,7 @@ import { Alert, Linking, Pressable, View } from 'react-native';
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { Glow } from '@/components/ui/motion';
+import { Glow, Reveal } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
@@ -61,6 +61,7 @@ export default function PremiumScreen() {
       bottomPad={24}
     >
       <View className="gap-space-lg px-margin pb-space-md pt-space-md">
+        <Reveal index={0}>
         <View className="overflow-hidden rounded-2xl p-space-lg" style={{ boxShadow: shadowMd }}>
           <LinearGradient colors={[colors['primary-container'], colors.primary, colors.tertiary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <Glow color="rgba(253,199,58,0.2)" size={120} style={{ position: 'absolute', right: -40, bottom: -40 }} />
@@ -78,7 +79,9 @@ export default function PremiumScreen() {
             </View>
           </View>
         </View>
+        </Reveal>
 
+        <Reveal index={1}>
         {active ? (
           <Surface elevation="sm" className="gap-1.5 rounded-2xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 2, borderColor: '#34d399' }}>
             <View className="flex-row items-center gap-2">
@@ -105,8 +108,9 @@ export default function PremiumScreen() {
             </View>
           </Surface>
         )}
+        </Reveal>
 
-        <View className="gap-space-sm">
+        <Reveal index={2} className="gap-space-sm">
           <Text variant="headline-sm" className="px-1">
             {t('premium.includes')}
           </Text>
@@ -125,9 +129,9 @@ export default function PremiumScreen() {
               </Surface>
             ))}
           </View>
-        </View>
+        </Reveal>
 
-        <View className="gap-2 rounded-2xl bg-surface-container-low p-space-md" style={{ boxShadow: shadowSm }}>
+        <Reveal index={3} className="gap-2 rounded-2xl bg-surface-container-low p-space-md" style={{ boxShadow: shadowSm }}>
           <Text variant="label-lg">{t('premium.free')}</Text>
           {alwaysFree.map((item) => (
             <View key={item} className="flex-row items-center gap-2">
@@ -137,7 +141,7 @@ export default function PremiumScreen() {
               </Text>
             </View>
           ))}
-        </View>
+        </Reveal>
       </View>
     </Screen>
   );

@@ -10,7 +10,7 @@ import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { Glow, Pulse } from '@/components/ui/motion';
+import { Glow, Pulse, useCountUp } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { rewardCopy, streakCopy } from '@/data/feedback';
@@ -38,6 +38,8 @@ function Confetti() {
 function LevelUpCard({ reward, name, onContinue }: { reward: Reward; name: string; onContinue: () => void }) {
   const copy = rewardCopy(reward, name);
   const toNext = xpToNext(reward.toLevel) - (reward.totalXp - xpAtLevel(reward.toLevel));
+  // The XP earned counts up as the card appears.
+  const earned = useCountUp(reward.xp, 900);
   return (
     <View className="items-center overflow-hidden rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: SHADOW_XL }}>
       <LinearGradient
@@ -79,7 +81,7 @@ function LevelUpCard({ reward, name, onContinue }: { reward: Reward; name: strin
           Session summary
         </Text>
         {[
-          { icon: 'bolt', bg: 'bg-secondary-fixed', color: colors.secondary, label: 'XP earned', value: `+${reward.xp}` },
+          { icon: 'bolt', bg: 'bg-secondary-fixed', color: colors.secondary, label: 'XP earned', value: `+${earned}` },
           ...(reward.answered ? [{ icon: 'check_circle', bg: 'bg-primary-fixed', color: colors.primary, label: 'Correct answers', value: `${reward.correct}/${reward.answered}` }] : []),
           { icon: 'military_tech', bg: 'bg-tertiary-fixed', color: colors.tertiary, label: `To Level ${reward.toLevel + 1}`, value: `${toNext} XP` },
         ].map((row) => (

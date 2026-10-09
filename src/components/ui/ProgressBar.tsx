@@ -1,5 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { colors } from '@/theme';
 
@@ -29,13 +31,20 @@ export function ProgressBar({
   gloss = false,
 }: ProgressBarProps) {
   const pct = Math.max(0, Math.min(100, value));
+  // The fill grows to its value when the bar appears, and glides when the value changes.
+  const calm = useReducedMotion();
+  const filled = useSharedValue(calm ? pct : 0);
+  useEffect(() => {
+    filled.value = calm ? pct : withTiming(pct, { duration: 700, easing: Easing.out(Easing.cubic) });
+  }, [pct, calm, filled]);
+  const fill = useAnimatedStyle(() => ({ width: `${filled.value}%` }));
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
       style={{ height, borderRadius: 9999, backgroundColor: trackColor, overflow: 'hidden', padding: inset }}
     >
-      <View style={{ width: `${pct}%`, height: '100%', borderRadius: 9999, overflow: 'hidden', backgroundColor: color }}>
+      <Animated.View style={[{ height: '100%', borderRadius: 9999, overflow: 'hidden', backgroundColor: color }, fill]}>
         {gradient ? (
           <LinearGradient
             colors={gradient}
@@ -47,7 +56,7 @@ export function ProgressBar({
         {gloss ? (
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.2)' }]} />
         ) : null}
-      </View>
+      </Animated.View>
     </View>
   );
 }

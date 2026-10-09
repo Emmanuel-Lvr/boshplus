@@ -10,6 +10,7 @@ import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Block } from '@/components/lesson/LessonBlocks';
 import { Icon } from '@/components/ui/Icon';
+import { PopIn, Reveal } from '@/components/ui/motion';
 import { SegmentedProgress } from '@/components/ui/SegmentedProgress';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
@@ -118,12 +119,14 @@ export default function LessonScreen() {
       footer={
         <View className="w-full max-w-xl gap-2 self-center px-margin py-3">
           {completion === 'done' ? (
-            <View className="h-[52px] flex-row items-center justify-center gap-space-xs rounded-xl" style={{ backgroundColor: colors['secondary-container'] }}>
-              <Icon name="celebration" size={22} color={colors['on-secondary-container']} />
-              <Text variant="label-lg" className="text-on-secondary-container">
-                {alreadyDone ? 'Lesson complete! Moving to Quiz...' : `+${lesson.xp} XP Earned! Moving to Quiz...`}
-              </Text>
-            </View>
+            <PopIn>
+              <View className="h-[52px] flex-row items-center justify-center gap-space-xs rounded-xl" style={{ backgroundColor: colors['secondary-container'] }}>
+                <Icon name="celebration" size={22} color={colors['on-secondary-container']} />
+                <Text variant="label-lg" className="text-on-secondary-container">
+                  {alreadyDone ? 'Lesson complete! Moving to Quiz...' : `+${lesson.xp} XP Earned! Moving to Quiz...`}
+                </Text>
+              </View>
+            </PopIn>
           ) : completion === 'completing' ? (
             <View className="h-[52px] flex-row items-center justify-center gap-space-xs rounded-xl bg-primary">
               <ActivityIndicator color={colors['on-primary']} />
@@ -174,7 +177,9 @@ export default function LessonScreen() {
         </View>
 
         {lesson.blocks.map((block, i) => (
-          <Block key={i} block={block} />
+          <Reveal key={i} index={i} step={70}>
+            <Block block={block} />
+          </Reveal>
         ))}
 
         <View className="flex-row items-start gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: shadowSm }}>

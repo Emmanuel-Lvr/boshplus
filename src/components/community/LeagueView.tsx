@@ -6,7 +6,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { Bounce } from '@/components/ui/motion';
+import { Bounce, PopIn, Reveal, useCountUp } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
@@ -29,8 +29,9 @@ const ordinal = (n: number) => {
 function PodiumColumn({ row, place, school }: { row: LeagueRow | undefined; place: 2 | 3; school: string }) {
   const t = useT();
   const second = place === 2;
+  // The podium builds up from third place to first.
   return (
-    <View className="min-w-0 flex-1 items-center" style={{ opacity: row ? 1 : 0.45 }}>
+    <Reveal index={second ? 3 : 1} step={110} className="min-w-0 flex-1 items-center" style={{ opacity: row ? 1 : 0.45 }}>
       <View className="mb-2 items-center">
         <View
           className="z-10 h-7 w-7 items-center justify-center rounded-full"
@@ -77,7 +78,7 @@ function PodiumColumn({ row, place, school }: { row: LeagueRow | undefined; plac
           {row ? ordinal(row.rank) : second ? '2nd' : '3rd'}
         </Text>
       </View>
-    </View>
+    </Reveal>
   );
 }
 
@@ -89,7 +90,7 @@ function Podium({ rows, school }: { rows: LeagueRow[]; school: string }) {
       <View className="flex-row items-end justify-center" style={{ gap: 10 }}>
         <PodiumColumn row={rows[1]} place={2} school={school} />
 
-        <View className="min-w-0 flex-1 items-center" style={{ marginTop: -20, opacity: first ? 1 : 0.45 }}>
+        <Reveal index={5} step={110} className="min-w-0 flex-1 items-center" style={{ marginTop: -20, opacity: first ? 1 : 0.45 }}>
           <View className="mb-2 items-center">
             <Bounce>
               <Text style={{ fontSize: 24, marginBottom: -4 }}>👑</Text>
@@ -134,7 +135,7 @@ function Podium({ rows, school }: { rows: LeagueRow[]; school: string }) {
               {first ? ordinal(first.rank) : '1st'}
             </Text>
           </LinearGradient>
-        </View>
+        </Reveal>
 
         <PodiumColumn row={rows[2]} place={3} school={school} />
       </View>
@@ -176,6 +177,7 @@ function Row({ row }: { row: LeagueRow }) {
 function YouCard({ board, name, level, onEarn }: { board: LeagueBoard; name: string; level: number; onEarn: () => void }) {
   const t = useT();
   const you = board.you;
+  const xp = useCountUp(you?.xp ?? 0);
   if (!you) return null;
   return (
     <View className="w-full max-w-md gap-2.5 self-center rounded-2xl bg-surface-container-lowest p-3.5" style={{ boxShadow: `0 12px 32px rgba(25,25,48,0.16), 0 4px 0 0 ${colors['primary-fixed-dim']}` }}>
@@ -203,7 +205,7 @@ function YouCard({ board, name, level, onEarn }: { board: LeagueBoard; name: str
           </View>
         </View>
         <Text variant="stats-counter" className="text-secondary">
-          {xpText(you.xp)}
+          {xpText(xp)}
         </Text>
       </View>
       <TactileButton label={t('league.earn')} tone="pill" size="md" edgeColor={colors['on-primary-fixed-variant']} trailingIcon="arrow_forward" onPress={onEarn} style={{ height: 44 }} />
@@ -267,7 +269,9 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
       overlay={
         status === 'ready' && board ? (
           <View pointerEvents="box-none" className="px-margin pb-2">
-            {joined ? <YouCard board={board} name={name} level={level} onEarn={() => router.push('/quiz')} /> : <JoinCard busy={busy} onJoin={() => void choose(true)} />}
+            <PopIn key={joined ? 'you' : 'join'}>
+              {joined ? <YouCard board={board} name={name} level={level} onEarn={() => router.push('/quiz')} /> : <JoinCard busy={busy} onJoin={() => void choose(true)} />}
+            </PopIn>
           </View>
         ) : undefined
       }
@@ -366,7 +370,9 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
             <Podium rows={rows} school={cohort} />
             <View className="gap-2.5">
               {rows.slice(3).map((r, i) => (
-                <Row key={`${r.rank}-${r.name}-${i}`} row={r} />
+                <Reveal key={`${r.rank}-${r.name}-${i}`} index={i + 6}>
+                  <Row row={r} />
+                </Reveal>
               ))}
             </View>
             {board && board.you && board.you.rank !== null && !rows.some((r) => r.mine) && joined ? (

@@ -9,6 +9,7 @@ import { ChallengeCard } from '@/components/home/ChallengeCard';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
+import { GrowBar, Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { dailyGoalFor, daysUntil, pathInfo } from '@/academic';
 import { MONTH_NAMES } from '@/data/onboarding';
@@ -50,7 +51,7 @@ export default function PracticeScreen() {
   return (
     <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={24}>
       <View className="gap-space-md px-margin">
-        <View className="flex-row items-center justify-between pt-2">
+        <Reveal index={0} className="flex-row items-center justify-between pt-2">
           <View className="flex-1 pr-2">
             <Text variant="headline-lg-mobile" className="tracking-tight">
               {practiceHeader.title}
@@ -65,10 +66,11 @@ export default function PracticeScreen() {
               {`Level ${level}`}
             </Text>
           </View>
-        </View>
+        </Reveal>
 
         {/* Exam countdown */}
         {exam ? (
+          <Reveal index={1}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${exam.name}, ${exam.daysLeft} days left. Open practice papers`} onPress={() => router.push('/past-questions')} className="rounded-xl bg-surface-container-high p-3.5" style={{ boxShadow: shadowSm }}>
             <View className="flex-row items-center gap-2.5">
               <Image source={images.exam} contentFit="contain" style={{ width: 66, height: 64, marginVertical: -6 }} accessibilityLabel="Ollie is ready for exam day" />
@@ -91,18 +93,22 @@ export default function PracticeScreen() {
               <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
             </View>
           </Pressable>
+          </Reveal>
         ) : null}
 
         {/* The same daily boss quiz as on Home: one quiz, one card design, one wording. */}
-        <ChallengeCard title={challenge.title} description={challenge.description} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
+        <Reveal index={2}>
+          <ChallengeCard title={challenge.title} description={challenge.description} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
+        </Reveal>
 
-        <View className="pt-1">
+        <Reveal index={3} className="pt-1">
           <Text variant="headline-sm">Practice Modes</Text>
-        </View>
+        </Reveal>
 
         <View className="flex-row flex-wrap justify-between gap-y-3">
           <PracticeModeCard
             icon="history_edu"
+            index={4}
             tileBg={colors['primary-fixed']}
             tileFg={colors.primary}
             tileEdge={colors['primary-fixed-dim']}
@@ -116,6 +122,7 @@ export default function PracticeScreen() {
           />
           <PracticeModeCard
             icon="style"
+            index={5}
             tileBg={colors['tertiary-fixed']}
             tileFg={colors.tertiary}
             tileEdge={colors['tertiary-fixed-dim']}
@@ -126,6 +133,7 @@ export default function PracticeScreen() {
           />
           <PracticeModeCard
             icon="healing"
+            index={6}
             tileBg={colors['error-container']}
             tileFg={colors.error}
             tileEdge={colors['error-container']}
@@ -137,6 +145,7 @@ export default function PracticeScreen() {
           />
           <PracticeModeCard
             icon="document_scanner"
+            index={7}
             tileBg={colors['primary-container']}
             tileFg={colors['on-primary']}
             tileEdge={colors.primary}
@@ -149,6 +158,7 @@ export default function PracticeScreen() {
           />
           <PracticeModeCard
             icon="quiz"
+            index={8}
             tileBg={colors['tertiary-fixed']}
             tileFg={colors['on-tertiary-fixed']}
             tileEdge={colors['tertiary-fixed-dim']}
@@ -160,6 +170,7 @@ export default function PracticeScreen() {
           />
           <PracticeModeCard
             icon="smart_toy"
+            index={9}
             tileBg={colors.tertiary}
             tileFg={colors['on-tertiary']}
             tileEdge={colors['on-tertiary-fixed']}
@@ -178,7 +189,7 @@ export default function PracticeScreen() {
           />
         </View>
 
-        <View className="rounded-xl bg-surface-container p-space-md" style={{ boxShadow: shadowSm }}>
+        <Reveal index={11} className="rounded-xl bg-surface-container p-space-md" style={{ boxShadow: shadowSm }}>
           <View className="mb-3 flex-row items-center justify-between">
             <View>
               <Text variant="headline-sm">Weekly Drill Consistency</Text>
@@ -194,11 +205,11 @@ export default function PracticeScreen() {
             </View>
           </View>
           <View className="flex-row items-end gap-2 pt-2">
-            {week.days.map((d) => {
+            {week.days.map((d, i) => {
               const tone = d.today ? 'today' : d.future ? 'empty' : 'primary';
               return (
                 <View key={d.key} className="flex-1 items-center gap-1">
-                  <View style={{ width: '100%', height: Math.round(8 + (d.future ? 0 : d.pct) * 0.48), backgroundColor: barColor(tone), borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
+                  <GrowBar height={Math.round(8 + (d.future ? 0 : d.pct) * 0.48)} delay={300 + i * 60} style={{ width: '100%', backgroundColor: barColor(tone), borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
                   <Text variant="label-sm" weight={d.today ? '800' : undefined} className={d.today ? 'text-on-surface' : 'text-on-surface-variant'}>
                     {d.key}
                   </Text>
@@ -206,7 +217,7 @@ export default function PracticeScreen() {
               );
             })}
           </View>
-        </View>
+        </Reveal>
       </View>
     </Screen>
   );

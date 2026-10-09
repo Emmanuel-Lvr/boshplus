@@ -6,6 +6,7 @@ import { haptic } from '@/lib/haptics';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
+import { PopIn, PressScale, Reveal } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { useActivity } from '@/community/activity';
@@ -58,7 +59,7 @@ export function CommunitySwitch({ active, onChange }: { active: 'league' | 'foru
 function PostCard({ post, onOpen, onLike }: { post: ForumPost; onOpen: () => void; onLike: () => void }) {
   const t = useT();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${post.title}, by ${post.authorName}`} onPress={onOpen}>
+    <PressScale accessibilityRole="button" accessibilityLabel={`${post.title}, by ${post.authorName}`} onPress={onOpen} scaleTo={0.98}>
       <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
         <View className="flex-row items-start justify-between gap-2">
           <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
@@ -98,7 +99,7 @@ function PostCard({ post, onOpen, onLike }: { post: ForumPost; onOpen: () => voi
           </View>
         </View>
       </Surface>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -189,7 +190,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
         </View>
       }
       overlay={
-        <View pointerEvents="box-none" className="items-end px-4 pb-4">
+        <PopIn delay={350} pointerEvents="box-none" style={{ alignItems: 'flex-end', paddingHorizontal: 16, paddingBottom: 16 }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('forum.askA11y')}
@@ -202,12 +203,12 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
               {t('forum.ask')}
             </Text>
           </Pressable>
-        </View>
+        </PopIn>
       }
     >
       <View className="gap-space-md px-gutter pb-space-xl pt-space-sm">
         {news.total > 0 ? (
-          <View className="gap-1 rounded-xl bg-primary-fixed p-space-sm" style={{ boxShadow: shadowSm }}>
+          <Reveal className="gap-1 rounded-xl bg-primary-fixed p-space-sm" style={{ boxShadow: shadowSm }}>
             <View className="flex-row items-center gap-1.5">
               <Icon name="notifications_active" size={18} color={colors.primary} />
               <Text variant="label-lg" className="text-primary">
@@ -226,7 +227,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
                 </View>
               </Pressable>
             ))}
-          </View>
+          </Reveal>
         ) : null}
 
         {feed.status === 'loading' ? (
@@ -240,13 +241,15 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
         {feed.status === 'error' && feed.error ? <ForumProblem message={feed.error.message} onRetry={feed.error.retryable ? feed.reload : undefined} /> : null}
 
         {feed.status === 'ready'
-          ? feed.posts.map((p) => (
-              <PostCard key={p.id} post={p} onOpen={() => router.push({ pathname: '/discussion', params: { id: p.id } })} onLike={() => void like(p)} />
+          ? feed.posts.map((p, i) => (
+              <Reveal key={p.id} index={i}>
+                <PostCard post={p} onOpen={() => router.push({ pathname: '/discussion', params: { id: p.id } })} onLike={() => void like(p)} />
+              </Reveal>
             ))
           : null}
 
         {feed.status === 'ready' && feed.posts.length === 0 ? (
-          <View className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">
+          <Reveal className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">
             <View className="mb-1 h-12 w-12 items-center justify-center rounded-full bg-surface-container">
               <Icon name="groups" size={28} color={colors.primary} />
             </View>
@@ -261,7 +264,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
                 {t('forum.askCta')}
               </Text>
             </Pressable>
-          </View>
+          </Reveal>
         ) : null}
 
         {feed.status === 'ready' && feed.hasMore ? (

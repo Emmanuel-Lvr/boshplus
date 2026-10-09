@@ -2,7 +2,10 @@ import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import Animated from 'react-native-reanimated';
+
 import { Icon } from '@/components/ui/Icon';
+import { Pulse, PopIn, usePop } from '@/components/ui/motion';
 import { useT } from '@/i18n';
 import { Text } from '@/components/ui/Text';
 import { avatarFor, initialsOf } from '@/community/format';
@@ -45,12 +48,14 @@ export function TopicTag({ topic }: { topic: string }) {
 export function StatusBadge({ solved }: { solved: boolean }) {
   const t = useT();
   return solved ? (
+    <PopIn key="solved">
     <View className="flex-row items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1">
       <Icon name="check_circle" size={14} color="#065f46" />
       <Text variant="label-sm" className="text-emerald-800">
         {t('forum.solved')}
       </Text>
     </View>
+    </PopIn>
   ) : (
     <View className="flex-row items-center gap-1 rounded-full bg-surface-container px-2.5 py-1">
       <View className="h-2 w-2 rounded-full bg-primary-container" />
@@ -64,6 +69,8 @@ export function StatusBadge({ solved }: { solved: boolean }) {
 /** The thumbs-up pill: a post's or reply's like button. */
 export function LikeButton({ liked, count, onPress, label }: { liked: boolean; count: number; onPress: () => void; label: string }) {
   const t = useT();
+  // The thumb swells each time it is tapped.
+  const pop = usePop(liked);
   return (
     <Pressable
       accessibilityRole="button"
@@ -73,10 +80,12 @@ export function LikeButton({ liked, count, onPress, label }: { liked: boolean; c
       className="h-10 flex-row items-center gap-1.5 rounded-full px-3.5"
       style={{ backgroundColor: liked ? colors['primary-fixed'] : colors['surface-container-low'], boxShadow: shadowSm }}
     >
-      <Icon name="thumb_up" size={18} color={colors.primary} />
-      <Text variant="label-md" className="text-primary">
-        {count}
-      </Text>
+      <Animated.View style={pop} className="flex-row items-center gap-1.5">
+        <Icon name="thumb_up" size={18} color={colors.primary} />
+        <Text variant="label-md" className="text-primary">
+          {count}
+        </Text>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -84,6 +93,7 @@ export function LikeButton({ liked, count, onPress, label }: { liked: boolean; c
 /** A loading placeholder shaped like a post card. */
 export function PostSkeleton() {
   return (
+    <Pulse>
     <View className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: shadowSm }}>
       <View className="flex-row items-center gap-2.5">
         <View className="h-10 w-10 rounded-full bg-surface-container" />
@@ -96,6 +106,7 @@ export function PostSkeleton() {
       <View className="h-3 w-full rounded bg-surface-container" />
       <View className="h-3 w-2/3 rounded bg-surface-container" />
     </View>
+    </Pulse>
   );
 }
 

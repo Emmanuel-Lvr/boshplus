@@ -9,6 +9,7 @@ import { images } from '@/assets';
 import { ScoreRing } from '@/components/game/ScoreRing';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
+import { PopIn, Reveal } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
@@ -104,12 +105,14 @@ export default function PaperResultsScreen() {
             )}
           </View>
           {leveledUp ? (
-            <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1">
-              <Icon name="military_tech" size={16} color={colors['on-secondary-container']} />
-              <Text variant="label-md" weight="800" className="text-on-secondary-container">
-                Level {leveledUp} unlocked!
-              </Text>
-            </View>
+            <PopIn delay={700}>
+              <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1">
+                <Icon name="military_tech" size={16} color={colors['on-secondary-container']} />
+                <Text variant="label-md" weight="800" className="text-on-secondary-container">
+                  Level {leveledUp} unlocked!
+                </Text>
+              </View>
+            </PopIn>
           ) : null}
           <Text variant="headline-lg-mobile" className="text-center">
             {v.title}
@@ -123,8 +126,8 @@ export default function PaperResultsScreen() {
               { icon: 'check_circle', value: `${last.correct}`, label: 'Correct', color: '#16A34A' },
               { icon: 'timer', value: mmss(last.seconds), label: 'Time', color: colors.primary },
               { icon: 'bolt', value: `+${xp}`, label: 'XP earned', color: colors.secondary },
-            ].map((s) => (
-              <View key={s.label} className="flex-1 items-center rounded-xl bg-surface-container-low py-2.5" style={{ boxShadow: shadowSm }}>
+            ].map((s, n) => (
+              <Reveal key={s.label} index={n + 2} step={110} className="flex-1 items-center rounded-xl bg-surface-container-low py-2.5" style={{ boxShadow: shadowSm }}>
                 <Icon name={s.icon} size={20} color={s.color} />
                 <Text variant="stats-counter" style={{ fontSize: 18, lineHeight: 22 }}>
                   {s.value}
@@ -132,7 +135,7 @@ export default function PaperResultsScreen() {
                 <Text variant="label-sm" weight="700" className="uppercase text-on-surface-variant" style={{ fontSize: 10, letterSpacing: 0.4 }}>
                   {s.label}
                 </Text>
-              </View>
+              </Reveal>
             ))}
           </View>
         </Surface>
@@ -157,36 +160,38 @@ export default function PaperResultsScreen() {
               </Text>
             </Surface>
           ) : (
-            mistakes.map(({ question, i, picked }) => (
-              <Surface key={question.id} elevation="sm" className="gap-2.5 rounded-xl bg-surface-container-lowest p-space-md">
-                <Text variant="label-sm" weight="800" className="text-on-surface-variant">
-                  QUESTION {i + 1}
-                </Text>
-                <Text variant="body-md" weight="700">
-                  {question.prompt}
-                </Text>
-                <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: isDark() ? '#2a1219' : '#fff1f2' }}>
-                  <Icon name="cancel" size={18} color={colors.error} />
-                  <Text variant="body-sm" className="flex-1" style={{ color: isDark() ? '#fecdd3' : '#881337' }}>
-                    <Text variant="body-sm" weight="800" style={{ color: isDark() ? '#fecdd3' : '#881337' }}>
-                      Your answer:{' '}
-                    </Text>
-                    {question.options[picked]}
+            mistakes.map(({ question, i, picked }, n) => (
+              <Reveal key={question.id} index={n + 4}>
+                <Surface elevation="sm" className="gap-2.5 rounded-xl bg-surface-container-lowest p-space-md">
+                  <Text variant="label-sm" weight="800" className="text-on-surface-variant">
+                    QUESTION {i + 1}
                   </Text>
-                </View>
-                <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: isDark() ? '#10281a' : '#f0fdf4' }}>
-                  <Icon name="check_circle" size={18} color="#16A34A" />
-                  <Text variant="body-sm" className="flex-1" style={{ color: isDark() ? '#bbf7d0' : '#14532d' }}>
-                    <Text variant="body-sm" weight="800" style={{ color: isDark() ? '#bbf7d0' : '#14532d' }}>
-                      Correct answer:{' '}
-                    </Text>
-                    {question.options[question.correct]}
+                  <Text variant="body-md" weight="700">
+                    {question.prompt}
                   </Text>
-                </View>
-                <Text variant="body-sm" className="text-on-surface-variant" style={{ lineHeight: 19 }}>
-                  {question.explanation.map((seg) => seg.text).join('')}
-                </Text>
-              </Surface>
+                  <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: isDark() ? '#2a1219' : '#fff1f2' }}>
+                    <Icon name="cancel" size={18} color={colors.error} />
+                    <Text variant="body-sm" className="flex-1" style={{ color: isDark() ? '#fecdd3' : '#881337' }}>
+                      <Text variant="body-sm" weight="800" style={{ color: isDark() ? '#fecdd3' : '#881337' }}>
+                        Your answer:{' '}
+                      </Text>
+                      {question.options[picked]}
+                    </Text>
+                  </View>
+                  <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: isDark() ? '#10281a' : '#f0fdf4' }}>
+                    <Icon name="check_circle" size={18} color="#16A34A" />
+                    <Text variant="body-sm" className="flex-1" style={{ color: isDark() ? '#bbf7d0' : '#14532d' }}>
+                      <Text variant="body-sm" weight="800" style={{ color: isDark() ? '#bbf7d0' : '#14532d' }}>
+                        Correct answer:{' '}
+                      </Text>
+                      {question.options[question.correct]}
+                    </Text>
+                  </View>
+                  <Text variant="body-sm" className="text-on-surface-variant" style={{ lineHeight: 19 }}>
+                    {question.explanation.map((seg) => seg.text).join('')}
+                  </Text>
+                </Surface>
+              </Reveal>
             ))
           )}
         </View>

@@ -8,6 +8,7 @@ import { MistakeCard } from '@/components/game/MistakeCard';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
+import { PopIn } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { weakSpotsPrompt } from '@/data/tutor-handoff';
@@ -101,7 +102,9 @@ export default function MistakesScreen() {
 
         {all.length === 0 ? (
           <Surface className="items-center gap-3 rounded-2xl bg-surface-container-lowest p-space-lg">
-            <Image source={images.celebrate} contentFit="contain" style={{ width: 150, height: 144 }} accessibilityLabel="Celebrating owl" />
+            <PopIn>
+              <Image source={images.celebrate} contentFit="contain" style={{ width: 150, height: 144 }} accessibilityLabel="Celebrating owl" />
+            </PopIn>
             <Text variant="headline-md" className="text-center">
               No mistakes to fix!
             </Text>

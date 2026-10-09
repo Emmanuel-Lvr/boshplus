@@ -8,7 +8,6 @@ import { images } from '@/assets';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { Pulse } from '@/components/ui/motion';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -22,6 +21,7 @@ import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useActivity } from '@/community/activity';
+import { GrowBar, PressScale, Pulse, Reveal } from '@/components/ui/motion';
 import { usePremium } from '@/premium/store';
 import { useProgress, type Progress } from '@/store/user';
 import { colors } from '@/theme';
@@ -68,7 +68,7 @@ function WeeklyChart({ progress }: { progress: Progress }) {
         </Text>
       </View>
       <View className="flex-row items-end gap-2 pt-2" style={{ height: 160 }}>
-        {week.days.map((d) => {
+        {week.days.map((d, i) => {
           const h = (d.pct / 100) * CHART_MAX;
           return (
             <Pressable key={d.key} accessibilityRole="button" accessibilityLabel={d.tip} onPress={() => setTip(d.tip)} className="flex-1 items-center justify-end gap-2" style={{ height: '100%' }}>
@@ -84,7 +84,7 @@ function WeeklyChart({ progress }: { progress: Progress }) {
               ) : d.future ? (
                 <HatchedBar height={h} />
               ) : (
-                <View className="w-full rounded-t-lg bg-surface-container-high" style={{ height: h }} />
+                <GrowBar height={h} delay={200 + i * 70} style={{ width: '100%', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: colors['surface-container-high'] }} />
               )}
               <Text
                 variant="label-sm"
@@ -126,6 +126,7 @@ export default function ProfileScreen() {
     <Screen header={<AppHeader streak={streak} level={level} onOpenSettings={() => router.push('/settings')} />} bottomPad={24}>
       <View className="gap-space-md px-gutter pb-space-lg">
         {/* Profile card */}
+        <Reveal index={0}>
         <Surface className="gap-space-sm overflow-hidden rounded-xl bg-surface-container-lowest p-space-md">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-space-sm">
@@ -194,9 +195,11 @@ export default function ProfileScreen() {
             <ProgressBar value={levelPct} height={12} gloss />
           </View>
         </Surface>
+        </Reveal>
 
         {/* Academic profile: the one place the student's path is shown and changed */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Open academic profile" onPress={() => router.push('/academic-profile')}>
+        <Reveal index={1}>
+        <PressScale accessibilityRole="button" accessibilityLabel="Open academic profile" onPress={() => router.push('/academic-profile')} scaleTo={0.98}>
           <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
             <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-fixed">
               <Icon name={info.icon} size={24} color={colors.primary} />
@@ -216,9 +219,11 @@ export default function ProfileScreen() {
             </View>
             <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
           </Surface>
-        </Pressable>
+        </PressScale>
+        </Reveal>
 
-        <Pressable accessibilityRole="button" accessibilityLabel="Open community" onPress={() => router.push('/community')}>
+        <Reveal index={2}>
+        <PressScale accessibilityRole="button" accessibilityLabel="Open community" onPress={() => router.push('/community')} scaleTo={0.98}>
           <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
             <View className="h-11 w-11 items-center justify-center rounded-xl bg-tertiary-fixed">
               <Icon name="forum" size={24} color={colors.tertiary} />
@@ -238,12 +243,15 @@ export default function ProfileScreen() {
             ) : null}
             <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
           </Surface>
-        </Pressable>
+        </PressScale>
+        </Reveal>
 
-        <WeeklyChart progress={progress} />
+        <Reveal index={3}>
+          <WeeklyChart progress={progress} />
+        </Reveal>
 
         {/* Stats grid */}
-        <View className="flex-row flex-wrap gap-space-sm">
+        <Reveal index={4} className="flex-row flex-wrap gap-space-sm">
           {stats.map((s) => (
             <View key={s.label} style={{ width: '48.5%' }}>
               <Surface className="justify-between rounded-xl bg-surface-container-lowest p-space-md" style={{ minHeight: 138 }}>
@@ -264,9 +272,10 @@ export default function ProfileScreen() {
               </Surface>
             </View>
           ))}
-        </View>
+        </Reveal>
 
         {/* Subject mastery */}
+        <Reveal index={5}>
         <Surface className="gap-space-md rounded-xl bg-surface-container-lowest p-space-md">
           <View>
             <Text variant="headline-sm">Subject Mastery & Performance</Text>
@@ -293,8 +302,10 @@ export default function ProfileScreen() {
             ))}
           </View>
         </Surface>
+        </Reveal>
 
         {/* Badges */}
+        <Reveal index={6}>
         <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
           <Text variant="headline-sm">Badges</Text>
           <View className="flex-row gap-2 pt-1">
@@ -313,6 +324,7 @@ export default function ProfileScreen() {
             ))}
           </View>
         </Surface>
+        </Reveal>
 
         <View className="pt-1">
           <TactileButton

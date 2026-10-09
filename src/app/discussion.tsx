@@ -6,6 +6,7 @@ import { Screen } from '@/components/layout/Screen';
 import { Avatar, BackBar, ForumProblem, LevelBadge, LikeButton, StatusBadge, TopicTag } from '@/components/community/parts';
 import { ReportSheet } from '@/components/community/ReportSheet';
 import { Icon } from '@/components/ui/Icon';
+import { PopIn, Reveal } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { CommunityError, communityApi, messageOf, type Discussion, type ForumReply, type ReportReason, type TargetKind } from '@/community/api';
@@ -42,12 +43,14 @@ function ReplyCard({
   return (
     <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={isAnswer ? { borderWidth: 2, borderColor: '#34d399' } : undefined}>
       {isAnswer ? (
-        <View className="flex-row items-center gap-1 self-start rounded-full bg-emerald-100 px-2.5 py-1">
-          <Icon name="verified" size={14} color="#065f46" />
-          <Text variant="label-sm" className="text-emerald-800">
-            {t('discussion.bestAnswer')}
-          </Text>
-        </View>
+        <PopIn style={{ alignSelf: 'flex-start' }}>
+          <View className="flex-row items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1">
+            <Icon name="verified" size={14} color="#065f46" />
+            <Text variant="label-sm" className="text-emerald-800">
+              {t('discussion.bestAnswer')}
+            </Text>
+          </View>
+        </PopIn>
       ) : null}
       <View className="flex-row items-center gap-2.5">
         <Avatar name={reply.authorName} size={32} />
@@ -333,6 +336,7 @@ export default function DiscussionScreen() {
 
         {state === 'ready' && post && data ? (
           <>
+            <Reveal>
             <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
               <View className="flex-row items-start justify-between gap-2">
                 <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
@@ -365,6 +369,7 @@ export default function DiscussionScreen() {
                 </Text>
               </View>
             </Surface>
+            </Reveal>
 
             {data.replies.length === 0 ? (
               <View className="items-center gap-1 rounded-xl bg-surface-container-low p-space-lg" style={{ boxShadow: shadowSm }}>
@@ -377,17 +382,18 @@ export default function DiscussionScreen() {
               </View>
             ) : null}
 
-            {data.replies.map((r) => (
-              <ReplyCard
-                key={r.id}
-                reply={r}
-                isAnswer={post.solvedReplyId === r.id}
-                canChoose={post.mine && !r.mine}
-                onLike={() => void like('reply', r)}
-                onChoose={() => void chooseAnswer(r.id)}
-                onReport={() => setReporting({ kind: 'reply', id: r.id })}
-                onDelete={() => confirmDelete('reply', r.id)}
-              />
+            {data.replies.map((r, i) => (
+              <Reveal key={r.id} index={i + 1}>
+                <ReplyCard
+                  reply={r}
+                  isAnswer={post.solvedReplyId === r.id}
+                  canChoose={post.mine && !r.mine}
+                  onLike={() => void like('reply', r)}
+                  onChoose={() => void chooseAnswer(r.id)}
+                  onReport={() => setReporting({ kind: 'reply', id: r.id })}
+                  onDelete={() => confirmDelete('reply', r.id)}
+                />
+              </Reveal>
             ))}
           </>
         ) : null}

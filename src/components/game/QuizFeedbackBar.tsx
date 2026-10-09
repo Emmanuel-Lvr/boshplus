@@ -4,6 +4,7 @@ import { Platform, Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
+import { PopIn, SlideUp } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { colors, game, isDark } from '@/theme';
@@ -61,18 +62,22 @@ export function QuizFeedbackBar({ state, question, canCheck, isLast, onHint, onC
 
   const t = theme()[state];
   return (
-    <View>
+    <SlideUp>
       <LinearGradient colors={[...t.strip]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: 6 }} />
       <View className="max-w-[640px] gap-space-sm self-center px-gutter py-space-md" style={{ width: '100%' }}>
         <View className="flex-row items-center justify-between">
           <View className="flex-1 flex-row items-center gap-space-xs">
             {state === 'incorrect' ? (
               // A gentle wince, never a scolding: wrong answers are part of learning.
-              <Image source={images.oops} contentFit="contain" style={{ width: 44, height: 42, marginVertical: -4 }} accessibilityLabel="Ollie winces kindly" />
+              <PopIn delay={120}>
+                <Image source={images.oops} contentFit="contain" style={{ width: 44, height: 42, marginVertical: -4 }} accessibilityLabel="Ollie winces kindly" />
+              </PopIn>
             ) : (
-              <View className="h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: t.iconBg }}>
-                <Icon name={t.icon} size={18} color={t.iconColor} />
-              </View>
+              <PopIn delay={120}>
+                <View className="h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: t.iconBg }}>
+                  <Icon name={t.icon} size={18} color={t.iconColor} />
+                </View>
+              </PopIn>
             )}
             <Text variant="headline-sm" className="flex-1" style={{ color: t.titleColor }}>
               {t.title}
@@ -126,7 +131,7 @@ export function QuizFeedbackBar({ state, question, canCheck, isLast, onHint, onC
           )}
         </View>
       </View>
-    </View>
+    </SlideUp>
   );
 }
 

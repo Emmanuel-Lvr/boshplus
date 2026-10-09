@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { ScrollView, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
 import { SectionHeader } from '@/components/game/SectionHeader';
 import { StatTile } from '@/components/game/StatTile';
 import { ChallengeCard } from '@/components/home/ChallengeCard';
+import { PressScale, Reveal } from '@/components/ui/motion';
 import { LevelCard } from '@/components/home/LevelCard';
 import { OllieGreeting } from '@/components/home/OllieGreeting';
 import { QuestBoard } from '@/components/home/QuestBoard';
@@ -32,9 +32,6 @@ function greeting(now = new Date()) {
   const h = now.getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
-
-/** Sections ease in one after another the first time Home appears (skipped when the phone asks for less motion). */
-const reveal = (i: number) => FadeInDown.delay(i * 60).duration(360);
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -94,7 +91,7 @@ export default function HomeScreen() {
     <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={MR_OLI_CLEARANCE} overlay={<FloatingMrOli />}>
       <View className="gap-space-lg px-gutter pt-space-md">
         {/* 1. Ollie, the student's stats and level */}
-        <Animated.View entering={reveal(0)} className="gap-space-md">
+        <Reveal index={0} step={60} className="gap-space-md">
           <OllieGreeting greeting={`${greeting()}, ${name}!`} hero={hero} level={level} streak={streak} exam={examDays !== null ? { days: examDays, name: info.short } : null} />
           <View className="flex-row gap-2">
             <StatTile
@@ -116,29 +113,29 @@ export default function HomeScreen() {
             />
           </View>
           <LevelCard level={level} xp={xp} xpForNextLevel={xpForNextLevel} />
-        </Animated.View>
+        </Reveal>
 
         {/* 2. Daily quests: each open one is a shortcut that starts it */}
-        <Animated.View entering={reveal(1)}>
+        <Reveal index={1} step={60}>
           <QuestBoard tasks={tasks} xpToday={today?.xp ?? 0} complete={complete} ctaLabel={mission.label} onCta={mission.go} onTask={startTask} />
-        </Animated.View>
+        </Reveal>
 
         {/* 3. The lesson (or paper) the student is up to */}
         {resume ? (
-          <Animated.View entering={reveal(2)} className="gap-space-sm">
+          <Reveal index={2} step={60} className="gap-space-sm">
             <SectionHeader title="Next Story Quest 🗺️" actionLabel={course ? 'All Chapters' : 'All Papers'} onActionPress={() => router.push(course ? '/learn' : '/past-questions')} />
             <StoryQuestCard resume={resume} ctaLabel={course && resume.cta === 'Continue' ? 'Continue Quest' : resume.cta} onPress={() => router.push(resume.href)} />
-          </Animated.View>
+          </Reveal>
         ) : null}
 
         {/* 4. Daily boss quiz */}
-        <Animated.View entering={reveal(3)}>
+        <Reveal index={3} step={60}>
           <ChallengeCard title={challenge.title} description={challenge.description} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
-        </Animated.View>
+        </Reveal>
 
         {/* 5. Quick power-ups: hidden when there is nothing new to suggest */}
         {powerUps.length > 0 ? (
-          <Animated.View entering={reveal(4)} className="gap-space-sm">
+          <Reveal index={4} step={60} className="gap-space-sm">
             <SectionHeader
               title="Quick Power-Ups ⚡"
               badge={
@@ -153,13 +150,14 @@ export default function HomeScreen() {
             />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
               {powerUps.map((r) => (
-                <Pressable
+                <PressScale
                   key={r.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${r.subject}: ${r.title}. ${r.minutes} minutes. ${r.xp ? `Up to ${r.xp} XP.` : r.tag}`}
                   style={{ width: 240 }}
                   onPressIn={() => haptic.tap()}
                   onPress={() => router.push(r.href)}
+                  scaleTo={0.96}
                 >
                   <Card lipSize={3} className="justify-between gap-3 p-3.5">
                     <View className="gap-2">
@@ -190,10 +188,10 @@ export default function HomeScreen() {
                       <Icon name="chevron_right" size={20} color={colors.primary} />
                     </View>
                   </Card>
-                </Pressable>
+                </PressScale>
               ))}
             </ScrollView>
-          </Animated.View>
+          </Reveal>
         ) : null}
       </View>
     </Screen>

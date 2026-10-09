@@ -12,9 +12,8 @@ import { isPremiumNow, usePremiumStore } from '@/premium/store';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-// The page frame and the glow animate with the native animation library, which does not load under Jest.
+// The page frame animates with the native animation library, which does not load under Jest.
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
-jest.mock('@/components/ui/motion', () => ({ Glow: () => null, Bounce: ({ children }: { children?: unknown }) => <>{children as never}</>, Pulse: ({ children }: { children?: unknown }) => <>{children as never}</> }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn() } }));
 // The screen asks the server on open; here the server is a stand-in.
 const mockRefresh = jest.fn<() => Promise<string>>();

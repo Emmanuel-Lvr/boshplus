@@ -15,7 +15,6 @@ import { useSettingsStore } from '@/store/settings';
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
-jest.mock('@/components/ui/motion', () => ({ Glow: () => null, Bounce: ({ children }: { children?: unknown }) => <>{children as never}</>, Pulse: ({ children }: { children?: unknown }) => <>{children as never}</> }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn() } }));
 jest.mock('@/premium/refresh', () => ({ refreshPremium: async () => 'kept', usePremiumRefresh: () => undefined }));
 jest.mock('@/sync/auth', () => ({ getAuthProvider: () => ({ userId: () => 'user_abc123', getToken: async () => 'tok' }), currentToken: async () => 'tok', onAuthChange: () => () => undefined }));
