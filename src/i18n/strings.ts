@@ -611,7 +611,7 @@ const fr: Record<StringKey, string> = {
 
   // Le forum des élèves, la ligue hebdomadaire et Premium.
   'community.forum': 'Forum des élèves',
-  'community.league': 'Ligue hebdomadaire',
+  'community.league': 'Ligue',
   'community.loginAgain': 'Reconnecte-toi, s\'il te plaît.',
   'community.offline': 'Impossible de joindre la communauté. Vérifie ta connexion et réessaie.',
   'community.genericError': 'Une erreur est survenue. Réessaie.',

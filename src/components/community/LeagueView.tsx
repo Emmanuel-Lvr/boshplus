@@ -282,7 +282,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
               <Text variant="headline-sm" numberOfLines={1} style={{ lineHeight: 20 }}>
                 {t('league.title', { course: cohort })}
               </Text>
-              <Text variant="label-sm" numberOfLines={1} className="text-on-surface-variant">
+              <Text variant="label-sm" numberOfLines={2} className="text-on-surface-variant">
                 {board ? t('league.week', { n: board.week.number }) : t('league.thisWeek')}
               </Text>
             </View>
@@ -305,13 +305,13 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
             style={{ boxShadow: `0 3px 0 0 ${colors['on-primary-fixed-variant']}` }}
           >
             <Icon name="leaderboard" size={18} color={colors['on-primary']} />
-            <Text variant="label-lg" className="text-on-primary">
+            <Text variant="label-lg" numberOfLines={1} className="text-on-primary">
               {t('community.league')}
             </Text>
           </Pressable>
           <Pressable accessibilityRole="tab" onPress={() => onSwitch('forum')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-space-sm py-2.5">
             <Icon name="forum" size={18} color={colors['on-surface-variant']} />
-            <Text variant="label-lg" className="text-on-surface-variant">
+            <Text variant="label-lg" numberOfLines={1} className="text-on-surface-variant">
               {t('community.forum')}
             </Text>
           </Pressable>

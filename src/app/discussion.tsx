@@ -17,7 +17,7 @@ import { t as tNow, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ensureAiConsent } from '@/lib/consent';
 import { useUserStore } from '@/store/user';
-import { colors, glass, shadowSm } from '@/theme';
+import { colors, glass, liftOnDark, shadowSm } from '@/theme';
 
 const REPLY_MAX = 1500;
 
@@ -74,8 +74,8 @@ function ReplyCard({
         <View className="flex-row items-center">
           {canChoose ? (
             <Pressable accessibilityRole="button" accessibilityLabel={isAnswer ? t('discussion.removeBest') : t('discussion.markBest')} onPress={onChoose} className="h-10 flex-row items-center gap-1 rounded-full px-3">
-              <Icon name="check_circle" size={20} color={isAnswer ? '#065f46' : colors['on-surface-variant']} />
-              <Text variant="label-sm" style={{ color: isAnswer ? '#065f46' : colors['on-surface-variant'] }}>
+              <Icon name="check_circle" size={20} color={isAnswer ? liftOnDark('#065f46', 0.65) : colors['on-surface-variant']} />
+              <Text variant="label-sm" style={{ color: isAnswer ? liftOnDark('#065f46', 0.65) : colors['on-surface-variant'] }}>
                 {isAnswer ? t('discussion.undo') : t('discussion.thisHelped')}
               </Text>
             </Pressable>

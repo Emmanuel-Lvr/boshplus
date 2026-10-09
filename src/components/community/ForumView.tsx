@@ -45,7 +45,7 @@ export function CommunitySwitch({ active, onChange }: { active: 'league' | 'foru
             style={{ backgroundColor: on ? colors['surface-container-lowest'] : 'transparent', boxShadow: on ? shadowSm : undefined }}
           >
             <Icon name={icon} size={18} color={on ? colors.primary : colors['on-surface-variant']} />
-            <Text variant="label-md" style={{ color: on ? colors.primary : colors['on-surface-variant'] }}>
+            <Text variant="label-md" numberOfLines={1} style={{ color: on ? colors.primary : colors['on-surface-variant'] }}>
               {label}
             </Text>
           </Pressable>

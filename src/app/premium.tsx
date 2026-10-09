@@ -82,8 +82,8 @@ export default function PremiumScreen() {
         {active ? (
           <Surface elevation="sm" className="gap-1.5 rounded-2xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 2, borderColor: '#34d399' }}>
             <View className="flex-row items-center gap-2">
-              <Icon name="verified" size={22} color="#065f46" />
-              <Text variant="headline-sm" style={{ color: '#065f46' }}>
+              <Icon name="verified" size={22} color={liftOnDark('#065f46', 0.65)} />
+              <Text variant="headline-sm" style={{ color: liftOnDark('#065f46', 0.65) }}>
                 {t('premium.have')}
               </Text>
             </View>
