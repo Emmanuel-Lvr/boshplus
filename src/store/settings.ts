@@ -48,6 +48,9 @@ interface SettingsState {
   /** One evening notification when a streak is about to end because nothing has been studied today. Off until switched on. */
   streakAlert: boolean;
   setStreakAlert: (on: boolean) => void;
+  /** The student chose to be listed in the Weekly League (first name, level and this week's XP, shown to students on the same course). Off until they join. */
+  leagueJoined: boolean;
+  setLeagueJoined: (on: boolean) => void;
   /** `guided`: hints and questions first. `direct`: the full answer straight away. */
   tutorMode: TutorMode;
   setTutorMode: (mode: TutorMode) => void;
@@ -80,6 +83,8 @@ export const useSettingsStore = create<SettingsState>()(
       setReminderMinutes: (reminderMinutes) => set({ reminderMinutes }),
       streakAlert: false,
       setStreakAlert: (streakAlert) => set({ streakAlert }),
+      leagueJoined: false,
+      setLeagueJoined: (leagueJoined) => set({ leagueJoined }),
       tutorMode: 'guided',
       setTutorMode: (tutorMode) => set({ tutorMode }),
       setLanguage: (language) => set({ language }),

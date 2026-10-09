@@ -151,6 +151,22 @@ describe('settings', () => {
     adapter('settings').apply({ language: 'klingon', tutorMode: 'psychic' });
     expect(useSettingsStore.getState()).toMatchObject({ language: 'fr', tutorMode: 'direct' });
   });
+
+  it('syncs the choice to be on the league board, which is off by default and only ever a real yes or no', () => {
+    expect(useSettingsStore.getState().leagueJoined).toBe(false);
+    expect(adapter('settings').read()).toMatchObject({ leagueJoined: false });
+    adapter('settings').apply({ leagueJoined: true });
+    expect(useSettingsStore.getState().leagueJoined).toBe(true);
+    expect(adapter('settings').read()).toMatchObject({ leagueJoined: true });
+    adapter('settings').apply({ leagueJoined: 'yes' });
+    expect(useSettingsStore.getState().leagueJoined).toBe(true);
+  });
+
+  it('is switched off again when the account is wiped from the phone, so the next student never inherits it', () => {
+    useSettingsStore.setState({ leagueJoined: true });
+    wipeLocalAccountData();
+    expect(useSettingsStore.getState().leagueJoined).toBe(false);
+  });
 });
 
 describe('hasUnsyncedChanges', () => {

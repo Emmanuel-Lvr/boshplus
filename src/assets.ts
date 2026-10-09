@@ -32,14 +32,4 @@ export const images = {
   levelBadge: require('../assets/images/mascot/level-badge.png'),
   scannerBg: require('../assets/images/stitch/scanner-bg.jpg'),
   progressStudent: require('../assets/images/stitch/progress-student.jpg'),
-  avatars: [
-    require('../assets/images/stitch/avatar-1.jpg'),
-    require('../assets/images/stitch/avatar-2.jpg'),
-    require('../assets/images/stitch/avatar-3.jpg'),
-    require('../assets/images/stitch/avatar-4.jpg'),
-    require('../assets/images/stitch/avatar-5.jpg'),
-    require('../assets/images/stitch/avatar-6.jpg'),
-    require('../assets/images/stitch/avatar-7.jpg'),
-    require('../assets/images/stitch/avatar-8.jpg'),
-  ],
 } as const;

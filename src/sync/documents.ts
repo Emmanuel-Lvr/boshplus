@@ -132,13 +132,13 @@ const settingsAdapter: Adapter = {
   key: 'settings',
   read: () => {
     const s = useSettingsStore.getState();
-    return { language: s.language, tutorMode: s.tutorMode, naturalVoice: s.naturalVoice, soundEffects: s.soundEffects, ollieTips: s.ollieTips };
+    return { language: s.language, tutorMode: s.tutorMode, naturalVoice: s.naturalVoice, soundEffects: s.soundEffects, ollieTips: s.ollieTips, leagueJoined: s.leagueJoined };
   },
   apply: (doc) => {
     const patch: Record<string, unknown> = {};
     if (typeof doc.language === 'string' && LANGUAGES.includes(doc.language)) patch.language = doc.language;
     if (typeof doc.tutorMode === 'string' && MODES.includes(doc.tutorMode)) patch.tutorMode = doc.tutorMode;
-    for (const flag of ['naturalVoice', 'soundEffects', 'ollieTips'] as const) if (typeof doc[flag] === 'boolean') patch[flag] = doc[flag];
+    for (const flag of ['naturalVoice', 'soundEffects', 'ollieTips', 'leagueJoined'] as const) if (typeof doc[flag] === 'boolean') patch[flag] = doc[flag];
     useSettingsStore.setState(patch);
   },
   merge: mergeFields,
@@ -169,4 +169,6 @@ export function wipeLocalAccountData(): void {
   useTutorStore.getState().clearAll();
   useOnboardingStore.getState().reset();
   useAcademicStore.setState({ profile: null, epoch: 0 });
+  // Being on the league board is a choice of this student's, so it must not carry over to whoever signs in next.
+  useSettingsStore.setState({ leagueJoined: false });
 }

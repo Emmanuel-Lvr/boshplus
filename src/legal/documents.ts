@@ -46,6 +46,7 @@ export const PRIVACY: LegalDocument = {
         'Your progress: XP, streak, lessons finished, quiz and past-paper scores, the questions you got wrong, and how active you were each day.',
         'Your settings: language, tutor mode, read-aloud voice, sounds and tips.',
         'What you post in the Community forum: the questions and replies you write, which course and topic they belong to, and the likes and reports you make. Other students on your course see your posts with your first name and your level beside them, never your email address.',
+        'The Weekly League, only if you join it: your first name, your level and the XP you earned this week are shown to other students on your course. You are not listed unless you choose to join, and you can leave any time from the League screen.',
         'Your AI chats and scan history: saved on your phone. They go to your account only if you turn on "Back up my chats" in Settings. It is off unless you switch it on.',
         'What you send to the AI: the questions you type, the photos you scan, the voice notes you record and the forum posts you write (the AI reads each post once, to check it is safe, before it appears). If you use the natural read-aloud voice, the text of the answer is sent as well, so that audio can be made.',
         'Technical information: your IP address and a random number that identifies your installation of the app. We use them only to stop abuse, by counting how many requests are made. These counters expire within a day.',
@@ -82,7 +83,8 @@ export const PRIVACY: LegalDocument = {
     {
       heading: 'Your choices',
       bullets: [
-        'Delete your account: Settings → Your account → Delete my account. This erases everything we hold about you in our database, including your forum posts, replies and likes, and removes your login.',
+        'Delete your account: Settings → Your account → Delete my account. This erases everything we hold about you in our database, including your forum posts, replies and likes and your place in the Weekly League, and removes your login.',
+        'Leave the Weekly League: Community → Weekly League → tap "Visible". You disappear from the board straight away. Your progress is not affected.',
         'Delete a forum post or reply of yours at any time, from the post itself (the ⋯ button).',
         'Back up my chats: switch it off in Settings and your backed-up chats are deleted from our database.',
         'Delete AI chats and scans from this phone: Settings → AI & privacy.',
