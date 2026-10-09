@@ -1,4 +1,4 @@
-import { Circle, HStack, Image, Link, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { Circle, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   aspectRatio,
@@ -29,7 +29,9 @@ import type { OllieWidgetProps } from './snapshot';
  * the function, or any component but `@expo/ui/swift-ui`. So every colour is written inside it, and every sentence it shows
  * arrives ready-made in the props.
  */
-const OllieWidget = (props: OllieWidgetProps, environment: WidgetEnvironment) => {
+// Lower-case on purpose: the React Compiler treats a capitalised function that returns JSX as a component and leaves it
+// un-stringified, which the native side cannot read.
+const ollieWidget = (props: OllieWidgetProps, environment: WidgetEnvironment) => {
   'widget';
 
   const dark = environment.colorScheme === 'dark';
@@ -56,20 +58,15 @@ const OllieWidget = (props: OllieWidgetProps, environment: WidgetEnvironment) =>
     <Spacer />
   );
 
+  // A row with a spacer on each side, so it always fills the width (a frame with a large maxWidth did not).
   const button = (height: number, size: number) => (
-    <Text
-      modifiers={[
-        font({ size, weight: 'heavy', design: 'rounded' }),
-        foregroundStyle('#FFFFFF'),
-        multilineTextAlignment('center'),
-        lineLimit(1),
-        minimumScaleFactor(0.8),
-        frame({ maxWidth: 10000, height }),
-        background(c.blue, shapes.capsule()),
-      ]}
-    >
-      {props.cta}
-    </Text>
+    <HStack modifiers={[frame({ height }), background(c.blue, shapes.capsule())]}>
+      <Spacer />
+      <Text modifiers={[font({ size, weight: 'heavy', design: 'rounded' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.8), padding({ horizontal: 12 })]}>
+        {props.cta}
+      </Text>
+      <Spacer />
+    </HStack>
   );
 
   const dots = (
@@ -135,10 +132,11 @@ const OllieWidget = (props: OllieWidgetProps, environment: WidgetEnvironment) =>
           </VStack>
         ) : null}
       </HStack>
-      <Link destination={props.url}>{button(28, 13)}</Link>
+      <Spacer />
+      {button(30, 13)}
     </VStack>
   );
 };
 
 /** The one widget; `app.json` lists it under the `expo-widgets` plugin with the same name. */
-export default createWidget<OllieWidgetProps>('OllieWidget', OllieWidget);
+export default createWidget<OllieWidgetProps>('OllieWidget', ollieWidget);
