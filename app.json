@@ -82,12 +82,11 @@
             {
               "name": "OllieWidget",
               "displayName": "Professor Ollie",
-              "description": "Your streak, your week and a nudge from Professor Ollie.",
+              "description": "Your streak, today's quest and a nudge from Ollie.",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
-                  "systemMedium",
-                  "systemLarge"
+                  "systemMedium"
                 ],
                 "contentMarginsDisabled": true
               }
