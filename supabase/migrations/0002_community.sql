@@ -8,6 +8,15 @@
 -- reply with the safety rules (src/server/community-safety.ts) before it gets here. The app itself never talks to Supabase,
 -- and the anonymous / signed-in Supabase roles are locked out at the bottom.
 
+-- Stops with a plain message if an earlier migration has not been run, instead of failing later with a confusing error.
+do $$
+begin
+  if to_regclass('public.user_data') is null then
+    raise exception 'Run 0001_user_data.sql first (this one needs the table public.user_data). The migrations go in order: 0001, 0002, 0003, 0004, 0005.';
+  end if;
+end;
+$$;
+
 create table if not exists public.forum_posts (
   id              uuid        primary key default gen_random_uuid(),
   -- The Clerk user id of the author. Never sent to other students.

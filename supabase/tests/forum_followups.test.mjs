@@ -175,3 +175,16 @@ describe('replies to my questions', () => {
     assert.equal((await activity(ADA, 2)).length, 2);
   });
 });
+
+describe('running the migrations out of order', () => {
+  it('says which migration to run first, instead of a confusing error', async () => {
+    const lone = new PGlite();
+    try {
+      await assert.rejects(lone.exec(MIGRATION), /Run 0002_community\.sql first/);
+      await assert.rejects(lone.exec(read('0002_community.sql')), /Run 0001_user_data\.sql first/);
+      await assert.rejects(lone.exec(read('0003_league.sql')), /Run 0001_user_data\.sql first/);
+    } finally {
+      await lone.close();
+    }
+  });
+});

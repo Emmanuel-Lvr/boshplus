@@ -3,6 +3,15 @@
 -- Run this once in the Supabase SQL editor, after 0002_community.sql. It can be run again safely.
 -- Only our own server (with the Supabase *secret* key) can call these; the app never talks to Supabase.
 
+-- Stops with a plain message if an earlier migration has not been run, instead of failing later with a confusing error.
+do $$
+begin
+  if to_regclass('public.forum_reports') is null then
+    raise exception 'Run 0002_community.sql first (this one needs the table public.forum_reports). The migrations go in order: 0001, 0002, 0003, 0004, 0005.';
+  end if;
+end;
+$$;
+
 /* ------------------------------------------------------------------ owner: review reported and hidden posts */
 
 -- Everything that was reported or hidden, hidden first, then the most reported, then the newest.

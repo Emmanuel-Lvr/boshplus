@@ -26,6 +26,10 @@ log-in run, and nothing syncs. With the key, the real screens replace them (the 
 ## What you need to do (about 20 minutes)
 
 ### 1. Supabase (the database)
+**Quickest:** open **SQL Editor**, paste the whole of `supabase/setup-all.sql` (every migration below, in order, in one file) and press Run. It is safe
+to run again, so run it whenever a new migration is added. (After changing a migration, rebuild it: `node scripts/backend/build-setup-sql.mjs`.)
+The numbered steps below do the same thing one file at a time; they must go in order, and each stops with a clear message if an earlier one is missing.
+
 1. Create a project at https://supabase.com (free tier is fine). Pick a region close to your students.
 2. Open **SQL Editor**, paste the whole of `supabase/migrations/0001_user_data.sql`, run it.
    1b. Then run **`supabase/migrations/0002_community.sql`** the same way (it needs 0001 first). It adds the student forum: posts, replies,

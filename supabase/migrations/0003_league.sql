@@ -12,6 +12,15 @@
 -- Only our own server (src/app/api/league+api.ts, with the Supabase *secret* key) can call this; it passes the caller's own id
 -- (checked from their Clerk token) and never returns anybody's id.
 
+-- Stops with a plain message if an earlier migration has not been run, instead of failing later with a confusing error.
+do $$
+begin
+  if to_regclass('public.user_data') is null then
+    raise exception 'Run 0001_user_data.sql first (this one needs the table public.user_data). The migrations go in order: 0001, 0002, 0003, 0004, 0005.';
+  end if;
+end;
+$$;
+
 -- XP counted per student per day. A day can hold a lot of study but not an unlimited amount, so one forged number cannot
 -- put a student at the top by itself. (The documents come from the students' own phones, so this is a guard, not proof.)
 create or replace function public.league_board(p_user text, p_path text, p_from text, p_to text, p_limit integer)
