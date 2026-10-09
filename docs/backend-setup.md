@@ -23,6 +23,16 @@ now also know *which student* is asking, so limits count per account.
 Without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` the app behaves exactly as it did before accounts: the old placeholder sign-up and
 log-in run, and nothing syncs. With the key, the real screens replace them (the Google/Apple placeholder buttons disappear).
 
+## Check your setup any time
+
+```bash
+npm run check:setup
+```
+
+It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0005) have not
+been run on your Supabase, and what to do about each. It only reads (it calls one harmless read-only function per migration) and never
+prints a key.
+
 ## What you need to do (about 20 minutes)
 
 ### 1. Supabase (the database)

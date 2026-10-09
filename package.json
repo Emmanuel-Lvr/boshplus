@@ -74,6 +74,7 @@
     "lint": "expo lint",
     "test": "jest",
     "test:db": "node --test \"supabase/tests/*.test.mjs\"",
+    "check:setup": "node scripts/backend/check-setup.mjs",
     "eas-build-pre-install": "node scripts/check-build-env.js"
   },
   "private": true,
