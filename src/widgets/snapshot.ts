@@ -1,5 +1,7 @@
 import { missionTasks, todayFor, type HomeHref } from '@/data/home';
 import { addDays, dayKey, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
+import type { SFSymbol } from 'sf-symbols-typescript';
+
 import type { AcademicPath } from '@/academic';
 import type { DayLog } from '@/store/user';
 
@@ -17,7 +19,7 @@ import type { DayLog } from '@/store/user';
  */
 
 /** Ollie's full-body pose on the widget: a key of `images` in `@/assets`, picked by mood (the same poses Home uses). */
-export type WidgetPose = 'mascot' | 'reading' | 'streak' | 'sleepy' | 'trophy';
+export type WidgetPose = 'mascot' | 'reading' | 'streak' | 'sleepy' | 'trophy' | 'celebrate';
 
 export type WidgetMood = 'signedOut' | 'fresh' | 'comeBack' | 'atRisk' | 'inProgress' | 'done';
 
@@ -28,44 +30,61 @@ export type WidgetTone = 'lavender' | 'green' | 'orange' | 'neutral';
 export type StreakStyle = 'flame' | 'check' | 'risk' | 'muted';
 
 export interface WeekDot {
-  /** One-letter weekday label. */
+  /** One-letter weekday label (M T W T F S S). */
   d: string;
   /** The student studied that day. */
   on: boolean;
   today: boolean;
 }
 
+/** One of today's missions: the lesson, the practice questions, or keeping the streak. */
+export interface MissionDot {
+  id: 'lesson' | 'questions' | 'streak';
+  done: boolean;
+  /** How far along it is, 0–1 (the questions answered out of the goal; the others are 0 or 1). */
+  fraction: number;
+}
+
 export interface OllieWidgetProps {
   mood: WidgetMood;
   tone: WidgetTone;
   pose: WidgetPose;
-  /** Medium widget, top line (upper case). */
+  /** Medium widget, top line (upper case), with the SF Symbol drawn before it. */
   eyebrow: string;
+  eyebrowIcon: SFSymbol;
   /** Medium widget, second line. */
   subtitle: string;
   streak: number;
   /** The streak pill's words: "12 Days", "✓ 12-Day Streak" or, for a student with no streak, "Start". Empty hides the pill. */
   streakLabel: string;
   streakStyle: StreakStyle;
+  /** The words under the streak number: "DAY STREAK", "BEST STREAK", "SAFE TODAY", "AT RISK"; the short one is for the small widget. */
+  streakCaption: string;
+  streakCaptionShort: string;
   /** The white card on the medium widget. */
   cardLabel: string;
   cardTitle: string;
   cardNote: string;
-  /** Progress ring (0–100) shown on the card; without it the card shows `cardEmoji`. */
-  ring?: number;
-  cardEmoji?: string;
+  cardNoteIcon?: SFSymbol;
+  /** Today's missions done and in all (the lesson, the questions, the streak): drawn as a ring. Zero in all shows `cardIcon` instead. */
+  missionsDone: number;
+  missionsTotal: number;
+  missions: MissionDot[];
+  cardIcon?: SFSymbol;
   /** When the week strip is not shown (goal done), this line takes its place. */
   statusText?: string;
-  /** The medium button: its label, an optional gold "+50 XP" chip (the lesson's own XP) and the glyph at its end. */
+  /** The medium button: its label, an optional gold "+50 XP" chip (the lesson's own XP) and the icon at its end. */
   cta: string;
   ctaXp?: string;
-  ctaTail: string;
+  ctaIcon: SFSymbol;
   /** Where the widget opens the app (`boshplus://…`). */
   url: string;
   /** The small widget's three lines: what it is, what to do, and the button. */
   smallEyebrow: string;
+  smallEyebrowIcon: SFSymbol;
   smallTitle: string;
   smallCta: string;
+  smallCtaIcon?: SFSymbol;
   doneToday: boolean;
   week: WeekDot[];
   /** The lock-screen gadgets: a title, a line and (when there is a lesson) its progress, 0–1. */
@@ -110,13 +129,15 @@ export interface ResumeInput {
   minutes: number;
   /** Ollie's tip: the lesson's own key idea. */
   tip?: string;
+  /** Every lesson of the course is finished: there is no lesson left to do, so the widget does not ask for one. */
+  complete?: boolean;
   /** "Unit 2 • Lesson 7", and the lesson's own XP and number (all absent for a paper). */
   unit?: string;
   xp?: number;
   number?: number;
 }
 
-const WEEKDAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /** The `boshplus://` link for an app route. These are the app's own routes: `/lesson?id=…`, `/quiz`, `/learn`, `/practice`. */
 export function deepLink(href: HomeHref | null | undefined): string {
@@ -127,12 +148,20 @@ export function deepLink(href: HomeHref | null | undefined): string {
   return `boshplus:/${href.pathname}${query ? `?${query}` : ''}`;
 }
 
-/** The last seven days up to and including `today`, oldest first. Only a day with a logged quiz or lesson counts as studied. */
-export function weekDots(daily: Record<string, DayLog>, lastActive: string | null, today: string): WeekDot[] {
+/**
+ * The calendar week, Monday to Sunday, with today marked. A past day counts as studied when it has a logged quiz or lesson, or when it
+ * lies inside the student's streak (the streak is the app's proof that they studied then, so the strip can never contradict it, even
+ * when an old day's log is gone). Today counts once studied. Days still to come never do.
+ */
+export function weekDots(daily: Record<string, DayLog>, lastActive: string | null, today: string, streak = 0): WeekDot[] {
+  const [ty, tm, td] = today.split('-').map(Number);
+  const sinceMonday = (new Date(ty, tm - 1, td).getDay() + 6) % 7;
+  const monday = addDays(today, -sinceMonday);
+  const streakStart = lastActive && streak > 0 ? addDays(lastActive, -(streak - 1)) : null;
   return Array.from({ length: 7 }, (_, i) => {
-    const key = addDays(today, i - 6);
-    const [y, m, d] = key.split('-').map(Number);
-    return { d: WEEKDAY[new Date(y, m - 1, d).getDay()], on: key === today ? lastActive === today : daily[key] !== undefined, today: key === today };
+    const key = addDays(monday, i);
+    const inStreak = !!streakStart && !!lastActive && key >= streakStart && key <= lastActive;
+    return { d: WEEKDAY[i], on: key === today ? lastActive === today : key < today && (daily[key] !== undefined || inStreak), today: key === today };
   });
 }
 
@@ -147,19 +176,26 @@ const SIGNED_OUT: OllieWidgetProps = {
   mood: 'signedOut',
   tone: 'lavender',
   pose: 'mascot',
-  eyebrow: 'HEY, SCHOLAR! 👋',
+  eyebrow: 'HEY, SCHOLAR!',
+  eyebrowIcon: 'hand.wave.fill',
   subtitle: 'Ollie is ready when you are',
   streak: 0,
   streakLabel: '',
   streakStyle: 'muted',
+  streakCaption: '',
+  streakCaptionShort: '',
+  missionsDone: 0,
+  missionsTotal: 0,
+  missions: [],
   cardLabel: 'MEET PROFESSOR OLLIE',
   cardTitle: 'Open BoshPlus to start learning.',
   cardNote: '',
-  cardEmoji: '🦉',
+  cardIcon: 'graduationcap.fill',
   cta: 'Open BoshPlus',
-  ctaTail: '',
+  ctaIcon: 'arrow.right',
   url: 'boshplus://',
   smallEyebrow: 'HI THERE!',
+  smallEyebrowIcon: 'hand.wave.fill',
   smallTitle: 'Open BoshPlus to start learning.',
   smallCta: 'Open BoshPlus',
   doneToday: false,
@@ -171,6 +207,23 @@ const SIGNED_OUT: OllieWidgetProps = {
 /** What the widget shows when nobody is signed in: nothing about any student. */
 export const signedOutProps = (): OllieWidgetProps => ({ ...SIGNED_OUT });
 
+/** Streak lengths worth a cheer. */
+export const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
+export const nextMilestone = (streak: number) => MILESTONES.find((m) => m > streak);
+
+/** A time-of-day greeting for the student, with the icon that goes with it. */
+export function greetingFor(hour: number, name: string): { text: string; icon: SFSymbol } {
+  if (hour < 5) return { text: `NIGHT OWL, ${name}!`, icon: 'moon.stars.fill' };
+  if (hour < 12) return { text: `GOOD MORNING, ${name}!`, icon: 'sunrise.fill' };
+  if (hour < 17) return { text: `GOOD AFTERNOON, ${name}!`, icon: 'sun.max.fill' };
+  return { text: `GOOD EVENING, ${name}!`, icon: 'moon.fill' };
+}
+
+/** Whole hours until the day (and a streak that has not been kept) ends at midnight, rounded up. */
+export const hoursLeftToday = (at: Date) => Math.ceil((new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1).getTime() - at.getTime()) / 3_600_000);
+
+const CAPTIONS: Record<StreakStyle, [string, string]> = { check: ['SAFE TODAY', 'SAFE'], risk: ['AT RISK', 'AT RISK'], muted: ['START TODAY', 'START'], flame: ['DAY STREAK', 'STREAK'] };
+
 /** The widget's content for the moment `at`: the streak, goal and week as they stand on that day. */
 export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   if (!input.signedIn || !input.path) return signedOutProps();
@@ -178,16 +231,22 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   const today = dayKey(at);
   const streak = liveStreak(input.streak, input.lastActive, today);
   const activeToday = input.lastActive === today;
-  const week = weekDots(input.daily, input.lastActive, today);
+  const week = weekDots(input.daily, input.lastActive, today, input.streak);
   const dayLog = todayFor(input.daily[today], input.path);
 
-  const tasks = missionTasks(dayLog, activeToday, input.hasLessons, { streak, goal: input.goal });
+  // A student who has finished every lesson has none left to do, so the day's missions are the questions and the streak.
+  const hasLessons = input.hasLessons && !input.resume?.complete;
+  const tasks = missionTasks(dayLog, activeToday, hasLessons, { streak, goal: input.goal });
   const open = (id: string) => tasks.find((t) => t.id === id)?.status.kind !== 'done';
-  const lessonLeft = input.hasLessons && tasks.some((t) => t.id === 'lesson') && open('lesson');
+  const lessonLeft = hasLessons && tasks.some((t) => t.id === 'lesson') && open('lesson');
   const questionsLeft = open('questions');
   const goalDone = tasks.every((t) => t.status.kind === 'done');
+  const missionsDone = tasks.filter((t) => t.status.kind === 'done').length;
   const resume = input.resume;
-  const lessonTitle = input.hasLessons ? resume?.title : undefined;
+  const lessonTitle = hasLessons ? resume?.title : undefined;
+  // How many of today's questions are still to answer: the real count, not "a few".
+  const qStatus = tasks.find((t) => t.id === 'questions')?.status;
+  const qLeft = qStatus?.kind === 'progress' ? qStatus.total - qStatus.current : 0;
 
   // The most useful place to land: the lesson the student is up to, then the day's questions, then the lesson map.
   const resumeUrl = deepLink(resume?.href);
@@ -195,37 +254,53 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   const dayWord = streak === 1 ? 'Day' : 'Days';
   const first = firstName(input.name);
   const name = first.toUpperCase();
+  const hello = greetingFor(at.getHours(), name);
 
   // How far the student is from the next level: the real figure behind the design's "XP until promotion".
   const level = levelFor(input.totalXp);
   const xpToLevel = xpToNext(level) - (input.totalXp - xpAtLevel(level));
   const lessonXp = lessonTitle ? resume?.xp : undefined;
 
-  const base = { streak, doneToday: goalDone, week };
+  const isBest = streak >= 3 && streak >= input.longestStreak;
+  const captions = (style: StreakStyle) => ({ streakCaption: style === 'flame' && isBest ? 'BEST STREAK' : CAPTIONS[style][0], streakCaptionShort: style === 'flame' && isBest ? 'BEST' : CAPTIONS[style][1] });
+  const missions: MissionDot[] = tasks.map((t) => ({
+    id: t.id,
+    done: t.status.kind === 'done',
+    fraction: t.status.kind === 'done' ? 1 : t.status.kind === 'progress' && t.status.total > 0 ? Math.min(1, t.status.current / t.status.total) : 0,
+  }));
+  const base = { streak, doneToday: goalDone, week, missionsDone, missionsTotal: tasks.length, missions };
 
-  // Done: the green victory card.
+  // Done: the green victory card. A streak length worth a cheer gets the celebrating Ollie, and a nearby one is named.
   if (goalDone) {
     const xp = dayLog?.xp ?? 0;
+    const milestone = MILESTONES.includes(streak);
+    const next = nextMilestone(streak);
+    const toNext = next ? next - streak : undefined;
     return {
       ...base,
+      ...captions('check'),
       mood: 'done',
       tone: 'green',
-      pose: 'trophy',
-      eyebrow: 'VICTORY ROYALE! 🎉',
+      pose: milestone ? 'celebrate' : 'trophy',
+      eyebrow: milestone ? 'MILESTONE REACHED!' : 'VICTORY ROYALE!',
+      eyebrowIcon: milestone ? 'medal.fill' : 'party.popper.fill',
       subtitle: `All ${tasks.length} Daily Missions Crushed!`,
       streakLabel: `✓ ${streak}-Day Streak Secured`,
       streakStyle: 'check',
-      cardLabel: xp > 0 ? `🌟 +${xp} XP BANKED TODAY` : '🌟 TODAY’S GOAL IS DONE',
-      cardTitle: `Great work, ${first === 'scholar' ? 'Scholar' : first}! Ollie salutes you!`,
-      cardNote: `🏆 Only ${xpToLevel} XP until Level ${level + 1}!`,
-      cardEmoji: '🏆',
+      cardLabel: xp > 0 ? `+${xp} XP BANKED TODAY` : 'TODAY’S GOAL IS DONE',
+      cardTitle: milestone ? `${streak} days strong, ${first === 'scholar' ? 'Scholar' : first}!` : `Great work, ${first === 'scholar' ? 'Scholar' : first}! Ollie salutes you!`,
+      cardNote: `Only ${xpToLevel} XP until Level ${level + 1}!`,
+      cardNoteIcon: 'trophy.fill',
+      cardIcon: 'trophy.fill',
       statusText: 'Streak secured for today',
       cta: 'Bonus Practice',
-      ctaTail: '⚡',
+      ctaIcon: 'bolt.fill',
       url: 'boshplus://practice',
-      smallEyebrow: '✨ STREAK SAFE!',
-      smallTitle: `${streak} ${dayWord} secured today. Nice work!`,
-      smallCta: 'Daily Hub 🚀',
+      smallEyebrow: milestone ? 'MILESTONE!' : 'STREAK SAFE!',
+      smallEyebrowIcon: milestone ? 'medal.fill' : 'sparkles',
+      smallTitle: milestone ? `${streak} days in a row. Well done!` : toNext !== undefined && toNext <= 7 ? `${streak} ${dayWord} secured. ${toNext} more for ${next}!` : `${streak} ${dayWord} secured today. Nice work!`,
+      smallCta: 'Daily Hub',
+      smallCtaIcon: 'house.fill',
       accessoryTitle: 'Ollie Quest',
       accessoryLine: 'Goal done ✓',
     };
@@ -236,90 +311,117 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   const lessonLine = resume?.number ? `Lesson ${resume.number}${progress !== undefined ? ` • ${progress}%` : ''}` : progress !== undefined ? `${progress}% of course` : 'Quest ready';
   const quest = lessonLeft && lessonTitle
     ? {
-        label: '👑 CURRENT QUEST',
-        title: `${lessonTitle} 📜`,
-        note: resume?.tip ? `🦉 ${clip(resume.tip, 52)}` : '🦉 Ollie is cheering you on.',
+        label: 'CURRENT QUEST',
+        title: lessonTitle,
+        note: resume?.tip ? clip(resume.tip, 52) : 'Ollie is cheering you on.',
         small: `${clip(lessonTitle, 30)}${resume?.minutes ? `: ${resume.minutes}-min lesson` : ''}${lessonXp ? ` for +${lessonXp} XP` : ''}`,
-        ring: progress,
       }
     : questionsLeft
-      ? { label: '⚡ TODAY’S QUEST', title: 'Answer today’s questions', note: activeToday ? '🦉 Nice start! A few more to go.' : '🦉 A quick round keeps you moving.', small: 'A few practice questions', ring: undefined }
-      : { label: '👑 NEXT QUEST', title: resume?.title ?? 'Pick a lesson', note: '🦉 Ollie has something new for you.', small: resume?.title ?? 'Pick a lesson', ring: progress };
-  const ringLabel = quest.ring !== undefined && lessonLeft ? ` • ${quest.ring}% OF COURSE` : '';
+      ? {
+          label: 'TODAY’S QUEST',
+          title: `${qLeft} ${qLeft === 1 ? 'question' : 'questions'} left today`,
+          note: activeToday ? 'Nice start! Keep the momentum.' : 'A quick round keeps you moving.',
+          small: `${qLeft} practice ${qLeft === 1 ? 'question' : 'questions'} left today`,
+        }
+      : { label: 'NEXT QUEST', title: resume?.title ?? 'Pick a lesson', note: 'Ollie has something new for you.', small: resume?.title ?? 'Pick a lesson' };
   const questBits = {
-    cardLabel: `${quest.label}${ringLabel}`,
+    cardLabel: quest.label,
     cardTitle: quest.title,
     cardNote: quest.note,
-    ring: quest.ring,
+    cardNoteIcon: 'lightbulb.fill' as const,
     smallTitle: quest.small,
     accessoryTitle: 'Ollie Quest',
-    accessoryLine: lessonLeft ? lessonLine : questionsLeft ? 'Questions today' : lessonLine,
+    accessoryLine: lessonLeft ? lessonLine : questionsLeft ? `${qLeft} questions left` : lessonLine,
     accessoryFraction: lessonLeft && progress !== undefined ? progress / 100 : undefined,
   };
-  const subtitle = (lessonLeft && resume?.unit) || (input.hasLessons ? 'Ollie has a quest for you' : input.track || 'Ollie has a quest for you');
+  const subtitle = (lessonLeft && resume?.unit) || (hasLessons ? 'Ollie has a quest for you' : input.track || 'Ollie has a quest for you');
   const xpChip = lessonLeft && lessonXp ? `+${lessonXp} XP` : undefined;
 
-  // A student with no live streak: a fresh, no-pressure start. Nothing pretends they are on "Day 1".
+  // A student with no live streak: a fresh, no-pressure start. Nothing pretends they are on "Day 1". One who had a streak before and
+  // let it go is welcomed back with their real best to beat, never scolded.
   if (streak === 0) {
+    const best = input.longestStreak;
+    const lapsed = best > 0;
+    const bestWords = `${best} ${best === 1 ? 'day' : 'days'}`;
     return {
       ...base,
       ...questBits,
+      ...captions('muted'),
       mood: 'fresh',
       tone: 'neutral',
       pose: 'reading',
-      eyebrow: `HEY, ${name}! 👋`,
+      eyebrow: lapsed ? `WELCOME BACK, ${name}!` : hello.text,
+      eyebrowIcon: lapsed ? 'arrow.uturn.backward.circle.fill' : hello.icon,
       subtitle: 'Ollie has a quest for you',
       streakLabel: 'Start',
       streakStyle: 'muted',
-      cta: 'Begin Journey',
+      ...(lapsed ? { cardNote: `Your best streak is ${bestWords}. Beat it!`, cardNoteIcon: 'trophy.fill' as const } : {}),
+      cta: lapsed ? 'Restart Streak' : 'Begin Journey',
       ctaXp: xpChip,
-      ctaTail: '✨',
+      ctaIcon: lapsed ? 'flame.fill' : 'sparkles',
       url,
-      smallEyebrow: 'START FRESH!',
-      smallTitle: 'Every expert starts somewhere.',
-      smallCta: 'Begin Journey ✨',
+      smallEyebrow: lapsed ? 'WELCOME BACK!' : 'START FRESH!',
+      smallEyebrowIcon: lapsed ? 'arrow.uturn.backward.circle.fill' : 'leaf.fill',
+      smallCta: lapsed ? 'Restart Streak' : 'Begin Journey',
+      smallCtaIcon: lapsed ? 'flame.fill' : 'sparkles',
+      smallTitle: lapsed ? `Your best was ${bestWords}. Start a new one!` : 'Every expert starts somewhere.',
     };
   }
 
-  // A streak the student has not kept yet today, in the evening: it really does end at midnight, so say so kindly.
+  // A streak the student has not kept yet today, in the evening: it really does end at midnight, so say how long is left, kindly.
   if (!activeToday && at.getHours() >= EVENING_HOUR) {
+    const h = hoursLeftToday(at);
+    const left = h <= 1 ? 'Less than an hour left!' : `${h} hours left today`;
     return {
       ...base,
       ...questBits,
+      ...captions('risk'),
       mood: 'atRisk',
       tone: 'orange',
       pose: 'sleepy',
-      eyebrow: 'FLAME AT RISK! ⚠️',
+      eyebrow: h <= 1 ? 'LAST CALL FOR YOUR FLAME!' : 'FLAME AT RISK!',
+      eyebrowIcon: 'exclamationmark.triangle.fill',
       subtitle: 'A quick session keeps it going',
       streakLabel: `${streak} ${dayWord}`,
       streakStyle: 'risk',
+      cardNote: left,
+      cardNoteIcon: 'clock.fill',
       cta: 'Save Streak',
-      ctaTail: '🔥',
+      ctaIcon: 'flame.fill',
       url: questionsLeft ? 'boshplus://quiz' : url,
-      smallEyebrow: '⚠️ FLAME AT RISK!',
-      smallTitle: `Save your ${streak}-day flame with one quick lesson!`,
-      smallCta: 'Save Streak 🔥',
+      smallEyebrow: 'FLAME AT RISK!',
+      smallEyebrowIcon: 'exclamationmark.triangle.fill',
+      smallTitle: `Save your ${streak}-day flame. ${h <= 1 ? 'Under an hour left!' : `${h} hours left.`}`,
+      smallCta: 'Save Streak',
+      smallCtaIcon: 'flame.fill',
     };
   }
 
-  // Everyone else with a streak: the lavender quest card.
+  // Everyone else with a streak: the lavender quest card. Once the student has studied today the streak is safe, and it says so.
   const levelUp = lessonLeft && !!lessonXp && lessonXp >= xpToLevel;
+  const style: StreakStyle = activeToday ? 'check' : 'flame';
+  // A streak that has just reached a milestone is cheered the moment it happens, not only once the whole goal is done.
+  const milestoneNow = activeToday && MILESTONES.includes(streak);
   return {
     ...base,
     ...questBits,
+    ...captions(style),
     mood: activeToday ? 'inProgress' : 'comeBack',
     tone: 'lavender',
     pose: activeToday ? 'streak' : 'mascot',
-    eyebrow: `QUEST ON, ${name}! ⚔️`,
+    eyebrow: milestoneNow ? 'MILESTONE REACHED!' : hello.text,
+    eyebrowIcon: milestoneNow ? 'medal.fill' : hello.icon,
     subtitle,
     streakLabel: `${streak} ${dayWord}`,
-    streakStyle: 'flame',
-    cta: 'Continue Quest',
+    streakStyle: style,
+    cta: lessonLeft ? 'Continue Quest' : questionsLeft ? 'Answer Questions' : 'Next Quest',
     ctaXp: xpChip,
-    ctaTail: '▶',
+    ctaIcon: lessonLeft ? 'play.fill' : 'bolt.fill',
     url,
-    smallEyebrow: levelUp ? '⚡ LEVEL UP READY!' : activeToday ? '⚡ KEEP IT GOING!' : '⚡ QUICK LESSON?',
-    smallCta: lessonLeft ? 'Play Lesson ▶' : 'Continue ▶',
+    smallEyebrow: milestoneNow ? 'MILESTONE!' : levelUp ? 'LEVEL UP READY!' : activeToday ? 'KEEP IT GOING!' : 'QUICK LESSON?',
+    smallEyebrowIcon: milestoneNow ? 'medal.fill' : 'bolt.fill',
+    smallCta: lessonLeft ? 'Play Lesson' : questionsLeft ? 'Quick Quiz' : 'Continue',
+    smallCtaIcon: 'play.fill',
   };
 }
 
@@ -329,16 +431,35 @@ export interface TimelineEntry {
 }
 
 /**
- * The widget's schedule: how it looks now, and how it will look at each of the next few midnights and evenings if the student
- * does nothing. The system swaps the entries in by itself, so a day that ends, a week that moves on, a streak that lapses and
- * the evening nudge all show at the right time even when the app is not opened. Opening the app and studying replaces the schedule.
+ * The hours of the day at which the widget changes by itself: the greeting turns over at 5, 12 and 17, and the flame's countdown moves
+ * on every hour from 17 to 23. An entry at each full hour keeps "N hours left" exactly right (the hours are counted up, so the number
+ * is true for the whole hour until the next entry).
+ */
+const TURNING_HOURS = [5, 12, 17, 18, 19, 20, 21, 22, 23];
+
+/**
+ * The widget's schedule: how it looks now, and how it will look at each of the next few midnights and turning points if the
+ * student does nothing. The system swaps the entries in by itself, so a day that ends, a week that moves on, a streak that lapses,
+ * the greeting and the evening countdown all show at the right time even when the app is not opened. Opening the app and studying
+ * replaces the schedule. An entry that would look exactly like the one before it is left out, so the schedule stays small.
  */
 export function widgetTimeline(input: WidgetInput, now: Date, days = 3): TimelineEntry[] {
   const times: Date[] = [now];
   for (let i = 0; i <= days; i += 1) {
-    const evening = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, EVENING_HOUR, 0, 5);
-    if (evening > now) times.push(evening);
+    for (const hour of TURNING_HOURS) {
+      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hour, 0, 5);
+      if (at > now) times.push(at);
+    }
     if (i > 0) times.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 0, 0, 5));
   }
-  return times.sort((a, b) => a.getTime() - b.getTime()).map((date) => ({ date, props: widgetPropsAt(input, date) }));
+  const entries: TimelineEntry[] = [];
+  let previous = '';
+  for (const date of times.sort((a, b) => a.getTime() - b.getTime())) {
+    const props = widgetPropsAt(input, date);
+    const text = JSON.stringify(props);
+    if (text === previous) continue;
+    previous = text;
+    entries.push({ date, props });
+  }
+  return entries;
 }

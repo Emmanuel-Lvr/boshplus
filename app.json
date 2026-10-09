@@ -88,7 +88,8 @@
                   "systemSmall",
                   "systemMedium",
                   "accessoryCircular",
-                  "accessoryRectangular"
+                  "accessoryRectangular",
+                  "accessoryInline"
                 ],
                 "contentMarginsDisabled": true
               }

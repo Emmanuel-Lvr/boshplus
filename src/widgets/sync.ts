@@ -44,7 +44,7 @@ export function readWidgetInput(): WidgetInput {
     // The unit and the lesson's own number and XP, for "Unit 2 • Lesson 7" and the "+50 XP" on the button.
     const ref = findLesson(course.academicPath, currentLesson(course, user.lessonsDone)?.id);
     const unit = ref ? `Unit ${course.units.findIndex((u) => u.id === ref.unit.id) + 1} • Lesson ${ref.numberInUnit}` : undefined;
-    resume = { title: r.title, href: r.href, progress: r.progress, minutes: r.minutesLeft, tip: r.tip, unit, xp: ref?.lesson.xp, number: ref?.numberInUnit };
+    resume = { title: r.title, href: r.href, progress: r.progress, minutes: r.minutesLeft, tip: r.tip, unit, xp: ref?.lesson.xp, number: ref?.numberInUnit, complete: !ref };
   } else {
     const { sessions, best } = usePapersStore.getState();
     const r = resumeFromPapers(profile.path, profile.subjects, sessions, best);

@@ -54,19 +54,22 @@ describe('what the widget says (the states of the Stitch board)', () => {
     expect(p).toMatchObject({
       mood: 'comeBack',
       tone: 'lavender',
-      eyebrow: 'QUEST ON, AMINA! ⚔️',
+      eyebrow: 'GOOD MORNING, AMINA!',
+      eyebrowIcon: 'sunrise.fill',
       subtitle: 'Unit 2 • Lesson 3',
       streakLabel: '12 Days',
       streakStyle: 'flame',
-      cardLabel: '👑 CURRENT QUEST • 68% OF COURSE',
-      cardTitle: 'Quadratic Equations 📜',
-      cardNote: '🦉 A quadratic has at most two roots.',
-      ring: 68,
+      streakCaption: 'BEST STREAK',
+      missionsDone: 0,
+      missionsTotal: 3,
+      cardLabel: 'CURRENT QUEST',
+      cardTitle: 'Quadratic Equations',
+      cardNote: 'A quadratic has at most two roots.',
       cta: 'Continue Quest',
       ctaXp: '+40 XP',
-      ctaTail: '▶',
+      ctaIcon: 'play.fill',
       url: 'boshplus://lesson?id=lesson-7',
-      smallCta: 'Play Lesson ▶',
+      smallCta: 'Play Lesson',
       doneToday: false,
     });
   });
@@ -82,8 +85,8 @@ describe('what the widget says (the states of the Stitch board)', () => {
 
   it('LEVEL UP READY only when the lesson’s XP really reaches the next level', () => {
     // Level 1 needs 100 XP: 80 XP in is 20 short, and the lesson pays 40.
-    expect(widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08', totalXp: 80 }), at(2026, 10, 9, 9)).smallEyebrow).toBe('⚡ LEVEL UP READY!');
-    expect(widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08', totalXp: 10 }), at(2026, 10, 9, 9)).smallEyebrow).toBe('⚡ QUICK LESSON?');
+    expect(widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08', totalXp: 80 }), at(2026, 10, 9, 9)).smallEyebrow).toBe('LEVEL UP READY!');
+    expect(widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08', totalXp: 10 }), at(2026, 10, 9, 9)).smallEyebrow).toBe('QUICK LESSON?');
   });
 
   it('the small widget names the lesson, its length and its XP', () => {
@@ -92,7 +95,10 @@ describe('what the widget says (the states of the Stitch board)', () => {
 
   it('FLAME AT RISK (orange) in the evening: kind, and true, because the streak ends at midnight', () => {
     const p = widgetPropsAt(input({ streak: 12, lastActive: '2026-10-08' }), at(2026, 10, 9, 18));
-    expect(p).toMatchObject({ mood: 'atRisk', tone: 'orange', eyebrow: 'FLAME AT RISK! ⚠️', streakStyle: 'risk', cta: 'Save Streak', ctaTail: '🔥', smallEyebrow: '⚠️ FLAME AT RISK!', smallTitle: 'Save your 12-day flame with one quick lesson!', smallCta: 'Save Streak 🔥', url: 'boshplus://quiz' });
+    expect(p).toMatchObject({ mood: 'atRisk', tone: 'orange', eyebrow: 'FLAME AT RISK!', streakStyle: 'risk', cta: 'Save Streak', ctaIcon: 'flame.fill', smallEyebrow: 'FLAME AT RISK!', smallTitle: 'Save your 12-day flame. 6 hours left.', smallCta: 'Save Streak', url: 'boshplus://quiz' });
+    expect(p).toMatchObject({ cardNote: '6 hours left today', cardNoteIcon: 'clock.fill', streakCaption: 'AT RISK' });
+    expect(widgetPropsAt(input({ streak: 12, lastActive: '2026-10-08' }), at(2026, 10, 9, 21)).cardNote).toBe('3 hours left today');
+    expect(widgetPropsAt(input({ streak: 12, lastActive: '2026-10-08' }), new Date(2026, 9, 9, 23, 0, 5))).toMatchObject({ cardNote: 'Less than an hour left!', eyebrow: 'LAST CALL FOR YOUR FLAME!' });
     expect(liveStreak(12, '2026-10-08', FRI)).toBe(12);
     expect(liveStreak(12, '2026-10-08', '2026-10-10')).toBe(0);
     expect(`${p.subtitle} ${p.smallTitle}`).not.toMatch(/shame|fail|lose/i);
@@ -100,13 +106,12 @@ describe('what the widget says (the states of the Stitch board)', () => {
 
   it('studied today but the mission is open: still the quest card, on the lesson', () => {
     const p = widgetPropsAt(input({ streak: 4, lastActive: FRI, daily: { [FRI]: withPath(3, 0) } }), at(2026, 10, 9, 19));
-    expect(p).toMatchObject({ mood: 'inProgress', tone: 'lavender', smallEyebrow: '⚡ KEEP IT GOING!', url: 'boshplus://lesson?id=lesson-7' });
+    expect(p).toMatchObject({ mood: 'inProgress', tone: 'lavender', smallEyebrow: 'KEEP IT GOING!', url: 'boshplus://lesson?id=lesson-7' });
   });
 
   it('lesson done, questions left: the quest becomes today’s questions and opens the quiz', () => {
     const p = widgetPropsAt(input({ streak: 4, lastActive: FRI, daily: { [FRI]: withPath(2, 1) } }), at(2026, 10, 9));
-    expect(p).toMatchObject({ mood: 'inProgress', cardLabel: '⚡ TODAY’S QUEST', cardTitle: 'Answer today’s questions', url: 'boshplus://quiz', smallTitle: 'A few practice questions' });
-    expect(p.ring).toBeUndefined();
+    expect(p).toMatchObject({ mood: 'inProgress', cardLabel: 'TODAY’S QUEST', cardTitle: '8 questions left today', cta: 'Answer Questions', url: 'boshplus://quiz', smallTitle: '8 practice questions left today', smallCta: 'Quick Quiz', missionsDone: 2, missionsTotal: 3 });
     expect(p.ctaXp).toBeUndefined();
   });
 
@@ -116,21 +121,24 @@ describe('what the widget says (the states of the Stitch board)', () => {
     expect(p).toMatchObject({
       mood: 'done',
       tone: 'green',
-      eyebrow: 'VICTORY ROYALE! 🎉',
+      eyebrow: 'VICTORY ROYALE!',
       subtitle: 'All 3 Daily Missions Crushed!',
       streakLabel: '✓ 12-Day Streak Secured',
       streakStyle: 'check',
-      cardLabel: '🌟 +250 XP BANKED TODAY',
+      streakCaption: 'SAFE TODAY',
+      missionsDone: 3,
+      missionsTotal: 3,
+      cardLabel: '+250 XP BANKED TODAY',
       cardTitle: 'Great work, Amina! Ollie salutes you!',
-      cardNote: '🏆 Only 100 XP until Level 3!',
-      cardEmoji: '🏆',
+      cardNote: 'Only 100 XP until Level 3!',
+      cardIcon: 'trophy.fill',
       statusText: 'Streak secured for today',
       cta: 'Bonus Practice',
-      ctaTail: '⚡',
+      ctaIcon: 'bolt.fill',
       url: 'boshplus://practice',
-      smallEyebrow: '✨ STREAK SAFE!',
-      smallTitle: '12 Days secured today. Nice work!',
-      smallCta: 'Daily Hub 🚀',
+      smallEyebrow: 'STREAK SAFE!',
+      smallTitle: '12 Days secured. 2 more for 14!',
+      smallCta: 'Daily Hub',
       doneToday: true,
     });
     expect(JSON.stringify(p)).not.toMatch(/freeze|chest|loot|spin|2x|boss|gem/i);
@@ -138,7 +146,7 @@ describe('what the widget says (the states of the Stitch board)', () => {
 
   it('fresh start (purple): no streak, never "Day 1" and never a scolding', () => {
     const fresh = widgetPropsAt(input(), at(2026, 10, 9));
-    expect(fresh).toMatchObject({ mood: 'fresh', tone: 'neutral', streak: 0, streakLabel: 'Start', streakStyle: 'muted', cta: 'Begin Journey', ctaTail: '✨', smallEyebrow: 'START FRESH!', smallTitle: 'Every expert starts somewhere.' });
+    expect(fresh).toMatchObject({ mood: 'fresh', tone: 'neutral', streak: 0, streakLabel: 'Start', streakStyle: 'muted', cta: 'Begin Journey', ctaIcon: 'sparkles', smallEyebrow: 'START FRESH!', smallTitle: 'Every expert starts somewhere.' });
     expect(JSON.stringify(fresh)).not.toContain('Day 1');
     expect(widgetPropsAt(input({ streak: 9, longestStreak: 9, lastActive: '2026-10-05' }), at(2026, 10, 9))).toMatchObject({ mood: 'fresh', streak: 0 });
     expect(widgetPropsAt(input(), at(2026, 10, 9, 20)).mood).toBe('fresh');
@@ -163,8 +171,8 @@ describe('what the widget says (the states of the Stitch board)', () => {
   });
 
   it('greets by first name, and by "scholar" when the student has not given one', () => {
-    expect(widgetPropsAt(input({ streak: 1, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('QUEST ON, AMINA! ⚔️');
-    expect(widgetPropsAt(input({ name: 'Student', streak: 1, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('QUEST ON, SCHOLAR! ⚔️');
+    expect(widgetPropsAt(input({ streak: 1, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('GOOD MORNING, AMINA!');
+    expect(widgetPropsAt(input({ name: 'Student', streak: 1, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('GOOD MORNING, SCHOLAR!');
   });
 
   it('says "1 Day" for a one-day streak', () => {
@@ -172,39 +180,146 @@ describe('what the widget says (the states of the Stitch board)', () => {
   });
 });
 
-describe('the seven-day strip', () => {
-  it('marks only days with real activity, today last', () => {
-    const daily = { '2026-10-07': day(), '2026-10-09': day(), '2026-10-03': day() };
-    const dots = weekDots(daily, '2026-10-09', '2026-10-09');
-    expect(dots).toHaveLength(7);
-    expect(dots.map((d) => d.on)).toEqual([true, false, false, false, true, false, true]);
-    expect(dots[6].today).toBe(true);
+describe('the widget uses real icons, never emoji', () => {
+  it('has no emoji in any text of any state', () => {
+    const states = [
+      widgetPropsAt(input({ streak: 12, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)),
+      widgetPropsAt(input({ streak: 12, lastActive: '2026-10-08' }), at(2026, 10, 9, 18)),
+      widgetPropsAt(input({ streak: 12, lastActive: FRI, daily: { [FRI]: withPath(10, 1) } }), at(2026, 10, 9)),
+      widgetPropsAt(input(), at(2026, 10, 9)),
+      signedOutProps(),
+    ];
+    for (const p of states) expect(JSON.stringify(p)).not.toMatch(/\p{Extended_Pictographic}/u);
   });
-  it('does not show today as studied when the last activity was yesterday', () => {
-    expect(weekDots({}, '2026-10-08', '2026-10-09')[6].on).toBe(false);
+});
+
+describe('the three missions', () => {
+  it('lists the lesson, the questions and the streak, with how far each one is', () => {
+    const p = widgetPropsAt(input({ streak: 4, lastActive: FRI, daily: { [FRI]: withPath(4, 0) } }), at(2026, 10, 9, 14));
+    expect(p.missions).toEqual([
+      { id: 'lesson', done: false, fraction: 0 },
+      { id: 'questions', done: false, fraction: 0.4 },
+      { id: 'streak', done: true, fraction: 1 },
+    ]);
+    expect(p).toMatchObject({ missionsDone: 1, missionsTotal: 3 });
+  });
+  it('is all done on the victory card, has no lesson for a path without lessons, and is empty when signed out', () => {
+    expect(widgetPropsAt(input({ streak: 12, lastActive: FRI, daily: { [FRI]: withPath(10, 1) } }), at(2026, 10, 9)).missions.every((m) => m.done)).toBe(true);
+    expect(widgetPropsAt(input({ hasLessons: false, streak: 2, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).missions.map((m) => m.id)).toEqual(['questions', 'streak']);
+    expect(signedOutProps().missions).toEqual([]);
+  });
+});
+
+describe('the week strip', () => {
+  it('is the calendar week, M T W T F S S, with today marked and only real activity shown', () => {
+    // 9 October 2026 is a Friday: Monday is the 5th.
+    const daily = { '2026-10-05': day(), '2026-10-07': day(), '2026-10-03': day() };
+    const dots = weekDots(daily, '2026-10-09', '2026-10-09');
+    expect(dots.map((d) => d.d).join('')).toBe('MTWTFSS');
+    expect(dots.map((d) => d.on)).toEqual([true, false, true, false, true, false, false]);
+    expect(dots.map((d) => d.today)).toEqual([false, false, false, false, true, false, false]);
+  });
+  it('does not show today as studied when the last activity was yesterday, and never shows days to come', () => {
+    const dots = weekDots({ '2026-10-10': day() }, '2026-10-08', '2026-10-09');
+    expect(dots[4].on).toBe(false);
+    expect(dots[5].on).toBe(false);
+  });
+  it('never contradicts the streak: days inside it count as studied even when their log is gone', () => {
+    // A 4-day streak ending today (Friday) covers Tuesday to Friday, but only Friday has a log.
+    const dots = weekDots({}, '2026-10-09', '2026-10-09', 4);
+    expect(dots.map((d) => d.on)).toEqual([false, true, true, true, true, false, false]);
+    // Without a streak, only the logs count.
+    expect(weekDots({}, '2026-10-09', '2026-10-09').map((d) => d.on)).toEqual([false, false, false, false, true, false, false]);
+  });
+  it('starts a new week on Monday, and on a Sunday still ends the same week', () => {
+    expect(weekDots({ '2026-10-11': day() }, '2026-10-12', '2026-10-12').map((d) => d.today)).toEqual([true, false, false, false, false, false, false]);
+    expect(weekDots({}, null, '2026-10-11').map((d) => d.today)).toEqual([false, false, false, false, false, false, true]);
   });
 });
 
 describe('the schedule moves on by itself when the student does nothing', () => {
-  it('goes through the evening nudge and the midnights: a streak survives one missed day, then lapses', () => {
+  it('goes through the turning points and the midnights: a streak survives one missed day, then lapses', () => {
     const entries = widgetTimeline(input({ streak: 5, longestStreak: 5, lastActive: '2026-10-09', daily: { '2026-10-09': withPath(10, 1) } }), at(2026, 10, 9, 20));
-    expect(entries.map((e) => `${e.date.getDate()} ${String(e.date.getHours()).padStart(2, '0')}h ${e.props.mood}`)).toEqual([
-      '9 20h done',
-      '10 00h comeBack',
-      '10 17h atRisk',
-      '11 00h fresh',
-      '11 17h fresh',
-      '12 00h fresh',
-      '12 17h fresh',
-    ]);
-    expect(entries.map((e) => e.props.streak)).toEqual([5, 5, 5, 0, 0, 0, 0]);
+    const names = entries.map((e) => `${e.date.getDate()} ${String(e.date.getHours()).padStart(2, '0')}h ${e.props.mood}`);
+    // The evening hours of a finished day look the same, so they are left out; the new day and its morning are not.
+    expect(names.slice(0, 5)).toEqual(['9 20h done', '10 00h comeBack', '10 05h comeBack', '10 12h comeBack', '10 17h atRisk']);
+    expect(names).toContain('11 00h fresh');
+    const byDay = (d: number) => entries.filter((e) => e.date.getDate() === d).map((e) => e.props.streak);
+    expect(byDay(10).every((n) => n === 5)).toBe(true);
+    expect(byDay(11).every((n) => n === 0)).toBe(true);
     expect(entries.every((e, i) => i === 0 || e.date > entries[i - 1].date)).toBe(true);
+    expect(entries.every((e, i) => i === 0 || JSON.stringify(e.props) !== JSON.stringify(entries[i - 1].props))).toBe(true);
   });
 
-  it('puts today’s evening in the schedule when it is still to come', () => {
+  it('counts the evening down hour by hour, so "N hours left" is never stale, and turns the greeting over through the day', () => {
     const entries = widgetTimeline(input({ streak: 3, lastActive: '2026-10-08' }), at(2026, 10, 9, 9));
-    expect(entries.slice(0, 3).map((e) => e.props.mood)).toEqual(['comeBack', 'atRisk', 'fresh']);
-    expect(entries[1].date.getHours()).toBe(17);
+    const today = entries.filter((e) => e.date.getDate() === 9);
+    expect(today.map((e) => `${e.date.getHours()}h ${e.props.mood}`)).toEqual(['9h comeBack', '12h comeBack', '17h atRisk', '18h atRisk', '19h atRisk', '20h atRisk', '21h atRisk', '22h atRisk', '23h atRisk']);
+    expect(today.slice(0, 3).map((e) => e.props.eyebrow)).toEqual(['GOOD MORNING, AMINA!', 'GOOD AFTERNOON, AMINA!', 'FLAME AT RISK!']);
+    expect(today.slice(2).map((e) => e.props.cardNote)).toEqual(['7 hours left today', '6 hours left today', '5 hours left today', '4 hours left today', '3 hours left today', '2 hours left today', 'Less than an hour left!']);
+    // At any minute inside an hour the countdown a fresh sync would give is the one the schedule already shows.
+    for (const [h, m] of [[17, 1], [18, 59], [20, 30], [22, 59]]) {
+      const live = widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08' }), new Date(2026, 9, 9, h, m)).cardNote;
+      const scheduled = [...today].reverse().find((e) => e.date <= new Date(2026, 9, 9, h, m))!.props.cardNote;
+      expect(scheduled).toBe(live);
+    }
+  });
+});
+
+describe('moments the widget used to miss', () => {
+  it('welcomes back a student whose streak lapsed, naming their real best, and never scolds', () => {
+    const p = widgetPropsAt(input({ streak: 9, longestStreak: 21, lastActive: '2026-10-05' }), at(2026, 10, 9, 9));
+    expect(p).toMatchObject({ mood: 'fresh', streak: 0, eyebrow: 'WELCOME BACK, AMINA!', cardNote: 'Your best streak is 21 days. Beat it!', cta: 'Restart Streak', smallEyebrow: 'WELCOME BACK!', smallTitle: 'Your best was 21 days. Start a new one!' });
+    expect(JSON.stringify(p)).not.toMatch(/shame|fail|lost|lose|broke/i);
+    expect(widgetPropsAt(input({ streak: 1, longestStreak: 1, lastActive: '2026-10-05' }), at(2026, 10, 9, 9)).smallTitle).toBe('Your best was 1 day. Start a new one!');
+    // A brand-new student has no best to beat.
+    expect(widgetPropsAt(input(), at(2026, 10, 9, 9)).cardNote).not.toMatch(/best/);
+  });
+
+  it('cheers a milestone the moment the streak reaches it, not only when the whole goal is done', () => {
+    // Studied a little today: the streak is now 7, a milestone, with the goal still open.
+    const p = widgetPropsAt(input({ streak: 7, longestStreak: 7, lastActive: FRI, daily: { [FRI]: withPath(2, 0) } }), at(2026, 10, 9, 15));
+    expect(p).toMatchObject({ mood: 'inProgress', eyebrow: 'MILESTONE REACHED!', smallEyebrow: 'MILESTONE!' });
+    // Yesterday's 7 is not today's milestone yet.
+    expect(widgetPropsAt(input({ streak: 7, longestStreak: 7, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('GOOD MORNING, AMINA!');
+  });
+
+  it('asks for no lesson from a student who has finished every lesson', () => {
+    const finished = { title: 'Maths complete', href: { pathname: '/learn' as const }, progress: 100, minutes: 0, complete: true };
+    const p = widgetPropsAt(input({ streak: 4, lastActive: '2026-10-08', resume: finished }), at(2026, 10, 9, 9));
+    expect(p.missions.map((m) => m.id)).toEqual(['questions', 'streak']);
+    expect(p).toMatchObject({ cardTitle: '10 questions left today', cta: 'Answer Questions', url: 'boshplus://quiz' });
+    expect(JSON.stringify(p)).not.toContain('Maths complete');
+    // ...and they can reach the victory card by answering the questions.
+    expect(widgetPropsAt(input({ streak: 4, lastActive: FRI, daily: { [FRI]: withPath(10, 0) }, resume: finished }), at(2026, 10, 9, 12)).mood).toBe('done');
+  });
+});
+
+describe('streak logic', () => {
+  it('shows the streak as safe as soon as the student has studied today, before the whole goal is done', () => {
+    const p = widgetPropsAt(input({ streak: 4, lastActive: FRI, daily: { [FRI]: withPath(3, 0) } }), at(2026, 10, 9, 19));
+    expect(p).toMatchObject({ mood: 'inProgress', streakStyle: 'check', streakCaption: 'SAFE TODAY', streakCaptionShort: 'SAFE' });
+  });
+
+  it('calls it the best streak only when it really is the longest, and not for a short one', () => {
+    const at9 = at(2026, 10, 9, 9);
+    expect(widgetPropsAt(input({ streak: 5, longestStreak: 5, lastActive: '2026-10-08' }), at9).streakCaption).toBe('BEST STREAK');
+    expect(widgetPropsAt(input({ streak: 5, longestStreak: 21, lastActive: '2026-10-08' }), at9).streakCaption).toBe('DAY STREAK');
+    expect(widgetPropsAt(input({ streak: 2, longestStreak: 2, lastActive: '2026-10-08' }), at9).streakCaption).toBe('DAY STREAK');
+  });
+
+  it('celebrates a milestone, and names a nearby one on the small widget', () => {
+    const done = (streak: number) => widgetPropsAt(input({ streak, longestStreak: streak, lastActive: FRI, daily: { [FRI]: withPath(10, 1) } }), at(2026, 10, 9));
+    expect(done(14)).toMatchObject({ pose: 'celebrate', eyebrow: 'MILESTONE REACHED!', smallEyebrow: 'MILESTONE!', smallTitle: '14 days in a row. Well done!' });
+    expect(done(12)).toMatchObject({ pose: 'trophy', smallTitle: '12 Days secured. 2 more for 14!' });
+    expect(done(16).smallTitle).toBe('16 Days secured. 5 more for 21!');
+    expect(done(40).smallTitle).toBe('40 Days secured today. Nice work!');
+  });
+
+  it('greets by the time of day', () => {
+    const at5 = (h: number) => widgetPropsAt(input({ streak: 2, lastActive: FRI, daily: { [FRI]: withPath(3, 0) } }), at(2026, 10, 9, h));
+    expect([2, 8, 14, 19].map((h) => at5(h).eyebrowIcon)).toEqual(['moon.stars.fill', 'sunrise.fill', 'sun.max.fill', 'moon.fill']);
+    expect(at5(2).eyebrow).toBe('NIGHT OWL, AMINA!');
   });
 });
 
