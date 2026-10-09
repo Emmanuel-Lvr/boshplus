@@ -1,21 +1,21 @@
-import { Circle, Gauge, HStack, Image, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { Circle, HStack, Image, Link, ProgressView, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   aspectRatio,
   background,
-  border,
+  blur,
   containerBackground,
-  cornerRadius,
   font,
   foregroundStyle,
   frame,
-  gaugeStyle,
+  kerning,
   lineLimit,
   minimumScaleFactor,
   multilineTextAlignment,
+  offset,
   padding,
+  progressViewStyle,
   resizable,
-  shadow,
   shapes,
   tint,
   widgetURL,
@@ -25,12 +25,14 @@ import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { OllieWidgetProps } from './snapshot';
 
 /**
- * Professor Ollie's home-screen widget, small and medium, drawn to the Stitch screen "BoshPlus Professor Ollie Home-Screen
- * Widgets Preview". iOS (WidgetKit) draws it from the props the app sends (see `sync.ts`); tapping it opens the app at `props.url`.
+ * Professor Ollie's home-screen widget family: small (the streak), medium (the daily card) and large (the exam dashboard). iOS
+ * (WidgetKit) draws it from the props the app sends (see `sync.ts`). The widget as a whole opens `props.url`; on the medium and
+ * large widgets the streak, the week, Ollie and the mission are also their own tap targets (iOS only allows one tap target on the
+ * small widget).
  *
  * The code inside the `'widget'` function runs in a separate, tiny runtime: it cannot use hooks, state, anything declared outside
- * the function, or any component but `@expo/ui/swift-ui`. So every colour is written inside it, and every sentence it shows
- * arrives ready-made in the props.
+ * the function, or any component but `@expo/ui/swift-ui`. So every colour is written inside it (the same values as `tokens.ts`,
+ * which a test keeps in step), and every sentence it shows arrives ready-made in the props.
  *
  * The function is lower-case on purpose: the React Compiler treats a capitalised function that returns JSX as a component and
  * leaves it un-stringified, which the native side cannot read.
@@ -39,162 +41,222 @@ const ollieWidget = (props: OllieWidgetProps, environment: WidgetEnvironment) =>
   'widget';
 
   const dark = environment.colorScheme === 'dark';
-  // One tint per mood: the card's fill and edge, the accent (button, label) and the darker lip under the button.
-  const tones = {
-    lavender: { acc: '#3D5AFE', lip: '#2940D3', bg: '#FCF8FF', line: '#E0E3F5', dBg: '#191A33', dLine: '#2E3262' },
-    green: { acc: '#1F9D55', lip: '#147A3F', bg: '#F6FFF8', line: '#C6F6D5', dBg: '#10261A', dLine: '#1E5236' },
-    orange: { acc: '#FF8F1F', lip: '#D66E08', bg: '#FFF9F5', line: '#FFD8B2', dBg: '#2A1A10', dLine: '#5A3A1E' },
-    neutral: { acc: '#7C4DFF', lip: '#5E35B1', bg: '#F8F9FE', line: '#E0E4F5', dBg: '#1A1B2E', dLine: '#33365F' },
-  };
-  const t = tones[props.tone] ?? tones.lavender;
-  const c = {
-    bg: dark ? t.dBg : t.bg,
-    line: dark ? t.dLine : t.line,
-    card: dark ? '#1E2040' : '#FFFFFF',
-    cardLine: dark ? '#33376A' : '#E9EAF7',
-    ink: dark ? '#F1F2FF' : '#14142B',
-    muted: dark ? '#A9ADCB' : '#6E7191',
-    label: dark ? '#B39DFF' : '#7C4DFF',
-    accText: dark && props.tone === 'lavender' ? '#8FA0FF' : t.acc,
-    chipOff: dark ? '#2E3262' : '#EAE8F7',
-    chipOffText: dark ? '#7F84AD' : '#A0A3BD',
-    flameBg: dark ? '#3A2A12' : '#FFF4E5',
-    flame: '#FF8F1F',
-    green: '#1F9D55',
-  };
-  const small = environment.widgetFamily === 'systemSmall';
+  const C = { navy: '#071B72', royal: '#164BFF', electric: '#2478FF', purple: '#6418D8', orange: '#FF941F', gold: '#FFD23F', white: '#FFFFFF', lavender: '#EAEAFF', deepPurple: '#3A0F8F' };
+  const panel = '#FFFFFF24';
+  const quiet = '#FFFFFF38';
+  const soft = '#FFFFFFD9';
+  const family = environment.widgetFamily;
+  const small = family === 'systemSmall';
+  const large = family === 'systemLarge';
+  const peeking = props.pose === 'peeking';
 
-  // Ollie, full length: the whole mascot, not a head in a badge.
-  const avatar = (size: number) =>
+  // The card's background: navy to royal on the small card (it is the hero), royal to purple in light mode and navy to deep purple in dark mode on the others.
+  const gradient = (colors: string[]) => ({ type: 'linearGradient' as const, colors, startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } });
+  const cardFill = small ? gradient([C.navy, C.royal]) : dark ? gradient([C.navy, C.deepPurple]) : gradient([C.royal, C.purple]);
+  const flameFill = { type: 'linearGradient' as const, colors: [C.gold, C.orange], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } };
+  const root = [frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }), containerBackground(cardFill, 'widget'), widgetURL(props.url)];
+
+  const flame = (size: number, faded?: boolean) => (
+    <Image systemName="flame.fill" size={size} modifiers={[foregroundStyle(faded ? quiet : flameFill), accessibilityLabel('Streak flame')]} />
+  );
+
+  // A warm glow behind Ollie.
+  const glow = (size: number) => (
+    <Circle
+      modifiers={[
+        frame({ width: size, height: size }),
+        foregroundStyle({ type: 'radialGradient', colors: ['#FFD23F73', '#FF941F26', '#FF941F00'], center: { x: 0.5, y: 0.5 }, startRadius: 0, endRadius: size / 2 }),
+        blur(6),
+      ]}
+    />
+  );
+
+  // Ollie, the whole mascot: the pose that suits the student's real state.
+  const ollie = (size: number) =>
     props.image ? (
       <Image uiImage={props.image} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: size, height: size }), accessibilityLabel('Professor Ollie')]} />
     ) : (
       <Text modifiers={[font({ size: size * 0.6 }), frame({ width: size, height: size })]}>🦉</Text>
     );
 
-  // The streak pill: orange flame, green tick, or a quiet grey for a student who has not started.
-  const pill = (words: string, size: number) => {
-    if (!words) return <Spacer />;
-    const solid = props.streakStyle === 'check';
-    const quiet = props.streakStyle === 'muted';
-    const fg = solid ? '#FFFFFF' : quiet ? c.muted : c.flame;
-    const bg = solid ? c.green : quiet ? c.chipOff : c.flameBg;
+  // One day of the week: a golden check for a day studied, an orange ring for today, a faint disc for a day still to come, fainter for a day missed.
+  const chip = (day: OllieWidgetProps['week'][number], size: number) => {
+    const inner = day.today && !day.done ? size - 6 : size;
+    const mark = day.done ? (
+      <Image systemName="checkmark" size={size * 0.46} modifiers={[foregroundStyle(C.navy)]} />
+    ) : (
+      <Text modifiers={[font({ size: size * 0.4, weight: 'heavy', design: 'rounded' }), foregroundStyle(day.future ? soft : day.today ? C.white : '#FFFFFF8C')]}>{day.d}</Text>
+    );
     return (
-      <HStack spacing={3} modifiers={[padding({ horizontal: 8, vertical: 4 }), background(bg, shapes.capsule()), accessibilityLabel(`${props.streak} day streak`)]}>
-        <Text modifiers={[font({ size, weight: 'heavy', design: 'rounded' }), foregroundStyle(fg), lineLimit(1)]}>
-          {props.streakStyle === 'flame' ? `🔥 ${words}` : words}
-        </Text>
-      </HStack>
+      <ZStack modifiers={[frame({ width: size, height: size }), accessibilityLabel(day.label)]}>
+        {day.today ? <Circle modifiers={[frame({ width: size, height: size }), foregroundStyle(C.orange)]} /> : null}
+        <Circle modifiers={[frame({ width: inner, height: inner }), foregroundStyle(day.done ? C.gold : day.today ? '#071B72E6' : day.future ? quiet : '#FFFFFF1F')]} />
+        {mark}
+      </ZStack>
     );
   };
-
-  // The tactile button: a rounded block with a darker lip under it, like the buttons in the app.
-  // The goal-complete card's "Bonus Practice" button sits flat: no lip under it.
-  const button = (label: string, size: number, vPad: number, flat?: boolean) => (
-    <HStack modifiers={[padding({ vertical: vPad, horizontal: 12 }), background(t.acc, shapes.roundedRectangle({ cornerRadius: 12 })), ...(flat ? [] : [shadow({ radius: 0, x: 0, y: 3, color: t.lip })])]}>
-      <Spacer />
-      <Text modifiers={[font({ size, weight: 'heavy', design: 'rounded' }), foregroundStyle('#FFFFFF'), lineLimit(1), minimumScaleFactor(0.8)]}>{label}</Text>
-      <Spacer />
+  const weekRow = (size: number, gap: number, letters: boolean) => (
+    <HStack spacing={gap}>
+      {props.week.map((day, i) => (
+        <VStack key={i} spacing={3}>
+          {chip(day, size)}
+          {letters ? <Text modifiers={[font({ size: 9, weight: 'bold', design: 'rounded' }), foregroundStyle(day.today ? C.gold : soft)]}>{day.d}</Text> : null}
+        </VStack>
+      ))}
     </HStack>
   );
 
-  // Seven round chips, one per day: green for a day studied, orange (with a halo) for today, grey for the rest.
-  const week = (
-    <HStack spacing={4}>
-      {props.week.map((day, i) => {
-        const fill = day.on ? c.green : day.today ? c.flame : c.chipOff;
-        const letter = day.on || day.today ? '#FFFFFF' : c.chipOffText;
-        return (
-          <ZStack key={i} modifiers={[frame({ width: 21, height: 21 })]}>
-            {day.today && !day.on ? <Circle modifiers={[frame({ width: 21, height: 21 }), foregroundStyle('#FFE0B2')]} /> : null}
-            <Circle modifiers={[frame({ width: day.today && !day.on ? 17 : 19, height: day.today && !day.on ? 17 : 19 }), foregroundStyle(fill)]} />
-            <Text modifiers={[font({ size: 9, weight: 'heavy', design: 'rounded' }), foregroundStyle(letter)]}>{day.d}</Text>
-          </ZStack>
-        );
-      })}
+  // The streak: flame, number and word. The number is the app's own live streak, never a stand-in.
+  const streakLine = (numberSize: number, flameSize: number, wordSize: number, upper?: boolean) => (
+    <HStack spacing={6} alignment="lastTextBaseline" modifiers={[accessibilityLabel(`${props.streak} ${props.streakWord} streak`)]}>
+      {flame(flameSize)}
+      <Text modifiers={[font({ size: numberSize, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.white), lineLimit(1), minimumScaleFactor(0.6)]}>{String(props.streak)}</Text>
+      <Text modifiers={[font({ size: wordSize, weight: 'bold', design: 'rounded' }), foregroundStyle(upper ? C.gold : soft), lineLimit(1)]}>{upper ? props.streakWord.toUpperCase() : props.streakWord}</Text>
     </HStack>
   );
 
-  const rootMods = [frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }), containerBackground(c.bg, 'widget'), widgetURL(props.url)];
-  // A thin bar across the top of the card, like the design's (a blue-to-purple gradient on the quest card, solid green when done).
-  const bar =
-    props.tone === 'green' ? (
-      <Rectangle modifiers={[frame({ maxWidth: 10000, height: 4 }), foregroundStyle(c.green)]} />
-    ) : props.tone === 'lavender' ? (
-      <Rectangle
-        modifiers={[frame({ maxWidth: 10000, height: 4 }), foregroundStyle({ type: 'linearGradient', colors: ['#3D5AFE', '#7C4DFF', '#3D5AFE'], startPoint: { x: 0, y: 0.5 }, endPoint: { x: 1, y: 0.5 } })]}
-      />
-    ) : (
-      <Rectangle modifiers={[frame({ maxWidth: 10000, height: 4 }), foregroundStyle(t.acc)]} />
-    );
+  const label = (words: string) => (
+    <Text modifiers={[font({ size: 10, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.gold), kerning(0.6), lineLimit(1)]}>{words}</Text>
+  );
 
+  // ---------------------------------------------------------------- small: the streak reminder
   if (small) {
     return (
-      <ZStack alignment="top" modifiers={rootMods}>
-        <VStack alignment="leading" spacing={4} modifiers={[padding({ top: 10, bottom: 12, horizontal: 14 }), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
-          <HStack spacing={6}>
-            {avatar(48)}
-            <Spacer />
-            {pill(props.streakStyle === 'flame' ? `${props.streak}` : props.streakStyle === 'check' ? `✓ ${props.streak}` : props.streakLabel, 11)}
-          </HStack>
+      <ZStack alignment="bottomTrailing" modifiers={root}>
+        {peeking ? (
+          <Image uiImage={props.image} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 112, height: 112 }), offset({ x: 22, y: 26 })]} />
+        ) : (
+          <ZStack alignment="bottomTrailing" modifiers={[offset({ x: 8, y: 8 })]}>
+            {glow(124)}
+            {ollie(96)}
+          </ZStack>
+        )}
+        <VStack alignment="leading" spacing={0} modifiers={[padding({ top: 14, leading: 14, bottom: 14, trailing: 6 }), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
+          {props.hasStreak ? (
+            <VStack alignment="leading" spacing={0}>
+              <HStack spacing={4}>
+                {flame(20)}
+                {label('STREAK')}
+              </HStack>
+              <HStack spacing={4} alignment="lastTextBaseline" modifiers={[accessibilityLabel(`${props.streak} ${props.streakWord} streak`)]}>
+                <Text modifiers={[font({ size: 46, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.white), lineLimit(1), minimumScaleFactor(0.55)]}>{String(props.streak)}</Text>
+                <Text modifiers={[font({ size: 14, weight: 'bold', design: 'rounded' }), foregroundStyle(soft), lineLimit(1)]}>{props.streakWord}</Text>
+              </HStack>
+            </VStack>
+          ) : (
+            flame(34, !peeking)
+          )}
           <Spacer />
-          <Text modifiers={[font({ size: 10, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.accText), lineLimit(2), minimumScaleFactor(0.8), multilineTextAlignment('leading')]}>
-            {props.smallEyebrow.toUpperCase()}
+          <Text modifiers={[font({ size: props.hasStreak ? 13 : 16, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.white), lineLimit(3), minimumScaleFactor(0.8), multilineTextAlignment('leading'), frame({ maxWidth: 90, alignment: 'leading' })]}>
+            {props.smallPhrase}
           </Text>
-          <Text modifiers={[font({ size: 13, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.ink), lineLimit(2), minimumScaleFactor(0.85), multilineTextAlignment('leading')]}>
-            {props.smallTitle}
-          </Text>
-          <Spacer />
-          {button(props.smallCta, 12, 7)}
         </VStack>
       </ZStack>
     );
   }
 
+  // ---------------------------------------------------------------- medium: the daily motivation card
+  if (!large) {
+    return (
+      <ZStack alignment="bottomTrailing" modifiers={root}>
+        {peeking ? (
+          <Image uiImage={props.image} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 124, height: 124 }), offset({ x: 24, y: 30 })]} />
+        ) : (
+          <ZStack alignment="bottomTrailing" modifiers={[offset({ x: 10, y: 6 })]}>
+            {glow(150)}
+            <Link destination={props.tutorUrl}>{ollie(112)}</Link>
+          </ZStack>
+        )}
+        <VStack alignment="leading" spacing={7} modifiers={[padding({ top: 14, leading: 16, bottom: 14, trailing: 6 }), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
+          {props.hasStreak ? <Link destination={props.streakUrl}>{streakLine(34, 26, 14)}</Link> : null}
+          <Text modifiers={[font({ size: props.hasStreak ? 15 : 19, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.white), lineLimit(2), minimumScaleFactor(0.8), multilineTextAlignment('leading'), frame({ maxWidth: peeking ? 190 : 10000, alignment: 'leading' })]}>
+            {props.headline}
+          </Text>
+          {props.week.length > 0 ? <Link destination={props.activityUrl}>{weekRow(23, 4, true)}</Link> : null}
+          <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(soft), lineLimit(props.week.length > 0 ? 1 : 2), minimumScaleFactor(0.75), multilineTextAlignment('leading'), frame({ maxWidth: peeking ? 190 : 10000, alignment: 'leading' })]}>
+            {props.message}
+          </Text>
+        </VStack>
+      </ZStack>
+    );
+  }
+
+  // ---------------------------------------------------------------- large: the exam motivation dashboard
+  const mission = props.mission;
+  const studied = props.week.filter((d) => d.done).length;
+  const card = (children: React.ReactElement) => (
+    <VStack alignment="leading" spacing={5} modifiers={[padding({ horizontal: 12, vertical: 9 }), frame({ maxWidth: 10000, alignment: 'leading' }), background(panel, shapes.roundedRectangle({ cornerRadius: 16 }))]}>
+      {children}
+    </VStack>
+  );
   return (
-    <ZStack alignment="top" modifiers={rootMods}>
-      <VStack alignment="leading" spacing={6} modifiers={[padding({ top: 10, bottom: 12, horizontal: 14 }), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
-        <HStack spacing={8}>
-          {avatar(52)}
-          <VStack alignment="leading" spacing={0}>
-            <Text modifiers={[font({ size: 11, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.accText), lineLimit(1), minimumScaleFactor(0.8)]}>{props.eyebrow}</Text>
-            <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(c.muted), lineLimit(1), minimumScaleFactor(0.85)]}>{props.subtitle}</Text>
-          </VStack>
-          <Spacer />
-          {pill(props.streakLabel, 11)}
-        </HStack>
-        <HStack
-          spacing={8}
-          modifiers={[padding({ horizontal: 10, vertical: 7 }), background(c.card, shapes.roundedRectangle({ cornerRadius: 14 })), border({ content: c.cardLine, width: 1 }), cornerRadius(14)]}
-        >
-          <VStack alignment="leading" spacing={1}>
-            <Text modifiers={[font({ size: 9, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.label), lineLimit(1), minimumScaleFactor(0.8)]}>{props.cardLabel}</Text>
-            <Text modifiers={[font({ size: 13, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.ink), lineLimit(props.ring === undefined ? 2 : 1), minimumScaleFactor(0.8), multilineTextAlignment('leading')]}>
-              {props.cardTitle}
-            </Text>
-            {props.cardNote ? <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle(c.muted), lineLimit(1), minimumScaleFactor(0.85)]}>{props.cardNote}</Text> : null}
-          </VStack>
-          <Spacer />
-          {props.ring !== undefined ? (
-            <ZStack modifiers={[frame({ width: 32, height: 32 })]}>
-              <Gauge value={props.ring} min={0} max={100} modifiers={[gaugeStyle('circularCapacity'), tint(t.acc), frame({ width: 32, height: 32 })]} />
-              <Text modifiers={[font({ size: 10, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.ink)]}>{`${props.ring}%`}</Text>
-            </ZStack>
-          ) : props.cardEmoji ? (
-            <Text modifiers={[font({ size: 26 })]}>{props.cardEmoji}</Text>
-          ) : null}
-        </HStack>
+    <ZStack alignment="topLeading" modifiers={root}>
+      <VStack alignment="leading" spacing={8} modifiers={[padding({ top: 14, horizontal: 16, bottom: 14 }), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
         <HStack spacing={6}>
-          {props.week.length > 0 && !props.statusText ? (
-            week
-          ) : props.statusText ? (
-            <Text modifiers={[font({ size: 11, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.green), lineLimit(1), minimumScaleFactor(0.8)]}>{`● ${props.statusText}`}</Text>
-          ) : null}
+          {props.logo ? <Image uiImage={props.logo} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 24, height: 24 }), accessibilityLabel('BoshPlus')]} /> : null}
+          <Text modifiers={[font({ size: 15, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.white)]}>BoshPlus</Text>
           <Spacer />
-          {button(props.cta, 12, 7, props.mood === 'done')}
+          {props.level ? (
+            <Text modifiers={[font({ size: 11, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.white), padding({ horizontal: 10, vertical: 4 }), background(panel, shapes.capsule())]}>{`Level ${props.level}`}</Text>
+          ) : null}
+        </HStack>
+        <HStack alignment="bottom" spacing={4}>
+          <VStack alignment="leading" spacing={4}>
+            {props.hasStreak ? <Link destination={props.streakUrl}>{streakLine(58, 38, 16, true)}</Link> : null}
+            <Text modifiers={[font({ size: 18, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.white), lineLimit(2), minimumScaleFactor(0.8), multilineTextAlignment('leading')]}>{props.headline}</Text>
+          </VStack>
+          <Spacer />
+          <ZStack alignment="center">
+            {glow(150)}
+            <Link destination={props.tutorUrl}>{peeking ? <Image uiImage={props.image} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 120, height: 120 })]} /> : ollie(126)}</Link>
+          </ZStack>
+        </HStack>
+        {props.week.length > 0
+          ? card(
+              <Link destination={props.activityUrl}>
+                <VStack alignment="leading" spacing={6}>
+                  <HStack>
+                    {label('THIS WEEK')}
+                    <Spacer />
+                    <Text modifiers={[font({ size: 11, weight: 'bold', design: 'rounded' }), foregroundStyle(soft)]}>{`${studied} of 7 days studied`}</Text>
+                  </HStack>
+                  <HStack spacing={0}>
+                    {props.week.map((day, i) => (
+                      <HStack key={i} spacing={0}>
+                        {i > 0 ? <Spacer /> : null}
+                        <VStack spacing={3}>
+                          {chip(day, 32)}
+                          <Text modifiers={[font({ size: 10, weight: 'bold', design: 'rounded' }), foregroundStyle(day.today ? C.gold : soft)]}>{day.d}</Text>
+                        </VStack>
+                      </HStack>
+                    ))}
+                  </HStack>
+                </VStack>
+              </Link>,
+            )
+          : null}
+        {mission
+          ? card(
+              <Link destination={props.url}>
+                <VStack alignment="leading" spacing={5}>
+                  <HStack>
+                    {label('TODAY’S MISSION')}
+                    <Spacer />
+                    {props.xpToday ? <Text modifiers={[font({ size: 11, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.gold)]}>{`+${props.xpToday} XP`}</Text> : null}
+                  </HStack>
+                  <Text modifiers={[font({ size: 14, weight: 'heavy', design: 'rounded' }), foregroundStyle(C.white), lineLimit(1), minimumScaleFactor(0.8)]}>{mission.title}</Text>
+                  <ProgressView value={mission.fraction} modifiers={[progressViewStyle('linear'), tint(C.gold), accessibilityLabel(mission.status)]} />
+                  <Text modifiers={[font({ size: 11, weight: 'bold', design: 'rounded' }), foregroundStyle(soft), lineLimit(1)]}>{mission.status}</Text>
+                </VStack>
+              </Link>,
+            )
+          : null}
+        <Spacer />
+        <HStack spacing={8} modifiers={[padding({ horizontal: 12, vertical: 9 }), frame({ maxWidth: 10000, alignment: 'leading' }), background(panel, shapes.roundedRectangle({ cornerRadius: 16 }))]}>
+          <Text modifiers={[font({ size: 14 })]}>✨</Text>
+          <Text modifiers={[font({ size: 12, weight: 'semibold', design: 'rounded' }), foregroundStyle(C.white), lineLimit(2), minimumScaleFactor(0.8), multilineTextAlignment('leading')]}>{props.footer}</Text>
         </HStack>
       </VStack>
-      {bar}
     </ZStack>
   );
 };

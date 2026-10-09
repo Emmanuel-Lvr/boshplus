@@ -1,21 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
 import { getActiveCourse } from '@/content';
 import { liveStreak } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
 import { useUserStore, type DayLog } from '@/store/user';
-import { deepLink, signedOutProps, weekDots, widgetPropsAt, widgetTimeline, type WidgetInput } from '@/widgets/snapshot';
+import { deepLink, signedOutProps, weekDays, widgetPropsAt, widgetTimeline, type WidgetInput } from '@/widgets/snapshot';
 import { readWidgetInput, syncWidget, type WidgetDeps } from '@/widgets/sync';
+import { widgetTokens } from '@/widgets/tokens';
 
 const at = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h, 0);
-const LESSON = { title: 'Quadratic Equations', href: { pathname: '/lesson' as const, params: { id: 'lesson-7' } }, progress: 68, minutes: 4, tip: 'A quadratic has at most two roots.' };
+const LESSON = { title: 'Quadratic Equations', href: { pathname: '/lesson' as const, params: { id: 'lesson-7' } } };
 
 const input = (over: Partial<WidgetInput> = {}): WidgetInput => ({
   signedIn: true,
   name: 'Amina Bello',
   path: 'GCE_AL',
-  track: 'GCE A/L',
+  totalXp: 0,
   streak: 0,
   longestStreak: 0,
   lastActive: null,
@@ -26,7 +29,10 @@ const input = (over: Partial<WidgetInput> = {}): WidgetInput => ({
   ...over,
 });
 const day = (over: Partial<DayLog> = {}): DayLog => ({ xp: 0, questions: 0, lessons: 0, paths: {}, ...over });
-const withPath = (questions: number, lessons: number): DayLog => day({ xp: questions * 10, questions, lessons, paths: { GCE_AL: { questions, lessons } } });
+const withPath = (questions: number, lessons: number, xp = questions * 10): DayLog => day({ xp, questions, lessons, paths: { GCE_AL: { questions, lessons } } });
+
+// 9 October 2026 is a Friday: the week runs Monday 5th to Sunday 11th.
+const FRI = '2026-10-09';
 
 describe('widget deep links use the app’s own routes', () => {
   it('turns an app route into a boshplus:// link', () => {
@@ -35,156 +41,177 @@ describe('widget deep links use the app’s own routes', () => {
     expect(deepLink({ pathname: '/learn' })).toBe('boshplus://learn');
     expect(deepLink(null)).toBe('boshplus://learn');
   });
+
+  it('gives each tap target its own destination: streak and week open progress, Ollie opens the tutor, the widget opens the mission', () => {
+    const p = widgetPropsAt(input({ streak: 7, lastActive: '2026-10-08' }), at(2026, 10, 9, 9));
+    expect(p).toMatchObject({ streakUrl: 'boshplus://profile', activityUrl: 'boshplus://profile', tutorUrl: 'boshplus://tutor', url: 'boshplus://lesson?id=lesson-7' });
+  });
 });
 
-describe('what the widget says (the states of the Stitch design)', () => {
+describe('the week strip', () => {
+  it('is the calendar week, Monday first: days studied, today, days still to come', () => {
+    const daily = { '2026-10-05': day(), '2026-10-07': day(), '2026-10-08': day() };
+    const w = weekDays(daily, '2026-10-08', FRI);
+    expect(w.map((d) => d.d).join('')).toBe('MTWTFSS');
+    expect(w.map((d) => d.done)).toEqual([true, false, true, true, false, false, false]);
+    expect(w.map((d) => d.today)).toEqual([false, false, false, false, true, false, false]);
+    expect(w.map((d) => d.future)).toEqual([false, false, false, false, false, true, true]);
+    expect(w[0].label).toBe('Monday, studied');
+    expect(w[4].label).toBe('Friday, today, not yet');
+    expect(w[5].label).toBe('Saturday, to come');
+  });
+
+  it('marks today as studied only when the last activity was today', () => {
+    expect(weekDays({}, '2026-10-08', FRI)[4].done).toBe(false);
+    expect(weekDays({}, FRI, FRI)[4].done).toBe(true);
+  });
+
+  it('starts on Monday even when today is a Sunday or a Monday', () => {
+    const sunday = weekDays({}, null, '2026-10-11');
+    expect(sunday.map((d) => d.today)).toEqual([false, false, false, false, false, false, true]);
+    const monday = weekDays({}, null, '2026-10-05');
+    expect(monday.map((d) => d.today)).toEqual([true, false, false, false, false, false, false]);
+    expect(monday.slice(1).every((d) => d.future)).toBe(true);
+  });
+});
+
+describe('what the widgets say', () => {
   it('shows nothing about any student when nobody is signed in or there is no profile yet', () => {
-    const p = widgetPropsAt(input({ signedIn: false, streak: 12, lastActive: '2026-10-09', name: 'Amina' }), at(2026, 10, 9));
+    const p = widgetPropsAt(input({ signedIn: false, streak: 12, lastActive: FRI, name: 'Amina', totalXp: 900 }), at(2026, 10, 9));
     expect(p).toEqual(signedOutProps());
-    expect(JSON.stringify(p)).not.toContain('AMINA');
-    expect(p.streak).toBe(0);
-    expect(p.url).toBe('boshplus://');
-    expect(widgetPropsAt(input({ path: null, streak: 5, lastActive: '2026-10-09' }), at(2026, 10, 9)).mood).toBe('signedOut');
+    expect(p).toMatchObject({ mood: 'signedOut', pose: 'peeking', streak: 0, hasStreak: false, url: 'boshplus://', week: [] });
+    expect(p.mission).toBeUndefined();
+    expect(p.level).toBeUndefined();
+    expect(JSON.stringify(p)).not.toContain('Amina');
+    expect(widgetPropsAt(input({ path: null, streak: 5, lastActive: FRI }), at(2026, 10, 9)).mood).toBe('signedOut');
   });
 
-  it('a streak not yet kept today (morning): the lavender quest card with the real lesson, course progress and tip', () => {
-    const p = widgetPropsAt(input({ streak: 12, longestStreak: 12, lastActive: '2026-10-08' }), at(2026, 10, 9, 9));
-    expect(p).toMatchObject({
-      mood: 'comeBack',
-      tone: 'lavender',
-      eyebrow: 'HEY, AMINA! 👋',
-      streakLabel: '12 Days',
-      streakStyle: 'flame',
-      track: 'GCE A/L',
-      cardLabel: '⚡ CURRENT QUEST • 68% OF COURSE',
-      cardTitle: 'Quadratic Equations',
-      cardNote: 'A quadratic has at most two roots.',
-      ring: 68,
-      cta: 'Continue Quest ▶',
-      url: 'boshplus://lesson?id=lesson-7',
-      smallEyebrow: 'PSST! QUICK LESSON?',
-      smallTitle: 'Quadratic Equations (4 min)',
-      smallCta: 'Continue ▶',
-      doneToday: false,
-    });
+  it('a streak not yet kept today (morning): Ollie encourages the student back, with the real streak', () => {
+    const p = widgetPropsAt(input({ streak: 7, longestStreak: 7, lastActive: '2026-10-08' }), at(2026, 10, 9, 9));
+    expect(p).toMatchObject({ mood: 'comeBack', pose: 'encouraging', streak: 7, streakWord: 'days', hasStreak: true, headline: 'Keep going, Scholar!', smallPhrase: 'Your streak awaits', doneToday: false });
   });
 
-  it('the same streak in the evening is the orange "don’t lose your flame" nudge, and it is true: the streak ends at midnight', () => {
-    const p = widgetPropsAt(input({ streak: 12, lastActive: '2026-10-08' }), at(2026, 10, 9, 18));
-    expect(p).toMatchObject({ mood: 'atRisk', tone: 'orange', eyebrow: 'DON’T LOSE YOUR FLAME 🔥', cta: 'Save Streak 🔥', smallEyebrow: 'DON’T LOSE YOUR FLAME', url: 'boshplus://quiz' });
-    // The app's own rule: miss today and the streak is gone the day after.
-    expect(liveStreak(12, '2026-10-08', '2026-10-09')).toBe(12);
-    expect(liveStreak(12, '2026-10-08', '2026-10-10')).toBe(0);
+  it('the same streak in the evening: Ollie has a lightbulb idea, kindly, and it is true that the streak ends at midnight', () => {
+    const p = widgetPropsAt(input({ streak: 7, lastActive: '2026-10-08' }), at(2026, 10, 9, 18));
+    expect(p).toMatchObject({ mood: 'atRisk', pose: 'thinking', smallPhrase: 'One lesson keeps it alive', url: 'boshplus://quiz' });
+    expect(liveStreak(7, '2026-10-08', FRI)).toBe(7);
+    expect(liveStreak(7, '2026-10-08', '2026-10-10')).toBe(0);
+    expect(`${p.headline} ${p.message} ${p.footer}`).not.toMatch(/lose|lost|fail|shame|miss/i);
   });
 
-  it('studied today but the lesson quest is open: still the quest card, on the lesson', () => {
-    const p = widgetPropsAt(input({ streak: 4, lastActive: '2026-10-09', daily: { '2026-10-09': withPath(3, 0) } }), at(2026, 10, 9, 19));
-    expect(p).toMatchObject({ mood: 'inProgress', tone: 'lavender', cta: 'Continue Quest ▶', url: 'boshplus://lesson?id=lesson-7', smallEyebrow: 'KEEP IT GOING!' });
+  it('studied today but the mission is open: Ollie studies, and the widget opens the lesson', () => {
+    const p = widgetPropsAt(input({ streak: 4, lastActive: FRI, daily: { [FRI]: withPath(3, 0) } }), at(2026, 10, 9, 19));
+    expect(p).toMatchObject({ mood: 'inProgress', pose: 'studying', smallPhrase: 'Keep it going!', url: 'boshplus://lesson?id=lesson-7' });
   });
 
-  it('lesson done, questions left: the quest becomes today’s questions and opens the quiz', () => {
-    const p = widgetPropsAt(input({ streak: 4, lastActive: '2026-10-09', daily: { '2026-10-09': withPath(2, 1) } }), at(2026, 10, 9));
-    expect(p).toMatchObject({ mood: 'inProgress', cardLabel: '⚡ TODAY’S QUEST', cardTitle: 'Answer today’s questions', url: 'boshplus://quiz', smallTitle: 'A few practice questions' });
-    expect(p.ring).toBeUndefined();
+  it('lesson done, questions left: the widget opens the quiz', () => {
+    expect(widgetPropsAt(input({ streak: 4, lastActive: FRI, daily: { [FRI]: withPath(2, 1) } }), at(2026, 10, 9)).url).toBe('boshplus://quiz');
   });
 
-  it('goal complete: the green card with the real XP, the mission count and no made-up review time', () => {
-    const p = widgetPropsAt(input({ streak: 12, lastActive: '2026-10-09', daily: { '2026-10-09': withPath(10, 1) } }), at(2026, 10, 9));
-    expect(p).toMatchObject({
-      mood: 'done',
-      tone: 'green',
-      eyebrow: 'DAY 12 SECURED! 🎉',
-      subtitle: 'Daily goal completed',
-      streakLabel: '✓ 12-Day Streak',
-      streakStyle: 'check',
-      cardLabel: '🌟 +100 XP EARNED TODAY',
-      cardTitle: '12 days of learning! Look at you go!',
-      cardNote: 'Come back tomorrow for day 13',
-      cardEmoji: '🏆',
-      statusText: 'All 3 Daily Missions Done',
-      cta: 'Bonus Practice ⚡',
-      url: 'boshplus://practice',
-      smallEyebrow: 'SAFE & SOUND!',
-      smallCta: 'Daily Hub 🚀',
-      doneToday: true,
-    });
-    expect(JSON.stringify(p)).not.toContain('8:00');
+  it('goal complete: Ollie celebrates, the streak is secured, and the widget opens practice', () => {
+    const p = widgetPropsAt(input({ streak: 12, lastActive: FRI, daily: { [FRI]: withPath(10, 1) } }), at(2026, 10, 9));
+    expect(p).toMatchObject({ mood: 'done', pose: 'celebrating', headline: 'Streak secured, Scholar!', smallPhrase: 'Streak secured!', doneToday: true, url: 'boshplus://practice' });
   });
 
-  it('a short streak that is done says the friendly line rather than the long-streak one', () => {
-    const p = widgetPropsAt(input({ streak: 3, lastActive: '2026-10-09', daily: { '2026-10-09': withPath(10, 1) } }), at(2026, 10, 9));
-    expect(p.cardTitle).toBe('Amazing work, scholar! You’re on a roll!');
+  it('a record day (more XP than any earlier day, once there are a few to compare with) is a personal best', () => {
+    const earlier = { '2026-10-05': withPath(5, 0, 50), '2026-10-06': withPath(6, 0, 60), '2026-10-07': withPath(5, 0, 80) };
+    const best = widgetPropsAt(input({ streak: 5, lastActive: FRI, daily: { ...earlier, [FRI]: withPath(10, 1, 120) } }), at(2026, 10, 9));
+    expect(best).toMatchObject({ mood: 'personalBest', pose: 'trophy', headline: 'New personal best!', xpToday: 120 });
+    // Not a record: an earlier day was bigger.
+    const notBest = widgetPropsAt(input({ streak: 5, lastActive: FRI, daily: { ...earlier, [FRI]: withPath(10, 1, 70) } }), at(2026, 10, 9));
+    expect(notBest.mood).toBe('done');
+    // Not a record on day one: there is nothing yet to beat.
+    expect(widgetPropsAt(input({ streak: 1, lastActive: FRI, daily: { [FRI]: withPath(10, 1, 200) } }), at(2026, 10, 9)).mood).toBe('done');
   });
 
-  it('no streak: a fresh start, never "Day 1" and never a scolding', () => {
+  it('no streak: a gentle start, never a pretend number', () => {
     const fresh = widgetPropsAt(input(), at(2026, 10, 9));
-    expect(fresh).toMatchObject({ mood: 'fresh', tone: 'neutral', streak: 0, streakLabel: 'Start', streakStyle: 'muted', cta: 'Begin Journey ✨', smallEyebrow: 'START FRESH!', smallTitle: 'Every expert starts somewhere.' });
-    expect(JSON.stringify(fresh)).not.toContain('Day 1');
-    // A streak that lapsed reads the same: the widget shows the app's own live streak, which is 0.
-    expect(widgetPropsAt(input({ streak: 9, longestStreak: 9, lastActive: '2026-10-05' }), at(2026, 10, 9))).toMatchObject({ mood: 'fresh', streak: 0 });
+    expect(fresh).toMatchObject({ mood: 'fresh', pose: 'cheering', streak: 0, hasStreak: false, smallPhrase: 'Start your streak!' });
+    // A streak that lapsed: Ollie rests, and the number is the app's own live streak, which is 0.
+    expect(widgetPropsAt(input({ streak: 9, longestStreak: 9, lastActive: '2026-10-05' }), at(2026, 10, 9))).toMatchObject({ mood: 'lapsed', pose: 'sleeping', streak: 0, hasStreak: false, smallPhrase: 'Light a new flame!' });
     // And it stays gentle in the evening: there is no streak to lose.
     expect(widgetPropsAt(input(), at(2026, 10, 9, 20)).mood).toBe('fresh');
   });
 
-  it('a path without lessons sends the student to the day’s questions, and never shows a lesson title', () => {
-    const p = widgetPropsAt(input({ hasLessons: false, resume: { title: 'Maths · 2024', href: { pathname: '/quiz', params: { paper: 'paper-1' } }, progress: 0, minutes: 90 }, streak: 2, lastActive: '2026-10-08' }), at(2026, 10, 9, 9));
-    expect(p.url).toBe('boshplus://quiz');
-    expect(p.cardTitle).toBe('Answer today’s questions');
-    expect(JSON.stringify(p)).not.toContain('Maths · 2024');
+  it('says "day" for a one-day streak and "days" for the rest', () => {
+    expect(widgetPropsAt(input({ streak: 1, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).streakWord).toBe('day');
+    expect(widgetPropsAt(input({ streak: 2, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).streakWord).toBe('days');
   });
 
-  it('greets by first name, and by "scholar" when the student has not given one', () => {
-    expect(widgetPropsAt(input({ streak: 1, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('HEY, AMINA! 👋');
-    expect(widgetPropsAt(input({ name: 'Student', streak: 1, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('HEY, SCHOLAR! 👋');
+  it('keeps the same message all day and changes it from day to day', () => {
+    const a = widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08' }), at(2026, 10, 9, 8)).message;
+    expect(widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08' }), at(2026, 10, 9, 15)).message).toBe(a);
+    const seen = new Set([9, 10, 11, 12].map((d) => widgetPropsAt(input({ streak: 3, lastActive: `2026-10-0${d - 1}`.replace('2026-10-010', '2026-10-09') }), at(2026, 10, d, 9)).message));
+    expect(seen.size).toBeGreaterThan(1);
   });
 
-  it('Ollie takes the pose that suits the mood, full length', () => {
-    const pose = (over: Partial<WidgetInput>, h = 9) => widgetPropsAt(input(over), at(2026, 10, 9, h)).pose;
-    expect(pose({ streak: 3, lastActive: '2026-10-08' })).toBe('mascot');
-    expect(pose({ streak: 3, lastActive: '2026-10-08' }, 18)).toBe('sleepy');
-    expect(pose({ streak: 3, lastActive: '2026-10-09', daily: { '2026-10-09': withPath(3, 0) } })).toBe('streak');
-    expect(pose({ streak: 3, lastActive: '2026-10-09', daily: { '2026-10-09': withPath(10, 1) } })).toBe('trophy');
-    expect(pose({})).toBe('reading');
-  });
-
-  it('says "1 Day" for a one-day streak', () => {
-    expect(widgetPropsAt(input({ streak: 1, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).streakLabel).toBe('1 Day');
+  it('the footer is a different line from the message', () => {
+    const p = widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08' }), at(2026, 10, 9, 9));
+    expect(p.footer).not.toBe(p.message);
   });
 });
 
-describe('the seven-day strip', () => {
-  it('marks only days with real activity, today last', () => {
-    const daily = { '2026-10-07': day(), '2026-10-09': day(), '2026-10-03': day() };
-    const dots = weekDots(daily, '2026-10-09', '2026-10-09');
-    expect(dots).toHaveLength(7);
-    expect(dots.map((d) => d.on)).toEqual([true, false, false, false, true, false, true]);
-    expect(dots[6].today).toBe(true);
+describe('the mission and the level are the student’s real figures', () => {
+  it('shows questions answered today against the student’s own goal', () => {
+    const p = widgetPropsAt(input({ streak: 3, lastActive: FRI, daily: { [FRI]: withPath(6, 0) } }), at(2026, 10, 9));
+    expect(p.mission).toEqual({ title: 'Complete 10 questions today', done: 6, goal: 10, status: '6/10 questions completed', fraction: 0.6 });
   });
-  it('does not show today as studied when the last activity was yesterday', () => {
-    expect(weekDots({}, '2026-10-08', '2026-10-09')[6].on).toBe(false);
+
+  it('counts only the active path’s questions, and never goes past the goal', () => {
+    const other = day({ xp: 500, questions: 40, paths: { HND: { questions: 40, lessons: 0 } } });
+    expect(widgetPropsAt(input({ streak: 3, lastActive: FRI, daily: { [FRI]: other } }), at(2026, 10, 9)).mission?.done).toBe(0);
+    expect(widgetPropsAt(input({ streak: 3, lastActive: FRI, daily: { [FRI]: withPath(25, 1) } }), at(2026, 10, 9)).mission?.done).toBe(10);
+  });
+
+  it('shows 0 of the goal before the student has started, and no mission at all when there is no goal', () => {
+    expect(widgetPropsAt(input({ streak: 3, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).mission).toMatchObject({ done: 0, status: '0/10 questions completed', fraction: 0 });
+    expect(widgetPropsAt(input({ goal: 0 }), at(2026, 10, 9)).mission).toBeUndefined();
+  });
+
+  it('shows the level from the student’s total XP, and the day’s XP only when there is some', () => {
+    expect(widgetPropsAt(input({ totalXp: 0 }), at(2026, 10, 9)).level).toBe(1);
+    expect(widgetPropsAt(input({ totalXp: 350 }), at(2026, 10, 9)).level).toBe(3);
+    expect(widgetPropsAt(input({ streak: 1, lastActive: FRI, daily: { [FRI]: withPath(3, 0) } }), at(2026, 10, 9)).xpToday).toBe(30);
+    expect(widgetPropsAt(input(), at(2026, 10, 9)).xpToday).toBeUndefined();
   });
 });
 
 describe('the schedule moves on by itself when the student does nothing', () => {
   it('goes through the evening nudge and the midnights: a streak survives one missed day, then lapses', () => {
-    const entries = widgetTimeline(input({ streak: 5, longestStreak: 5, lastActive: '2026-10-09', daily: { '2026-10-09': withPath(10, 1) } }), at(2026, 10, 9, 20));
+    const entries = widgetTimeline(input({ streak: 5, longestStreak: 5, lastActive: FRI, daily: { [FRI]: withPath(10, 1) } }), at(2026, 10, 9, 20));
     expect(entries.map((e) => `${e.date.getDate()} ${String(e.date.getHours()).padStart(2, '0')}h ${e.props.mood}`)).toEqual([
       '9 20h done',
       '10 00h comeBack',
       '10 17h atRisk',
-      '11 00h fresh',
-      '11 17h fresh',
-      '12 00h fresh',
-      '12 17h fresh',
+      '11 00h lapsed',
+      '11 17h lapsed',
+      '12 00h lapsed',
+      '12 17h lapsed',
     ]);
     expect(entries.map((e) => e.props.streak)).toEqual([5, 5, 5, 0, 0, 0, 0]);
     expect(entries.every((e, i) => i === 0 || e.date > entries[i - 1].date)).toBe(true);
   });
 
-  it('puts today’s evening in the schedule when it is still to come', () => {
-    const entries = widgetTimeline(input({ streak: 3, lastActive: '2026-10-08' }), at(2026, 10, 9, 9));
-    expect(entries.slice(0, 3).map((e) => e.props.mood)).toEqual(['comeBack', 'atRisk', 'fresh']);
+  it('puts today’s evening in the schedule when it is still to come, and moves the week on at midnight', () => {
+    const entries = widgetTimeline(input({ streak: 3, longestStreak: 3, lastActive: '2026-10-08' }), at(2026, 10, 9, 9));
+    expect(entries.slice(0, 3).map((e) => e.props.mood)).toEqual(['comeBack', 'atRisk', 'lapsed']);
     expect(entries[1].date.getHours()).toBe(17);
+    // Friday's strip has Friday as today; Saturday's has Saturday.
+    expect(entries[0].props.week.findIndex((d) => d.today)).toBe(4);
+    expect(entries[2].props.week.findIndex((d) => d.today)).toBe(5);
+  });
+});
+
+describe('the colours in the tokens are the colours in the widget', () => {
+  const source = readFileSync(join(__dirname, '../widgets/OllieWidget.tsx'), 'utf8').toUpperCase();
+  it.each(Object.entries(widgetTokens.color))('%s %s appears in OllieWidget.tsx', (_name, hex) => {
+    expect(source).toContain(hex.toUpperCase());
+  });
+  it('uses only the brand palette for its solid colours', () => {
+    const palette = new Set(Object.values(widgetTokens.color).map((c) => c.toUpperCase()));
+    const used = new Set(source.match(/#[0-9A-F]{6}(?![0-9A-F])/g) ?? []);
+    const stray = [...used].filter((c) => !palette.has(c));
+    expect(stray).toEqual([]);
   });
 });
 
@@ -246,19 +273,20 @@ describe('sending the schedule to the widget', () => {
 
   const deps = (over: Partial<WidgetDeps> = {}) => {
     const update = jest.fn<WidgetDeps['update']>();
-    const prepareImage = jest.fn<WidgetDeps['prepareImage']>(async (pose, dir) => `${dir}ollie-${pose}.png`);
+    const prepareImage = jest.fn<WidgetDeps['prepareImage']>(async (pose, dir) => `${dir}${pose}.png`);
     const d: WidgetDeps = { update, directory: 'file:///group/ExpoWidgets/', prepareImage, now: () => at(2026, 10, 9), ...over };
     return { d, update, prepareImage };
   };
 
-  it('sends every entry with Ollie’s picture, and copies each pose once', async () => {
+  it('sends every entry with Ollie’s picture and the logo, and copies each picture once', async () => {
     const { d, update, prepareImage } = deps();
     await syncWidget(d);
     const sent = update.mock.calls[0][0];
     expect(sent.length).toBeGreaterThan(3);
-    expect(sent[0].props.image).toBe('file:///group/ExpoWidgets/ollie-mascot.png');
+    expect(sent[0].props.logo).toBe('file:///group/ExpoWidgets/logo.png');
+    expect(sent[0].props.image).toBe('file:///group/ExpoWidgets/encouraging.png');
     expect(sent[0].props.streak).toBe(2);
-    expect(prepareImage.mock.calls.map((c) => c[0]).sort()).toEqual([...new Set(sent.map((e) => e.props.pose))].sort());
+    expect(prepareImage.mock.calls.map((c) => c[0]).sort()).toEqual([...new Set([...sent.map((e) => e.props.pose), 'logo'])].sort());
   });
 
   it('still updates, without a picture, when the phone cannot share files with the widget', async () => {

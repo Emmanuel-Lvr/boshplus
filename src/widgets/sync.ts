@@ -1,6 +1,6 @@
 import { AppState, Platform } from 'react-native';
 
-import { dailyGoalFor, pathInfo } from '@/academic';
+import { dailyGoalFor } from '@/academic';
 import { getActiveCourse } from '@/content';
 import { resumeFor, resumeFromPapers } from '@/data/home';
 import { useAcademicStore } from '@/store/academic';
@@ -8,7 +8,8 @@ import { usePapersStore } from '@/store/papers';
 import { useSessionStore } from '@/store/session';
 import { useUserStore } from '@/store/user';
 
-import { widgetTimeline, type OllieWidgetProps, type TimelineEntry, type WidgetInput, type WidgetPose } from './snapshot';
+import type { WidgetAsset } from './images';
+import { widgetTimeline, type OllieWidgetProps, type TimelineEntry, type WidgetInput } from './snapshot';
 
 /**
  * Keeps the home-screen widget in step with the app. The widget is drawn by iOS from a schedule of snapshots that the app hands
@@ -24,8 +25,8 @@ export interface WidgetDeps {
   update: (entries: { date: Date; props: OllieWidgetProps }[]) => void;
   /** Where Ollie's pictures can be put for the widget to read; empty when the phone cannot share files with a widget. */
   directory: string;
-  /** Puts Ollie's picture where the widget can read it and gives its file URL; undefined when it could not. */
-  prepareImage: (pose: WidgetPose, directory: string) => Promise<string | undefined>;
+  /** Puts a picture (a pose of Ollie, or the logo) where the widget can read it and gives its file URL; undefined when it could not. */
+  prepareImage: (asset: WidgetAsset, directory: string) => Promise<string | undefined>;
   now: () => Date;
 }
 
@@ -34,20 +35,20 @@ export function readWidgetInput(): WidgetInput {
   const user = useUserStore.getState();
   const profile = useAcademicStore.getState().profile;
   const signedIn = useSessionStore.getState().signedIn;
-  const base = { signedIn, name: user.name, streak: user.streak, longestStreak: user.longestStreak, lastActive: user.lastActive, daily: user.daily };
-  if (!profile) return { ...base, path: null, track: '', goal: 0, hasLessons: false, resume: null };
+  const base = { signedIn, name: user.name, totalXp: user.totalXp, streak: user.streak, longestStreak: user.longestStreak, lastActive: user.lastActive, daily: user.daily };
+  if (!profile) return { ...base, path: null, goal: 0, hasLessons: false, resume: null };
 
   const course = getActiveCourse(profile.path, profile.subjects);
   let resume: WidgetInput['resume'] = null;
   if (course) {
     const r = resumeFor(course, user.lessonsDone);
-    resume = { title: r.title, href: r.href, progress: r.progress, minutes: r.minutesLeft, tip: r.tip };
+    resume = { title: r.title, href: r.href };
   } else {
     const { sessions, best } = usePapersStore.getState();
     const r = resumeFromPapers(profile.path, profile.subjects, sessions, best);
-    if (r) resume = { title: r.title, href: r.href, progress: r.progress, minutes: r.minutesLeft };
+    if (r) resume = { title: r.title, href: r.href };
   }
-  return { ...base, path: profile.path, track: pathInfo(profile.path).short, goal: dailyGoalFor(profile), hasLessons: !!course, resume };
+  return { ...base, path: profile.path, goal: dailyGoalFor(profile), hasLessons: !!course, resume };
 }
 
 /** One pass runs at a time, in order, so two quick changes cannot leave the widget half-updated. */
@@ -59,12 +60,16 @@ export function syncWidget(deps: WidgetDeps): Promise<void> {
     try {
       const now = deps.now();
       const entries: TimelineEntry[] = widgetTimeline(readWidgetInput(), now);
-      const images = new Map<WidgetPose, string | undefined>();
+      const images = new Map<WidgetAsset, string | undefined>();
+      const need = async (asset: WidgetAsset) => {
+        if (!deps.directory || images.has(asset)) return;
+        images.set(asset, await deps.prepareImage(asset, deps.directory));
+      };
       for (const { props } of entries) {
-        if (!deps.directory || images.has(props.pose)) continue;
-        images.set(props.pose, await deps.prepareImage(props.pose, deps.directory));
+        await need(props.pose);
+        await need('logo');
       }
-      deps.update(entries.map(({ date, props }) => ({ date, props: { ...props, image: images.get(props.pose) } })));
+      deps.update(entries.map(({ date, props }) => ({ date, props: { ...props, image: images.get(props.pose), logo: images.get('logo') } })));
     } catch (error) {
       if (__DEV__ && process.env.NODE_ENV !== 'test') console.warn('[widgets] could not update the widget:', error);
     }
@@ -88,8 +93,8 @@ export function nativeWidgetDeps(): WidgetDeps | null {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { widgetsDirectory } = require('expo-widgets') as { widgetsDirectory?: string | null };
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { prepareOllieImage } = require('./images') as typeof import('./images');
-    return { update: (entries) => widget.updateTimeline(entries), directory: widgetsDirectory ?? '', prepareImage: prepareOllieImage, now: () => new Date() };
+    const { prepareWidgetAsset } = require('./images') as typeof import('./images');
+    return { update: (entries) => widget.updateTimeline(entries), directory: widgetsDirectory ?? '', prepareImage: prepareWidgetAsset, now: () => new Date() };
   } catch (error) {
     if (__DEV__ && process.env.NODE_ENV !== 'test') console.log('[widgets] no widget in this build (a development build is needed):', error instanceof Error ? error.message : error);
     return null;
