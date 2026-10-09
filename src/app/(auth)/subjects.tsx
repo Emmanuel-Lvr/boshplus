@@ -78,8 +78,8 @@ export default function SubjectsScreen() {
           </Text>
         </View>
         <View className="gap-3">
-          {available.map((s) => (
-            <SubjectCard key={s.id} subject={s} blurb={describeSubjectContent(s)} tag={path ? pathInfo(path).short : undefined} selected={selected.includes(s.id)} onToggle={() => toggle(s.id)} />
+          {available.map((s, n) => (
+            <SubjectCard key={s.id} index={n} subject={s} blurb={describeSubjectContent(s)} tag={path ? pathInfo(path).short : undefined} selected={selected.includes(s.id)} onToggle={() => toggle(s.id)} />
           ))}
         </View>
       </ScrollView>

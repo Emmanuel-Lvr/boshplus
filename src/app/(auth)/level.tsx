@@ -29,11 +29,12 @@ export default function GceLevelScreen() {
       </View>
 
       <View accessibilityRole="radiogroup" className="gap-space-md">
-        {gceLevels.map((l) => {
+        {gceLevels.map((l, n) => {
           const selected = level === l.id;
           return (
             <ChoiceCard
               key={l.id}
+              index={n}
               selected={selected}
               onPress={() => {
                 setLevel(l.id);

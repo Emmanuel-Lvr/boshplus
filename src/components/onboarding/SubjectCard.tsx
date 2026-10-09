@@ -2,13 +2,14 @@ import { Pressable, View } from 'react-native';
 
 import { subjectTheme, type Subject } from '@/academic';
 import { Icon } from '@/components/ui/Icon';
+import { PopIn, Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { brand } from '@/theme';
 
 /** A selectable subject tile, shared by onboarding and the change-path flow. */
-export function SubjectCard({ subject, blurb, tag, selected, onToggle }: { subject: Subject; blurb: string; tag?: string; selected: boolean; onToggle: () => void }) {
+export function SubjectCard({ subject, blurb, tag, selected, onToggle, index }: { subject: Subject; blurb: string; tag?: string; selected: boolean; onToggle: () => void; index?: number }) {
   const theme = subjectTheme(subject.key);
-  return (
+  const card = (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} accessibilityLabel={subject.name} onPress={onToggle}>
       {({ pressed }) => (
         <View
@@ -58,9 +59,11 @@ export function SubjectCard({ subject, blurb, tag, selected, onToggle }: { subje
             </View>
           </View>
           {selected ? (
-            <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: theme.color }}>
-              <Icon name="check" size={16} color="#ffffff" />
-            </View>
+            <PopIn>
+              <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: theme.color }}>
+                <Icon name="check" size={16} color="#ffffff" />
+              </View>
+            </PopIn>
           ) : (
             <View className="h-6 w-6 rounded-full bg-surface" style={{ borderWidth: 2, borderColor: brand.border }} />
           )}
@@ -68,4 +71,5 @@ export function SubjectCard({ subject, blurb, tag, selected, onToggle }: { subje
       )}
     </Pressable>
   );
+  return index === undefined ? card : <Reveal index={index}>{card}</Reveal>;
 }

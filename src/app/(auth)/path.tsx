@@ -36,8 +36,8 @@ export default function LearningPathScreen() {
       </View>
 
       <View accessibilityRole="radiogroup" className="gap-3">
-        {learningPaths.map((p) => (
-          <ChoiceCard key={p.id} selected={family === p.id} onPress={() => choose(p.id)} icon={p.icon} title={p.title} tag={p.tag} description={p.blurb} xp="float">
+        {learningPaths.map((p, n) => (
+          <ChoiceCard key={p.id} index={n} selected={family === p.id} onPress={() => choose(p.id)} icon={p.icon} title={p.title} tag={p.tag} description={p.blurb} xp="float">
             {p.chips ? (
               <View className="mt-3 flex-row flex-wrap items-center gap-2 pt-1">
                 {p.chips.map((c) => (

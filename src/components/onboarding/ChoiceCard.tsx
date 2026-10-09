@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
-import { Bounce } from '@/components/ui/motion';
+import { Bounce, PopIn, Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { SETUP_STEP_XP } from '@/data/onboarding';
 import { colors } from '@/theme';
@@ -23,13 +23,15 @@ export interface ChoiceCardProps {
   tile?: { bg: string; color: string };
   /** `float` bounces a "+10 XP Earned!" pill over the card; `inline` shows a "+10 XP" chip by the title. */
   xp?: 'float' | 'inline';
+  /** Place in a list: the cards ease in one after another. Leave out for a card that is not part of a list. */
+  index?: number;
   children?: ReactNode;
 }
 
 
 /** A tactile radio card (Stitch: `shadow-[0_4px_0_0_#183ce6]` when selected, 3px grey lip otherwise). */
-export function ChoiceCard({ selected, onPress, icon, title, description, subtitle, tag, tile, xp, children }: ChoiceCardProps) {
-  return (
+export function ChoiceCard({ selected, onPress, icon, title, description, subtitle, tag, tile, xp, index, children }: ChoiceCardProps) {
+  const card = (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
@@ -97,9 +99,11 @@ export function ChoiceCard({ selected, onPress, icon, title, description, subtit
               ) : null}
             </View>
             {selected ? (
-              <View className="absolute right-0 top-0 h-6 w-6 items-center justify-center rounded-full bg-primary-container" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-                <Icon name="check" size={16} color={colors['on-primary']} />
-              </View>
+              <PopIn style={{ position: 'absolute', right: 0, top: 0 }}>
+                <View className="h-6 w-6 items-center justify-center rounded-full bg-primary-container" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
+                  <Icon name="check" size={16} color={colors['on-primary']} />
+                </View>
+              </PopIn>
             ) : (
               <View className="absolute right-0 top-0 h-6 w-6 items-center justify-center rounded-full bg-surface-container">
                 <View className="h-2.5 w-2.5 rounded-full bg-surface-dim" />
@@ -111,4 +115,5 @@ export function ChoiceCard({ selected, onPress, icon, title, description, subtit
       )}
     </Pressable>
   );
+  return index === undefined ? card : <Reveal index={index}>{card}</Reveal>;
 }

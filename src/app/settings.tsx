@@ -10,6 +10,7 @@ import { PhoneVoiceInfo } from '@/components/settings/PhoneVoiceInfo';
 import { RemindersRows } from '@/components/settings/RemindersRows';
 import { LinkRow, SettingsSection, SwitchRow } from '@/components/settings/SettingsParts';
 import { Icon } from '@/components/ui/Icon';
+import { Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -68,9 +69,11 @@ export default function SettingsScreen() {
       <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16) + 32 }} showsVerticalScrollIndicator={false}>
         <View className="w-full max-w-md gap-space-md self-center">
           {accountsEnabled ? (
-            <AccountCard />
+            <Reveal index={0}>
+              <AccountCard />
+            </Reveal>
           ) : (
-            <SettingsSection icon="account_circle" title="Your account">
+            <SettingsSection icon="account_circle" title="Your account" index={0}>
               <Text variant="body-sm" className="text-on-surface-variant">
                 Your progress stays saved on this device. Log back in with the same email to continue.
               </Text>
@@ -93,7 +96,7 @@ export default function SettingsScreen() {
             </SettingsSection>
           )}
 
-          <SettingsSection icon="language" title={t('settings.language')}>
+          <SettingsSection icon="language" title={t('settings.language')} index={1}>
             <View className="flex-row gap-1 rounded-2xl bg-surface-container p-1">
               {LANGUAGES.map((l) => {
                 const on = language === l.id;
@@ -118,7 +121,7 @@ export default function SettingsScreen() {
             </View>
           </SettingsSection>
 
-          <SettingsSection icon="shield" title={t('settings.sectionAi')}>
+          <SettingsSection icon="shield" title={t('settings.sectionAi')} index={2}>
             <SwitchRow title={t('settings.ai')} help={t('settings.aiHelp')} value={aiConsent} onChange={setAiConsent} />
             <SwitchRow title={t('settings.analytics')} help={t('settings.analyticsHelp')} value={analytics} onChange={setAnalytics} />
             <Pressable accessibilityRole="button" onPress={clearAiData} className="h-11 flex-row items-center justify-center gap-1.5 rounded-xl bg-surface-container-high">
@@ -129,7 +132,7 @@ export default function SettingsScreen() {
             </Pressable>
           </SettingsSection>
 
-          <SettingsSection icon="record_voice_over" title={t('settings.sectionVoice')}>
+          <SettingsSection icon="record_voice_over" title={t('settings.sectionVoice')} index={3}>
             <SwitchRow title={t('settings.voice')} help={t('settings.voiceHelp')} value={naturalVoice} onChange={setNaturalVoice} />
             <PhoneVoiceInfo />
             <SwitchRow
@@ -144,13 +147,13 @@ export default function SettingsScreen() {
             />
           </SettingsSection>
 
-          <SettingsSection icon="school" title={t('settings.sectionStudy')}>
+          <SettingsSection icon="school" title={t('settings.sectionStudy')} index={4}>
             <SwitchRow title={t('settings.tutorHints')} help={t('settings.tutorHintsHelp')} value={tutorMode === 'guided'} onChange={(on) => setTutorMode(on ? 'guided' : 'direct')} />
             <SwitchRow title={t('settings.ollieTips')} help={t('settings.ollieTipsHelp')} value={ollieTips} onChange={setOllieTips} />
             <RemindersRows />
           </SettingsSection>
 
-          <SettingsSection icon="info" title={t('settings.sectionAbout')}>
+          <SettingsSection icon="info" title={t('settings.sectionAbout')} index={5}>
             <Text variant="body-sm" className="text-on-surface-variant">
               {t('settings.version', { version: Constants.expoConfig?.version ?? '1.0.0' })}
             </Text>
@@ -160,7 +163,7 @@ export default function SettingsScreen() {
           </SettingsSection>
 
           {isOwner ? (
-            <SettingsSection icon="admin_panel_settings" title="Moderation">
+            <SettingsSection icon="admin_panel_settings" title="Moderation" index={6}>
               <LinkRow title="Reported and hidden posts" detail="Review what students reported" onPress={() => router.push('/moderation')} />
             </SettingsSection>
           ) : null}

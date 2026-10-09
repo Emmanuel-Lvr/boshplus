@@ -50,9 +50,10 @@ export default function LevelStatusScreen() {
       </View>
 
       <View accessibilityRole="radiogroup" className="mb-space-lg gap-3.5">
-        {levelStatuses.map((s) => (
+        {levelStatuses.map((s, n) => (
           <ChoiceCard
             key={s.id}
+            index={n}
             selected={status === s.id}
             onPress={() => {
               setStatus(s.id);

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
+import { PopIn, Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
 
@@ -43,7 +44,7 @@ export function AuthScreen({ label, children }: { label: string; children: React
         </View>
       </View>
       <ScrollView className="flex-1" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 16) + 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View className="w-full max-w-md self-center">{children}</View>
+        <Reveal className="w-full max-w-md self-center">{children}</Reveal>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -53,12 +54,14 @@ export function AuthScreen({ label, children }: { label: string; children: React
 export function AuthHero({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <View className="mb-6 mt-4 items-center">
-      <View className="relative mb-3 h-16 w-16 items-center justify-center rounded-2xl bg-surface-container p-2" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-        <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 48, height: 48 }} accessibilityLabel="BoshPlus mascot" />
-        <View className="absolute -bottom-1 -right-1 h-6 w-6 items-center justify-center rounded-full bg-secondary-container">
-          <Icon name="auto_awesome" size={14} color={colors['on-secondary-container']} />
+      <PopIn delay={150}>
+        <View className="relative mb-3 h-16 w-16 items-center justify-center rounded-2xl bg-surface-container p-2" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
+          <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 48, height: 48 }} accessibilityLabel="BoshPlus mascot" />
+          <View className="absolute -bottom-1 -right-1 h-6 w-6 items-center justify-center rounded-full bg-secondary-container">
+            <Icon name="auto_awesome" size={14} color={colors['on-secondary-container']} />
+          </View>
         </View>
-      </View>
+      </PopIn>
       <Text variant="headline-lg-mobile" className="text-center">
         {title}
       </Text>

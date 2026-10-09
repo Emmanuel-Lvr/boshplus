@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
+import { useCountUp } from '@/components/ui/motion';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
@@ -27,7 +28,7 @@ export interface OnboardingScreenProps {
  */
 export function OnboardingScreen({ step, children, onContinue, canContinue = true, continueLabel = 'Continue' }: OnboardingScreenProps) {
   const router = useRouter();
-  const xp = useSetupXp();
+  const xp = useCountUp(useSetupXp(), 500);
   const family = useOnboardingStore((s) => s.family);
   const level = useOnboardingStore((s) => s.level);
   const status = useOnboardingStore((s) => s.status);
