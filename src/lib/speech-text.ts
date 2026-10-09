@@ -63,3 +63,16 @@ export function speechKey(text: string): string {
   for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
+
+const SPOKEN_LETTERS = ['A', 'B', 'C', 'D', 'E'];
+
+/** What a quiz question sounds like read aloud: the question, then each option by its letter, each a sentence of its own. */
+export function questionForSpeech(prompt: string, options: readonly string[]): string {
+  const end = (text: string) => (/[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+  return [end(prompt), ...options.map((option, i) => end(`Option ${SPOKEN_LETTERS[i] ?? i + 1}: ${option}`))].join(' ');
+}
+
+/** The explanation shown after an answer, as plain text to read aloud (its bold and code segments are just words). */
+export function explanationForSpeech(segments: readonly { text: string }[]): string {
+  return segments.map((s) => s.text).join('').replace(/\s+/g, ' ').trim();
+}

@@ -4,6 +4,7 @@ import Animated, {
   Easing,
   FadeInDown,
   FadeInRight,
+  FadeInUp,
   SlideInDown,
   ZoomIn,
   useAnimatedStyle,
@@ -123,6 +124,29 @@ export function SlideUp({ children, style }: { children: ReactNode; style?: Styl
   const calm = useReducedMotion();
   return (
     <Animated.View entering={calm ? undefined : SlideInDown.springify().damping(20).stiffness(170)} style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * A sheet that is already docked to the bottom edge (the quiz's answer sheet) arriving in place: it rises a short way while it fades
+ * in, so it settles smoothly instead of crossing the whole screen.
+ */
+export function SheetIn({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const calm = useReducedMotion();
+  return (
+    <Animated.View entering={calm ? undefined : FadeInUp.duration(380).easing(Easing.out(Easing.cubic))} style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** One piece of a sheet's content, coming in after the sheet: give each piece a later `delay` and they follow one another. */
+export function Rise({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const calm = useReducedMotion();
+  return (
+    <Animated.View entering={calm ? undefined : FadeInUp.delay(delay).duration(320).easing(Easing.out(Easing.cubic))} style={style}>
       {children}
     </Animated.View>
   );

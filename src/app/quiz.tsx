@@ -1,9 +1,12 @@
 import { Image } from 'expo-image';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
+import { useListen } from '@/hooks/use-listen';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
+import { explanationForSpeech, questionForSpeech } from '@/lib/speech-text';
 import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
@@ -11,11 +14,13 @@ import { QuizFeedbackBar, type FeedbackState } from '@/components/game/QuizFeedb
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { SwapIn, Reveal } from '@/components/ui/motion';
+import { PopIn, SwapIn, Reveal } from '@/components/ui/motion';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { QuizPreparing, SourceChip } from '@/components/game/QuizPreparing';
+import { SegmentedProgress } from '@/components/game/SegmentedProgress';
+import { MAX_SEGMENTS, runOfCorrect } from '@/data/quiz-progress';
 import { reviewBatch, snapshotOf } from '@/data/mistakes';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { quizSession, type QuizQuestion } from '@/data/quiz';
@@ -90,6 +95,10 @@ export default function QuizScreen() {
   const [earnedXp, setEarnedXp] = useState(0);
   const [answers, setAnswers] = useState<number[]>(resume?.answers ?? []);
   const [elapsed, setElapsed] = useState(resume?.seconds ?? 0);
+  // Ollie's hint for the question on screen: asked for, not handed out.
+  const [hintShown, setHintShown] = useState(false);
+  const t = useT();
+  const listen = useListen('quiz');
 
   // The timer is soft: reaching zero in a paper never ends it. It starts when the questions are ready, not while they are written.
   useEffect(() => {
@@ -97,6 +106,12 @@ export default function QuizScreen() {
     const id = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [prepared.loading]);
+
+  // Reading the question stops when the student answers it or moves on.
+  const { stop: stopListening } = listen;
+  useEffect(() => {
+    stopListening();
+  }, [index, checked, stopListening]);
 
   if (prepared.loading) return <QuizPreparing lesson={!!lessonParam} unit={!!unitParam} />;
 
@@ -108,16 +123,17 @@ export default function QuizScreen() {
   const question = questions[index];
   const isLast = index === questions.length - 1;
   const number = session.startNumber + index;
-  const progressPct = Math.round((number / session.total) * 100);
   const feedback: FeedbackState = !checked ? 'idle' : selected === question.correct ? 'correct' : 'incorrect';
 
-  const answered = answers.length + (checked ? 1 : 0);
-  const correctSoFar = answers.filter((a, i) => a === questions[i].correct).length + (checked && selected === question.correct ? 1 : 0);
-  const accuracy = answered ? Math.round((correctSoFar / answered) * 100) : 0;
+  // What the student has got right and wrong so far, this question included once it is checked.
+  const results = [...answers.map((a, i) => a === questions[i].correct), ...(checked ? [selected === question.correct] : [])];
+  const answered = results.length;
+  const correctSoFar = results.filter(Boolean).length;
+  const run = runOfCorrect(results);
+  const progressPct = Math.round((answered / session.total) * 100);
   const remaining = paper ? Math.max(0, paper.durationMin * 60 - elapsed) : 0;
   const timerText = paper ? mmss(remaining) : mmss(elapsed);
   const speedText = answered ? `${Math.max(1, Math.round(elapsed / answered))}s` : '—';
-  const targetXp = paper || reviewMode ? session.total * 10 : questions.reduce((sum, q) => sum + q.xp, 0);
   const tip = question.tip ?? session.tutor.quote.replace(/^"|"$/g, '');
 
   const tileState = (i: number): AnswerState => {
@@ -184,6 +200,7 @@ export default function QuizScreen() {
     setIndex((i) => i + 1);
     setSelected(null);
     setChecked(false);
+    setHintShown(false);
   };
 
   return (
@@ -202,22 +219,19 @@ export default function QuizScreen() {
             >
               <Icon name="close" size={20} color={colors['on-surface']} />
             </Pressable>
-            <View className="flex-1 px-space-xs">
-              <View className="mb-1 flex-row items-center justify-between">
-                <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                  QUESTION {number} / {session.total}
-                </Text>
-                <Text variant="label-sm" weight="900" className="text-primary">
-                  {progressPct}%
-                </Text>
-              </View>
-              <ProgressBar value={progressPct} height={10} inset={2} trackColor={colors['surface-container-high']} />
+            <View className="flex-1 flex-row items-baseline justify-between px-space-xs">
+              <Text variant="label-md" weight="800" className="text-on-surface">
+                {`Question ${number} of ${session.total}`}
+              </Text>
+              <Text variant="label-sm" weight="700" className="text-on-surface-variant">
+                {answered ? `${correctSoFar} of ${answered} right` : ''}
+              </Text>
             </View>
             <View className="flex-row items-center gap-space-xs">
               <View className="flex-row items-center gap-1 rounded-full bg-secondary-container/20 px-2.5 py-1">
                 <Icon name="bolt" size={16} color={colors['secondary-container']} />
                 <Text variant="stats-counter" className="text-secondary" style={{ fontSize: 12, lineHeight: 16 }}>
-                  +{session.runningXp + earnedXp}
+                  {`+${session.runningXp + earnedXp}`}
                 </Text>
               </View>
               <View className="flex-row items-center gap-1 rounded-full bg-surface-container px-2 py-1">
@@ -228,28 +242,12 @@ export default function QuizScreen() {
               </View>
             </View>
           </View>
-          <View className="flex-row items-center justify-between rounded-lg bg-surface-container-low px-3 py-1.5">
-            <View className="flex-1 flex-row items-center gap-1.5">
-              <Icon name="insights" size={16} color={colors.primary} />
-              {/* Stitch sets only the font family here (`font-label-sm text-xs`): 12px, no tracking. */}
-              <Text variant="label-sm" weight="500" className="flex-1 text-on-surface-variant" style={{ fontSize: 12, letterSpacing: 0 }} numberOfLines={1}>
-                {answered ? (
-                  <>
-                    Pace:{' '}
-                    <Text variant="label-sm" weight="700" className="text-on-surface" style={{ fontSize: 12, letterSpacing: 0 }}>
-                      {accuracy}% Accuracy
-                    </Text>{' '}
-                    ({Math.round((accuracy / 100) * session.total)}/{session.total} projected)
-                  </>
-                ) : (
-                  'Pace: answer a question to start'
-                )}
-              </Text>
-            </View>
-            <Text variant="label-sm" weight="800" className="text-secondary" style={{ fontSize: 12, letterSpacing: 0 }}>
-              +{targetXp} XP Target
-            </Text>
-          </View>
+          {/* One segment per question, so the whole session reads at a glance; a long paper keeps a plain bar. */}
+          {session.total <= MAX_SEGMENTS ? (
+            <SegmentedProgress results={results} total={session.total} showCurrent={!checked} />
+          ) : (
+            <ProgressBar value={progressPct} height={10} inset={2} trackColor={colors['surface-container-high']} />
+          )}
         </View>
       }
       footer={
@@ -258,10 +256,17 @@ export default function QuizScreen() {
           question={question}
           canCheck={selected !== null}
           isLast={isLast}
-          onHint={() => Alert.alert('Hint', tip)}
+          hintShown={hintShown}
+          run={run}
+          onHint={() => {
+            haptic.success();
+            setHintShown(true);
+          }}
           onCheck={onCheck}
           onContinue={onContinue}
           onFlag={() => Alert.alert('Thanks', 'We flagged this question for review.')}
+          onListen={() => listen.toggle(explanationForSpeech(question.explanation))}
+          listenState={listen.state}
         />
       }
     >
@@ -274,24 +279,50 @@ export default function QuizScreen() {
             </Text>
           </View>
           {study ? <SourceChip source={study.source} status={study.status} /> : null}
-          <View className="flex-row items-center gap-0.5 rounded-full bg-secondary-fixed/50 px-2 py-0.5">
-            <Icon name="local_fire_department" size={14} color={colors.secondary} />
-            <Text variant="label-sm" weight="700" className="text-secondary">
-              {` ${streak} STREAK`}
-            </Text>
-          </View>
+          {/* The streak chip makes way for the run of right answers, so the row never grows a second line. */}
+          {run >= 2 ? (
+            <PopIn key={run}>
+              <View className="flex-row items-center gap-0.5 rounded-full bg-primary-fixed px-2 py-0.5">
+                <Icon name="bolt" size={14} color={colors.primary} />
+                <Text variant="label-sm" weight="800" className="text-on-primary-fixed">
+                  {` ${run} IN A ROW`}
+                </Text>
+              </View>
+            </PopIn>
+          ) : (
+            <View className="flex-row items-center gap-0.5 rounded-full bg-secondary-fixed/50 px-2 py-0.5">
+              <Icon name="local_fire_department" size={14} color={colors.secondary} />
+              <Text variant="label-sm" weight="700" className="text-secondary">
+                {` ${streak} STREAK`}
+              </Text>
+            </View>
+          )}
         </View>
 
-        <Text variant="headline-md">{question.prompt}</Text>
+        <View className="flex-row items-start gap-space-sm">
+          <Text variant="headline-md" className="min-w-0 flex-1">
+            {question.prompt}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={listen.state === 'idle' ? t('tutor.listen') : t('tutor.stopListening')}
+            accessibilityState={{ selected: listen.state !== 'idle' }}
+            onPress={() => listen.toggle(questionForSpeech(question.prompt, question.options))}
+            className="h-11 w-11 items-center justify-center rounded-full"
+            style={{ backgroundColor: listen.state === 'idle' ? colors['surface-container'] : colors['primary-fixed'] }}
+          >
+            {listen.state === 'loading' ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={listen.state === 'playing' ? 'stop' : 'volume_up'} size={22} color={listen.state === 'idle' ? colors['on-surface-variant'] : colors.primary} />}
+          </Pressable>
+        </View>
 
         <View className="flex-row items-center gap-space-md rounded-xl bg-surface-container-low p-space-sm">
           <Image source={images.hint} contentFit="contain" style={{ height: 62, width: 55 }} accessibilityLabel="Ollie with a tip" />
           <View className="min-w-0 flex-1">
             <Text variant="label-md" weight="700" className="text-primary">
-              Professor Ollie says:
+              {hintShown || checked ? 'Professor Ollie says:' : 'Professor Ollie'}
             </Text>
-            <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-              {`"${tip}"`}
+            <Text variant="body-sm" numberOfLines={hintShown || checked ? 3 : 1} className="text-on-surface-variant">
+              {hintShown || checked ? `"${tip}"` : 'Stuck? Tap Hint and I’ll give you a nudge.'}
             </Text>
           </View>
           <View className="items-center rounded-lg bg-surface-bright px-2.5 py-1">
