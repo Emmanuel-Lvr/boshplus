@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import { AppState, Platform } from 'react-native';
 
 import { dailyGoalFor, pathInfo } from '@/academic';
@@ -85,6 +86,9 @@ const SETTLE_MS = 800;
  */
 export function nativeWidgetDeps(): WidgetDeps | null {
   if (Platform.OS !== 'ios') return null;
+  // Ask first: loading the widget file without the native module (Expo Go, or a build made before the widget existed) throws while the
+  // module is being evaluated, and React Native shows that as a red error screen before any try/catch below could stop it.
+  if (!requireOptionalNativeModule('ExpoWidgets')) return null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const widget = require('./OllieWidget').default as { updateTimeline: WidgetDeps['update'] };

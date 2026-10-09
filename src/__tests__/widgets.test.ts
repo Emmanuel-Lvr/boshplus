@@ -6,7 +6,7 @@ import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
 import { useUserStore, type DayLog } from '@/store/user';
 import { deepLink, signedOutProps, weekDots, widgetPropsAt, widgetTimeline, type WidgetInput } from '@/widgets/snapshot';
-import { readWidgetInput, syncWidget, type WidgetDeps } from '@/widgets/sync';
+import { nativeWidgetDeps, readWidgetInput, startWidgets, syncWidget, type WidgetDeps } from '@/widgets/sync';
 
 const at = (y: number, m: number, d: number, h = 10) => new Date(y, m - 1, d, h, 0);
 const LESSON = { title: 'Quadratic Equations', href: { pathname: '/lesson' as const, params: { id: 'lesson-7' } }, progress: 68, minutes: 4, tip: 'A quadratic has at most two roots.', unit: 'Unit 2 • Lesson 3', xp: 40, number: 3 };
@@ -406,5 +406,12 @@ describe('sending the schedule to the widget', () => {
   it('never throws when the native side fails', async () => {
     const { d } = deps({ update: () => { throw new Error('boom'); } });
     await expect(syncWidget(d)).resolves.toBeUndefined();
+  });
+});
+
+describe('a build without the native widget module', () => {
+  it('carries on quietly: no widget deps, nothing started, nothing thrown (Expo Go, or a build made before the widget)', () => {
+    expect(nativeWidgetDeps()).toBeNull();
+    expect(() => startWidgets()()).not.toThrow();
   });
 });
