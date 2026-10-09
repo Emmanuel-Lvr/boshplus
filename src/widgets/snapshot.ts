@@ -1,5 +1,5 @@
 import { missionTasks, todayFor, type HomeHref } from '@/data/home';
-import { addDays, dayKey, liveStreak } from '@/lib/progress';
+import { addDays, dayKey, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
 import type { AcademicPath } from '@/academic';
 import type { DayLog } from '@/store/user';
 
@@ -9,9 +9,11 @@ import type { DayLog } from '@/store/user';
  * never disagree with Home. Everything the widget prints is decided here and handed over as plain text, because the widget itself
  * runs in a tiny isolated runtime that cannot import anything from the app.
  *
- * The look follows the Stitch screen "BoshPlus Professor Ollie Home-Screen Widgets Preview": a tinted card per mood (lavender,
- * green, orange, neutral), a quest card with a progress ring, a weekday strip and a tactile button. Where that screen shows
- * made-up numbers (a "Day 1" for a new student, "+150 XP", a review time), the widget shows the student's real figure or nothing.
+ * The look follows the user's Stitch board "Professor Ollie Gamified Home-Screen Widgets & Live Activities": a tinted card per mood
+ * (lavender quest, green victory, orange flame-at-risk, purple fresh start), a quest card with a progress ring, a week of gem
+ * chips and a tactile button. That board also shows game mechanics BoshPlus does not have (a 2x XP boost, a streak freeze, loot
+ * chests, a spin wheel, a timed boss arena). Those are not shown, because a widget must never promise something the app cannot
+ * do: each is replaced by the nearest thing that is real (the lesson's own XP, the XP left to the next level, Bonus Practice).
  */
 
 /** Ollie's full-body pose on the widget: a key of `images` in `@/assets`, picked by mood (the same poses Home uses). */
@@ -21,6 +23,9 @@ export type WidgetMood = 'signedOut' | 'fresh' | 'comeBack' | 'atRisk' | 'inProg
 
 /** The card's tint: lavender (the default), green (goal done), orange (a streak that needs today) and neutral (a fresh start). */
 export type WidgetTone = 'lavender' | 'green' | 'orange' | 'neutral';
+
+/** The streak pill: orange flame, green tick (goal done), solid orange "RISK", or quiet grey (no streak yet). */
+export type StreakStyle = 'flame' | 'check' | 'risk' | 'muted';
 
 export interface WeekDot {
   /** One-letter weekday label. */
@@ -41,9 +46,7 @@ export interface OllieWidgetProps {
   streak: number;
   /** The streak pill's words: "12 Days", "✓ 12-Day Streak" or, for a student with no streak, "Start". Empty hides the pill. */
   streakLabel: string;
-  streakStyle: 'flame' | 'check' | 'muted';
-  /** The student's exam track, for example "GCE A/L". */
-  track?: string;
+  streakStyle: StreakStyle;
   /** The white card on the medium widget. */
   cardLabel: string;
   cardTitle: string;
@@ -53,8 +56,11 @@ export interface OllieWidgetProps {
   cardEmoji?: string;
   /** When the week strip is not shown (goal done), this line takes its place. */
   statusText?: string;
-  /** The button's label (medium) and where it opens the app (`boshplus://…`). */
+  /** The medium button: its label, an optional gold "+50 XP" chip (the lesson's own XP) and the glyph at its end. */
   cta: string;
+  ctaXp?: string;
+  ctaTail: string;
+  /** Where the widget opens the app (`boshplus://…`). */
   url: string;
   /** The small widget's three lines: what it is, what to do, and the button. */
   smallEyebrow: string;
@@ -62,6 +68,10 @@ export interface OllieWidgetProps {
   smallCta: string;
   doneToday: boolean;
   week: WeekDot[];
+  /** The lock-screen gadgets: a title, a line and (when there is a lesson) its progress, 0–1. */
+  accessoryTitle: string;
+  accessoryLine: string;
+  accessoryFraction?: number;
   /** File URL of Ollie's picture, filled in when the snapshot is sent to the widget. */
   image?: string;
 }
@@ -77,8 +87,9 @@ export interface WidgetInput {
   signedIn: boolean;
   name: string;
   path: AcademicPath | null;
-  /** The student's exam track, short ("GCE A/L"). */
+  /** The student's exam track, short ("GCE A/L"): shown when there is no lesson to name. */
   track: string;
+  totalXp: number;
   streak: number;
   longestStreak: number;
   lastActive: string | null;
@@ -99,6 +110,10 @@ export interface ResumeInput {
   minutes: number;
   /** Ollie's tip: the lesson's own key idea. */
   tip?: string;
+  /** "Unit 2 • Lesson 7", and the lesson's own XP and number (all absent for a paper). */
+  unit?: string;
+  xp?: number;
+  number?: number;
 }
 
 const WEEKDAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -142,12 +157,15 @@ const SIGNED_OUT: OllieWidgetProps = {
   cardNote: '',
   cardEmoji: '🦉',
   cta: 'Open BoshPlus',
+  ctaTail: '',
   url: 'boshplus://',
   smallEyebrow: 'HI THERE!',
   smallTitle: 'Open BoshPlus to start learning.',
   smallCta: 'Open BoshPlus',
   doneToday: false,
   week: [],
+  accessoryTitle: 'BoshPlus',
+  accessoryLine: 'Open to start learning',
 };
 
 /** What the widget shows when nobody is signed in: nothing about any student. */
@@ -174,13 +192,18 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   // The most useful place to land: the lesson the student is up to, then the day's questions, then the lesson map.
   const resumeUrl = deepLink(resume?.href);
   const url = lessonLeft ? resumeUrl : questionsLeft ? 'boshplus://quiz' : resumeUrl;
-  const long = streak >= LONG_STREAK;
   const dayWord = streak === 1 ? 'Day' : 'Days';
-  const name = firstName(input.name).toUpperCase();
+  const first = firstName(input.name);
+  const name = first.toUpperCase();
 
-  const base = { streak, doneToday: goalDone, week, track: input.track || undefined };
+  // How far the student is from the next level: the real figure behind the design's "XP until promotion".
+  const level = levelFor(input.totalXp);
+  const xpToLevel = xpToNext(level) - (input.totalXp - xpAtLevel(level));
+  const lessonXp = lessonTitle ? resume?.xp : undefined;
 
-  // Done: the green card.
+  const base = { streak, doneToday: goalDone, week };
+
+  // Done: the green victory card.
   if (goalDone) {
     const xp = dayLog?.xp ?? 0;
     return {
@@ -188,31 +211,53 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
       mood: 'done',
       tone: 'green',
       pose: 'trophy',
-      eyebrow: `DAY ${streak} SECURED! 🎉`,
-      subtitle: 'Daily goal completed',
-      streakLabel: `✓ ${streak}-Day Streak`,
+      eyebrow: 'VICTORY ROYALE! 🎉',
+      subtitle: `All ${tasks.length} Daily Missions Crushed!`,
+      streakLabel: `✓ ${streak}-Day Streak Secured`,
       streakStyle: 'check',
-      cardLabel: xp > 0 ? `🌟 +${xp} XP EARNED TODAY` : '🌟 TODAY’S GOAL IS DONE',
-      cardTitle: long ? `${streak} days of learning! Look at you go!` : 'Amazing work, scholar! You’re on a roll!',
-      cardNote: `Come back tomorrow for day ${streak + 1}`,
+      cardLabel: xp > 0 ? `🌟 +${xp} XP BANKED TODAY` : '🌟 TODAY’S GOAL IS DONE',
+      cardTitle: `Great work, ${first === 'scholar' ? 'Scholar' : first}! Ollie salutes you!`,
+      cardNote: `🏆 Only ${xpToLevel} XP until Level ${level + 1}!`,
       cardEmoji: '🏆',
-      statusText: `All ${tasks.length} Daily Missions Done`,
-      cta: 'Bonus Practice ⚡',
+      statusText: 'Streak secured for today',
+      cta: 'Bonus Practice',
+      ctaTail: '⚡',
       url: 'boshplus://practice',
-      smallEyebrow: 'SAFE & SOUND!',
-      smallTitle: 'Streak secured today! 🌟',
+      smallEyebrow: '✨ STREAK SAFE!',
+      smallTitle: `${streak} ${dayWord} secured today. Nice work!`,
       smallCta: 'Daily Hub 🚀',
+      accessoryTitle: 'Ollie Quest',
+      accessoryLine: 'Goal done ✓',
     };
   }
 
   // What is left to do, for the quest card and the small widget.
+  const progress = resume?.progress;
+  const lessonLine = resume?.number ? `Lesson ${resume.number}${progress !== undefined ? ` • ${progress}%` : ''}` : progress !== undefined ? `${progress}% of course` : 'Quest ready';
   const quest = lessonLeft && lessonTitle
-    ? { label: '⚡ CURRENT QUEST', title: lessonTitle, note: resume?.tip ? clip(resume.tip, 60) : 'Ollie is cheering you on.', small: `${clip(lessonTitle, 34)}${resume?.minutes ? ` (${resume.minutes} min)` : ''}`, ring: resume?.progress }
+    ? {
+        label: '👑 CURRENT QUEST',
+        title: `${lessonTitle} 📜`,
+        note: resume?.tip ? `🦉 ${clip(resume.tip, 52)}` : '🦉 Ollie is cheering you on.',
+        small: `${clip(lessonTitle, 30)}${resume?.minutes ? `: ${resume.minutes}-min lesson` : ''}${lessonXp ? ` for +${lessonXp} XP` : ''}`,
+        ring: progress,
+      }
     : questionsLeft
-      ? { label: '⚡ TODAY’S QUEST', title: 'Answer today’s questions', note: activeToday ? 'Nice start! A few more to go.' : 'A quick round keeps you moving.', small: 'A few practice questions', ring: undefined }
-      : { label: '⚡ NEXT QUEST', title: resume?.title ?? 'Pick a lesson', note: 'Ollie has something new for you.', small: resume?.title ?? 'Pick a lesson', ring: resume?.progress };
-  const ringLabel = quest.ring !== undefined && quest.label === '⚡ CURRENT QUEST' ? ` • ${quest.ring}% OF COURSE` : '';
-  const questBits = { cardLabel: `${quest.label}${ringLabel}`, cardTitle: quest.title, cardNote: quest.note, ring: quest.ring, smallTitle: quest.small };
+      ? { label: '⚡ TODAY’S QUEST', title: 'Answer today’s questions', note: activeToday ? '🦉 Nice start! A few more to go.' : '🦉 A quick round keeps you moving.', small: 'A few practice questions', ring: undefined }
+      : { label: '👑 NEXT QUEST', title: resume?.title ?? 'Pick a lesson', note: '🦉 Ollie has something new for you.', small: resume?.title ?? 'Pick a lesson', ring: progress };
+  const ringLabel = quest.ring !== undefined && lessonLeft ? ` • ${quest.ring}% OF COURSE` : '';
+  const questBits = {
+    cardLabel: `${quest.label}${ringLabel}`,
+    cardTitle: quest.title,
+    cardNote: quest.note,
+    ring: quest.ring,
+    smallTitle: quest.small,
+    accessoryTitle: 'Ollie Quest',
+    accessoryLine: lessonLeft ? lessonLine : questionsLeft ? 'Questions today' : lessonLine,
+    accessoryFraction: lessonLeft && progress !== undefined ? progress / 100 : undefined,
+  };
+  const subtitle = (lessonLeft && resume?.unit) || (input.hasLessons ? 'Ollie has a quest for you' : input.track || 'Ollie has a quest for you');
+  const xpChip = lessonLeft && lessonXp ? `+${lessonXp} XP` : undefined;
 
   // A student with no live streak: a fresh, no-pressure start. Nothing pretends they are on "Day 1".
   if (streak === 0) {
@@ -226,7 +271,9 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
       subtitle: 'Ollie has a quest for you',
       streakLabel: 'Start',
       streakStyle: 'muted',
-      cta: 'Begin Journey ✨',
+      cta: 'Begin Journey',
+      ctaXp: xpChip,
+      ctaTail: '✨',
       url,
       smallEyebrow: 'START FRESH!',
       smallTitle: 'Every expert starts somewhere.',
@@ -242,33 +289,37 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
       mood: 'atRisk',
       tone: 'orange',
       pose: 'sleepy',
-      eyebrow: 'DON’T LOSE YOUR FLAME 🔥',
+      eyebrow: 'FLAME AT RISK! ⚠️',
       subtitle: 'A quick session keeps it going',
       streakLabel: `${streak} ${dayWord}`,
-      streakStyle: 'flame',
-      cta: 'Save Streak 🔥',
+      streakStyle: 'risk',
+      cta: 'Save Streak',
+      ctaTail: '🔥',
       url: questionsLeft ? 'boshplus://quiz' : url,
-      smallEyebrow: 'DON’T LOSE YOUR FLAME',
-      smallTitle: 'A quick practice quiz',
+      smallEyebrow: '⚠️ FLAME AT RISK!',
+      smallTitle: `Save your ${streak}-day flame with one quick lesson!`,
       smallCta: 'Save Streak 🔥',
     };
   }
 
   // Everyone else with a streak: the lavender quest card.
+  const levelUp = lessonLeft && !!lessonXp && lessonXp >= xpToLevel;
   return {
     ...base,
     ...questBits,
     mood: activeToday ? 'inProgress' : 'comeBack',
     tone: 'lavender',
     pose: activeToday ? 'streak' : 'mascot',
-    eyebrow: `HEY, ${name}! 👋`,
-    subtitle: 'Ollie has a quest for you',
+    eyebrow: `QUEST ON, ${name}! ⚔️`,
+    subtitle,
     streakLabel: `${streak} ${dayWord}`,
     streakStyle: 'flame',
-    cta: 'Continue Quest ▶',
+    cta: 'Continue Quest',
+    ctaXp: xpChip,
+    ctaTail: '▶',
     url,
-    smallEyebrow: activeToday ? 'KEEP IT GOING!' : 'PSST! QUICK LESSON?',
-    smallCta: 'Continue ▶',
+    smallEyebrow: levelUp ? '⚡ LEVEL UP READY!' : activeToday ? '⚡ KEEP IT GOING!' : '⚡ QUICK LESSON?',
+    smallCta: lessonLeft ? 'Play Lesson ▶' : 'Continue ▶',
   };
 }
 

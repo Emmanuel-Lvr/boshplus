@@ -1,7 +1,7 @@
 import { AppState, Platform } from 'react-native';
 
 import { dailyGoalFor, pathInfo } from '@/academic';
-import { getActiveCourse } from '@/content';
+import { currentLesson, findLesson, getActiveCourse } from '@/content';
 import { resumeFor, resumeFromPapers } from '@/data/home';
 import { useAcademicStore } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
@@ -34,14 +34,17 @@ export function readWidgetInput(): WidgetInput {
   const user = useUserStore.getState();
   const profile = useAcademicStore.getState().profile;
   const signedIn = useSessionStore.getState().signedIn;
-  const base = { signedIn, name: user.name, streak: user.streak, longestStreak: user.longestStreak, lastActive: user.lastActive, daily: user.daily };
+  const base = { signedIn, name: user.name, totalXp: user.totalXp, streak: user.streak, longestStreak: user.longestStreak, lastActive: user.lastActive, daily: user.daily };
   if (!profile) return { ...base, path: null, track: '', goal: 0, hasLessons: false, resume: null };
 
   const course = getActiveCourse(profile.path, profile.subjects);
   let resume: WidgetInput['resume'] = null;
   if (course) {
     const r = resumeFor(course, user.lessonsDone);
-    resume = { title: r.title, href: r.href, progress: r.progress, minutes: r.minutesLeft, tip: r.tip };
+    // The unit and the lesson's own number and XP, for "Unit 2 • Lesson 7" and the "+50 XP" on the button.
+    const ref = findLesson(course.academicPath, currentLesson(course, user.lessonsDone)?.id);
+    const unit = ref ? `Unit ${course.units.findIndex((u) => u.id === ref.unit.id) + 1} • Lesson ${ref.numberInUnit}` : undefined;
+    resume = { title: r.title, href: r.href, progress: r.progress, minutes: r.minutesLeft, tip: r.tip, unit, xp: ref?.lesson.xp, number: ref?.numberInUnit };
   } else {
     const { sessions, best } = usePapersStore.getState();
     const r = resumeFromPapers(profile.path, profile.subjects, sessions, best);
