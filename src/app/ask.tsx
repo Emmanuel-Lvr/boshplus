@@ -7,10 +7,11 @@ import { BackBar } from '@/components/community/parts';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { CommunityError, communityApi } from '@/community/api';
+import { communityApi, messageOf } from '@/community/api';
 import { useForumSignal } from '@/community/signal';
 import { topicChoices } from '@/community/topics';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { useT, type StringKey } from '@/i18n';
 import { ensureAiConsent } from '@/lib/consent';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { useUserStore } from '@/store/user';
@@ -20,12 +21,13 @@ const TITLE_MIN = 5;
 const TITLE_MAX = 140;
 const BODY_MAX = 2000;
 
-const RULES = ['Be kind and respectful.', 'No phone numbers, e-mails or links.', 'Never share leaked exam papers.'];
+const RULES: StringKey[] = ['ask.rule1', 'ask.rule2', 'ask.rule3'];
 
 const INPUT_FONT = { fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 21 } as const;
 
 export default function AskScreen() {
   const router = useRouter();
+  const t = useT();
   const path = useAcademicPath();
   const mine = useAcademicStore((s) => s.profile?.subjects);
   const name = useUserStore((s) => s.name);
@@ -46,7 +48,7 @@ export default function AskScreen() {
     if (!canPost) return;
     // The safety check reads the post with an AI, so the student has to have agreed to that.
     if (!(await ensureAiConsent())) {
-      setProblem({ message: 'Questions are checked by an AI before they appear, so we need your OK to post.', blocked: false });
+      setProblem({ message: t('ask.consent'), blocked: false });
       return;
     }
     setBusy(true);
@@ -56,8 +58,7 @@ export default function AskScreen() {
       bump();
       router.replace({ pathname: '/discussion', params: { id: post.id } });
     } catch (e) {
-      const err = e instanceof CommunityError ? e : null;
-      setProblem({ message: err?.message ?? 'Something went wrong. Please try again.', blocked: !!err?.blocked });
+      setProblem({ message: messageOf(e), blocked: !!(e as { blocked?: boolean } | null)?.blocked });
       setBusy(false);
     }
   }
@@ -66,20 +67,20 @@ export default function AskScreen() {
     <Screen
       tabBar={false}
       headerPadding={8}
-      header={<BackBar title="Ask a question" />}
+      header={<BackBar title={t('ask.title')} />}
       footerOffset={keyboard}
       footerBlur
       footerBackground={glass(0.85)}
       footer={
         <View className="px-space-md pb-3 pt-3">
-          <TactileButton label={busy ? 'Checking your question…' : 'Post question'} disabled={!canPost} onPress={() => void submit()} trailingIcon={busy ? undefined : 'send'} />
+          <TactileButton label={busy ? t('ask.checking') : t('ask.post')} disabled={!canPost} onPress={() => void submit()} trailingIcon={busy ? undefined : 'send'} />
         </View>
       }
     >
       <View className="gap-space-md px-gutter pb-space-md pt-space-md">
         <View className="gap-2">
           <Text variant="label-md" className="text-on-surface-variant">
-            Topic
+            {t('ask.topic')}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {topics.map((t) => {
@@ -105,7 +106,7 @@ export default function AskScreen() {
         <View className="gap-2">
           <View className="flex-row items-end justify-between">
             <Text variant="label-md" className="text-on-surface-variant">
-              Your question
+              {t('ask.question')}
             </Text>
             <Text variant="label-sm" className="text-outline">
               {title.length}/{TITLE_MAX}
@@ -120,7 +121,7 @@ export default function AskScreen() {
             maxLength={TITLE_MAX}
             multiline
             editable={!busy}
-            placeholder="e.g. Why is vertical acceleration -g on the way up?"
+            placeholder={t('ask.questionPlaceholder')}
             placeholderTextColor={colors.outline}
             className="rounded-xl bg-surface-container-lowest px-3.5 py-3 text-on-surface"
             style={{ ...INPUT_FONT, minHeight: 56, boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
@@ -130,7 +131,7 @@ export default function AskScreen() {
         <View className="gap-2">
           <View className="flex-row items-end justify-between">
             <Text variant="label-md" className="text-on-surface-variant">
-              More details (optional)
+              {t('ask.details')}
             </Text>
             <Text variant="label-sm" className="text-outline">
               {body.length}/{BODY_MAX}
@@ -145,7 +146,7 @@ export default function AskScreen() {
             maxLength={BODY_MAX}
             multiline
             editable={!busy}
-            placeholder="What have you tried? Which paper or topic is it from?"
+            placeholder={t('ask.detailsPlaceholder')}
             placeholderTextColor={colors.outline}
             textAlignVertical="top"
             className="rounded-xl bg-surface-container-lowest px-3.5 py-3 text-on-surface"
@@ -166,16 +167,16 @@ export default function AskScreen() {
           <View className="flex-row items-center gap-1.5">
             <Icon name="lock" size={16} color={colors.primary} />
             <Text variant="label-md" className="text-primary">
-              Keep it safe
+              {t('ask.safeTitle')}
             </Text>
           </View>
           {RULES.map((rule) => (
             <Text key={rule} variant="body-sm" className="text-on-surface-variant">
-              • {rule}
+              • {t(rule)}
             </Text>
           ))}
           <Text variant="body-sm" className="mt-0.5 text-on-surface-variant">
-            Students on your course will see your first name and level. Every post is checked before it appears.
+            {t('ask.safeNote')}
           </Text>
         </View>
       </View>

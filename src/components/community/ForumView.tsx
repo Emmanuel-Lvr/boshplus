@@ -215,7 +215,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
               </Text>
             </View>
             {news.items.slice(0, 3).map((n) => (
-              <Pressable key={n.id} accessibilityRole="button" accessibilityLabel={`${n.title}: ${n.unread} new`} onPress={() => router.push({ pathname: '/discussion', params: { id: n.id } })} className="min-h-[36px] flex-row items-center gap-2">
+              <Pressable key={n.id} accessibilityRole="button" accessibilityLabel={`${n.title}: ${t('forum.newBadge', { n: n.unread })}`} onPress={() => router.push({ pathname: '/discussion', params: { id: n.id } })} className="min-h-[36px] flex-row items-center gap-2">
                 <Text variant="body-sm" numberOfLines={1} className="flex-1 text-on-surface">
                   {n.title}
                 </Text>

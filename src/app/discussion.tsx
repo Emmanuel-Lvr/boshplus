@@ -13,7 +13,7 @@ import { useSeenStore } from '@/community/activity';
 import { timeAgo } from '@/community/format';
 import { useForumSignal } from '@/community/signal';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
-import { useT } from '@/i18n';
+import { t as tNow, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ensureAiConsent } from '@/lib/consent';
 import { useUserStore } from '@/store/user';
@@ -97,6 +97,7 @@ function ReplyCard({
 
 export default function DiscussionScreen() {
   const router = useRouter();
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const name = useUserStore((s) => s.name);
   const keyboard = useKeyboardHeight();
@@ -119,7 +120,7 @@ export default function DiscussionScreen() {
       },
       (e) => {
         // A reload that fails leaves what is on screen alone.
-        if (!stale) setResult((prev) => (prev?.id === id && prev.data ? prev : { id, error: e instanceof CommunityError ? e : new CommunityError(0, 'offline', 'Could not reach the community. Check your connection and try again.') }));
+        if (!stale) setResult((prev) => (prev?.id === id && prev.data ? prev : { id, error: e instanceof CommunityError ? e : new CommunityError(0, 'offline', tNow('community.offline')) }));
       },
     );
     return () => {
@@ -156,7 +157,7 @@ export default function DiscussionScreen() {
       bump();
     } catch (e) {
       apply(target.liked, target.likes);
-      Alert.alert("Couldn't like that", messageOf(e));
+      Alert.alert(t('forum.cantLike'), messageOf(e));
     }
   }
 
@@ -171,15 +172,15 @@ export default function DiscussionScreen() {
       bump();
     } catch (e) {
       patchPost(before);
-      Alert.alert("Couldn't save that", messageOf(e));
+      Alert.alert(t('discussion.cantSave'), messageOf(e));
     }
   }
 
   function confirmDelete(kind: TargetKind, targetId: string) {
-    Alert.alert(kind === 'post' ? 'Delete your question?' : 'Delete your reply?', kind === 'post' ? 'Its replies will be deleted too.' : 'This cannot be undone.', [
-      { text: 'Keep it', style: 'cancel' },
+    Alert.alert(t(kind === 'post' ? 'discussion.deletePostTitle' : 'discussion.deleteReplyTitle'), t(kind === 'post' ? 'discussion.deletePostBody' : 'discussion.deleteReplyBody'), [
+      { text: t('discussion.keepIt'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('discussion.delete'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -188,7 +189,7 @@ export default function DiscussionScreen() {
             if (kind === 'post') goBack();
             else dropReply(targetId);
           } catch (e) {
-            Alert.alert("Couldn't delete that", messageOf(e));
+            Alert.alert(t('discussion.cantDelete'), messageOf(e));
           }
         },
       },
@@ -206,9 +207,9 @@ export default function DiscussionScreen() {
         if (target.kind === 'post') goBack();
         else dropReply(target.id);
       }
-      Alert.alert('Thank you', 'We will take a look. Reports are private.');
+      Alert.alert(t('discussion.thanks'), t('discussion.thanksBody'));
     } catch (e) {
-      Alert.alert("Couldn't send that", messageOf(e));
+      Alert.alert(t('discussion.cantReport'), messageOf(e));
     }
   }
 
@@ -217,7 +218,7 @@ export default function DiscussionScreen() {
     if (!body || sending) return;
     // The safety check reads the reply with an AI, so the student has to have agreed to that.
     if (!(await ensureAiConsent())) {
-      setProblem('Replies are checked by an AI before they appear, so we need your OK to post.');
+      setProblem(t('discussion.consent'));
       return;
     }
     setSending(true);
@@ -253,19 +254,19 @@ export default function DiscussionScreen() {
       headerPadding={8}
       header={
         <BackBar
-          title="Discussion"
+          title={t('discussion.title')}
           right={
             post ? (
               <View className="flex-row items-center">
-                <Pressable accessibilityRole="button" accessibilityLabel="Reload" onPress={() => load()} className="h-11 w-11 items-center justify-center rounded-xl">
+                <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.reload')} onPress={() => load()} className="h-11 w-11 items-center justify-center rounded-xl">
                   <Icon name="refresh" size={22} color={colors['on-surface-variant']} />
                 </Pressable>
                 {post.mine ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Delete my question" onPress={() => confirmDelete('post', post.id)} className="h-11 w-11 items-center justify-center rounded-xl">
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.deleteMine')} onPress={() => confirmDelete('post', post.id)} className="h-11 w-11 items-center justify-center rounded-xl">
                     <Icon name="delete" size={22} color={colors['on-surface-variant']} />
                   </Pressable>
                 ) : (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Report this question" onPress={() => setReporting({ kind: 'post', id: post.id })} className="h-11 w-11 items-center justify-center rounded-xl">
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.reportQuestion')} onPress={() => setReporting({ kind: 'post', id: post.id })} className="h-11 w-11 items-center justify-center rounded-xl">
                     <Icon name="flag" size={22} color={colors['on-surface-variant']} />
                   </Pressable>
                 )}
@@ -299,14 +300,14 @@ export default function DiscussionScreen() {
                 multiline
                 maxLength={REPLY_MAX}
                 editable={!sending}
-                placeholder="Write a helpful reply…"
+                placeholder={t('discussion.placeholder')}
                 placeholderTextColor={colors.outline}
                 className="min-w-0 flex-1 px-3 text-on-surface"
                 style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 20, maxHeight: 112, paddingTop: 10, paddingBottom: 10 }}
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Send reply"
+                accessibilityLabel={t('discussion.send')}
                 accessibilityState={{ disabled: !canSend }}
                 disabled={!canSend}
                 onPress={() => void send()}
@@ -327,8 +328,8 @@ export default function DiscussionScreen() {
           </View>
         ) : null}
 
-        {state === 'gone' ? <ForumProblem message="This discussion is no longer available. It may have been deleted." onRetry={goBack} /> : null}
-        {state === 'error' ? <ForumProblem message={error?.message ?? 'Could not open this discussion.'} onRetry={error?.retryable === false ? undefined : () => load(true)} /> : null}
+        {state === 'gone' ? <ForumProblem message={t('discussion.gone')} onRetry={goBack} /> : null}
+        {state === 'error' ? <ForumProblem message={error?.message ?? t('discussion.openFailed')} onRetry={error?.retryable === false ? undefined : () => load(true)} /> : null}
 
         {state === 'ready' && post && data ? (
           <>
@@ -358,9 +359,9 @@ export default function DiscussionScreen() {
                 </Text>
               ) : null}
               <View className="flex-row items-center justify-between pt-1">
-                <LikeButton liked={post.liked} count={post.likes} onPress={() => void like('post', post)} label="Like this question" />
+                <LikeButton liked={post.liked} count={post.likes} onPress={() => void like('post', post)} label={t('forum.likeQuestion')} />
                 <Text variant="label-md" className="px-3 text-on-surface-variant">
-                  {post.replies} {post.replies === 1 ? 'Reply' : 'Replies'}
+                  {t(post.replies === 1 ? 'forum.replies.one' : 'forum.replies.other', { n: post.replies })}
                 </Text>
               </View>
             </Surface>
@@ -368,10 +369,10 @@ export default function DiscussionScreen() {
             {data.replies.length === 0 ? (
               <View className="items-center gap-1 rounded-xl bg-surface-container-low p-space-lg" style={{ boxShadow: shadowSm }}>
                 <Text variant="headline-sm" className="text-center">
-                  No replies yet
+                  {t('discussion.noReplies')}
                 </Text>
                 <Text variant="body-sm" className="text-center text-on-surface-variant">
-                  {post.mine ? 'Students on your course can see this question. Check back soon.' : 'Know the answer? Be the first to help.'}
+                  {post.mine ? t('discussion.noRepliesMine') : t('discussion.noRepliesOther')}
                 </Text>
               </View>
             ) : null}

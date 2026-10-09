@@ -13,6 +13,7 @@ import { pathInfo } from '@/academic';
 import type { LeagueBoard, LeagueRow } from '@/league/api';
 import { nudgeFor, timeLeft, xpText } from '@/league/format';
 import { useBoard } from '@/league/useBoard';
+import { useT } from '@/i18n';
 import { syncNow, waitForSync } from '@/sync';
 import { useAcademicPath } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
@@ -20,9 +21,13 @@ import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
 import { Avatar, ForumProblem, PostSkeleton } from './parts';
 
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+const ordinal = (n: number) => {
+  if (useSettingsStore.getState().language === 'fr') return n === 1 ? '1er' : `${n}e`;
+  return `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+};
 
 function PodiumColumn({ row, place, school }: { row: LeagueRow | undefined; place: 2 | 3; school: string }) {
+  const t = useT();
   const second = place === 2;
   return (
     <View className="min-w-0 flex-1 items-center" style={{ opacity: row ? 1 : 0.45 }}>
@@ -49,7 +54,7 @@ function PodiumColumn({ row, place, school }: { row: LeagueRow | undefined; plac
         </LinearGradient>
       </View>
       <Text variant="label-lg" numberOfLines={1} className="w-full px-1 text-center" style={row?.mine ? { color: colors.primary } : undefined}>
-        {row ? row.name : 'Open spot'}
+        {row ? row.name : t('league.openSpot')}
       </Text>
       <Text variant="stats-counter" className="mb-1 text-secondary" style={{ fontSize: 14, lineHeight: 20 }}>
         {row ? xpText(row.xp) : ' '}
@@ -77,6 +82,7 @@ function PodiumColumn({ row, place, school }: { row: LeagueRow | undefined; plac
 }
 
 function Podium({ rows, school }: { rows: LeagueRow[]; school: string }) {
+  const t = useT();
   const first = rows[0];
   return (
     <View className="mb-5 px-1 pb-4 pt-6">
@@ -109,7 +115,7 @@ function Podium({ rows, school }: { rows: LeagueRow[]; school: string }) {
             </View>
           </View>
           <Text variant="headline-sm" numberOfLines={1} className="w-full px-1 text-center" style={first?.mine ? { color: colors.primary } : undefined}>
-            {first ? first.name : 'Open spot'}
+            {first ? first.name : t('league.openSpot')}
           </Text>
           <Text variant="stats-counter" className="mb-1 text-secondary">
             {first ? xpText(first.xp) : ' '}
@@ -137,6 +143,7 @@ function Podium({ rows, school }: { rows: LeagueRow[]; school: string }) {
 }
 
 function Row({ row }: { row: LeagueRow }) {
+  const t = useT();
   return (
     <View
       className="flex-row items-center justify-between rounded-2xl p-3"
@@ -152,10 +159,10 @@ function Row({ row }: { row: LeagueRow }) {
         <Avatar name={row.name} size={40} />
         <View className="min-w-0 flex-1">
           <Text variant="headline-sm" numberOfLines={1} className="shrink">
-            {row.mine ? `${row.name} (You)` : row.name}
+            {row.mine ? t('league.you', { name: row.name }) : row.name}
           </Text>
           <Text variant="body-sm" className="text-on-surface-variant">
-            Level {row.level}
+            {t('league.level', { n: row.level })}
           </Text>
         </View>
       </View>
@@ -167,6 +174,7 @@ function Row({ row }: { row: LeagueRow }) {
 }
 
 function YouCard({ board, name, level, onEarn }: { board: LeagueBoard; name: string; level: number; onEarn: () => void }) {
+  const t = useT();
   const you = board.you;
   if (!you) return null;
   return (
@@ -181,7 +189,7 @@ function YouCard({ board, name, level, onEarn }: { board: LeagueBoard; name: str
           <View className="min-w-0 flex-1">
             <View className="flex-row items-center gap-1.5">
               <Text variant="headline-sm" numberOfLines={1} className="shrink">
-                {`${name} (You)`}
+                {t('league.you', { name })}
               </Text>
               <View className="rounded bg-primary-fixed px-1.5">
                 <Text variant="label-sm" className="text-primary">
@@ -198,30 +206,32 @@ function YouCard({ board, name, level, onEarn }: { board: LeagueBoard; name: str
           {xpText(you.xp)}
         </Text>
       </View>
-      <TactileButton label="Earn XP now" tone="pill" size="md" edgeColor={colors['on-primary-fixed-variant']} trailingIcon="arrow_forward" onPress={onEarn} style={{ height: 44 }} />
+      <TactileButton label={t('league.earn')} tone="pill" size="md" edgeColor={colors['on-primary-fixed-variant']} trailingIcon="arrow_forward" onPress={onEarn} style={{ height: 44 }} />
     </View>
   );
 }
 
 function JoinCard({ busy, onJoin }: { busy: boolean; onJoin: () => void }) {
+  const t = useT();
   return (
     <View className="w-full max-w-md gap-2.5 self-center rounded-2xl bg-surface-container-lowest p-3.5" style={{ boxShadow: `0 12px 32px rgba(25,25,48,0.16), 0 4px 0 0 ${colors['primary-fixed-dim']}` }}>
       <View className="flex-row items-center gap-2">
         <Icon name="leaderboard" size={22} color={colors.primary} />
         <Text variant="headline-sm" className="flex-1">
-          Join this week&apos;s league
+          {t('league.joinTitle')}
         </Text>
       </View>
       <Text variant="body-sm" className="text-on-surface-variant">
-        Students on your course will see your first name, level and this week&apos;s XP. You can leave any time.
+        {t('league.joinBody')}
       </Text>
-      <TactileButton label={busy ? 'Joining…' : 'Join the league'} tone="pill" size="md" edgeColor={colors['on-primary-fixed-variant']} disabled={busy} onPress={onJoin} style={{ height: 44 }} />
+      <TactileButton label={busy ? t('league.joining') : t('league.join')} tone="pill" size="md" edgeColor={colors['on-primary-fixed-variant']} disabled={busy} onPress={onJoin} style={{ height: 44 }} />
     </View>
   );
 }
 
 export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => void }) {
   const router = useRouter();
+  const t = useT();
   const { streak, level, name } = useProgress();
   const path = useAcademicPath();
   const cohort = pathInfo(path).short;
@@ -241,9 +251,9 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
   }
 
   function confirmLeave() {
-    Alert.alert('Leave the league?', 'You will disappear from the board. Your XP and progress are not affected, and you can join again any time.', [
-      { text: 'Stay', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => void choose(false) },
+    Alert.alert(t('league.leaveTitle'), t('league.leaveBody'), [
+      { text: t('league.stay'), style: 'cancel' },
+      { text: t('league.leave'), style: 'destructive', onPress: () => void choose(false) },
     ]);
   }
 
@@ -270,10 +280,10 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
             </View>
             <View className="min-w-0 flex-1">
               <Text variant="headline-sm" numberOfLines={1} style={{ lineHeight: 20 }}>
-                {`${cohort} League`}
+                {t('league.title', { course: cohort })}
               </Text>
               <Text variant="label-sm" numberOfLines={1} className="text-on-surface-variant">
-                {board ? `Week ${board.week.number} · Resets Mon 00:00` : 'This week'}
+                {board ? t('league.week', { n: board.week.number }) : t('league.thisWeek')}
               </Text>
             </View>
           </View>
@@ -296,33 +306,33 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
           >
             <Icon name="leaderboard" size={18} color={colors['on-primary']} />
             <Text variant="label-lg" className="text-on-primary">
-              Weekly League
+              {t('community.league')}
             </Text>
           </Pressable>
           <Pressable accessibilityRole="tab" onPress={() => onSwitch('forum')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-space-sm py-2.5">
             <Icon name="forum" size={18} color={colors['on-surface-variant']} />
             <Text variant="label-lg" className="text-on-surface-variant">
-              Student Forum
+              {t('community.forum')}
             </Text>
           </Pressable>
         </View>
 
         <View className="mb-4 flex-row items-center justify-between gap-space-sm">
           <Text variant="label-sm" className="flex-1 text-on-surface-variant">
-            {board ? `${board.total} ${board.total === 1 ? 'student' : 'students'} ranked on ${cohort} this week` : `Students on ${cohort} ranked by XP this week`}
+            {board ? t(board.total === 1 ? 'league.rankedOne' : 'league.ranked', { n: board.total, course: cohort }) : t('league.rankedIntro', { course: cohort })}
           </Text>
           {joined ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="You are visible on the leaderboard. Tap to leave." disabled={busy} onPress={confirmLeave} className="flex-row items-center gap-1 rounded-full bg-surface-container px-2 py-1">
+            <Pressable accessibilityRole="button" accessibilityLabel={t('league.visibleA11y')} disabled={busy} onPress={confirmLeave} className="flex-row items-center gap-1 rounded-full bg-surface-container px-2 py-1">
               <Icon name="visibility" size={14} color={colors['on-surface-variant']} />
               <Text variant="label-sm" className="text-on-surface-variant">
-                Visible
+                {t('league.visible')}
               </Text>
             </Pressable>
           ) : (
             <View className="flex-row items-center gap-1 rounded-full bg-surface-container px-2 py-1">
               <Icon name="visibility_off" size={14} color={colors['on-surface-variant']} />
               <Text variant="label-sm" className="text-on-surface-variant">
-                Not joined
+                {t('league.notJoined')}
               </Text>
             </View>
           )}
@@ -343,10 +353,10 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
               <Icon name="trophy" size={28} color={colors.primary} />
             </View>
             <Text variant="headline-sm" className="text-center">
-              No one is on the board yet
+              {t('league.emptyTitle')}
             </Text>
             <Text variant="body-sm" className="max-w-xs text-center text-on-surface-variant">
-              {joined ? 'Earn some XP this week and you will be first on the board.' : 'Join the league, earn some XP and be the first on the board.'}
+              {joined ? t('league.emptyJoined') : t('league.emptyNotJoined')}
             </Text>
           </View>
         ) : null}
@@ -361,7 +371,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
             </View>
             {board && board.you && board.you.rank !== null && !rows.some((r) => r.mine) && joined ? (
               <Text variant="label-sm" className="mt-3 text-center text-on-surface-variant">
-                You are #{board.you.rank}, just outside the top {rows.length}.
+                {t('league.outside', { rank: board.you.rank, n: rows.length })}
               </Text>
             ) : null}
           </>

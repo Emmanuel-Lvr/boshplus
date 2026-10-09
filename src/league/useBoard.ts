@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { AcademicPath } from '@/academic';
 import { CommunityError } from '@/community/api';
+import { t } from '@/i18n';
 import { leagueApi, type LeagueApi, type LeagueBoard } from './api';
 
 type Result = { path: AcademicPath; board?: LeagueBoard; error?: CommunityError };
 
-const offline = () => new CommunityError(0, 'offline', 'Could not reach the league. Check your connection and try again.');
+const offline = () => new CommunityError(0, 'offline', t('league.offline'));
 
 /**
  * This week's league board for a course. `status` is worked out from what has arrived, so a different course shows

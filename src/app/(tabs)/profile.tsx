@@ -161,7 +161,7 @@ export default function ProfileScreen() {
               style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
             >
               <Text variant="label-sm" weight="900" className="tracking-wide text-on-secondary-container">
-                {premium ? 'Premium' : 'Free Plan · See Premium'}
+                {premium ? t('profile.premium') : t('profile.freePlan')}
               </Text>
             </Pressable>
           </View>
@@ -224,15 +224,15 @@ export default function ProfileScreen() {
               <Icon name="forum" size={24} color={colors.tertiary} />
             </View>
             <View className="min-w-0 flex-1">
-              <Text variant="headline-sm">Community</Text>
+              <Text variant="headline-sm">{t('profile.communityTitle')}</Text>
               <Text variant="body-sm" className="text-on-surface-variant">
-                Student forum and weekly league
+                {t('profile.communityBody')}
               </Text>
             </View>
             {news.total > 0 ? (
-              <View accessibilityLabel={`${news.total} new replies`} className="rounded-full bg-primary px-2 py-0.5">
+              <View accessibilityLabel={t(news.total === 1 ? 'forum.newOne' : 'forum.newMany', { n: news.total })} className="rounded-full bg-primary px-2 py-0.5">
                 <Text variant="label-sm" className="text-on-primary">
-                  {news.total} new
+                  {t('forum.newBadge', { n: news.total })}
                 </Text>
               </View>
             ) : null}

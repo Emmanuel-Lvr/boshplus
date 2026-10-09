@@ -2,7 +2,8 @@ import type { Language } from '@/store/settings';
 
 /**
  * Interface text for the screens that have been translated so far (navigation, tutor, scanner, programme picker,
- * consent and settings). Other screens are still English. The French was written by an AI assistant and needs a
+ * consent and settings, the student forum, the weekly league, Premium and the paywall). The owner's moderation page and
+ * subject names are still English; other screens may be too. The French was written by an AI assistant and needs a
  * native speaker's review before launch.
  */
 const en = {

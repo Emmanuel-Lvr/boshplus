@@ -12,24 +12,27 @@ import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { alwaysFree, premiumPerks } from '@/data/premium';
+import { t as tNow, useT } from '@/i18n';
 import { LEGAL } from '@/legal/documents';
 import { refreshPremium } from '@/premium/refresh';
+import { useSettingsStore } from '@/store/settings';
 import { isPremiumNow, usePremiumStore } from '@/premium/store';
 import { getAuthProvider } from '@/sync/auth';
 import { colors, liftOnDark, shadowMd, shadowSm } from '@/theme';
 
-const dateText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const dateText = (iso: string) => new Date(iso).toLocaleDateString(useSettingsStore.getState().language === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** An e-mail asking for early access. It carries the student's account id, which is what we need to switch Premium on for them. */
 function askForEarlyAccess() {
   const id = getAuthProvider()?.userId() ?? null;
-  const body = `Hello BoshPlus,\n\nI would like early access to Premium.\n${id ? `My account id: ${id}\n` : ''}\nThank you!`;
-  const url = `mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent('BoshPlus Premium early access')}&body=${encodeURIComponent(body)}`;
-  Linking.openURL(url).catch(() => Alert.alert('Ask for early access', `Write to ${LEGAL.contactEmail}`));
+  const body = tNow('premium.mailBody', { id: id ? tNow('premium.mailId', { id }) : '' });
+  const url = `mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent(tNow('premium.mailSubject'))}&body=${encodeURIComponent(body)}`;
+  Linking.openURL(url).catch(() => Alert.alert(tNow('premium.ask'), LEGAL.contactEmail));
 }
 
 export default function PremiumScreen() {
   const router = useRouter();
+  const t = useT();
   const state = usePremiumStore();
   const active = isPremiumNow(state);
 
@@ -45,7 +48,7 @@ export default function PremiumScreen() {
       header={
         <>
           <View className="flex-row items-center gap-space-sm">
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} className="h-11 w-11 items-center justify-center rounded-full">
+            <Pressable accessibilityRole="button" accessibilityLabel={t('premium.close')} onPress={() => router.back()} className="h-11 w-11 items-center justify-center rounded-full">
               <Icon name="close" size={24} color={colors['on-surface-variant']} />
             </Pressable>
             <Image source={images.logo} contentFit="contain" style={{ height: 30, width: 30 }} />
@@ -64,10 +67,10 @@ export default function PremiumScreen() {
           <View className="flex-row items-center justify-between gap-space-md">
             <View className="min-w-0 flex-1">
               <Text variant="headline-md" className="text-white">
-                BoshPlus Premium
+                {t('premium.name')}
               </Text>
               <Text variant="body-md" className="mt-1 text-on-primary-container" style={{ opacity: 0.95 }}>
-                More practice papers and PDF downloads, for when you want more.
+                {t('premium.tagline')}
               </Text>
             </View>
             <View className="h-20 w-20 items-center justify-center rounded-full p-1.5" style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
@@ -81,31 +84,31 @@ export default function PremiumScreen() {
             <View className="flex-row items-center gap-2">
               <Icon name="verified" size={22} color="#065f46" />
               <Text variant="headline-sm" style={{ color: '#065f46' }}>
-                You have Premium
+                {t('premium.have')}
               </Text>
             </View>
             <Text variant="body-md" className="text-on-surface-variant">
-              {state.expiresAt ? `Active until ${dateText(state.expiresAt)}.` : 'It has no end date.'}
+              {state.expiresAt ? t('premium.until', { date: dateText(state.expiresAt) }) : t('premium.noEnd')}
             </Text>
           </Surface>
         ) : (
           <Surface elevation="sm" className="gap-2 rounded-2xl bg-surface-container-lowest p-space-md">
             <View className="flex-row items-center gap-2">
               <Icon name="schedule" size={22} color={colors.secondary} />
-              <Text variant="headline-sm">Premium is not on sale yet</Text>
+              <Text variant="headline-sm">{t('premium.notOnSale')}</Text>
             </View>
             <Text variant="body-md" className="text-on-surface-variant">
-              We are setting up payment with MTN Mobile Money and Orange Money. Until then, Premium is given to students who help us test the app.
+              {t('premium.notOnSaleBody')}
             </Text>
             <View className="pt-1">
-              <TactileButton label="Ask for early access" tone="reward" radius={14} labelWeight="900" trailingIcon="mail" onPress={askForEarlyAccess} />
+              <TactileButton label={t('premium.ask')} tone="reward" radius={14} labelWeight="900" trailingIcon="mail" onPress={askForEarlyAccess} />
             </View>
           </Surface>
         )}
 
         <View className="gap-space-sm">
           <Text variant="headline-sm" className="px-1">
-            What Premium includes
+            {t('premium.includes')}
           </Text>
           <View className="gap-space-xs">
             {premiumPerks.map((perk) => (
@@ -114,9 +117,9 @@ export default function PremiumScreen() {
                   <Icon name={perk.icon} size={24} color={liftOnDark(perk.fg)} />
                 </View>
                 <View className="min-w-0 flex-1">
-                  <Text variant="label-lg">{perk.title}</Text>
+                  <Text variant="label-lg">{t(perk.title)}</Text>
                   <Text variant="body-sm" className="text-on-surface-variant">
-                    {perk.text}
+                    {t(perk.text)}
                   </Text>
                 </View>
               </Surface>
@@ -125,12 +128,12 @@ export default function PremiumScreen() {
         </View>
 
         <View className="gap-2 rounded-2xl bg-surface-container-low p-space-md" style={{ boxShadow: shadowSm }}>
-          <Text variant="label-lg">Free for everyone</Text>
+          <Text variant="label-lg">{t('premium.free')}</Text>
           {alwaysFree.map((item) => (
             <View key={item} className="flex-row items-center gap-2">
               <Icon name="check_circle" size={18} color={colors.primary} />
               <Text variant="body-md" className="flex-1">
-                {item}
+                {t(item)}
               </Text>
             </View>
           ))}

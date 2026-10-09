@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { AcademicPath } from '@/academic';
+import { t } from '@/i18n';
 import { CommunityError, communityApi, type CommunityApi, type ForumPost } from './api';
 import { useForumSignal } from './signal';
 
@@ -15,7 +16,7 @@ interface Result {
   moreFailed: boolean;
 }
 
-const asError = (e: unknown): CommunityError => (e instanceof CommunityError ? e : new CommunityError(0, 'offline', 'Could not reach the community. Check your connection and try again.'));
+const asError = (e: unknown): CommunityError => (e instanceof CommunityError ? e : new CommunityError(0, 'offline', t('community.offline')));
 
 /**
  * The forum feed of one course, topic and search. Changing any of them starts a fresh load (answers that arrive late for an

@@ -1,5 +1,6 @@
 import type { AcademicPath } from '@/academic';
 import { CommunityError } from '@/community/api';
+import { t } from '@/i18n';
 import type { LeagueBoard, LeagueRow, LeagueYou } from '@/server/league';
 import { currentToken } from '@/sync/auth';
 
@@ -16,14 +17,14 @@ export function createLeagueApi(getToken: () => Promise<string | null> = current
   return {
     async board(path) {
       const token = await getToken();
-      if (!token) throw new CommunityError(401, 'unauthorized', 'Please sign in again.');
+      if (!token) throw new CommunityError(401, 'unauthorized', t('community.loginAgain'));
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
       let response: Response;
       try {
         response = await fetchImpl(`/api/league?path=${encodeURIComponent(path)}`, { headers: { authorization: `Bearer ${token}` }, signal: controller.signal });
       } catch {
-        throw new CommunityError(0, 'offline', 'Could not reach the league. Check your connection and try again.');
+        throw new CommunityError(0, 'offline', t('league.offline'));
       } finally {
         clearTimeout(timer);
       }
@@ -34,7 +35,7 @@ export function createLeagueApi(getToken: () => Promise<string | null> = current
         // Not JSON: handled below by status.
       }
       if (!response.ok || !data || !Array.isArray(data.rows) || !data.week) {
-        throw new CommunityError(response.status, typeof data?.error === 'string' ? data.error : 'server', typeof data?.message === 'string' ? data.message : 'Something went wrong. Please try again.');
+        throw new CommunityError(response.status, typeof data?.error === 'string' ? data.error : 'server', typeof data?.message === 'string' ? data.message : t('community.genericError'));
       }
       return data as LeagueBoard;
     },
