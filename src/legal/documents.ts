@@ -44,6 +44,7 @@ export const PRIVACY: LegalDocument = {
         'Your name: only the first name you type when you create your account.',
         'Your study profile: your exam path and subjects.',
         'Your progress: XP, streak, lessons finished, quiz and past-paper scores, the questions you got wrong, and how active you were each day.',
+        'Your Premium status: whether you have BoshPlus Premium and when it ends, kept with your account.',
         'Your settings: language, tutor mode, read-aloud voice, sounds and tips.',
         'What you post in the Community forum: the questions and replies you write, which course and topic they belong to, and the likes and reports you make. Other students on your course see your posts with your first name and your level beside them, never your email address.',
         'The Weekly League, only if you join it: your first name, your level and the XP you earned this week are shown to other students on your course. You are not listed unless you choose to join, and you can leave any time from the League screen.',

@@ -54,8 +54,6 @@ interface UserState {
   name: string;
   /** Email of the account created on this device. The password is never stored. */
   email: string | null;
-  /** Premium unlocks every paper and PDF downloads. There is no billing yet, so this is a local flag. */
-  premium: boolean;
   totalXp: number;
   streak: number;
   longestStreak: number;
@@ -78,7 +76,6 @@ interface UserState {
   grantXp: (xp: number) => void;
   setName: (name: string) => void;
   setEmail: (email: string) => void;
-  setPremium: (premium: boolean) => void;
   /** Keeps the better of the old and new result for a lesson or unit quiz. */
   recordScore: (key: string, correct: number, total: number) => void;
 }
@@ -145,7 +142,6 @@ export const useUserStore = create<UserState>()(
     (set, get) => ({
       name: 'Student',
       email: null,
-      premium: false,
       totalXp: 0,
       streak: 0,
       longestStreak: 0,
@@ -171,7 +167,6 @@ export const useUserStore = create<UserState>()(
       grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp })),
       setName: (name) => set({ name }),
       setEmail: (email) => set({ email }),
-      setPremium: (premium) => set({ premium }),
       recordScore: (key, correct, total) =>
         set((s) => {
           const prev = s.scores[key];
@@ -188,7 +183,7 @@ export const useUserStore = create<UserState>()(
         return { ...rest, pathStats: {} } as never;
       },
       storage: createJSONStorage(() => appStorage),
-      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setPremium: _h, ...rest }) => rest,
+      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, ...rest }) => rest,
     },
   ),
 );

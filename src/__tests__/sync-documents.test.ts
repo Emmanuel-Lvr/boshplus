@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
+import { usePremiumStore } from '@/premium/store';
 import { useAcademicStore } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
@@ -30,7 +31,7 @@ describe('what is synced', () => {
 
   it('leaves private choices out of the account: AI consent, analytics, the backup switch itself, and Premium', () => {
     useSettingsStore.setState({ aiConsent: true, analytics: true, syncChats: true });
-    useUserStore.setState({ premium: true });
+    usePremiumStore.getState().setFromServer({ premium: true, source: 'manual', expiresAt: null });
     const everything = JSON.stringify(storeAdapters().map((a) => a.read()));
     for (const secret of ['aiConsent', 'analytics', 'syncChats', 'premium', 'email']) expect(everything).not.toContain(secret);
   });
@@ -160,6 +161,12 @@ describe('settings', () => {
     expect(adapter('settings').read()).toMatchObject({ leagueJoined: true });
     adapter('settings').apply({ leagueJoined: 'yes' });
     expect(useSettingsStore.getState().leagueJoined).toBe(true);
+  });
+
+  it('forgets Premium when the account is wiped from the phone, so the next student never inherits it', () => {
+    usePremiumStore.getState().setFromServer({ premium: true, source: 'manual', expiresAt: null });
+    wipeLocalAccountData();
+    expect(usePremiumStore.getState().premium).toBe(false);
   });
 
   it('is switched off again when the account is wiped from the phone, so the next student never inherits it', () => {

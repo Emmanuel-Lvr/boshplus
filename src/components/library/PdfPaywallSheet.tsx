@@ -6,7 +6,7 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
 
-const BENEFITS = ['Download practice papers', 'Offline access', 'Solution PDFs', 'Full exam library', 'Unlimited practice'];
+const BENEFITS = ['Download practice papers as PDFs', 'Marking scheme with explanations', 'Read them offline, no data needed'];
 
 /** Bottom sheet shown when a free student taps a locked PDF button. */
 export function PdfPaywallSheet({ visible, onClose, onUpgrade }: { visible: boolean; onClose: () => void; onUpgrade: () => void }) {
@@ -47,7 +47,7 @@ export function PdfPaywallSheet({ visible, onClose, onUpgrade }: { visible: bool
           </View>
 
           <View className="mt-5 w-full">
-            <TactileButton label="Upgrade to Premium" tone="reward" radius={14} labelWeight="900" trailingIcon="arrow_forward" onPress={onUpgrade} />
+            <TactileButton label="See BoshPlus Premium" tone="reward" radius={14} labelWeight="900" trailingIcon="arrow_forward" onPress={onUpgrade} />
           </View>
           <Pressable accessibilityRole="button" onPress={onClose} className="mt-1 h-12 items-center justify-center px-6">
             <Text variant="label-lg" weight="700" className="text-on-surface-variant">

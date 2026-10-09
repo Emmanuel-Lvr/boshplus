@@ -27,13 +27,14 @@ import { deletePdf, downloadPaperPdf, openPdf, pdfExists } from '@/lib/pdf';
 import { useMistakesStore } from '@/store/mistakes';
 import { useAcademicProfile } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
-import { useProgress, useUserStore } from '@/store/user';
+import { usePremium } from '@/premium/store';
+import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
 
 export default function PastQuestionsScreen() {
   const router = useRouter();
   const progress = useProgress();
-  const premium = useUserStore((s) => s.premium);
+  const premium = usePremium();
 
   const profile = useAcademicProfile();
   const info = pathInfo(profile.path);
@@ -198,21 +199,12 @@ export default function PastQuestionsScreen() {
       <View className="gap-space-md px-margin pt-space-md">
         <View className="flex-row items-center gap-3">
           <View className="min-w-0 flex-1">
-            {/* Dev only: long-press to switch Premium on or off while there is no billing. */}
-            <Pressable
-              onLongPress={() => {
-                if (!__DEV__) return;
-                useUserStore.getState().setPremium(!premium);
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              }}
-            >
-              <View className="flex-row items-center gap-2">
-                <Text variant="headline-lg-mobile" className="tracking-tight">
-                  Practice Papers
-                </Text>
-                {premium ? <Icon name="workspace_premium" size={22} color={colors.secondary} /> : null}
-              </View>
-            </Pressable>
+            <View className="flex-row items-center gap-2">
+              <Text variant="headline-lg-mobile" className="tracking-tight">
+                Practice Papers
+              </Text>
+              {premium ? <Icon name="workspace_premium" size={22} color={colors.secondary} /> : null}
+            </View>
           </View>
         </View>
         <Text variant="body-md" className="-mt-2 text-on-surface-variant">

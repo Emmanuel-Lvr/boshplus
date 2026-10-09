@@ -17,7 +17,8 @@ now also know *which student* is asking, so limits count per account.
 | App: sync starts after sign-in, "Restoring your progress" on a new phone, "Back up my chats" switch, "Backed up ..." line, "Back up now" | Built (Settings > Your account) |
 | Student forum (Profile > Community > Student Forum): `/api/community`, `supabase/migrations/0002_community.sql`, safety check in `src/server/community-safety.ts` | Built, tested on a real Postgres and end to end against the stand-in stack with the real Gemini check. Needs step 1b below on your Supabase. |
 | Weekly League (Profile > Community > Weekly League): `/api/league`, `supabase/migrations/0003_league.sql` | Built, tested on a real Postgres and end to end against the stand-in stack. Opt-in: a student is listed only after tapping Join. Needs step 1c below on your Supabase. |
-| Premium checked on the server, payments | Not started |
+| Premium decided by the server: `/api/premium`, `supabase/migrations/0004_entitlements.sql` | Built, tested on a real Postgres and end to end against the stand-in stack. The app cannot switch Premium on; the owner grants it by hand (see "Giving someone Premium" below). Needs step 1d. |
+| Taking payment (MTN MoMo / Orange Money) | Not started: needs a payment provider account |
 
 Without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` the app behaves exactly as it did before accounts: the old placeholder sign-up and
 log-in run, and nothing syncs. With the key, the real screens replace them (the Google/Apple placeholder buttons disappear).
@@ -31,6 +32,8 @@ log-in run, and nothing syncs. With the key, the real screens replace them (the 
    likes and reports. Until you do, the forum shows an error instead of posts and everything else keeps working. It is safe to run twice.
    1c. Then run **`supabase/migrations/0003_league.sql`** the same way (it needs 0001 first, and adds no tables: it reads the progress,
    profile and settings that already sync). Until you do, the League shows an error and everything else keeps working. Safe to run twice.
+   1d. Then run **`supabase/migrations/0004_entitlements.sql`** the same way (needs 0001 first). Until you do, the app treats everyone as a
+   free student. Safe to run twice.
 3. **Project Settings > API Keys**: copy the **Project URL** and the **secret key** (`sb_secret_...`).
    The secret key is a password for the whole database: it goes only on the server, never in the app, never in git.
 
@@ -102,3 +105,18 @@ Other tests: `npx jest` (everything except the end-to-end one) and `npm run test
 - **Chats are opt-in**, because they can hold personal details and students may be minors. When the switch goes off, the chats are deleted from the server.
 - **Privacy policy**: with accounts, you store emails (in Clerk) and learning data (in Supabase). Update the in-app consent text and publish a privacy policy page before real students sign up. App stores require an in-app account-deletion option; the server side for it exists (`DELETE /api/sync`).
 - **Security**: only the server talks to Supabase (with the secret key); the database refuses everyone else. The student is always whoever the verified login says, never anything the request claims.
+
+## Giving someone Premium (until payments exist)
+
+A student asks from the Premium screen ("Ask for early access" opens an e-mail that already contains their account id). In the Supabase
+**SQL Editor** run, with their id (also in the Clerk dashboard under Users):
+
+```sql
+select public.entitlement_grant('user_2abc...', 30, 'manual', 'beta tester');   -- 30 more days (granting again adds up)
+select public.entitlement_grant('user_2abc...', null, 'manual', 'founder');      -- no end date
+select public.entitlement_get('user_2abc...');                                    -- look
+select public.entitlement_revoke('user_2abc...');                                 -- take it away at once
+```
+
+The app notices within moments of opening the Premium screen, or the next time it comes to the front. Premium keeps working offline until
+its end date. Deleting an account deletes its Premium record too. The app cannot grant itself Premium: it only asks `/api/premium`.

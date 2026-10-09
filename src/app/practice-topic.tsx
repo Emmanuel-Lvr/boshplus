@@ -26,7 +26,7 @@ import { TutorError } from '@/lib/tutor';
 import { useAcademicProfile } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
 import { practiceLeft, useTutorStore } from '@/store/tutor';
-import { useUserStore } from '@/store/user';
+import { usePremium } from '@/premium/store';
 import { colors, game, glass, shadowSm } from '@/theme';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -49,7 +49,7 @@ export default function TopicPracticeScreen() {
   const t = useT();
   const language = useSettingsStore((s) => s.language);
   const profile = useAcademicProfile();
-  const premium = useUserStore((s) => s.premium);
+  const premium = usePremium();
   const practice = useTutorStore((s) => s.practice);
   const left = practiceLeft(practice, premium);
 

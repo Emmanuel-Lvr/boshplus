@@ -1,4 +1,5 @@
 import { eraseForum } from './community';
+import { eraseEntitlement } from './entitlement';
 import { DbError, rpc, type DbConfig } from './supabase';
 
 /**
@@ -80,6 +81,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] forum content could not be removed (is supabase/migrations/0002_community.sql applied?)');
+  }
+  // So does their Premium record. (Same tolerance: a database without that migration has nothing to remove.)
+  try {
+    await eraseEntitlement(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] Premium record could not be removed (is supabase/migrations/0004_entitlements.sql applied?)');
   }
   const secret = env.CLERK_SECRET_KEY?.trim();
   if (!secret) return { documents, accountDeleted: false };

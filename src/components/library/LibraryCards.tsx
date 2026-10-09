@@ -161,10 +161,10 @@ export function SmartPracticeCard({ weak, questions, minutes, xp, onStart }: { w
 const PERKS = [
   { icon: 'picture_as_pdf', label: 'PDF' },
   { icon: 'cloud_off', label: 'Offline' },
-  { icon: 'fact_check', label: 'Solutions' },
-  { icon: 'library_books', label: 'Exam Papers' },
+  { icon: 'fact_check', label: 'Marking' },
+  { icon: 'auto_stories', label: 'More papers' },
 ];
-const CHECKS = ['Download practice papers', 'Offline access', 'Solution PDFs', 'Full exam library'];
+const CHECKS = ['Download practice papers as PDFs', 'Marking scheme with explanations', 'Read them offline, no data needed', 'A fresh paper for every subject'];
 
 /** Premium offline upsell, written as part of the study flow rather than an ad. */
 export function OfflinePromoCard({ onUnlock }: { onUnlock: () => void }) {
@@ -209,7 +209,7 @@ export function OfflinePromoCard({ onUnlock }: { onUnlock: () => void }) {
       </View>
 
       <View className="mt-4">
-        <TactileButton label="Unlock Premium" tone="reward" radius={14} labelWeight="900" trailingIcon="workspace_premium" onPress={onUnlock} />
+        <TactileButton label="See Premium" tone="reward" radius={14} labelWeight="900" trailingIcon="workspace_premium" onPress={onUnlock} />
       </View>
     </View>
   );

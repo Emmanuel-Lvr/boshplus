@@ -21,6 +21,7 @@ import { useT } from '@/i18n';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
+import { usePremium } from '@/premium/store';
 import { useProgress, type Progress } from '@/store/user';
 import { colors } from '@/theme';
 
@@ -103,6 +104,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const t = useT();
   const progress = useProgress();
+  const premium = usePremium();
   const { name, streak, level, xp, xpForNextLevel, totalXp } = progress;
   const levelPct = (xp / xpForNextLevel) * 100;
   const bestScores = usePapersStore((st) => st.best);
@@ -157,7 +159,7 @@ export default function ProfileScreen() {
               style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
             >
               <Text variant="label-sm" weight="900" className="tracking-wide text-on-secondary-container">
-                Free Plan · Upgrade
+                {premium ? 'Premium' : 'Free Plan · See Premium'}
               </Text>
             </Pressable>
           </View>

@@ -6,6 +6,7 @@ import { useAiPapers } from '@/store/ai-papers';
 import { useQuestionBank } from '@/store/question-bank';
 import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
+import { usePremiumStore } from '@/premium/store';
 import { useSettingsStore } from '@/store/settings';
 import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
@@ -171,4 +172,6 @@ export function wipeLocalAccountData(): void {
   useAcademicStore.setState({ profile: null, epoch: 0 });
   // Being on the league board is a choice of this student's, so it must not carry over to whoever signs in next.
   useSettingsStore.setState({ leagueJoined: false });
+  // Premium belongs to the account too: the next student on this phone must not get it.
+  usePremiumStore.getState().reset();
 }

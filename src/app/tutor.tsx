@@ -31,7 +31,7 @@ import { useAcademicProfile } from '@/store/academic';
 import { useScanStore } from '@/store/scan';
 import { useSettingsStore } from '@/store/settings';
 import { FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, threadOf, useTutorStore, type Chat } from '@/store/tutor';
-import { useUserStore } from '@/store/user';
+import { usePremium } from '@/premium/store';
 import { colors, glass, shadowSm } from '@/theme';
 
 const BUBBLE_RADIUS = 16;
@@ -107,7 +107,7 @@ export default function TutorScreen() {
   const chats = useTutorStore((st) => st.chats[profile.path]) ?? NO_CHATS;
   const activeChatId = useTutorStore((st) => st.activeChat[profile.path]);
   const usage = useTutorStore((st) => st.usage);
-  const premium = useUserStore((st) => st.premium);
+  const premium = usePremium();
   const left = questionsLeft(usage, premium);
   const lastId = thread.at(-1)?.id;
   const lastAssistantId = [...thread].reverse().find((m) => m.role === 'assistant' && !m.error)?.id;
