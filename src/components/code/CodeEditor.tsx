@@ -46,6 +46,8 @@ export interface CodeEditorProps {
   /** Do not let the student type (a finished, shared snippet). */
   readOnly?: boolean;
   accessibilityLabel?: string;
+  /** A line (1-based) to mark as the one that went wrong. */
+  errorLine?: number | null;
 }
 
 interface ChromeHandle {
@@ -55,7 +57,7 @@ interface ChromeHandle {
 
 /** Line numbers and the band under the caret's line. They are separate from the text so scrolling never re-renders the code. */
 const Chrome = memo(
-  forwardRef<ChromeHandle, { lines: number; lineHeight: number; fontSize: number; gutter: number }>(function Chrome({ lines, lineHeight, fontSize, gutter }, ref) {
+  forwardRef<ChromeHandle, { lines: number; lineHeight: number; fontSize: number; gutter: number; errorLine?: number | null }>(function Chrome({ lines, lineHeight, fontSize, gutter, errorLine }, ref) {
     const [scroll, setScroll] = useState(0);
     const [caret, setCaret] = useState(0);
     useImperativeHandle(ref, () => ({ setScroll, setCaretLine: setCaret }), []);
@@ -63,6 +65,13 @@ const Chrome = memo(
     return (
       <>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: PAD_TOP + caret * lineHeight - scroll, height: lineHeight, backgroundColor: BAND }} />
+        {errorLine && errorLine >= 1 && errorLine <= lines ? (
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            style={{ position: 'absolute', left: 0, right: 0, top: PAD_TOP + (errorLine - 1) * lineHeight - scroll, height: lineHeight, backgroundColor: 'rgba(255,90,110,0.22)', borderLeftWidth: 3, borderLeftColor: '#ff5a6e' }}
+          />
+        ) : null}
         <View pointerEvents="none" style={{ width: gutter, overflow: 'hidden' }}>
           <Text
             accessible={false}
@@ -82,7 +91,7 @@ const Chrome = memo(
  * the colours are drawn by the same text engine that places the caret and nothing can drift out of line. Long lines scroll
  * sideways instead of wrapping, so each line number stays beside its line.
  */
-export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEditor({ value, onChangeText, grammar, fontSize, readOnly, accessibilityLabel = 'Code editor' }, ref) {
+export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEditor({ value, onChangeText, grammar, fontSize, readOnly, accessibilityLabel = 'Code editor', errorLine }, ref) {
   const input = useRef<TextInput>(null);
   const chrome = useRef<ChromeHandle>(null);
   const selection = useRef({ start: 0, end: 0 });
@@ -155,7 +164,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
       style={{ flex: 1, backgroundColor: EDITOR_BG, flexDirection: 'row', overflow: 'hidden' }}
       onLayout={(e) => setBox({ width: Math.round(e.nativeEvent.layout.width), height: Math.round(e.nativeEvent.layout.height) })}
     >
-      <Chrome ref={chrome} lines={lines} lineHeight={lineHeight} fontSize={fontSize} gutter={gutter} />
+      <Chrome ref={chrome} lines={lines} lineHeight={lineHeight} fontSize={fontSize} gutter={gutter} errorLine={errorLine} />
       <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         <TextInput
           ref={input}

@@ -34,7 +34,15 @@ const peek = (p: Program): string => {
     const named = /<title>\s*([^<]+?)\s*<\/title>/i.exec(first) ?? /<h1[^>]*>\s*([^<]+?)\s*<\/h1>/i.exec(first);
     if (named) return named[1].slice(0, 60);
   }
-  const line = first.split('\n').find((l) => l.trim() !== '' && !/^\s*(#|\/\/|\/\*|<!|<\/?html|<\/?head|<meta)/i.test(l));
+  const lines = first.split('\n');
+  const meaningful = (l: string) => l.trim() !== '' && !/^\s*(#|\/\/|\/\*|\*|--|<!|<\/?html|<\/?head|<meta)/i.test(l);
+  if (p.language === 'c' || p.language === 'cpp') {
+    // Headers and `using namespace std;` say nothing about the program: show the first line of what it does.
+    const at = lines.findIndex((l) => /\bmain\s*\(/.test(l));
+    const body = at === -1 ? undefined : lines.slice(at + 1).find((l) => meaningful(l) && l.trim() !== '{' && l.trim() !== '}');
+    if (body) return body.trim().slice(0, 60);
+  }
+  const line = lines.find((l) => meaningful(l) && !/^\s*(using\s+namespace|import\s)/.test(l));
   return (line ?? '').trim().slice(0, 60);
 };
 
@@ -58,6 +66,8 @@ export default function CodePlaygroundHome() {
   // The language tiles, three to a row.
   const rows = Array.from({ length: Math.ceil(LANGUAGES.length / 3) }, (_, r) => LANGUAGES.slice(r * 3, r * 3 + 3));
 
+  // Someone with programs already knows what the languages are: the tiles shrink to one short row each.
+  const compact = mine.length > 0;
   const latest = mine[0];
   const others = mine.slice(1);
   const visibleOthers = showAll ? others : others.slice(0, SHOWN_PROGRAMS);
@@ -66,6 +76,20 @@ export default function CodePlaygroundHome() {
   const open = (id: string) => router.push({ pathname: '/study-tools/code-editor', params: { program: id } });
 
   const start = (example: Example) => {
+    // The same example opened again and never edited is the same program: carry on with it instead of adding a copy.
+    const untouched = mine.find(
+      (p) =>
+        p.language === example.language &&
+        p.name === example.title &&
+        p.input === (example.input ?? '') &&
+        p.files.length === example.files.length &&
+        p.files.every((f, i) => f.name === example.files[i].name && f.content === example.files[i].content),
+    );
+    if (untouched) {
+      haptic.tap();
+      open(untouched.id);
+      return;
+    }
     const id = create({ language: example.language, name: example.title, files: example.files, input: example.input });
     if (!id) {
       Alert.alert('Too many programs', `This phone holds ${MAX_PROGRAMS} programs. Delete one you no longer need to make room.`);
@@ -136,7 +160,7 @@ export default function CodePlaygroundHome() {
         {/* 2. New program: three equal tiles, nothing to read */}
         <View className="gap-space-sm">
           <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-            Start something new
+            {compact ? 'New program' : 'Start something new'}
           </Text>
           {rows.map((row, r) => (
             <View key={r} className="flex-row gap-space-sm">
@@ -153,25 +177,38 @@ export default function CodePlaygroundHome() {
                         containerStyle={{ flex: 1 }}
                         style={{ flex: 1 }}
                       >
-                        <View className="flex-1 items-center gap-2 rounded-2xl bg-surface-container-lowest px-2 py-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-                          <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: bg }}>
-                            <Text variant="headline-sm" weight="900" style={{ color: fg, fontSize: l.mark.length > 2 ? 16 : 20 }}>
-                              {l.mark}
+                        {compact ? (
+                          <View className="flex-1 flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-2 py-2" style={{ minHeight: 56, boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
+                            <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: bg }}>
+                              <Text variant="label-md" weight="900" style={{ color: fg, fontSize: l.mark.length > 2 ? 12 : 14 }}>
+                                {l.mark}
+                              </Text>
+                            </View>
+                            <Text variant="label-lg" weight="800" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="min-w-0 flex-1">
+                              {l.id === 'web' ? 'Web' : l.name}
                             </Text>
                           </View>
-                          <Text variant="body-lg" weight="900" numberOfLines={1} style={{ textAlign: 'center' }}>
-                            {l.name}
-                          </Text>
-                          <Text variant="label-sm" className="text-center text-on-surface-variant" numberOfLines={2}>
-                            {KNOWS[l.id]}
-                          </Text>
-                          <View className="mt-1 flex-row items-center gap-0.5 rounded-full px-3 py-1" style={{ backgroundColor: bg }}>
-                            <Icon name="add" size={16} color={fg} />
-                            <Text variant="label-sm" weight="900" style={{ color: fg }}>
-                              New
+                        ) : (
+                          <View className="flex-1 items-center gap-2 rounded-2xl bg-surface-container-lowest px-2 py-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
+                            <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: bg }}>
+                              <Text variant="headline-sm" weight="900" style={{ color: fg, fontSize: l.mark.length > 2 ? 16 : 20 }}>
+                                {l.mark}
+                              </Text>
+                            </View>
+                            <Text variant="body-lg" weight="900" numberOfLines={1} style={{ textAlign: 'center' }}>
+                              {l.name}
                             </Text>
+                            <Text variant="label-sm" className="text-center text-on-surface-variant" numberOfLines={2}>
+                              {KNOWS[l.id]}
+                            </Text>
+                            <View className="mt-1 flex-row items-center gap-0.5 rounded-full px-3 py-1" style={{ backgroundColor: bg }}>
+                              <Icon name="add" size={16} color={fg} />
+                              <Text variant="label-sm" weight="900" style={{ color: fg }}>
+                                New
+                              </Text>
+                            </View>
                           </View>
-                        </View>
+                        )}
                       </PressScale>
                     </Reveal>
                   </View>

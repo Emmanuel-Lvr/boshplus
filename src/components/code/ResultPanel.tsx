@@ -1,5 +1,6 @@
+import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text as RNText, TextInput, View } from 'react-native';
 
 import { images } from '@/assets';
@@ -14,7 +15,7 @@ const PANEL_TOP = '#161a29';
 const MONO_TEXT = { fontFamily: MONO, fontSize: 14, lineHeight: 21 } as const;
 
 /** The bottom panel of the editor: a title, a collapse button and whatever the program produced. */
-export function ResultPanel({ title, note, open, onToggle, height, children }: { title: string; note?: string; open: boolean; onToggle: () => void; height: number; children: ReactNode }) {
+export function ResultPanel({ title, note, icon = 'terminal', open, onToggle, height, children }: { title: string; note?: string; icon?: string; open: boolean; onToggle: () => void; height: number; children: ReactNode }) {
   return (
     <View style={{ backgroundColor: PANEL_BG, height: open ? height : undefined }}>
       <Pressable
@@ -25,7 +26,7 @@ export function ResultPanel({ title, note, open, onToggle, height, children }: {
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: PANEL_TOP, borderTopLeftRadius: 18, borderTopRightRadius: 18 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-          <Icon name="terminal" size={18} color="#94a3b8" />
+          <Icon name={icon} size={18} color="#94a3b8" />
           <RNText style={{ color: '#ffffff', fontWeight: '800', fontSize: 15 }}>{title}</RNText>
           {note ? (
             <RNText numberOfLines={1} style={{ color: '#fcd34d', fontWeight: '700', fontSize: 12, flexShrink: 1 }}>
@@ -36,6 +37,50 @@ export function ResultPanel({ title, note, open, onToggle, height, children }: {
         <Icon name={open ? 'expand_more' : 'expand_less'} size={22} color="#cbd5e1" />
       </Pressable>
       {open ? <View style={{ flex: 1 }}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** Copies what the program printed (a student pastes it into homework or a message). */
+function CopyOutput({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={copied ? 'Output copied' : 'Copy the output'}
+      onPress={async () => {
+        await Clipboard.setStringAsync(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      style={{ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8 }}
+    >
+      <Icon name={copied ? 'check' : 'content_copy'} size={16} color="#a5b4fc" />
+      <RNText style={{ color: '#a5b4fc', fontWeight: '800', fontSize: 13 }}>{copied ? 'Copied' : 'Copy'}</RNText>
+    </Pressable>
+  );
+}
+
+/** One quiet line saying how the program was run; tap it for the details. */
+function NotesRow({ notes }: { notes: string[] }) {
+  const [open, setOpen] = useState(false);
+  if (notes.length === 0) return null;
+  return (
+    <View style={{ backgroundColor: 'rgba(252,211,77,0.08)', borderRadius: 10, overflow: 'hidden' }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((v) => !v)} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 }}>
+        <Icon name="info" size={16} color="#fcd34d" />
+        <RNText style={{ flex: 1, color: '#fde68a', fontSize: 13, fontWeight: '700' }}>How this ran here</RNText>
+        <Icon name={open ? 'expand_less' : 'expand_more'} size={20} color="#fcd34d" />
+      </Pressable>
+      {open ? (
+        <View style={{ paddingHorizontal: 10, paddingBottom: 10, gap: 8 }}>
+          {notes.map((n) => (
+            <RNText key={n} style={{ color: '#fde68a', fontSize: 12, lineHeight: 17 }}>
+              {n}
+            </RNText>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -81,6 +126,8 @@ export function OutputBody({
   message,
   result,
   limits,
+  notes,
+  sourceLine,
   onAsk,
 }: {
   language: Exclude<LanguageId, 'web'>;
@@ -90,6 +137,10 @@ export function OutputBody({
   result: RunResult | null;
   /** What this language cannot do, shown while nothing has run yet. */
   limits?: string;
+  /** What was changed for the interpreter before running (C and C++). */
+  notes?: string[];
+  /** The text of the line that went wrong, to show with the error. */
+  sourceLine?: string | null;
   onAsk: () => void;
 }) {
   const printWord = language === 'python' ? 'print(...)' : language === 'javascript' ? 'console.log(...)' : language === 'c' ? 'printf(...)' : language === 'sql' ? 'SELECT ...' : 'cout << ...';
@@ -99,7 +150,7 @@ export function OutputBody({
     body = (
       <View style={{ gap: 6 }}>
         <RNText style={{ ...MONO_TEXT, color: '#e2e8f0' }}>{language === 'python' ? 'Getting Python ready...' : language === 'c' || language === 'cpp' ? 'Getting the C runner ready...' : language === 'sql' ? 'Getting SQL ready...' : 'Getting ready...'}</RNText>
-        {message ? <RNText style={{ color: '#94a3b8', fontSize: 13, lineHeight: 19 }}>{message}</RNText> : null}
+        {message && !/^Starting/.test(message) ? <RNText style={{ color: '#94a3b8', fontSize: 13, lineHeight: 19 }}>{message}</RNText> : null}
       </View>
     );
   } else if (phase === 'running') {
@@ -108,11 +159,15 @@ export function OutputBody({
     body = <RNText style={{ color: '#ff9aa9', fontSize: 14, lineHeight: 20 }}>{message || 'The program could not start. Check your internet connection and press Run again.'}</RNText>;
   } else if (!result) {
     body = (
-      <View style={{ alignItems: 'center', gap: 8, paddingVertical: 10 }}>
-        <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 56, height: 56 }} accessibilityLabel="Ollie" />
-        <RNText style={{ color: '#e2e8f0', fontSize: 15, fontWeight: '800' }}>Ready when you are</RNText>
-        <RNText style={{ color: '#94a3b8', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Press Run to see what your program prints here.</RNText>
-        {limits ? <RNText style={{ color: '#fcd34d', fontSize: 12, lineHeight: 17, textAlign: 'center' }}>{limits}</RNText> : null}
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityLabel="Ollie" />
+          <View style={{ flex: 1 }}>
+            <RNText style={{ color: '#e2e8f0', fontSize: 15, fontWeight: '800' }}>Ready when you are</RNText>
+            <RNText style={{ color: '#94a3b8', fontSize: 13, lineHeight: 18 }}>Press Run to see what your program prints here.</RNText>
+          </View>
+        </View>
+        {limits ? <RNText style={{ color: '#fcd34d', fontSize: 12, lineHeight: 17 }}>{limits}</RNText> : null}
       </View>
     );
   } else {
@@ -137,8 +192,16 @@ export function OutputBody({
         {result.error ? (
           <View style={{ backgroundColor: 'rgba(255,123,143,0.12)', borderRadius: 12, padding: 12, gap: 6 }}>
             <RNText style={{ color: '#ff9aa9', fontWeight: '900', fontSize: 15 }}>Something went wrong{result.error.line ? ` on line ${result.error.line}` : ''}</RNText>
+            {sourceLine && sourceLine.trim() !== '' ? (
+              <View style={{ backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}>
+                <RNText numberOfLines={2} style={{ ...MONO_TEXT, fontSize: 12, color: '#fecdd3' }}>
+                  {sourceLine.trim()}
+                </RNText>
+              </View>
+            ) : null}
             <RNText selectable style={{ ...MONO_TEXT, fontSize: 13, color: '#fecdd3' }}>
-              {result.error.name}: {result.error.message}
+              {result.error.name === 'NotAvailable' || result.error.name === 'Error' ? '' : `${result.error.name}: `}
+              {result.error.message}
             </RNText>
             {hint ? <RNText style={{ color: '#e2e8f0', fontSize: 14, lineHeight: 20 }}>{hint}</RNText> : null}
             <Pressable accessibilityRole="button" onPress={onAsk} style={{ alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' }}>
@@ -148,9 +211,11 @@ export function OutputBody({
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon name="check_circle" size={18} color="#4ade80" />
-            <RNText style={{ color: '#4ade80', fontWeight: '700', fontSize: 13 }}>Finished in {(result.ms / 1000).toFixed(2)} seconds</RNText>
+            <RNText style={{ flex: 1, color: '#4ade80', fontWeight: '700', fontSize: 13 }}>Finished in {(result.ms / 1000).toFixed(2)} seconds</RNText>
+            {result.lines.length > 0 ? <CopyOutput text={result.lines.map((l) => l.text).join('\n')} /> : null}
           </View>
         )}
+        <NotesRow notes={notes ?? []} />
       </View>
     );
   }

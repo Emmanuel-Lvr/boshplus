@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard, Pressable, ScrollView, Share, Text as RNText, View } from 'react-native';
+import { Alert, Keyboard, LayoutAnimation, Pressable, ScrollView, Share, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CodeEditor, MONO, type CodeEditorHandle } from '@/components/code/CodeEditor';
@@ -18,7 +18,7 @@ import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { haptic } from '@/lib/haptics';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { normalizeTyped, symbolKeys } from '@/studytools/code/edit';
-import { findUnsupported } from '@/studytools/code/cppCheck';
+import { prepareCpp } from '@/studytools/code/cppCheck';
 import { examplesFor, type Example } from '@/studytools/code/examples';
 import { asksForInput, fileLabel, getLanguage, grammarFor } from '@/studytools/code/languages';
 import { errorPrompt, explainPrompt } from '@/studytools/code/ollie';
@@ -27,7 +27,6 @@ import { TEXT_SIZES, useCodeStore, type Program, type TextSize } from '@/studyto
 import { recordLab } from '@/studytools/game/store';
 import { colors } from '@/theme';
 
-const NEXT_SIZE: Record<TextSize, TextSize> = { small: 'medium', medium: 'large', large: 'small' };
 const SIZE_LABEL: Record<TextSize, string> = { small: 'Small', medium: 'Medium', large: 'Large' };
 
 interface ConsoleLine {
@@ -89,7 +88,11 @@ function Editor({ program }: { program: Program }) {
   const [open, setOpen] = useState(true);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
-  const [menu, setMenu] = useState<'main' | 'examples' | null>(null);
+  /** What was translated for the interpreter on the last run (shown under the output). */
+  const [notes, setNotes] = useState<string[]>([]);
+  /** The code the last result belongs to (so a marked line goes away as soon as the code changes). */
+  const [codeAtRun, setCodeAtRun] = useState('');
+  const [menu, setMenu] = useState<'main' | 'examples' | 'size' | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [area, setArea] = useState(0);
   // Web page: what the frame shows, what it logged, and which text it was built from.
@@ -102,10 +105,15 @@ function Editor({ program }: { program: Program }) {
 
   const draftSignature = fileNames.map((n) => files.drafts[n] ?? '').join('\u0000');
   const needsInput = asksForInput(program.language, code);
+  // The line to mark in the editor: the one the last run named, until the student changes that file.
+  const markedLine = !isWeb && result?.error?.line && result.error.line <= code.split('\n').length && codeAtRun === code ? result.error.line : null;
+  const sourceLine = markedLine ? code.split('\n')[markedLine - 1] : null;
   const showPanel = keyboard === 0;
-  const panelHeight = Math.max(150, Math.min(isWeb ? 360 : 300, area - 150));
+  const panelHeight = Math.max(150, Math.min(isWeb ? 300 : 300, area - (isWeb ? 220 : 150)));
 
   const phase: Phase = running ? (runner.status === 'running' ? 'running' : 'preparing') : runner.status === 'failed' ? 'failed' : result ? 'done' : 'idle';
+  // Before the first run there is nothing to show but a hint: keep the panel small so the code gets the room.
+  const idle = !isWeb && phase === 'idle' && !result;
 
   const confirmPython = (then: () => void) => {
     if (program.language !== 'python' || pythonNoticeSeen) {
@@ -134,6 +142,8 @@ function Editor({ program }: { program: Program }) {
 
   const onRun = () => {
     if (running) return;
+    // The panel grows to make room for the output: ease it rather than jump.
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     Keyboard.dismiss();
     files.flush();
     setOpen(true);
@@ -142,17 +152,22 @@ function Editor({ program }: { program: Program }) {
       refreshPage();
       return;
     }
-    // C and C++ run in a small interpreter: say plainly when the code uses something it does not have.
-    const unsupported = language.engine === 'cpp' ? findUnsupported(code) : null;
-    if (unsupported) {
-      setResult({ ok: false, lines: [], ms: 0, error: { name: 'NotAvailable', message: unsupported.message, line: unsupported.line } });
+    // C and C++ run in a small interpreter: new / delete / nullptr are translated for it, and anything it still cannot read
+    // is explained in plain words instead of being sent to it.
+    const prepared = language.engine === 'cpp' ? prepareCpp(code) : null;
+    if (prepared?.problem) {
+      setNotes([]);
+      setCodeAtRun(code);
+      setResult({ ok: false, lines: [], ms: 0, error: { name: 'NotAvailable', message: prepared.problem.message, line: prepared.problem.line } });
       haptic.error();
       return;
     }
+    setNotes(prepared?.notes ?? []);
     confirmPython(async () => {
       setResult(null);
+      setCodeAtRun(code);
       setRunning(true);
-      const res = await runner.run({ code, stdin: program.input });
+      const res = await runner.run({ code: prepared?.code ?? code, stdin: program.input });
       setRunning(false);
       setResult(res);
       if (res.ok) {
@@ -174,7 +189,8 @@ function Editor({ program }: { program: Program }) {
       ranRef.current = false;
       recordLab('run', 'web');
     }
-  }, []);
+    // setLines is a state setter (stable): listed because the compiler infers it.
+  }, [setLines]);
 
   const allFilesText = () => program.files.map((f) => `/* ${f.name} */\n${files.drafts[f.name] ?? f.content}`).join('\n\n');
   const ask = () => {
@@ -208,9 +224,21 @@ function Editor({ program }: { program: Program }) {
     { id: 'share', label: 'Share the code', icon: 'ios_share' },
     { id: 'delete', label: 'Delete this program', icon: 'delete', destructive: true },
   ];
+  // Three plain choices with a tick on the current one, instead of a row that cycles when tapped.
+  const sizeItems: MenuItem[] = (['small', 'medium', 'large'] as TextSize[]).map((size) => ({
+    id: `size:${size}`,
+    label: `${SIZE_LABEL[size]}  (${TEXT_SIZES[size]} pt)`,
+    icon: size === textSize ? 'check_circle' : 'radio_button_unchecked',
+  }));
   const exampleItems: MenuItem[] = examplesFor(program.language).map((e) => ({ id: e.id, label: e.title, icon: 'description' }));
 
   const onMenu = async (id: string) => {
+    if (menu === 'size') {
+      setMenu(null);
+      const chosen = id.replace('size:', '') as TextSize;
+      if (chosen in TEXT_SIZES) setTextSize(chosen);
+      return;
+    }
     if (menu === 'examples') {
       const e = examplesFor(program.language).find((x) => x.id === id);
       setMenu(null);
@@ -218,7 +246,7 @@ function Editor({ program }: { program: Program }) {
       return;
     }
     if (id === 'rename') setRenaming(true);
-    else if (id === 'size') setTextSize(NEXT_SIZE[textSize]);
+    else if (id === 'size') setTimeout(() => setMenu('size'), 50);
     else if (id === 'examples') setTimeout(() => setMenu('examples'), 50);
     else if (id === 'paste') {
       const text = normalizeTyped((await Clipboard.getStringAsync().catch(() => '')) ?? '');
@@ -324,7 +352,7 @@ function Editor({ program }: { program: Program }) {
       {/* Code, a few symbol keys, and what came out */}
       <View className="flex-1" onLayout={(e) => setArea(Math.round(e.nativeEvent.layout.height))}>
         <View className="flex-1" style={{ minHeight: 120 }}>
-          <CodeEditor ref={editor} value={code} onChangeText={(t) => files.edit(current, t)} grammar={grammar} fontSize={TEXT_SIZES[textSize]} accessibilityLabel={`Code editor, ${current}`} />
+          <CodeEditor ref={editor} value={code} onChangeText={(t) => files.edit(current, t)} errorLine={markedLine} grammar={grammar} fontSize={TEXT_SIZES[textSize]} accessibilityLabel={`Code editor, ${current}`} />
         </View>
         {keyboard > 0 ? (
           <SymbolBar
@@ -340,30 +368,43 @@ function Editor({ program }: { program: Program }) {
 
         {showPanel ? (
           isWeb ? (
-            <ResultPanel title="Your page" note={stale ? 'You changed it. Press Run' : undefined} open={open} onToggle={() => setOpen((v) => !v)} height={panelHeight}>
+            <ResultPanel title="Your page" icon="web" note={stale ? 'You changed it. Press Run' : undefined} open={open} onToggle={() => setOpen((v) => !v)} height={panelHeight}>
               <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
                 <CodeSandbox html={page.html} reload={pageKey} session={pageSession} job={null} onMessage={onPageMessage} dom={{ style: { flex: 1 }, containerStyle: { flex: 1 }, scrollEnabled: true }} />
               </View>
               {lines.length > 0 || page.warnings.length > 0 ? (
-                <ScrollView style={{ maxHeight: 74, backgroundColor: '#0b0d16' }} contentContainerStyle={{ padding: 10, gap: 2 }}>
-                  {page.warnings.map((w) => (
-                    <RNText key={w} style={{ color: '#fcd34d', fontFamily: MONO, fontSize: 12 }}>
-                      {w}
+                <View style={{ backgroundColor: '#0b0d16' }}>
+                  <View style={{ minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 12, backgroundColor: '#12162a' }}>
+                    <RNText style={{ color: '#cbd5e1', fontWeight: '800', fontSize: 12, letterSpacing: 0.6 }}>
+                      CONSOLE
+                      {lines.some((l) => l.level === 'error') ? (
+                        <RNText style={{ color: '#ff9aa9' }}>{`  ·  ${lines.filter((l) => l.level === 'error').length} ${lines.filter((l) => l.level === 'error').length === 1 ? 'error' : 'errors'}`}</RNText>
+                      ) : null}
                     </RNText>
-                  ))}
-                  {lines.map((l, i) => (
-                    <RNText key={i} selectable style={{ color: LINE_COLOR[l.level], fontFamily: MONO, fontSize: 12, lineHeight: 17 }}>
-                      {l.level === 'error' ? 'Error: ' : l.level === 'warn' ? 'Warning: ' : ''}
-                      {l.text}
-                    </RNText>
-                  ))}
-                </ScrollView>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Clear the console" onPress={() => setLines([])} style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 12 }}>
+                      <RNText style={{ color: '#a5b4fc', fontWeight: '800', fontSize: 12 }}>Clear</RNText>
+                    </Pressable>
+                  </View>
+                  <ScrollView style={{ maxHeight: 84 }} contentContainerStyle={{ padding: 10, gap: 2 }}>
+                    {page.warnings.map((w) => (
+                      <RNText key={w} style={{ color: '#fcd34d', fontFamily: MONO, fontSize: 12 }}>
+                        {w}
+                      </RNText>
+                    ))}
+                    {lines.map((l, i) => (
+                      <RNText key={i} selectable style={{ color: LINE_COLOR[l.level], fontFamily: MONO, fontSize: 12, lineHeight: 17 }}>
+                        {l.level === 'error' ? 'Error: ' : l.level === 'warn' ? 'Warning: ' : ''}
+                        {l.text}
+                      </RNText>
+                    ))}
+                  </ScrollView>
+                </View>
               ) : null}
             </ResultPanel>
           ) : (
-            <ResultPanel title="Output" open={open} onToggle={() => setOpen((v) => !v)} height={panelHeight + (needsInput ? 110 : 0)}>
+            <ResultPanel title="Output" open={open} onToggle={() => setOpen((v) => !v)} height={(idle ? Math.min(panelHeight, 150) : panelHeight) + (needsInput ? 110 : 0)}>
               {needsInput ? <InputBox language={program.language} value={program.input} onChange={(t) => setInput(program.id, t)} /> : null}
-              <OutputBody language={program.language as 'python' | 'javascript' | 'c' | 'cpp' | 'sql'} phase={phase} message={runner.message} result={result} limits={language.limits} onAsk={ask} />
+              <OutputBody language={program.language as 'python' | 'javascript' | 'c' | 'cpp' | 'sql'} phase={phase} message={runner.message} result={result} limits={language.limits} notes={notes} sourceLine={sourceLine} onAsk={ask} />
             </ResultPanel>
           )
         ) : null}
@@ -376,9 +417,12 @@ function Editor({ program }: { program: Program }) {
           accessibilityLabel="Ask Ollie about this code"
           onPress={ask}
           className="items-center justify-center rounded-2xl"
-          style={{ width: 56, height: 52, backgroundColor: colors['tertiary-fixed'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+          style={{ width: 72, height: 52, gap: 1, backgroundColor: colors['tertiary-fixed'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
         >
-          <Icon name="psychology" size={26} color={colors.tertiary} />
+          <Icon name="psychology" size={24} color={colors.tertiary} />
+          <Text variant="label-sm" weight="900" style={{ color: colors['on-tertiary-fixed'], fontSize: 11 }}>
+            Ollie
+          </Text>
         </Pressable>
         <View style={{ flex: 1 }}>
           <TactileButton label={running ? 'Running...' : 'Run'} tone="success" size="lg" leadingIcon={running ? undefined : 'play_arrow'} labelWeight="900" disabled={running} onPress={onRun} />
@@ -392,8 +436,8 @@ function Editor({ program }: { program: Program }) {
 
       <ActionMenu
         visible={menu !== null}
-        title={menu === 'examples' ? 'Start from an example' : program.name}
-        items={menu === 'examples' ? exampleItems : menuItems}
+        title={menu === 'examples' ? 'Start from an example' : menu === 'size' ? 'Text size' : program.name}
+        items={menu === 'examples' ? exampleItems : menu === 'size' ? sizeItems : menuItems}
         onSelect={onMenu}
         onClose={() => setMenu(null)}
       />

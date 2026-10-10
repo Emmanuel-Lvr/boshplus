@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as join_ } from 'node:path';
 
-import { findUnsupported, stripLiterals } from '@/studytools/code/cppCheck';
+import { findUnsupported, prepareCpp, stripLiterals } from '@/studytools/code/cppCheck';
 import { autoIndent, insertAt, normalizeTyped, symbolKeys } from '@/studytools/code/edit';
 import { EXAMPLES, examplesFor, starterFor } from '@/studytools/code/examples';
 import { tokenize } from '@/studytools/code/highlight';
@@ -141,7 +141,7 @@ describe('what the C and C++ interpreter cannot read', () => {
 
   it('names new, delete and nullptr, with the line and what to use instead', () => {
     expect(findUnsupported(heap)).toMatchObject({ line: 5, feature: 'new' });
-    expect(findUnsupported(heap)?.message).toMatch(/fixed-size array/);
+    expect(findUnsupported(heap)?.message).toMatch(/Declare an array instead/);
     expect(findUnsupported('int main() {\n  int a[3];\n  delete[] a;\n}')).toMatchObject({ line: 3, feature: 'delete' });
     expect(findUnsupported('int* p = nullptr;')).toMatchObject({ feature: 'nullptr' });
     expect(findUnsupported('class A {};')).toMatchObject({ feature: 'class' });
@@ -154,6 +154,58 @@ describe('what the C and C++ interpreter cannot read', () => {
     expect(findUnsupported('cout << "new and nullptr";')).toBeNull();
     expect(findUnsupported("char c = 'n';\nprintf(\"class\\n\");")).toBeNull();
     expect(stripLiterals('a /* x\ny */ b // c\n"d"')).toBe('a \n b \n ');
+  });
+
+  const PROGRAMS: Record<string, { src: string; input?: string }> = {
+    user: { src: '#include <iostream>\nusing namespace std;\nint main() {\n    int n = 5;\n    // Allocate\n    int* arr = new int[n];\n    for (int i = 0; i < n; i++) { arr[i] = (i + 1) * 10; }\n    for (int i = 0; i < n; i++) { cout << arr[i] << " "; }\n    cout << endl;\n    delete[] arr;\n    arr = nullptr;\n    return 0;\n}\n' },
+    scalar: { src: '#include <iostream>\nusing namespace std;\nint main() {\n    int* p = new int(42);\n    *p = *p + 8;\n    cout << *p << endl;\n    delete p;\n    p = NULL;\n    return 0;\n}\n' },
+    cin: { src: '#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    double* v = new double[n];\n    double s = 0;\n    for (int i = 0; i < n; i++) { cin >> v[i]; s += v[i]; }\n    cout << s / n << endl;\n    delete[] v;\n    return 0;\n}\n', input: '3\n1.5 2.5 3.5\n' },
+    reassign: { src: '#include <iostream>\nusing namespace std;\nint main() {\n    int* d = new int[3];\n    for (int i = 0; i < 3; i++) d[i] = i;\n    delete[] d;\n    d = new int[4]();\n    int t = 0;\n    for (int i = 0; i < 4; i++) t += d[i];\n    cout << t << endl;\n    delete[] d;\n    return 0;\n}\n' },
+    nullDecl: { src: '#include <iostream>\nusing namespace std;\nint main() {\n    int* p = nullptr;\n    int n = 3;\n    p = new int[n];\n    p[0] = 7; p[1] = 8; p[2] = 9;\n    cout << p[0] + p[1] + p[2] << endl;\n    delete[] p;\n    return 0;\n}\n' },
+  };
+
+  it('translates new, delete and nullptr statements, keeping every line where it was', () => {
+    const user = prepareCpp(PROGRAMS.user.src);
+    expect(user.problem).toBeNull();
+    expect(user.code).toContain('int arr__heap1[n]; int* arr = arr__heap1;');
+    expect(user.code).not.toMatch(/\bnew\b|\bdelete\b|nullptr/);
+    expect(user.code.split('\n').length).toBe(PROGRAMS.user.src.split('\n').length);
+    expect(user.notes.join(' ')).toMatch(/simulated/);
+    expect(user.notes.join(' ')).toMatch(/set a pointer to null/);
+    expect(prepareCpp(PROGRAMS.scalar.src).code).toContain('int p__heap1 = 42; int* p = &p__heap1;');
+    expect(prepareCpp(PROGRAMS.reassign.src).code).toContain('int d__heap2[4]; for (int d__heap2__i = 0; d__heap2__i < (4); d__heap2__i++) { d__heap2[d__heap2__i] = 0; } d = d__heap2;');
+    expect(prepareCpp(PROGRAMS.nullDecl.src).code).toContain('int* p;');
+  });
+
+  it('leaves comments, strings and programs without new alone', () => {
+    const plain = '// new int[3]; delete[] x;\nint main() {\n  printf("new int[3]; p = nullptr;");\n  return 0;\n}\n';
+    expect(prepareCpp(plain)).toEqual({ code: plain, notes: [], problem: null });
+  });
+
+  it('still reports what it cannot translate, with the line', () => {
+    const inExpression = 'int main() {\n  int* a;\n  foo(new int[3]);\n  return 0;\n}\n';
+    expect(prepareCpp(inExpression).problem).toMatchObject({ line: 3, feature: 'new' });
+    const compare = 'int main() {\n  int* p;\n  p = nullptr;\n  if (p == nullptr) { return 1; }\n  return 0;\n}\n';
+    expect(prepareCpp(compare).problem).toMatchObject({ line: 4, feature: 'nullptr' });
+    expect(prepareCpp('class A {};').problem).toMatchObject({ feature: 'class' });
+  });
+
+  const hasGpp = spawnSync('g++', ['--version']).status === 0;
+  (hasGpp ? it : it.skip)('a translated program means the same as the original: both build with real g++ and print the same', () => {
+    const dir = mkdtempSync(join_(tmpdir(), 'bosh-heap-'));
+    for (const [name, p] of Object.entries(PROGRAMS)) {
+      const run = (label: string, src: string) => {
+        const file = join_(dir, `${name}-${label}.cpp`);
+        writeFileSync(file, src);
+        const build = spawnSync('g++', ['-std=c++17', '-o', join_(dir, `${name}-${label}`), file], { encoding: 'utf8' });
+        // Compilers warn about variable-length arrays (a clang extension); only a failed build matters here.
+        expect({ name, label, status: build.status }).toEqual({ name, label, status: 0 });
+        return execFileSync(join_(dir, `${name}-${label}`), { input: p.input ?? '', encoding: 'utf8' });
+      };
+      const original = run('original', p.src);
+      const translated = run('translated', prepareCpp(p.src).code);
+      expect({ name, out: translated }).toEqual({ name, out: original });
+    }
   });
 
   it('lets every shipped C and C++ example through', () => {

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import * as Clipboard from 'expo-clipboard';
 import { Alert } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
@@ -162,11 +163,27 @@ describe('home', () => {
 
   it('says so when the phone is full', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    for (let i = 0; i < MAX_PROGRAMS; i += 1) newProgram('py-hello');
+    for (let i = 0; i < MAX_PROGRAMS; i += 1) useCodeStore.getState().create({ language: 'python', name: `Mine ${i}`, files: [{ name: 'main.py', content: `print(${i})` }] });
     const r = render(<CodePlaygroundHome />);
     pressLabel(r, 'New Python program');
     expect(alert).toHaveBeenCalledWith('Too many programs', expect.stringContaining(String(MAX_PROGRAMS)));
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('carries on with an untouched starter instead of adding a copy, but not once it was edited', () => {
+    const r = render(<CodePlaygroundHome />);
+    pressLabel(r, 'New Python program');
+    pressLabel(r, 'New Python program');
+    expect(sortedPrograms(useCodeStore.getState().programs)).toHaveLength(1);
+    expect(mockPush).toHaveBeenCalledTimes(2);
+    expect(mockPush.mock.calls[1][0]).toEqual(mockPush.mock.calls[0][0]);
+
+    const only = sortedPrograms(useCodeStore.getState().programs)[0];
+    act(() => {
+      useCodeStore.getState().updateFile(only.id, 'main.py', 'print("mine")');
+    });
+    pressLabel(r, 'New Python program');
+    expect(sortedPrograms(useCodeStore.getState().programs)).toHaveLength(2);
   });
 });
 
@@ -336,6 +353,24 @@ describe('editor: web page', () => {
     expect(text).toContain('Error: boom');
   });
 
+  it('labels the console, counts its errors and lets you clear it', () => {
+    mockParams = { program: newProgram('web-hello') };
+    const r = render(<CodeEditorRoute />);
+    expect(screenText(r)).not.toContain('CONSOLE');
+    message({ type: 'console', level: 'log', text: 'hello' });
+    message({ type: 'pageerror', message: 'boom' });
+    message({ type: 'pageerror', message: 'bang' });
+    const text = screenText(r);
+    expect(text).toContain('CONSOLE');
+    expect(text).toContain('2 errors');
+    expect(text).toContain('hello');
+    act(() => {
+      r.root.findAll((n) => n.props.accessibilityLabel === 'Clear the console' && typeof n.props.onPress === 'function')[0].props.onPress();
+    });
+    expect(screenText(r)).not.toContain('CONSOLE');
+    expect(screenText(r)).not.toContain('boom');
+  });
+
   it('tells you when the page is out of date, and Run brings it up to date', () => {
     mockParams = { program: newProgram('web-hello') };
     const r = render(<CodeEditorRoute />);
@@ -449,20 +484,46 @@ describe('pasting code', () => {
 });
 
 describe('C++ features the interpreter does not have', () => {
-  const heap = '#include <iostream>\nusing namespace std;\n\nint main() {\n    int n = 5;\n    int* arr = new int[n];\n    delete[] arr;\n    return 0;\n}\n';
+  const heap = '#include <iostream>\nusing namespace std;\n\nint main() {\n    int n = 5;\n    int* arr = new int[n];\n    delete[] arr;\n    arr = nullptr;\n    return 0;\n}\n';
 
-  it('says what is not available and where, without starting the interpreter', async () => {
+  it('runs new / delete / nullptr by translating them, and says so under the output', async () => {
     const id = useCodeStore.getState().create({ language: 'cpp', files: [{ name: 'main.cpp', content: heap }] })!;
+    mockParams = { program: id };
+    const seen: string[] = [];
+    mockRun = async (job) => {
+      seen.push(job.code);
+      return ok(['10 20 30 40 50 ']);
+    };
+    const r = render(<CodeEditorRoute />);
+    await pressRun(r);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toContain('int arr__heap1[n]; int* arr = arr__heap1;');
+    expect(seen[0]).not.toMatch(/\bnew\b|nullptr/);
+    const text = screenText(r);
+    expect(text).toContain('10 20 30 40 50');
+    // One quiet line; the explanation is behind it.
+    expect(text).toContain('How this ran here');
+    expect(text).not.toContain('are simulated here');
+    act(() => {
+      r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).includes('How this ran here'))[0].props.onPress();
+    });
+    expect(screenText(r)).toContain('new and delete are simulated here');
+    expect(useCodeStore.getState().programs[id].files[0].content).toBe(heap);
+  });
+
+  it('explains what it still cannot run, and does not start the interpreter', async () => {
+    const code = '#include <iostream>\nusing namespace std;\nint main() {\n  int* p = nullptr;\n  if (p == nullptr) { cout << "x"; }\n  return 0;\n}\n';
+    const id = useCodeStore.getState().create({ language: 'cpp', files: [{ name: 'main.cpp', content: code }] })!;
     mockParams = { program: id };
     const run = jest.fn(async () => ok(['never']));
     mockRun = run;
     const r = render(<CodeEditorRoute />);
     await pressRun(r);
     const text = screenText(r);
-    expect(text).toContain('Something went wrong on line 6');
-    expect(text).toContain('new (dynamic memory) is not available');
-    expect(text).toContain('int arr[5];');
-    expect(text).not.toContain('semicolon');
+    expect(text).toContain('Something went wrong on line 5');
+    expect(text).toContain('if (p == nullptr) { cout << "x"; }');
+    expect(text).toContain('Null pointers cannot be compared or tested here');
+    expect(text).not.toContain('NotAvailable');
     expect(run).not.toHaveBeenCalled();
   });
 });
@@ -505,6 +566,82 @@ describe('SQL', () => {
     expect(text).toContain('Something went wrong');
     expect(text).toContain('no such table: students');
     expect(text).toContain('CREATE TABLE and INSERT');
+  });
+});
+
+describe('showing where it went wrong', () => {
+  it('shows the line of code with the error, and forgets it once the code is changed', async () => {
+    const id = useCodeStore.getState().create({ language: 'python', files: [{ name: 'main.py', content: 'x = 1\nprint(undefined_name)\n' }] })!;
+    mockParams = { program: id };
+    mockRun = async () => ({ ok: false, lines: [], ms: 3, error: { name: 'NameError', message: "name 'undefined_name' is not defined", line: 2 } });
+    const r = render(<CodeEditorRoute />);
+    await pressRun(r);
+    const text = screenText(r);
+    expect(text).toContain('Something went wrong on line 2');
+    expect(text).toContain('print(undefined_name)');
+    expect(text).toContain("NameError: name 'undefined_name' is not defined");
+    const marked = () => r.root.findAll((n) => n.props.errorLine !== undefined && n.props.errorLine !== null).map((n) => n.props.errorLine);
+    expect(marked()).toContain(2);
+    act(() => {
+      byLabel(r, 'Code editor, main.py').props.onChangeText('x = 1\nprint(x)\n');
+    });
+    expect(marked()).toEqual([]);
+    expect(screenText(r)).not.toContain('print(undefined_name)');
+  });
+
+  it('has a labelled button for Ollie', () => {
+    mockParams = { program: newProgram('py-hello') };
+    expect(screenText(render(<CodeEditorRoute />))).toContain('Ollie');
+  });
+});
+
+describe('a calmer screen once you know your way around', () => {
+  it('shows full language tiles to a new student and short ones to someone with programs', () => {
+    const fresh = screenText(render(<CodePlaygroundHome />));
+    expect(fresh).toContain('Start something new');
+    expect(fresh).toContain('Easy to read');
+
+    newProgram('py-hello');
+    const returning = screenText(render(<CodePlaygroundHome />));
+    expect(returning).toContain('New program');
+    expect(returning).not.toContain('Easy to read');
+    // Still reachable by the same name.
+    const r = render(<CodePlaygroundHome />);
+    pressLabel(r, 'New JavaScript program');
+    expect(sortedPrograms(useCodeStore.getState().programs).some((p) => p.language === 'javascript')).toBe(true);
+  });
+
+  it('copies exactly what the program printed', async () => {
+    mockParams = { program: newProgram('py-hello') };
+    mockRun = async () => ok(['Hello, Scholar', '40']);
+    const r = render(<CodeEditorRoute />);
+    expect(screenText(r)).not.toContain('Copy');
+    await pressRun(r);
+    await act(async () => {
+      r.root.findAll((n) => n.props.accessibilityLabel === 'Copy the output' && typeof n.props.onPress === 'function')[0].props.onPress();
+      await new Promise((res) => setTimeout(res, 0));
+    });
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('Hello, Scholar\n40');
+    expect(screenText(r)).toContain('Copied');
+  });
+
+  it('tells a program that printed nothing apart from one that was never run', async () => {
+    mockParams = { program: newProgram('py-hello') };
+    const r = render(<CodeEditorRoute />);
+    expect(screenText(r)).toContain('Ready when you are');
+    mockRun = async () => ok([]);
+    await pressRun(r);
+    expect(screenText(r)).not.toContain('Ready when you are');
+    expect(screenText(r)).not.toContain('Copy');
+  });
+});
+
+describe('home details: the one-line peek', () => {
+  it('shows what a C++ program does, not its headers', () => {
+    newProgram('cpp-hello');
+    const text = screenText(render(<CodePlaygroundHome />));
+    expect(text).toContain('int total = 12 * 3 + 4;');
+    expect(text).not.toContain('using namespace std;');
   });
 });
 
@@ -584,15 +721,30 @@ describe('editor comforts', () => {
     jest.useRealTimers();
   });
 
-  it('changes the text size from the menu and remembers it', () => {
+  it('offers three explicit text sizes with the current one ticked, and remembers the choice', async () => {
     mockParams = { program: newProgram('py-hello') };
     const r = render(<CodeEditorRoute />);
     expect(useCodeStore.getState().textSize).toBe('medium');
     pressLabel(r, 'More options');
-    act(() => {
-      r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).trim().endsWith('Text size: Medium'))[0].props.onPress();
-    });
+    const tap = async (label: string) => {
+      await act(async () => {
+        // The last match is the row itself: the sheet's backdrop (first) contains every row's text.
+        const hits = r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).trim().endsWith(label));
+        hits[hits.length - 1].props.onPress();
+        await new Promise((res) => setTimeout(res, 120));
+      });
+    };
+    await tap('Text size: Medium');
+    // The choices are rows of the menu sheet (pressables), so read them from there.
+    const rows = r.root.findAll((n) => typeof n.props.onPress === 'function').map((n) => textOf(n).trim());
+    for (const t of ['Small  (13 pt)', 'Medium  (15 pt)', 'Large  (18 pt)']) expect(rows.some((x) => x.includes(t))).toBe(true);
+    await tap('Large  (18 pt)');
     expect(useCodeStore.getState().textSize).toBe('large');
+    // Choosing the same size again is allowed and changes nothing; a new choice replaces it.
+    pressLabel(r, 'More options');
+    await tap('Text size: Large');
+    await tap('Small  (13 pt)');
+    expect(useCodeStore.getState().textSize).toBe('small');
   });
 });
 

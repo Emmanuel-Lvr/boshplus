@@ -196,7 +196,7 @@ export function hintFor(error: RunError | undefined, language: 'python' | 'javas
     if (error.name === 'SyntaxError') return 'The code could not be read. Look at the line shown and the one above it for a missing semicolon ; or a bracket or quote that is not closed.';
     if (/cannot find library/i.test(m)) return 'That header is not available here. You can use stdio.h, stdlib.h, string.h, math.h, ctype.h, time.h, and iostream, cmath and cstdio for C++.';
     if (/struct .* is not defined|type .* is not defined/i.test(m)) return 'Structs and classes are not available yet in this playground. Try the same idea with plain variables and arrays.';
-    if (/variable .* does not exist/i.test(m)) return 'You used a name that has not been declared. Check the spelling, and declare it (for example int total = 0;) before using it.';
+    if (/variable .* does not exist/i.test(m)) return 'You used a name that has not been declared. Check the spelling, and declare it before using it, for example: int total = 0;';
     if (/function .* does not exist|no .* function|not defined/i.test(m)) return 'That function was not found. Check its spelling, and that it is written above main() or declared before it.';
     return null;
   }
