@@ -3,9 +3,9 @@
  * the Profile entry all read this one list.
  */
 
-export type ToolId = 'calculator' | 'periodic-table' | 'unit-converter' | 'formulas' | 'graph' | 'chemistry';
+export type ToolId = 'calculator' | 'periodic-table' | 'unit-converter' | 'formulas' | 'graph' | 'chemistry' | 'code';
 
-export type ToolCategory = 'mathematics' | 'chemistry' | 'physics' | 'engineering' | 'general';
+export type ToolCategory = 'mathematics' | 'chemistry' | 'physics' | 'engineering' | 'coding' | 'general';
 
 export const TOOL_CATEGORIES: { id: ToolCategory | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -13,6 +13,7 @@ export const TOOL_CATEGORIES: { id: ToolCategory | 'all'; label: string }[] = [
   { id: 'chemistry', label: 'Chemistry' },
   { id: 'physics', label: 'Physics' },
   { id: 'engineering', label: 'Engineering' },
+  { id: 'coding', label: 'Coding' },
   { id: 'general', label: 'General' },
 ];
 
@@ -23,7 +24,7 @@ export interface ToolInfo {
   /** Material Symbols name. */
   icon: string;
   /** Route inside the Study Tools stack. */
-  href: '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/graph' | '/study-tools/chemistry';
+  href: '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/graph' | '/study-tools/chemistry' | '/study-tools/code';
   categories: ToolCategory[];
   keywords: string[];
   /** Which of the app's colour pairs (background token, icon token) decorates the card. */
@@ -90,6 +91,16 @@ export const TOOLS: readonly ToolInfo[] = [
     categories: ['chemistry'],
     keywords: ['molar mass', 'moles', 'mole', 'balance', 'equation', 'stoichiometry', 'avogadro', 'concentration', 'formula mass'],
     accent: 'rose',
+  },
+  {
+    id: 'code',
+    title: 'Code Playground',
+    description: 'Write and run code, and build web pages.',
+    icon: 'terminal',
+    href: '/study-tools/code',
+    categories: ['coding'],
+    keywords: ['code', 'coding', 'program', 'python', 'javascript', 'html', 'css', 'web', 'editor', 'console', 'algorithm', 'computer science', 'ide', 'compiler'],
+    accent: 'primary',
   },
 ];
 

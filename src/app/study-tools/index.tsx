@@ -14,7 +14,11 @@ import { FORMULAS } from '@/studytools/formulas/data';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { filterTools, getTool, TOOL_CATEGORIES, TOOLS, type ToolCategory, type ToolInfo } from '@/studytools/tools';
+import { LANGUAGES } from '@/studytools/code/languages';
 import { UNIT_CATEGORIES } from '@/studytools/units/data';
+
+/** Languages that can really run code (the rest are editors). */
+const RUNNABLE = LANGUAGES.filter((l) => l.run).length;
 
 /** Two to a row, so the cards in a row are always the same height. */
 const pairs = <T,>(list: readonly T[]): T[][] => Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2));
@@ -37,6 +41,8 @@ function metaFor(tool: ToolInfo, saved: number): string {
       return 'Up to 6 functions';
     case 'chemistry':
       return '3 calculators';
+    case 'code':
+      return `${RUNNABLE} languages run`;
   }
 }
 

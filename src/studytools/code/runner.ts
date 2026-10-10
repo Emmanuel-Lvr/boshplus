@@ -1,0 +1,377 @@
+import type { CodeFile } from './templates';
+
+/**
+ * How code runs on the phone. A program runs inside a hidden web view (a sandbox with no access to the app): JavaScript runs in
+ * the phone's own engine, Python in Pyodide (CPython compiled to WebAssembly). The pages below are plain strings so the
+ * message protocol and the page builder can be tested without a phone.
+ */
+
+/** The Pyodide release used. CPython 3.11, and every file it needs is cached for a year by the CDN. */
+export const PYODIDE_VERSION = '0.25.1';
+export const PYODIDE_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+/** What the first Python run downloads, in megabytes (measured from the release's files). */
+export const PYTHON_DOWNLOAD_MB = 12;
+
+export const JS_TIMEOUT_MS = 8000;
+export const PYTHON_TIMEOUT_MS = 15000;
+export const WEB_LOAD_TIMEOUT_MS = 8000;
+export const MAX_OUTPUT_LINES = 500;
+
+export interface RunError {
+  name: string;
+  message: string;
+  /** Line in the student's code, when the error says so (Python). */
+  line?: number;
+}
+
+export interface OutputLine {
+  stream: 'out' | 'err';
+  text: string;
+}
+
+export interface RunResult {
+  ok: boolean;
+  lines: OutputLine[];
+  error?: RunError;
+  ms: number;
+  timedOut?: boolean;
+  /** Output was cut at `MAX_OUTPUT_LINES`. */
+  truncated?: boolean;
+}
+
+/** Every message a runner page can send to the app. */
+export type RunnerMessage =
+  | { type: 'ready'; version?: string }
+  | { type: 'status'; text: string }
+  | { type: 'fatal'; message: string }
+  | { type: 'out'; id: number; text: string }
+  | { type: 'err'; id: number; text: string }
+  | { type: 'done'; id: number; ms: number; error?: { name: string; message: string } }
+  | { type: 'console'; level: 'log' | 'info' | 'warn' | 'error'; text: string }
+  | { type: 'loaded'; ms: number }
+  | { type: 'checks'; results: boolean[] }
+  | { type: 'pageerror'; message: string; line?: number };
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+
+/** Reads one message from a page, or null when it is not one of ours (a page can send anything). */
+export function parseMessage(raw: string): RunnerMessage | null {
+  let m: unknown;
+  try {
+    m = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof m !== 'object' || m === null) return null;
+  const o = m as Record<string, unknown>;
+  switch (o.type) {
+    case 'ready':
+      return { type: 'ready', version: isStr(o.version) ? o.version : undefined };
+    case 'status':
+      return isStr(o.text) ? { type: 'status', text: o.text } : null;
+    case 'fatal':
+      return { type: 'fatal', message: isStr(o.message) ? o.message : 'The runtime could not start.' };
+    case 'out':
+    case 'err':
+      return isNum(o.id) && isStr(o.text) ? { type: o.type, id: o.id, text: o.text } : null;
+    case 'done': {
+      if (!isNum(o.id)) return null;
+      const e = o.error as Record<string, unknown> | undefined;
+      const error = e && isStr(e.message) ? { name: isStr(e.name) ? e.name : 'Error', message: e.message } : undefined;
+      return { type: 'done', id: o.id, ms: isNum(o.ms) ? o.ms : 0, error };
+    }
+    case 'console':
+      return isStr(o.text) && (o.level === 'log' || o.level === 'info' || o.level === 'warn' || o.level === 'error') ? { type: 'console', level: o.level, text: o.text } : null;
+    case 'loaded':
+      return { type: 'loaded', ms: isNum(o.ms) ? o.ms : 0 };
+    case 'checks':
+      return Array.isArray(o.results) ? { type: 'checks', results: o.results.map((r) => r === true) } : null;
+    case 'pageerror':
+      return isStr(o.message) ? { type: 'pageerror', message: o.message, line: isNum(o.line) ? o.line : undefined } : null;
+    default:
+      return null;
+  }
+}
+
+/* ------------------------------------------------------------------ Python errors */
+
+/**
+ * Pyodide's error text is a whole traceback including its own frames. Keeps what the student wrote (from `File "<exec>"`) and
+ * reads the error type, message and line from it.
+ */
+export function parsePythonError(raw: string): RunError {
+  const text = raw.replace(/\r\n/g, '\n').trim();
+  const at = text.indexOf('File "<exec>"');
+  const trace = at === -1 ? text : text.slice(at);
+  const lines = trace.split('\n').filter((l) => l.trim() !== '');
+  const last = lines[lines.length - 1] ?? text;
+  const m = /^([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Warning)?):\s*(.*)$/.exec(last);
+  const lineMatches = [...trace.matchAll(/File "<exec>", line (\d+)/g)];
+  const line = lineMatches.length > 0 ? Number(lineMatches[lineMatches.length - 1][1]) : undefined;
+  return { name: m ? m[1] : 'Error', message: m ? m[2] : last, line };
+}
+
+/** What a runner reports as an error, in the student's terms. */
+export function describeError(error: RunError): string {
+  return `${error.name}: ${error.message}${error.line ? ` (line ${error.line})` : ''}`;
+}
+
+/**
+ * A hint for a common mistake, written once here and shown without any network call. It is a lookup, not a tutor: the
+ * message says what the error means in plain words, and the Ask Ollie button hands the full text to the real tutor.
+ */
+export function hintFor(error: RunError | undefined, language: 'python' | 'javascript'): string | null {
+  if (!error) return null;
+  const n = error.name;
+  const m = error.message;
+  if (language === 'python') {
+    if (n === 'SyntaxError') return 'Python could not read this line. Check for a missing colon, bracket or quote on the line shown and the one above it.';
+    if (n === 'IndentationError' || n === 'TabError') return 'Indentation matters in Python. Lines inside an if, for or def must be indented by the same amount.';
+    if (n === 'NameError') return 'You used a name Python has not seen. Check the spelling, and that you created the variable before using it.';
+    if (n === 'ZeroDivisionError') return 'You divided by zero. Check the value of the divisor first, for example with an if.';
+    if (n === 'TypeError') return 'Two values of different types were mixed. input() gives text, so wrap it in int() or float() before doing sums.';
+    if (n === 'ValueError') return 'A value was the right type but not acceptable, for example int("abc"). Check what was typed in.';
+    if (n === 'IndexError') return 'You asked for a position past the end of the list. Remember the first item is index 0 and the last is len(list) - 1.';
+    if (n === 'KeyError') return 'That key is not in the dictionary. Check the spelling of the key.';
+    if (n === 'EOFError') return 'The program asked for input that was not there. Add the lines it reads to the STDIN tab.';
+    if (n === 'AttributeError') return 'That object does not have what you asked for. Check the spelling and the type of the thing before the dot.';
+    if (n === 'AssertionError') return 'An assert failed: the value was not what the check expected.';
+    return null;
+  }
+  if (n === 'SyntaxError') return 'JavaScript could not read the code. Look for a missing bracket, brace or quote.';
+  if (n === 'ReferenceError') return /not defined/.test(m) ? 'You used a name that does not exist yet. Check the spelling, and declare it with let or const first.' : null;
+  if (n === 'TypeError') return 'A value was not the type the code expected, often undefined or null. Check what the variable holds before using it.';
+  if (n === 'RangeError') return 'A value was out of range, for example a function calling itself forever.';
+  return null;
+}
+
+/* ------------------------------------------------------------------ runner pages */
+
+const bridge = `
+var post = function (m) { try { window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (e) {} };
+var cap = ${MAX_OUTPUT_LINES};
+`;
+
+/** The page that runs JavaScript. `window.__run({id, code, stdin})` runs a program and reports with messages. */
+export function javascriptRunnerPage(): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body><script>
+(function () {
+${bridge}
+function show(v, depth) {
+  if (typeof v === 'string') return v;
+  if (v === undefined) return 'undefined';
+  if (v === null) return 'null';
+  if (typeof v === 'function') return '[Function' + (v.name ? ': ' + v.name : '') + ']';
+  if (typeof v === 'symbol' || typeof v === 'bigint') return String(v);
+  if (v instanceof Error) return v.name + ': ' + v.message;
+  if (typeof v === 'object') {
+    if ((depth || 0) > 3) return Array.isArray(v) ? '[...]' : '{...}';
+    try {
+      if (Array.isArray(v)) return '[' + v.map(function (x) { return typeof x === 'string' ? JSON.stringify(x) : show(x, (depth || 0) + 1); }).join(', ') + ']';
+      var keys = Object.keys(v);
+      return '{' + keys.map(function (k) { return k + ': ' + (typeof v[k] === 'string' ? JSON.stringify(v[k]) : show(v[k], (depth || 0) + 1)); }).join(', ') + '}';
+    } catch (e) { return String(v); }
+  }
+  return String(v);
+}
+window.__run = function (job) {
+  var count = 0;
+  var emit = function (stream, text) {
+    count += 1;
+    if (count > cap) { if (count === cap + 1) post({ type: 'err', id: job.id, text: '(output truncated after ' + cap + ' lines)' }); return; }
+    post({ type: stream, id: job.id, text: text });
+  };
+  var line = function (stream) {
+    return function () { emit(stream, Array.prototype.map.call(arguments, function (a) { return show(a, 0); }).join(' ')); };
+  };
+  var lines = String(job.stdin || '').split('\\n');
+  var at = 0;
+  var fakeConsole = { log: line('out'), info: line('out'), debug: line('out'), warn: line('err'), error: line('err'),
+    table: line('out'), dir: line('out'), assert: function (c) { if (!c) emit('err', 'Assertion failed'); } };
+  var fakePrompt = function (q) { if (q) emit('out', String(q)); return at < lines.length ? lines[at++] : null; };
+  var t0 = Date.now();
+  var finish = function (e) {
+    post({ type: 'done', id: job.id, ms: Date.now() - t0, error: e ? { name: (e && e.name) || 'Error', message: String((e && e.message) || e) } : undefined });
+  };
+  try {
+    var AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    var fn = new AsyncFunction('console', 'prompt', 'alert', String(job.code));
+    fn(fakeConsole, fakePrompt, function (m) { emit('out', show(m, 0)); }).then(function () { finish(); }, function (e) { finish(e); });
+  } catch (e) { finish(e); }
+};
+post({ type: 'ready', version: 'ES2023' });
+})();
+</script></body></html>`;
+}
+
+/** The page that runs Python with Pyodide. It downloads the runtime first, then reports `ready`. */
+export function pythonRunnerPage(): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body>
+<script src="${PYODIDE_BASE}pyodide.js"></script>
+<script>
+(function () {
+${bridge}
+var py = null;
+var PRELUDE = [
+  'import builtins, sys',
+  'builtins._bosh_echo = True',
+  'def _bosh_input(prompt=""):',
+  '    if builtins._bosh_echo:',
+  '        sys.stdout.write(str(prompt))',
+  '    line = sys.stdin.readline()',
+  '    if line == "":',
+  '        raise EOFError("EOF when reading a line")',
+  '    line = line.rstrip("\\\\n")',
+  '    if builtins._bosh_echo:',
+  '        sys.stdout.write(line + "\\\\n")',
+  '    return line',
+  'builtins.input = _bosh_input'
+].join('\\n');
+if (typeof loadPyodide !== 'function') {
+  post({ type: 'fatal', message: 'The Python runtime could not be downloaded. Check your internet connection and try again.' });
+} else {
+  post({ type: 'status', text: 'Downloading the Python runtime (about ${PYTHON_DOWNLOAD_MB} MB, first run only)...' });
+  loadPyodide({ indexURL: '${PYODIDE_BASE}' }).then(function (p) {
+    py = p;
+    // Compiled under its own file name, so it never shows up as a line of the student's code in a traceback.
+    py.globals.set('__bosh_prelude', PRELUDE);
+    py.runPython('exec(compile(__bosh_prelude, "<bosh>", "exec"))');
+    post({ type: 'ready', version: py.runPython('import sys; sys.version.split()[0]') });
+  }).catch(function (e) {
+    post({ type: 'fatal', message: 'The Python runtime could not start: ' + String((e && e.message) || e) });
+  });
+}
+window.__run = function (job) {
+  if (!py) { post({ type: 'done', id: job.id, ms: 0, error: { name: 'RuntimeError', message: 'Python is not ready yet.' } }); return; }
+  var count = 0;
+  var emit = function (stream, text) {
+    count += 1;
+    if (count > cap) { if (count === cap + 1) post({ type: 'err', id: job.id, text: '(output truncated after ' + cap + ' lines)' }); return; }
+    post({ type: stream, id: job.id, text: text });
+  };
+  var lines = String(job.stdin || '').split('\\n');
+  var at = 0;
+  py.setStdin({ stdin: function () { return at < lines.length ? lines[at++] : null; } });
+  // Each stream is read byte by byte and cut into lines here, so a last line with no newline is still shown (and cannot leak into the next run).
+  var decoder = new TextDecoder();
+  var buffers = { out: [], err: [] };
+  var cut = function (stream) {
+    var text = decoder.decode(new Uint8Array(buffers[stream]));
+    buffers[stream] = [];
+    emit(stream, text);
+  };
+  var sink = function (stream) {
+    return { raw: function (b) { if (b === 10) cut(stream); else buffers[stream].push(b & 255); } };
+  };
+  py.setStdout(sink('out'));
+  py.setStderr(sink('err'));
+  // Python holds a last line with no newline in its own buffer: flush it into ours first.
+  var drain = function () {
+    try { py.runPython('import sys; sys.stdout.flush(); sys.stderr.flush()'); } catch (x) {}
+    ['out', 'err'].forEach(function (k) { if (buffers[k].length) cut(k); });
+  };
+  py.globals.set('__bosh_echo_flag', job.echo !== false);
+  py.runPython('import builtins; builtins._bosh_echo = bool(__bosh_echo_flag)');
+  var t0 = Date.now();
+  var g = py.globals.get('dict')();
+  g.set('__name__', '__main__');
+  py.runPythonAsync(String(job.code), { globals: g }).then(function () {
+    g.destroy();
+    drain();
+    post({ type: 'done', id: job.id, ms: Date.now() - t0 });
+  }).catch(function (e) {
+    try { g.destroy(); } catch (x) {}
+    drain();
+    post({ type: 'done', id: job.id, ms: Date.now() - t0, error: { name: 'PythonError', message: String((e && e.message) || e) } });
+  });
+};
+})();
+</script></body></html>`;
+}
+
+/* ------------------------------------------------------------------ web preview */
+
+const scriptSafe = (code: string): string => code.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+const styleSafe = (css: string): string => css.replace(/<\/(style)/gi, '<\\/$1');
+
+export interface WebPage {
+  html: string;
+  /** Problems found while building, for the student (a missing index.html, say). */
+  warnings: string[];
+}
+
+/** The script that goes first in the page: it reports console calls, errors and the load time to the app. */
+function previewBootstrap(checks: string[]): string {
+  return `<script>
+(function () {
+${bridge}
+var t0 = Date.now();
+function show(v) {
+  if (typeof v === 'string') return v;
+  if (v instanceof Error) return v.name + ': ' + v.message;
+  try { return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v); } catch (e) { return String(v); }
+}
+var sent = 0;
+['log', 'info', 'warn', 'error'].forEach(function (level) {
+  var original = console[level];
+  console[level] = function () {
+    sent += 1;
+    if (sent <= cap) post({ type: 'console', level: level, text: Array.prototype.map.call(arguments, show).join(' ') });
+    try { original.apply(console, arguments); } catch (e) {}
+  };
+});
+window.addEventListener('error', function (e) { post({ type: 'pageerror', message: String(e.message || e), line: e.lineno || undefined }); });
+window.addEventListener('unhandledrejection', function (e) { post({ type: 'pageerror', message: 'Unhandled promise rejection: ' + show(e.reason) }); });
+window.addEventListener('load', function () {
+  post({ type: 'loaded', ms: Date.now() - t0 });
+  var checks = ${JSON.stringify(checks).replace(/</g, '\\u003c')};
+  if (checks.length) {
+    var results = checks.map(function (src) { try { return !!(0, eval)(src); } catch (e) { return false; } });
+    post({ type: 'checks', results: results });
+  }
+});
+document.addEventListener('click', function (e) {
+  var a = e.target && e.target.closest ? e.target.closest('a') : null;
+  if (a && a.getAttribute('href') && a.getAttribute('href').charAt(0) !== '#') e.preventDefault();
+});
+})();
+</script>`;
+}
+
+/**
+ * Builds the page a web project shows: `index.html` with its stylesheet and script written in where it links them (as a real
+ * browser would load them), plus the bootstrap above. `checks` are DOM checks to run after load (practice exercises).
+ */
+export function composeWebPage(files: CodeFile[], checks: string[] = []): WebPage {
+  const warnings: string[] = [];
+  const html = files.find((f) => /\.html?$/i.test(f.name)) ?? files[0];
+  if (!html) return { html: '<!DOCTYPE html><html><body></body></html>', warnings: ['This project has no HTML file.'] };
+  const byName = new Map(files.map((f) => [f.name.toLowerCase(), f.content]));
+
+  let page = html.content;
+  page = page.replace(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi, (tag, href: string) => {
+    if (!/stylesheet/i.test(tag) && !/\.css(\?|#|$)/i.test(href)) return tag;
+    const css = byName.get(href.replace(/^\.?\//, '').toLowerCase());
+    if (css === undefined) {
+      warnings.push(`${href} is linked but there is no file with that name.`);
+      return tag;
+    }
+    return `<style>\n${styleSafe(css)}\n</style>`;
+  });
+  page = page.replace(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>\s*<\/script>/gi, (tag, src: string) => {
+    const js = byName.get(src.replace(/^\.?\//, '').toLowerCase());
+    if (js === undefined) {
+      warnings.push(`${src} is linked but there is no file with that name.`);
+      return tag;
+    }
+    return `<script>\n${scriptSafe(js)}\n</script>`;
+  });
+
+  const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(page);
+  const injected = `${hasViewport ? '' : '<meta name="viewport" content="width=device-width, initial-scale=1">'}${previewBootstrap(checks)}`;
+  if (/<head[^>]*>/i.test(page)) page = page.replace(/<head[^>]*>/i, (h) => `${h}${injected}`);
+  else if (/<html[^>]*>/i.test(page)) page = page.replace(/<html[^>]*>/i, (h) => `${h}<head>${injected}</head>`);
+  else page = `${injected}${page}`;
+  return { html: page, warnings };
+}

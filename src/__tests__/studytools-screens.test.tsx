@@ -197,8 +197,8 @@ describe('Study Tools home', () => {
   it('shows how many tools are in each category, and how many were found', () => {
     const r = render(<StudyToolsHome />);
     const text = screenText(r);
-    for (const label of ['All · 6', 'Mathematics · 3', 'Chemistry · 3', 'Physics · 2', 'Engineering · 2', 'General · 2']) expect(text).toContain(label);
-    expect(text).toContain('All tools · 6');
+    for (const label of ['All · 7', 'Mathematics · 3', 'Chemistry · 3', 'Physics · 2', 'Engineering · 2', 'Coding · 1', 'General · 2']) expect(text).toContain(label);
+    expect(text).toContain('All tools · 7');
     type(r, 'Search tools', 'molar');
     expect(screenText(r)).toContain('1 tool found');
   });
