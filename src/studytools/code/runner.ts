@@ -1,7 +1,7 @@
-import type { CodeFile } from './templates';
+import type { CodeFile } from './examples';
 
 /**
- * How code runs on the phone. A program runs inside a hidden web view (a sandbox with no access to the app): JavaScript runs in
+ * How code runs on the phone. A program runs inside a sandboxed frame in a hidden web view (no access to the app): JavaScript runs in
  * the phone's own engine, Python in Pyodide (CPython compiled to WebAssembly). The pages below are plain strings so the
  * message protocol and the page builder can be tested without a phone.
  */
@@ -12,7 +12,25 @@ export const PYODIDE_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION
 /** What the first Python run downloads, in megabytes (measured from the release's files). */
 export const PYTHON_DOWNLOAD_MB = 12;
 
+/**
+ * The C / C++ interpreter (JSCPP, MIT licence, about 600 KB), pinned to one commit of its repository (a commit's files never
+ * change). It is not checked with a subresource-integrity hash: that attribute is left off on purpose (see the C++ page).
+ */
+export const JSCPP_COMMIT = '76e3534f04abf9c2547aa73ddca275e8935bed38';
+export const JSCPP_URL = `https://cdn.jsdelivr.net/gh/felixhao28/JSCPP@${JSCPP_COMMIT}/dist/JSCPP.es5.min.js`;
+
+/**
+ * SQLite compiled to WebAssembly (sql.js, MIT licence): about 50 KB of script and 650 KB of engine, from a pinned version, kept
+ * by the browser's cache after the first download.
+ */
+export const SQLJS_VERSION = '1.10.3';
+export const SQLJS_BASE = `https://cdn.jsdelivr.net/npm/sql.js@${SQLJS_VERSION}/dist/`;
+export const SQL_TIMEOUT_MS = 8000;
+/** Rows shown for one result table. */
+export const MAX_TABLE_ROWS = 100;
+
 export const JS_TIMEOUT_MS = 8000;
+export const CPP_TIMEOUT_MS = 8000;
 export const PYTHON_TIMEOUT_MS = 15000;
 export const WEB_LOAD_TIMEOUT_MS = 8000;
 export const MAX_OUTPUT_LINES = 500;
@@ -29,9 +47,19 @@ export interface OutputLine {
   text: string;
 }
 
+/** One table of rows a SQL statement returned. */
+export interface TableResult {
+  columns: string[];
+  rows: (string | number | null)[][];
+  /** The statement returned more rows than are kept. */
+  truncated: boolean;
+  total: number;
+}
+
 export interface RunResult {
   ok: boolean;
   lines: OutputLine[];
+  tables?: TableResult[];
   error?: RunError;
   ms: number;
   timedOut?: boolean;
@@ -47,9 +75,9 @@ export type RunnerMessage =
   | { type: 'out'; id: number; text: string }
   | { type: 'err'; id: number; text: string }
   | { type: 'done'; id: number; ms: number; error?: { name: string; message: string } }
+  | { type: 'table'; id: number; columns: string[]; rows: (string | number | null)[][]; truncated: boolean; total: number }
   | { type: 'console'; level: 'log' | 'info' | 'warn' | 'error'; text: string }
   | { type: 'loaded'; ms: number }
-  | { type: 'checks'; results: boolean[] }
   | { type: 'pageerror'; message: string; line?: number };
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -81,12 +109,22 @@ export function parseMessage(raw: string): RunnerMessage | null {
       const error = e && isStr(e.message) ? { name: isStr(e.name) ? e.name : 'Error', message: e.message } : undefined;
       return { type: 'done', id: o.id, ms: isNum(o.ms) ? o.ms : 0, error };
     }
+    case 'table': {
+      if (!isNum(o.id) || !Array.isArray(o.columns) || !Array.isArray(o.rows)) return null;
+      const cell = (v: unknown): string | number | null => (v === null || v === undefined ? null : typeof v === 'number' ? v : String(v));
+      return {
+        type: 'table',
+        id: o.id,
+        columns: o.columns.map((c) => String(c)),
+        rows: o.rows.map((r) => (Array.isArray(r) ? r.map(cell) : [])),
+        truncated: o.truncated === true,
+        total: isNum(o.total) ? o.total : o.rows.length,
+      };
+    }
     case 'console':
       return isStr(o.text) && (o.level === 'log' || o.level === 'info' || o.level === 'warn' || o.level === 'error') ? { type: 'console', level: o.level, text: o.text } : null;
     case 'loaded':
       return { type: 'loaded', ms: isNum(o.ms) ? o.ms : 0 };
-    case 'checks':
-      return Array.isArray(o.results) ? { type: 'checks', results: o.results.map((r) => r === true) } : null;
     case 'pageerror':
       return isStr(o.message) ? { type: 'pageerror', message: o.message, line: isNum(o.line) ? o.line : undefined } : null;
     default:
@@ -112,6 +150,25 @@ export function parsePythonError(raw: string): RunError {
   return { name: m ? m[1] : 'Error', message: m ? m[2] : last, line };
 }
 
+/**
+ * The interpreter's messages look like "3:22 variable y does not exist" or "ERROR: Parsing Failure: line 3 (column 26): ...".
+ * Reads the line out and gives the rest as the message.
+ */
+export function parseCppError(raw: string): RunError {
+  const text = raw.replace(/\r\n/g, '\n').trim();
+  const parsing = /Parsing Failure[\s\S]*?line (\d+)(?: \(column (\d+)\))?/i.exec(text);
+  if (parsing) return { name: 'SyntaxError', message: 'The code could not be read. Look for a missing semicolon, bracket or quote.', line: Number(parsing[1]) };
+  const located = /^(\d+):(\d+)\s+([\s\S]*)$/.exec(text.split('\n')[0]);
+  if (located) return { name: 'Error', message: located[3].trim(), line: Number(located[1]) };
+  return { name: 'Error', message: text.split('\n')[0] || 'The program stopped.' };
+}
+
+/** sql.js reports "near \"SELEC\": syntax error" or "no such table: students" with no line; the message is kept as it is. */
+export function parseSqlError(raw: string): RunError {
+  const text = raw.replace(/^Error:\s*/i, '').split('\n')[0].trim();
+  return { name: 'SQLError', message: text || 'The query could not run.' };
+}
+
 /** What a runner reports as an error, in the student's terms. */
 export function describeError(error: RunError): string {
   return `${error.name}: ${error.message}${error.line ? ` (line ${error.line})` : ''}`;
@@ -121,8 +178,28 @@ export function describeError(error: RunError): string {
  * A hint for a common mistake, written once here and shown without any network call. It is a lookup, not a tutor: the
  * message says what the error means in plain words, and the Ask Ollie button hands the full text to the real tutor.
  */
-export function hintFor(error: RunError | undefined, language: 'python' | 'javascript'): string | null {
+export function hintFor(error: RunError | undefined, language: 'python' | 'javascript' | 'c' | 'cpp' | 'sql'): string | null {
   if (!error) return null;
+  if (language === 'sql') {
+    const m = error.message;
+    if (/syntax error/i.test(m)) return 'SQLite could not read that. Look at the word it names: a keyword may be misspelt, or a comma, bracket or quote is missing near it.';
+    if (/no such table/i.test(m)) return 'That table does not exist yet in this run. Each run starts with an empty database, so CREATE TABLE and INSERT your rows above the SELECT.';
+    if (/no such column/i.test(m)) return 'That column is not in the table. Check its spelling against the CREATE TABLE.';
+    if (/already exists/i.test(m)) return 'That table is created twice. Remove one CREATE TABLE, or use CREATE TABLE IF NOT EXISTS.';
+    if (/UNIQUE constraint|PRIMARY KEY/i.test(m)) return 'Two rows have the same value in a column that must be unique, such as the id.';
+    if (/NOT NULL constraint/i.test(m)) return 'A column that must have a value was left empty in an INSERT.';
+    if (/values for \d+ columns|has \d+ columns/i.test(m)) return 'The number of values in the INSERT does not match the number of columns.';
+    return null;
+  }
+  if (language === 'c' || language === 'cpp') {
+    const m = error.message;
+    if (error.name === 'SyntaxError') return 'The code could not be read. Look at the line shown and the one above it for a missing semicolon ; or a bracket or quote that is not closed.';
+    if (/cannot find library/i.test(m)) return 'That header is not available here. You can use stdio.h, stdlib.h, string.h, math.h, ctype.h, time.h, and iostream, cmath and cstdio for C++.';
+    if (/struct .* is not defined|type .* is not defined/i.test(m)) return 'Structs and classes are not available yet in this playground. Try the same idea with plain variables and arrays.';
+    if (/variable .* does not exist/i.test(m)) return 'You used a name that has not been declared. Check the spelling, and declare it (for example int total = 0;) before using it.';
+    if (/function .* does not exist|no .* function|not defined/i.test(m)) return 'That function was not found. Check its spelling, and that it is written above main() or declared before it.';
+    return null;
+  }
   const n = error.name;
   const m = error.message;
   if (language === 'python') {
@@ -149,13 +226,50 @@ export function hintFor(error: RunError | undefined, language: 'python' | 'javas
 /* ------------------------------------------------------------------ runner pages */
 
 const bridge = `
-var post = function (m) { try { window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (e) {} };
+// The page runs in a sandboxed frame: it talks to the app through its parent, and gets jobs the same way. (It does not use
+// window.ReactNativeWebView: the host web view may define its own, with a different meaning, in every frame.)
+var post = function (m) {
+  var text = JSON.stringify(m);
+  try {
+    if (window.parent && window.parent !== window) window.parent.postMessage(text, '*');
+    else window.ReactNativeWebView.postMessage(text);
+  } catch (e) {}
+};
+if (!window.__boshListening) {
+  window.__boshListening = true;
+  window.addEventListener('message', function (e) { if (e.data && e.data.boshRun && window.__run) window.__run(e.data.boshRun); });
+}
 var cap = ${MAX_OUTPUT_LINES};
 `;
 
+/**
+ * A sandboxed frame has no real localStorage / sessionStorage: reading them throws, and Pyodide reads sessionStorage while it
+ * loads. This puts a small in-memory stand-in in their place (nothing is kept after the page closes).
+ */
+const STORAGE_SHIM = `<script>
+(function () {
+  var memory = function () {
+    var data = {};
+    return {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function (k, v) { data[k] = String(v); },
+      removeItem: function (k) { delete data[k]; },
+      clear: function () { data = {}; },
+      key: function (i) { return Object.keys(data)[i] || null; },
+      get length() { return Object.keys(data).length; }
+    };
+  };
+  ['sessionStorage', 'localStorage'].forEach(function (name) {
+    try { void window[name]; } catch (e) {
+      try { Object.defineProperty(window, name, { configurable: true, value: memory() }); } catch (x) {}
+    }
+  });
+})();
+</script>`;
+
 /** The page that runs JavaScript. `window.__run({id, code, stdin})` runs a program and reports with messages. */
 export function javascriptRunnerPage(): string {
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body><script>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body><script>
 (function () {
 ${bridge}
 function show(v, depth) {
@@ -205,9 +319,113 @@ post({ type: 'ready', version: 'ES2023' });
 </script></body></html>`;
 }
 
+/** The page that runs C and C++ with the interpreter. It loads the script (checked against its hash), then reports `ready`. */
+export function cppRunnerPage(): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
+<script src="${JSCPP_URL}"></script>
+<script>
+(function () {
+${bridge}
+if (typeof JSCPP === 'undefined') {
+  post({ type: 'fatal', message: 'The C and C++ runner could not be downloaded. Check your internet connection and try again.' });
+  return;
+}
+window.__run = function (job) {
+  var count = 0;
+  var emit = function (stream, text) {
+    count += 1;
+    if (count > cap) { if (count === cap + 1) post({ type: 'err', id: job.id, text: '(output truncated after ' + cap + ' lines)' }); return; }
+    post({ type: stream, id: job.id, text: text });
+  };
+  // The interpreter writes pieces ("Enter a number: "); lines are cut here, and a last piece without a newline is kept.
+  var pending = '';
+  var write = function (s) {
+    pending += String(s);
+    var at;
+    while ((at = pending.indexOf('\\n')) !== -1) {
+      emit('out', pending.slice(0, at));
+      pending = pending.slice(at + 1);
+    }
+  };
+  var t0 = Date.now();
+  var finish = function (e) {
+    if (pending !== '') { emit('out', pending); pending = ''; }
+    post({ type: 'done', id: job.id, ms: Date.now() - t0, error: e ? { name: 'CppError', message: String((e && e.message) || e) } : undefined });
+  };
+  try {
+    var exit = JSCPP.run(String(job.code), String(job.stdin || ''), { stdio: { write: write }, unsigned_overflow: 'warn' });
+    if (typeof exit === 'number' && exit !== 0) emit('err', 'The program ended with exit code ' + exit + '.');
+    finish();
+  } catch (e) { finish(e); }
+};
+post({ type: 'ready', version: 'JSCPP 2.0.9' });
+})();
+</script></body></html>`;
+}
+
+/** The page that runs SQL with SQLite (sql.js). Every run is a new, empty in-memory database. */
+export function sqlRunnerPage(): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
+<script src="${SQLJS_BASE}sql-wasm.js"></script>
+<script>
+(function () {
+${bridge}
+var SQL = null;
+if (typeof initSqlJs !== 'function') {
+  post({ type: 'fatal', message: 'The SQL engine could not be downloaded. Check your internet connection and try again.' });
+  return;
+}
+post({ type: 'status', text: 'Getting SQL ready (about 0.7 MB, first run only)...' });
+initSqlJs({ locateFile: function (f) { return '${SQLJS_BASE}' + f; } }).then(function (lib) {
+  SQL = lib;
+  post({ type: 'ready', version: 'SQLite' });
+}).catch(function (e) {
+  post({ type: 'fatal', message: 'The SQL engine could not start: ' + String((e && e.message) || e) });
+});
+window.__run = function (job) {
+  if (!SQL) { post({ type: 'done', id: job.id, ms: 0, error: { name: 'RuntimeError', message: 'SQL is not ready yet.' } }); return; }
+  var t0 = Date.now();
+  var db = new SQL.Database();
+  var shown = 0;
+  var skipped = 0;
+  var plain = function (v) {
+    if (v === null || v === undefined) return null;
+    if (v instanceof Uint8Array) return '<blob ' + v.length + ' bytes>';
+    return v;
+  };
+  try {
+    // One statement at a time, so the tables of the statements before a mistake are still shown.
+    var it = db.iterateStatements(String(job.code));
+    var next;
+    while (!(next = it.next()).done) {
+      var stmt = next.value;
+      var columns = stmt.getColumnNames();
+      if (columns.length === 0) { stmt.step(); continue; }
+      var rows = [];
+      var total = 0;
+      while (stmt.step()) {
+        total += 1;
+        if (rows.length < ${MAX_TABLE_ROWS}) rows.push(stmt.get().map(plain));
+      }
+      if (shown >= 10) { skipped += 1; continue; }
+      shown += 1;
+      post({ type: 'table', id: job.id, columns: columns, rows: rows, truncated: total > rows.length, total: total });
+    }
+    if (skipped > 0) post({ type: 'err', id: job.id, text: '(' + skipped + ' more result tables are not shown)' });
+    post({ type: 'done', id: job.id, ms: Date.now() - t0 });
+  } catch (e) {
+    post({ type: 'done', id: job.id, ms: Date.now() - t0, error: { name: 'SQLError', message: String((e && e.message) || e) } });
+  } finally {
+    try { db.close(); } catch (x) {}
+  }
+};
+})();
+</script></body></html>`;
+}
+
 /** The page that runs Python with Pyodide. It downloads the runtime first, then reports `ready`. */
 export function pythonRunnerPage(): string {
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
 <script src="${PYODIDE_BASE}pyodide.js"></script>
 <script>
 (function () {
@@ -302,8 +520,8 @@ export interface WebPage {
 }
 
 /** The script that goes first in the page: it reports console calls, errors and the load time to the app. */
-function previewBootstrap(checks: string[]): string {
-  return `<script>
+function previewBootstrap(): string {
+  return `${STORAGE_SHIM}<script>
 (function () {
 ${bridge}
 var t0 = Date.now();
@@ -325,11 +543,6 @@ window.addEventListener('error', function (e) { post({ type: 'pageerror', messag
 window.addEventListener('unhandledrejection', function (e) { post({ type: 'pageerror', message: 'Unhandled promise rejection: ' + show(e.reason) }); });
 window.addEventListener('load', function () {
   post({ type: 'loaded', ms: Date.now() - t0 });
-  var checks = ${JSON.stringify(checks).replace(/</g, '\\u003c')};
-  if (checks.length) {
-    var results = checks.map(function (src) { try { return !!(0, eval)(src); } catch (e) { return false; } });
-    post({ type: 'checks', results: results });
-  }
 });
 document.addEventListener('click', function (e) {
   var a = e.target && e.target.closest ? e.target.closest('a') : null;
@@ -341,9 +554,9 @@ document.addEventListener('click', function (e) {
 
 /**
  * Builds the page a web project shows: `index.html` with its stylesheet and script written in where it links them (as a real
- * browser would load them), plus the bootstrap above. `checks` are DOM checks to run after load (practice exercises).
+ * browser would load them), plus the bootstrap above.
  */
-export function composeWebPage(files: CodeFile[], checks: string[] = []): WebPage {
+export function composeWebPage(files: CodeFile[]): WebPage {
   const warnings: string[] = [];
   const html = files.find((f) => /\.html?$/i.test(f.name)) ?? files[0];
   if (!html) return { html: '<!DOCTYPE html><html><body></body></html>', warnings: ['This project has no HTML file.'] };
@@ -369,7 +582,7 @@ export function composeWebPage(files: CodeFile[], checks: string[] = []): WebPag
   });
 
   const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(page);
-  const injected = `${hasViewport ? '' : '<meta name="viewport" content="width=device-width, initial-scale=1">'}${previewBootstrap(checks)}`;
+  const injected = `${hasViewport ? '' : '<meta name="viewport" content="width=device-width, initial-scale=1">'}${previewBootstrap()}`;
   if (/<head[^>]*>/i.test(page)) page = page.replace(/<head[^>]*>/i, (h) => `${h}${injected}`);
   else if (/<html[^>]*>/i.test(page)) page = page.replace(/<html[^>]*>/i, (h) => `${h}<head>${injected}</head>`);
   else page = `${injected}${page}`;

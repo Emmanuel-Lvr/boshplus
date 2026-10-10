@@ -1,31 +1,28 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text as RNText, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
 import type { SymbolKey } from '@/studytools/code/edit';
-import { tokenize } from '@/studytools/code/highlight';
-import type { Grammar, LanguageInfo } from '@/studytools/code/languages';
+import type { LanguageInfo } from '@/studytools/code/languages';
 import { colors, game } from '@/theme';
 
-import { EDITOR_BG, MONO } from './CodeEditor';
+import { MONO } from './CodeEditor';
 
-/** The colour pair for a language tile, from the app's accent names. */
+/** The colour pair for a language tile. */
 export function languageColors(accent: LanguageInfo['accent']): { bg: string; fg: string } {
   switch (accent) {
     case 'primary':
       return { bg: colors['primary-fixed'], fg: colors.primary };
-    case 'secondary':
-      return { bg: colors['secondary-fixed'], fg: colors.secondary };
-    case 'tertiary':
-      return { bg: colors['tertiary-fixed'], fg: colors.tertiary };
-    case 'mint':
-      return { bg: 'rgba(34,197,94,0.16)', fg: game['mint-edge'] };
-    case 'rose':
-      return { bg: 'rgba(255,77,106,0.14)', fg: game['rose-edge'] };
     case 'amber':
       return { bg: 'rgba(255,143,31,0.16)', fg: game['orange-edge'] };
+    case 'rose':
+      return { bg: 'rgba(255,77,106,0.14)', fg: game['rose-edge'] };
+    case 'mint':
+      return { bg: 'rgba(34,197,94,0.16)', fg: game['mint-edge'] };
+    case 'tertiary':
+      return { bg: colors['tertiary-fixed'], fg: colors.tertiary };
   }
 }
 
@@ -53,52 +50,49 @@ export function Pill({ label, icon, bg, fg, weight = '800' }: { label: string; i
   );
 }
 
-/** A few lines of code on the editor's dark surface, coloured, not editable (template cards, recents). */
-export function MiniCode({ code, grammar, fileName, lines = 5, right }: { code: string; grammar: Grammar; fileName?: string; lines?: number; right?: string }) {
-  const clipped = code.split('\n').slice(0, lines).join('\n').replace(/\s+$/, '');
-  const tokens = tokenize(clipped, grammar);
-  const colorFor: Record<string, string> = {
-    plain: '#e2e8f0',
-    keyword: '#a78bfa',
-    flow: '#22d3ee',
-    builtin: '#7b93ff',
-    string: '#4ade80',
-    number: '#ff9f43',
-    comment: '#64748b',
-    operator: '#22d3ee',
-    tag: '#ff8f6b',
-    attr: '#ffc857',
-    variable: '#ffc857',
-  };
-  return (
-    <View style={{ backgroundColor: EDITOR_BG, borderRadius: 12, padding: 12 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {fileName ? (
-        <View className="mb-2 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-1">
-            {['#ff5f57', '#febc2e', '#28c840'].map((c) => (
-              <View key={c} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c }} />
-            ))}
-            <RNText style={{ marginLeft: 6, color: '#94a3b8', fontFamily: MONO, fontSize: 11 }}>{fileName}</RNText>
-          </View>
-          {right ? <RNText style={{ color: '#64748b', fontFamily: MONO, fontSize: 10 }}>{right}</RNText> : null}
-        </View>
-      ) : null}
-      <RNText numberOfLines={lines} style={{ fontFamily: MONO, fontSize: 12, lineHeight: 19, color: '#e2e8f0' }}>
-        {tokens.map((t, i) => (
-          <RNText key={i} style={{ color: colorFor[t.kind], fontStyle: t.kind === 'comment' ? 'italic' : 'normal' }}>
-            {t.text}
-          </RNText>
-        ))}
-      </RNText>
-    </View>
+/**
+ * The row above the keyboard: undo and redo on the left, the symbols that are slow to find on a phone keyboard in the middle,
+ * and a key on the right that puts the keyboard away. Taps never close the keyboard (except that last one).
+ */
+export function SymbolBar({
+  keys,
+  onKey,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
+  onDone,
+}: {
+  keys: SymbolKey[];
+  onKey: (key: SymbolKey) => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onDone: () => void;
+}) {
+  const round = (icon: string, label: string, onPress: () => void, enabled: boolean, tint: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !enabled }}
+      disabled={!enabled}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={{ width: 40, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', opacity: enabled ? 1 : 0.35 }}
+    >
+      <Icon name={icon} size={22} color={tint} />
+    </Pressable>
   );
-}
-
-/** The row of symbol keys above the keyboard. Taps never close the keyboard. */
-export function SymbolBar({ keys, onKey }: { keys: SymbolKey[]; onKey: (key: SymbolKey) => void }) {
   return (
-    <View style={{ backgroundColor: colors['surface-container-low'], borderTopWidth: 1, borderTopColor: colors['outline-variant'] }}>
-      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8, paddingVertical: 6, gap: 6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors['surface-container-low'], borderTopWidth: 1, borderTopColor: colors['outline-variant'], paddingVertical: 6 }}>
+      <View style={{ flexDirection: 'row', paddingLeft: 4 }}>
+        {round('undo', 'Undo', onUndo, canUndo, colors['on-surface'])}
+        {round('redo', 'Redo', onRedo, canRedo, colors['on-surface'])}
+      </View>
+      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 6, alignItems: 'center' }}>
         {keys.map((k) => (
           <Pressable
             key={k.label + k.insert}
@@ -114,26 +108,8 @@ export function SymbolBar({ keys, onKey }: { keys: SymbolKey[]; onKey: (key: Sym
           </Pressable>
         ))}
       </ScrollView>
+      <View style={{ paddingRight: 4 }}>{round('keyboard_hide', 'Hide the keyboard', onDone, true, colors.primary)}</View>
     </View>
-  );
-}
-
-/** A small square icon button for the editor's toolbar. */
-export function ToolbarButton({ icon, label, onPress, disabled, active }: { icon: string; label: string; onPress: () => void; disabled?: boolean; active?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled, selected: !!active }}
-      disabled={disabled}
-      onPress={() => {
-        haptic.tap();
-        onPress();
-      }}
-      style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors['primary-fixed'] : colors['surface-container'], opacity: disabled ? 0.4 : 1 }}
-    >
-      <Icon name={icon} size={19} color={active ? colors.primary : colors['on-surface']} />
-    </Pressable>
   );
 }
 
@@ -266,24 +242,5 @@ function PromptBody({
         </Pressable>
       </Pressable>
     </KeyboardAvoidingView>
-  );
-}
-
-/** A section title with an optional note on the right (hub sections). */
-export function SectionTitle({ icon, title, note, right }: { icon: string; title: string; note?: string; right?: ReactNode }) {
-  return (
-    <View className="flex-row items-center justify-between">
-      <View className="flex-row items-center gap-2">
-        <Icon name={icon} size={20} color={colors.primary} />
-        <Text variant="headline-sm" accessibilityRole="header">
-          {title}
-        </Text>
-      </View>
-      {right ?? (note ? (
-        <Text variant="label-md" weight="800" className="text-primary">
-          {note}
-        </Text>
-      ) : null)}
-    </View>
   );
 }

@@ -22,7 +22,6 @@ const TOKEN_STYLE: Record<TokenKind, { color: string; fontStyle?: 'italic'; font
   operator: { color: '#22d3ee' },
   tag: { color: '#ff8f6b', fontWeight: '600' },
   attr: { color: '#ffc857' },
-  variable: { color: '#ffc857' },
 };
 
 export const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' }) as string;

@@ -72,7 +72,7 @@ export const PRIVACY: LegalDocument = {
         'Supabase: the database where your profile, progress, mistakes, settings and (if you chose) chats are stored.',
         "Google (Gemini AI): receives your questions, photos, voice notes, forum posts and answers to read aloud, to produce a reply or to check a post. Google handles that content under its own terms and privacy policy. Please do not include your name, phone number or other personal details in what you send. If we move to a different AI provider, we will update this policy.",
         'Our hosting provider: runs our server and may keep standard server logs, such as the time and IP address of a request, for a short time for security.',
-        'jsDelivr (a public download network): if you run Python in the Code Playground, your phone downloads the Python runtime from it, about 12 MB, once. Like any download, it can see your phone\'s IP address and which file was asked for. The code you write is never sent anywhere: it runs on your phone.',
+        'jsDelivr (a public download network): when you first run Python, C or C++, or SQL in the Code Playground, your phone downloads the matching program from it (about 12 MB for Python, 0.6 MB each for C/C++ and SQL), and keeps it. Like any download, it can see your phone\'s IP address and which file was asked for. The code you write is never sent anywhere: it runs on your phone.',
         'PostHog: only if you switch on usage statistics.',
       ],
     },

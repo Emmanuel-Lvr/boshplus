@@ -1,58 +1,106 @@
 import { describe, expect, it } from '@jest/globals';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as join_ } from 'node:path';
 
-import { CHALLENGES, getExercise, normalizeOutput, outputMatches } from '@/studytools/code/challenges';
-import { autoIndent, findAll, insertAt, symbolKeys } from '@/studytools/code/edit';
+import { findUnsupported, stripLiterals } from '@/studytools/code/cppCheck';
+import { autoIndent, insertAt, normalizeTyped, symbolKeys } from '@/studytools/code/edit';
+import { EXAMPLES, examplesFor, starterFor } from '@/studytools/code/examples';
 import { tokenize } from '@/studytools/code/highlight';
-import { canRun, filterLanguages, getLanguage, grammarFor, LANGUAGES } from '@/studytools/code/languages';
-import { composeWebPage, describeError, hintFor, javascriptRunnerPage, parseMessage, parsePythonError, pythonRunnerPage } from '@/studytools/code/runner';
-import { TEMPLATES, templatesFor } from '@/studytools/code/templates';
+import { asksForInput, fileLabel, getLanguage, grammarFor, isLanguageId, LANGUAGES } from '@/studytools/code/languages';
+import { composeWebPage, cppRunnerPage, describeError, hintFor, javascriptRunnerPage, JSCPP_COMMIT, parseCppError, parseMessage, parsePythonError, parseSqlError, pythonRunnerPage, sqlRunnerPage, SQLJS_VERSION } from '@/studytools/code/runner';
 
 const join = (code: string, g: Parameters<typeof tokenize>[1]) => tokenize(code, g).map((t) => t.text).join('');
 const kinds = (code: string, g: Parameters<typeof tokenize>[1]) => tokenize(code, g).filter((t) => t.kind !== 'plain').map((t) => `${t.kind}:${t.text}`);
 
-describe('languages', () => {
-  it('has unique ids and only python / javascript / web can run', () => {
-    expect(new Set(LANGUAGES.map((l) => l.id)).size).toBe(LANGUAGES.length);
-    expect(LANGUAGES.filter((l) => l.run).map((l) => l.id).sort()).toEqual(['javascript', 'python', 'web']);
-    expect(canRun('cpp')).toBe(false);
-    expect(canRun('python')).toBe(true);
+describe('languages and examples', () => {
+  it('offers exactly the things that run, each with files and an example', () => {
+    expect(LANGUAGES.map((l) => l.id)).toEqual(['python', 'javascript', 'web', 'c', 'cpp', 'sql']);
+    expect(getLanguage('web')?.fileNames).toEqual(['index.html', 'style.css', 'script.js']);
+    expect(getLanguage('c')?.fileNames).toEqual(['main.c']);
+    expect(getLanguage('cpp')?.engine).toBe('cpp');
+    expect(getLanguage('sql')?.engine).toBe('sql');
+    expect(getLanguage('sql')?.fileNames).toEqual(['query.sql']);
+    expect(getLanguage('c')?.limits).toMatch(/basics/i);
+    expect(isLanguageId('java')).toBe(false);
+    for (const l of LANGUAGES) {
+      expect(examplesFor(l.id).length).toBeGreaterThan(0);
+      expect(starterFor(l.id).files.map((f) => f.name)).toEqual(l.fileNames);
+    }
+    expect(new Set(EXAMPLES.map((e) => e.id)).size).toBe(EXAMPLES.length);
   });
 
-  it('searches by name, mark and tagline, and by filter chip', () => {
-    expect(filterLanguages('py').map((l) => l.id)).toContain('python');
-    expect(filterLanguages('', 'web').map((l) => l.id)).toEqual(expect.arrayContaining(['javascript', 'web']));
-    expect(filterLanguages('zzz')).toEqual([]);
-    expect(filterLanguages('c++ gcse')).toEqual([]);
-  });
-
-  it('picks the grammar per file in a web project', () => {
+  it('picks the right highlighter and label for each file', () => {
+    expect(grammarFor('python', 'main.py')).toBe('python');
+    expect(grammarFor('javascript', 'main.js')).toBe('js');
     expect(grammarFor('web', 'style.css')).toBe('css');
     expect(grammarFor('web', 'script.js')).toBe('js');
     expect(grammarFor('web', 'index.html')).toBe('html');
-    expect(grammarFor('python', 'main.py')).toBe('python');
+    expect(grammarFor('c', 'main.c')).toBe('clike');
+    expect(grammarFor('cpp', 'main.cpp')).toBe('clike');
+    expect(grammarFor('sql', 'query.sql')).toBe('sql');
+    expect([fileLabel('index.html'), fileLabel('style.css'), fileLabel('script.js')]).toEqual(['HTML', 'CSS', 'JavaScript']);
   });
-});
 
-describe('templates', () => {
-  it('give every language at least one starter, with unique ids and a file for each', () => {
-    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
-    for (const l of LANGUAGES) expect(templatesFor(l.id).length).toBeGreaterThan(0);
-    for (const t of TEMPLATES) {
-      expect(t.files.length).toBeGreaterThan(0);
-      expect(getLanguage(t.language)).toBeDefined();
+  it('knows when a program asks the user a question', () => {
+    expect(asksForInput('python', 'name = input("Name? ")')).toBe(true);
+    expect(asksForInput('python', 'print("no questions")')).toBe(false);
+    expect(asksForInput('python', 'x = my_input(3)')).toBe(false);
+    expect(asksForInput('javascript', 'const a = prompt("Name?")')).toBe(true);
+    expect(asksForInput('c', 'scanf("%d", &n);')).toBe(true);
+    expect(asksForInput('c', 'printf("hi");')).toBe(false);
+    expect(asksForInput('cpp', 'cin >> a >> b;')).toBe(true);
+    expect(asksForInput('cpp', 'cout << "hi";')).toBe(false);
+    expect(asksForInput('sql', 'SELECT 1;')).toBe(false);
+    expect(asksForInput('web', 'input()')).toBe(false);
+  });
+
+  const python = spawnSync('python3', ['--version']).status === 0;
+  (python ? it : it.skip)('every python example runs without an error in real Python, with its own input', () => {
+    for (const e of examplesFor('python')) {
+      const out = execFileSync('python3', ['-I', '-c', e.files[0].content], { input: `${e.input ?? ''}\n`, encoding: 'utf8' });
+      expect({ id: e.id, printed: out.trim().length > 0 }).toEqual({ id: e.id, printed: true });
+    }
+  });
+
+  const compiler = (bin: string) => spawnSync(bin, ['--version']).status === 0;
+  (compiler('gcc') ? it : it.skip)('every C example compiles without warnings and runs in a real C compiler', () => {
+    const dir = mkdtempSync(join_(tmpdir(), 'bosh-c-'));
+    for (const e of examplesFor('c')) {
+      const src = join_(dir, `${e.id}.c`);
+      writeFileSync(src, e.files[0].content);
+      const build = spawnSync('gcc', ['-Wall', '-Wextra', '-o', join_(dir, e.id), src], { encoding: 'utf8' });
+      expect({ id: e.id, status: build.status, stderr: build.stderr }).toEqual({ id: e.id, status: 0, stderr: '' });
+      const out = execFileSync(join_(dir, e.id), { input: `${e.input ?? ''}\n`, encoding: 'utf8' });
+      expect(out.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  (compiler('g++') ? it : it.skip)('every C++ example compiles without warnings and runs in a real C++ compiler', () => {
+    const dir = mkdtempSync(join_(tmpdir(), 'bosh-cpp-'));
+    for (const e of examplesFor('cpp')) {
+      const src = join_(dir, `${e.id}.cpp`);
+      writeFileSync(src, e.files[0].content);
+      const build = spawnSync('g++', ['-Wall', '-Wextra', '-o', join_(dir, e.id), src], { encoding: 'utf8' });
+      expect({ id: e.id, status: build.status, stderr: build.stderr }).toEqual({ id: e.id, status: 0, stderr: '' });
+      const out = execFileSync(join_(dir, e.id), { input: `${e.input ?? ''}\n`, encoding: 'utf8' });
+      expect(out.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  const node = spawnSync('node', ['--version']).status === 0;
+  (node ? it : it.skip)('every javascript example runs without an error and prints something', () => {
+    for (const e of examplesFor('javascript')) {
+      const out = execFileSync('node', ['-e', e.files[0].content], { encoding: 'utf8' });
+      expect({ id: e.id, printed: out.trim().length > 0 }).toEqual({ id: e.id, printed: true });
     }
   });
 });
 
 describe('highlighter', () => {
-  it('always joins back into the exact text, for every grammar and every template', () => {
-    for (const t of TEMPLATES) {
-      for (const f of t.files) {
-        for (const g of ['python', 'js', 'clike', 'html', 'css', 'sql', 'bash'] as const) expect(join(f.content, g)).toBe(f.content);
-      }
-    }
-    expect(join('', 'python')).toBe('');
+  it('always joins back into the exact text, for every grammar and every example', () => {
+    for (const e of EXAMPLES) for (const f of e.files) for (const g of ['python', 'js', 'html', 'css', 'clike', 'sql'] as const) expect(join(f.content, g)).toBe(f.content);
     expect(tokenize('', 'python')).toEqual([]);
   });
 
@@ -61,55 +109,89 @@ describe('highlighter', () => {
     expect(k).toEqual(expect.arrayContaining(['keyword:def', 'builtin:total', 'comment:# sum', 'keyword:return', 'builtin:sum', 'operator:+', 'number:10', 'builtin:print', 'string:"hi"']));
   });
 
-  it('keeps a triple-quoted string and a block comment in one piece across lines', () => {
+  it('keeps a triple-quoted string in one piece and does not end a string at an escaped quote', () => {
     expect(kinds('x = """a\nb"""', 'python')).toContain('string:"""a\nb"""');
-    expect(kinds('/* a\nb */ int x;', 'clike')).toContain('comment:/* a\nb */');
-  });
-
-  it('does not treat # inside a python string as a comment, nor stop on an escaped quote', () => {
     expect(kinds('s = "a # b \\" c"', 'python')).toEqual(['string:"a # b \\" c"']);
   });
 
-  it('reads c-like directives, html tags and attributes, and css properties', () => {
-    expect(kinds('#include <iostream>\nint main() {}', 'clike')).toEqual(expect.arrayContaining(['keyword:#include', 'string:<iostream>', 'keyword:int', 'builtin:main']));
+  it('reads C and C++: directives, keywords, types, strings and calls', () => {
+    const k = kinds('#include <stdio.h>\nint main() {\n    printf("hi %d", 3);\n    return 0;\n}', 'clike');
+    expect(k).toEqual(expect.arrayContaining(['keyword:#include', 'string:<stdio.h>', 'keyword:int', 'builtin:main', 'builtin:printf', 'string:"hi %d"', 'number:3', 'keyword:return', 'number:0']));
+    expect(kinds('// note\nfor (;;) {}', 'clike')).toEqual(expect.arrayContaining(['comment:// note', 'flow:for']));
+  });
+
+  it('reads SQL keywords in any case, strings, numbers and comments', () => {
+    const k = kinds("select name, COUNT(*) from t where mark >= 50 -- passed\nOrder By name; 'it''s'", 'sql');
+    expect(k).toEqual(expect.arrayContaining(['keyword:select', 'keyword:COUNT', 'keyword:from', 'keyword:where', 'number:50', 'comment:-- passed', 'keyword:Order', 'keyword:By']));
+    expect(kinds("INSERT INTO t VALUES ('a')", 'sql')).toEqual(expect.arrayContaining(['keyword:INSERT', 'keyword:INTO', 'keyword:VALUES', "string:'a'"]));
+  });
+
+  it('reads html tags and attributes, and css properties', () => {
     expect(kinds('<div class="a">x</div>', 'html')).toEqual(['tag:<div', 'attr:class', 'string:"a"', 'tag:>', 'tag:</div>']);
     expect(kinds('.card { color: #fff; margin: 4px; }', 'css')).toEqual(expect.arrayContaining(['builtin:.card', 'keyword:color', 'number:#fff', 'keyword:margin', 'number:4px']));
   });
 
-  it('never hangs or throws on odd input', () => {
-    const odd = ['"unterminated', "'''open", '/* open', '<div', '<!-- open', 'a{', '}}}', '\u0000 ', '#', '$'];
-    for (const o of odd) for (const g of ['python', 'js', 'clike', 'html', 'css', 'sql', 'bash'] as const) expect(join(o, g)).toBe(o);
+  it('never throws on unfinished input', () => {
+    for (const o of ['"unterminated', "'''open", '/* open', '<div', '<!-- open', 'a{', '}}}', '#', '$']) for (const g of ['python', 'js', 'html', 'css', 'clike', 'sql'] as const) expect(join(o, g)).toBe(o);
+  });
+});
+
+describe('what the C and C++ interpreter cannot read', () => {
+  const heap = '#include <iostream>\nusing namespace std;\nint main() {\n    int n = 5;\n    int* arr = new int[n];\n    delete[] arr;\n    arr = nullptr;\n    return 0;\n}\n';
+
+  it('names new, delete and nullptr, with the line and what to use instead', () => {
+    expect(findUnsupported(heap)).toMatchObject({ line: 5, feature: 'new' });
+    expect(findUnsupported(heap)?.message).toMatch(/fixed-size array/);
+    expect(findUnsupported('int main() {\n  int a[3];\n  delete[] a;\n}')).toMatchObject({ line: 3, feature: 'delete' });
+    expect(findUnsupported('int* p = nullptr;')).toMatchObject({ feature: 'nullptr' });
+    expect(findUnsupported('class A {};')).toMatchObject({ feature: 'class' });
+    expect(findUnsupported('std::cout << 1;')).toMatchObject({ feature: 'std::' });
+  });
+
+  it('does not trip over those words inside comments, strings or longer names', () => {
+    expect(findUnsupported('// make a new array\nint main() { return 0; }')).toBeNull();
+    expect(findUnsupported('/* delete this */ int renew = 1; int newest = 2;')).toBeNull();
+    expect(findUnsupported('cout << "new and nullptr";')).toBeNull();
+    expect(findUnsupported("char c = 'n';\nprintf(\"class\\n\");")).toBeNull();
+    expect(stripLiterals('a /* x\ny */ b // c\n"d"')).toBe('a \n b \n ');
+  });
+
+  it('lets every shipped C and C++ example through', () => {
+    for (const e of EXAMPLES.filter((x) => x.language === 'c' || x.language === 'cpp')) expect({ id: e.id, problem: findUnsupported(e.files[0].content) }).toEqual({ id: e.id, problem: null });
   });
 });
 
 describe('editing rules', () => {
-  it('keeps the indent and adds a level after a colon or brace', () => {
+  it('keeps the indent, and adds a level after a colon or a brace', () => {
     expect(autoIndent('def f():', 'def f():\n', 'python')).toEqual({ text: 'def f():\n    ', cursor: 13 });
     expect(autoIndent('    x = 1', '    x = 1\n', 'python')).toEqual({ text: '    x = 1\n    ', cursor: 14 });
     expect(autoIndent('if (a) {', 'if (a) {\n', 'js')).toEqual({ text: 'if (a) {\n    ', cursor: 13 });
+    expect(autoIndent('int main() {', 'int main() {\n', 'clike')).toEqual({ text: 'int main() {\n    ', cursor: 17 });
     expect(autoIndent('x = 1', 'x = 1\n', 'python')).toBeNull();
-  });
-
-  it('indents only when one newline was typed in the middle of the text', () => {
-    // The same text can come from the end of "  a" or the start of "b": the caret decides, and without it the first place wins.
-    expect(autoIndent('  a\nb', '  a\n\nb', 'python')).toEqual({ text: '  a\n  \nb', cursor: 6 });
-    expect(autoIndent('  a\nb', '  a\n\nb', 'python', 3)).toEqual({ text: '  a\n  \nb', cursor: 6 });
-    expect(autoIndent('  a\nb', '  a\n\nb', 'python', 4)).toBeNull();
     expect(autoIndent('abc', 'abXc', 'python')).toBeNull();
-    expect(autoIndent('abc', 'abcdef', 'python')).toBeNull();
   });
 
-  it('inserts at the caret, replacing a selection, with the caret stepped back inside brackets', () => {
+  it('uses the caret when the same text could come from two places', () => {
+    expect(autoIndent('  a\nb', '  a\n\nb', 'python')).toEqual({ text: '  a\n  \nb', cursor: 6 });
+    expect(autoIndent('  a\nb', '  a\n\nb', 'python', 4)).toBeNull();
+  });
+
+  it('inserts at the caret, replacing a selection', () => {
     expect(insertAt('print', { start: 5, end: 5 }, '()', 1)).toEqual({ text: 'print()', cursor: 6 });
     expect(insertAt('abcdef', { start: 1, end: 4 }, 'X')).toEqual({ text: 'aXef', cursor: 2 });
-    expect(insertAt('ab', { start: 99, end: 99 }, 'Z')).toEqual({ text: 'abZ', cursor: 3 });
   });
 
-  it('finds every match ignoring case, and offers keys per language', () => {
-    expect(findAll('Print print PRINT', 'print')).toEqual([0, 6, 12]);
-    expect(findAll('abc', '')).toEqual([]);
-    expect(symbolKeys('python', 'python').some((k) => k.label === ';')).toBe(false);
-    expect(symbolKeys('web', 'html').some((k) => k.label === '</>')).toBe(true);
+  it('puts plain quotes and dashes back', () => {
+    expect(normalizeTyped('print(“Hi”) ‘a’ – —')).toBe("print(\"Hi\") 'a' - --");
+  });
+
+  it('offers a short row of keys that fits the file', () => {
+    expect(symbolKeys('python', 'python').map((k) => k.label)).toEqual(expect.arrayContaining(['Tab', '( )', ':', '#']));
+    expect(symbolKeys('web', 'html').map((k) => k.label)).toEqual(expect.arrayContaining(['<', '>', '</>']));
+    expect(symbolKeys('javascript', 'js').map((k) => k.label)).toEqual(expect.arrayContaining([';', '{ }']));
+    expect(symbolKeys('cpp', 'clike').map((k) => k.label)).toEqual(expect.arrayContaining(['<<', '>>', ';', '#']));
+    expect(symbolKeys('c', 'clike').map((k) => k.label)).toEqual(expect.arrayContaining(['&', '%', ';']));
+    expect(symbolKeys('sql', 'sql').map((k) => k.label)).toEqual(expect.arrayContaining(['( )', "' '", ',', ';', '*']));
   });
 });
 
@@ -117,102 +199,114 @@ describe('runner messages and pages', () => {
   it('accepts well-formed messages and rejects the rest', () => {
     expect(parseMessage('{"type":"out","id":3,"text":"hi"}')).toEqual({ type: 'out', id: 3, text: 'hi' });
     expect(parseMessage('{"type":"done","id":1,"ms":12,"error":{"name":"E","message":"m"}}')).toEqual({ type: 'done', id: 1, ms: 12, error: { name: 'E', message: 'm' } });
-    expect(parseMessage('{"type":"checks","results":[true,false,"yes"]}')).toEqual({ type: 'checks', results: [true, false, false] });
+    expect(parseMessage('{"type":"console","level":"warn","text":"x"}')).toEqual({ type: 'console', level: 'warn', text: 'x' });
     expect(parseMessage('{"type":"out","id":"x","text":"hi"}')).toBeNull();
     expect(parseMessage('{"type":"nope"}')).toBeNull();
     expect(parseMessage('not json')).toBeNull();
-    expect(parseMessage('[1]')).toBeNull();
   });
 
   it('reads the student part of a Pyodide traceback', () => {
     const raw = `Traceback (most recent call last):
   File "/lib/python311.zip/_pyodide/_base.py", line 573, in eval_code_async
-    await CodeRunner(
   File "<exec>", line 4, in <module>
   File "<exec>", line 2, in average
 ZeroDivisionError: division by zero`;
     expect(parsePythonError(raw)).toEqual({ name: 'ZeroDivisionError', message: 'division by zero', line: 2 });
     expect(describeError(parsePythonError(raw))).toBe('ZeroDivisionError: division by zero (line 2)');
-    expect(parsePythonError('  File "<exec>", line 1\n    print("a\n          ^\nSyntaxError: unterminated string literal (detected at line 1)').line).toBe(1);
   });
 
-  it('has a hint for common errors and none for unknown ones', () => {
+  it('reads the interpreter\'s C and C++ errors into a line and a plain message', () => {
+    expect(parseCppError('3:22 variable y does not exist')).toEqual({ name: 'Error', message: 'variable y does not exist', line: 3 });
+    expect(parseCppError('ERROR: Parsing Failure:\nline 3 (column 26): ain() { cout << "x" return 0; }')).toEqual({
+      name: 'SyntaxError',
+      message: expect.stringMatching(/semicolon/),
+      line: 3,
+    });
+    expect(parseCppError('2:1 cannot find library: string').line).toBe(2);
+    expect(parseCppError('').message).toBe('The program stopped.');
+  });
+
+  it('reads the table messages of the SQL runner, and keeps only plain cells', () => {
+    expect(parseMessage('{"type":"table","id":1,"columns":["a","b"],"rows":[[1,"x"],[null,2.5]],"truncated":false,"total":2}')).toEqual({
+      type: 'table',
+      id: 1,
+      columns: ['a', 'b'],
+      rows: [[1, 'x'], [null, 2.5]],
+      truncated: false,
+      total: 2,
+    });
+    expect(parseMessage('{"type":"table","id":"x","columns":[],"rows":[]}')).toBeNull();
+    expect(parseMessage('{"type":"table","id":1,"columns":["a"],"rows":[[{"o":1}]]}')).toMatchObject({ rows: [['[object Object]']] });
+  });
+
+  it('reads SQL errors and has tips for the ones a beginner will hit', () => {
+    expect(parseSqlError('Error: near "SELEC": syntax error')).toEqual({ name: 'SQLError', message: 'near "SELEC": syntax error' });
+    expect(parseSqlError('')).toEqual({ name: 'SQLError', message: 'The query could not run.' });
+    expect(hintFor({ name: 'SQLError', message: 'no such table: students' }, 'sql')).toMatch(/starts with an empty database/);
+    expect(hintFor({ name: 'SQLError', message: 'near "FORM": syntax error' }, 'sql')).toMatch(/misspelt/);
+    expect(hintFor({ name: 'SQLError', message: 'table t already exists' }, 'sql')).toMatch(/IF NOT EXISTS/);
+    expect(hintFor({ name: 'SQLError', message: 'weird' }, 'sql')).toBeNull();
+  });
+
+  it('builds the SQL page from one pinned sql.js and runs one statement at a time', () => {
+    const page = sqlRunnerPage();
+    expect(page).toContain(`sql.js@${SQLJS_VERSION}/dist/sql-wasm.js`);
+    expect(page).toContain('iterateStatements');
+    expect(page).toContain('window.parent.postMessage');
+    expect(page).toContain('sessionStorage');
+    expect(SQLJS_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('gives tips for the C and C++ limits a beginner will hit', () => {
+    expect(hintFor({ name: 'Error', message: 'cannot find library: vector', line: 2 }, 'cpp')).toMatch(/not available/);
+    expect(hintFor({ name: 'Error', message: 'type struct P is not defined' }, 'c')).toMatch(/Structs and classes/);
+    expect(hintFor({ name: 'Error', message: 'variable total does not exist' }, 'cpp')).toMatch(/declared/);
+    expect(hintFor({ name: 'SyntaxError', message: 'x' }, 'cpp')).toMatch(/semicolon/);
+  });
+
+  it('has plain-words tips for common errors and none for unknown ones', () => {
     expect(hintFor({ name: 'NameError', message: "name 'x' is not defined" }, 'python')).toMatch(/spelling/);
     expect(hintFor({ name: 'ReferenceError', message: 'x is not defined' }, 'javascript')).toMatch(/let or const/);
     expect(hintFor({ name: 'WeirdError', message: '' }, 'python')).toBeNull();
     expect(hintFor(undefined, 'python')).toBeNull();
   });
 
-  it('builds runner pages that are valid text and point at the pinned Pyodide', () => {
-    expect(javascriptRunnerPage()).toContain('window.__run');
-    const py = pythonRunnerPage();
-    expect(py).toContain('cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js');
-    expect(py).toContain("g.set('__name__', '__main__')");
+  it('builds sandbox pages that talk to their parent, with storage stand-ins, and pin Pyodide', () => {
+    for (const page of [javascriptRunnerPage(), pythonRunnerPage()]) {
+      expect(page).toContain('window.parent.postMessage');
+      expect(page).toContain('sessionStorage');
+    }
+    expect(pythonRunnerPage()).toContain('cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js');
+    expect(pythonRunnerPage()).toContain("g.set('__name__', '__main__')");
   });
 
-  it('writes linked css and js into the page, adds the bootstrap once, and reports missing links', () => {
+  it('builds the C and C++ page from one interpreter pinned to a commit', () => {
+    const page = cppRunnerPage();
+    expect(page).toContain(`JSCPP@${JSCPP_COMMIT}/dist/JSCPP.es5.min.js`);
+    expect(page).not.toContain('integrity=');
+    expect(page).toContain('window.parent.postMessage');
+    expect(page).toContain('JSCPP.run(');
+    // A fixed commit, not a branch that can change under the app.
+    expect(JSCPP_COMMIT).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it('writes linked css and js into the page, and reports a missing link', () => {
     const files = [
       { name: 'index.html', content: '<html><head><link rel="stylesheet" href="style.css"></head><body><script src="script.js"></script><script src="gone.js"></script></body></html>' },
       { name: 'style.css', content: 'h1{color:red}' },
       { name: 'script.js', content: 'console.log("</script>")' },
     ];
-    const { html, warnings } = composeWebPage(files, ['1 === 1']);
+    const { html, warnings } = composeWebPage(files);
     expect(html).toContain('<style>\nh1{color:red}\n</style>');
     expect(html).toContain('console.log("<\\/script>")');
-    expect(html).toContain('"1 === 1"');
-    expect(html.match(/ReactNativeWebView/g)?.length).toBeGreaterThan(0);
     expect(warnings).toEqual(['gone.js is linked but there is no file with that name.']);
     expect(composeWebPage([]).warnings).toHaveLength(1);
   });
 
-  it('puts a viewport tag in only when the page has none', () => {
+  it('adds one viewport tag only when the page has none', () => {
     const a = composeWebPage([{ name: 'index.html', content: '<html><head></head></html>' }]).html;
     const b = composeWebPage([{ name: 'index.html', content: '<html><head><meta name="viewport" content="x"></head></html>' }]).html;
     expect(a.match(/name="viewport"/g)).toHaveLength(1);
     expect(b.match(/name="viewport"/g)).toHaveLength(1);
-  });
-});
-
-describe('challenges', () => {
-  it('have unique ids, tests on every exercise, and a solution file for each starter file', () => {
-    const ids = CHALLENGES.flatMap((c) => c.exercises.map((e) => e.id));
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const c of CHALLENGES) {
-      for (const e of c.exercises) {
-        expect((e.tests?.length ?? 0) + (e.checks?.length ?? 0)).toBeGreaterThan(0);
-        expect(e.solution.map((f) => f.name)).toEqual(e.starter.map((f) => f.name));
-        expect(getExercise(e.id)?.challenge.id).toBe(c.id);
-      }
-    }
-  });
-
-  it('compares output ignoring trailing spaces and final blank lines only', () => {
-    expect(outputMatches('1 \n2\n\n', '1\n2')).toBe(true);
-    expect(outputMatches('1\n 2', '1\n2')).toBe(false);
-    expect(normalizeOutput('a\r\nb  \r\n')).toBe('a\nb');
-  });
-
-  const python = spawnSync('python3', ['--version']).status === 0;
-  (python ? it : it.skip)('every python solution passes its own tests when run in real Python', () => {
-    for (const c of CHALLENGES.filter((x) => x.language === 'python')) {
-      for (const e of c.exercises) {
-        for (const t of e.tests ?? []) {
-          const out = execFileSync('python3', ['-I', '-c', e.solution[0].content], { input: `${t.stdin ?? ''}\n`, encoding: 'utf8' });
-          expect({ id: e.id, test: t.name, ok: outputMatches(out, t.expect) }).toEqual({ id: e.id, test: t.name, ok: true });
-        }
-      }
-    }
-  });
-
-  (python ? it : it.skip)('every starter fails at least one of its own tests (so a student cannot pass by doing nothing)', () => {
-    for (const c of CHALLENGES.filter((x) => x.language === 'python')) {
-      for (const e of c.exercises) {
-        const passes = (e.tests ?? []).map((t) => {
-          const r = spawnSync('python3', ['-I', '-c', e.starter[0].content], { input: `${t.stdin ?? ''}\n`, encoding: 'utf8' });
-          return r.status === 0 && outputMatches(r.stdout, t.expect);
-        });
-        expect({ id: e.id, allPass: passes.every(Boolean) }).toEqual({ id: e.id, allPass: false });
-      }
-    }
   });
 });

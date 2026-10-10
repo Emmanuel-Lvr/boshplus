@@ -1,268 +1,254 @@
 import * as Clipboard from 'expo-clipboard';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard, Pressable, Share, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert, Keyboard, Pressable, ScrollView, Share, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CodeEditor, MONO, type CodeEditorHandle } from '@/components/code/CodeEditor';
-import { OutputPanel, type PanelTab, type TestRow } from '@/components/code/OutputPanel';
-import { ActionMenu, Pill, SymbolBar, TextPrompt, ToolbarButton, type MenuItem } from '@/components/code/parts';
+import CodeSandbox from '@/components/code/CodeSandbox';
+import { ActionMenu, SymbolBar, TextPrompt, type MenuItem } from '@/components/code/parts';
+import { InputBox, OutputBody, ResultPanel, type Phase } from '@/components/code/ResultPanel';
+import { useAutosave } from '@/components/code/useAutosave';
 import { useCodeRunner } from '@/components/code/useCodeRunner';
-import { useProjectFiles } from '@/components/code/useProjectFiles';
 import { EmptyState } from '@/components/studytools/parts';
-import { TactileButton } from '@/components/ui/TactileButton';
 import { Icon } from '@/components/ui/Icon';
+import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { haptic } from '@/lib/haptics';
-import { levelFor } from '@/lib/progress';
 import { openTutorWith } from '@/lib/tutor-handoff';
-import { useUserStore } from '@/store/user';
-import { getExercise, outputMatches } from '@/studytools/code/challenges';
-import { findAll, symbolKeys } from '@/studytools/code/edit';
-import { getLanguage, grammarFor } from '@/studytools/code/languages';
-import { errorPrompt, explainPrompt, helpPrompt } from '@/studytools/code/ollie';
-import { describeError, PYTHON_DOWNLOAD_MB, type RunResult } from '@/studytools/code/runner';
-import { MAX_FONT, MIN_FONT, nextExercise, useCodeStore, validFileName, type Project } from '@/studytools/code/store';
-import { getTemplate } from '@/studytools/code/templates';
+import { normalizeTyped, symbolKeys } from '@/studytools/code/edit';
+import { findUnsupported } from '@/studytools/code/cppCheck';
+import { examplesFor, type Example } from '@/studytools/code/examples';
+import { asksForInput, fileLabel, getLanguage, grammarFor } from '@/studytools/code/languages';
+import { errorPrompt, explainPrompt } from '@/studytools/code/ollie';
+import { composeWebPage, parseMessage, PYTHON_DOWNLOAD_MB, type RunResult } from '@/studytools/code/runner';
+import { TEXT_SIZES, useCodeStore, type Program, type TextSize } from '@/studytools/code/store';
 import { recordLab } from '@/studytools/game/store';
-import { colors, game } from '@/theme';
+import { colors } from '@/theme';
 
-const shortLanguage = (name: string) => name.replace(/ \(.*\)$/, '');
+const NEXT_SIZE: Record<TextSize, TextSize> = { small: 'medium', medium: 'large', large: 'small' };
+const SIZE_LABEL: Record<TextSize, string> = { small: 'Small', medium: 'Medium', large: 'Large' };
 
-/** The route: finds the project, and sends a web project to the web playground. */
+interface ConsoleLine {
+  level: 'log' | 'info' | 'warn' | 'error';
+  text: string;
+}
+
+const LINE_COLOR: Record<ConsoleLine['level'], string> = { log: '#e2e8f0', info: '#7dd3fc', warn: '#fcd34d', error: '#ff9aa9' };
+
+/** The route: finds the program, or says it is gone. */
 export default function CodeEditorRoute() {
   const router = useRouter();
-  const { project: id } = useLocalSearchParams<{ project?: string }>();
-  const project = useCodeStore((s) => (id ? s.projects[id] : undefined));
-
-  if (!project) {
+  const { program: id } = useLocalSearchParams<{ program?: string }>();
+  const program = useCodeStore((s) => (id ? s.programs[id] : undefined));
+  if (!program) {
     return (
       <View className="flex-1 justify-center bg-surface p-gutter">
         <EmptyState
           icon="code_off"
-          title="Project not found"
-          body="This project may have been deleted. Start a new one from the Code Playground."
-          action={<TactileButton label="Back to Playground" tone="soft" size="sm" onPress={() => router.replace('/study-tools/code')} />}
+          title="Program not found"
+          body="It may have been deleted. Start a new one from the Code Playground."
+          action={<TactileButton label="Back to the Playground" tone="soft" size="sm" onPress={() => router.replace('/study-tools/code')} />}
         />
       </View>
     );
   }
-  if (project.language === 'web') return <Redirect href={{ pathname: '/study-tools/web-playground', params: { project: project.id } }} />;
-  return <CodeEditorScreen key={project.id} project={project} />;
+  return <Editor key={program.id} program={program} />;
 }
 
-function CodeEditorScreen({ project }: { project: Project }) {
+function Editor({ program }: { program: Program }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  const language = getLanguage(project.language)!;
-  const file = project.files[0];
-  const grammar = grammarFor(project.language, file.name);
-  const exerciseInfo = project.exerciseId ? getExercise(project.exerciseId) : undefined;
-  const template = project.templateId ? getTemplate(project.templateId) : undefined;
+  const language = getLanguage(program.language)!;
+  const isWeb = program.language === 'web';
 
-  const fontSize = useCodeStore((s) => s.fontSize);
-  const setFontSize = useCodeStore((s) => s.setFontSize);
-  const setStdin = useCodeStore((s) => s.setStdin);
-  const renameProject = useCodeStore((s) => s.renameProject);
-  const deleteProject = useCodeStore((s) => s.deleteProject);
-  const resetExercise = useCodeStore((s) => s.resetExercise);
+  const setInput = useCodeStore((s) => s.setInput);
+  const rename = useCodeStore((s) => s.rename);
+  const remove = useCodeStore((s) => s.remove);
   const pythonNoticeSeen = useCodeStore((s) => s.pythonNoticeSeen);
   const acknowledgePython = useCodeStore((s) => s.acknowledgePython);
-  const exercisesDone = useCodeStore((s) => s.exercisesDone);
-  const markExerciseDone = useCodeStore((s) => s.markExerciseDone);
-  const claimChallenge = useCodeStore((s) => s.claimChallenge);
+  const textSize = useCodeStore((s) => s.textSize);
+  const setTextSize = useCodeStore((s) => s.setTextSize);
 
-  const files = useProjectFiles(project.id);
-  const code = files.drafts[file.name] ?? '';
+  const files = useAutosave(program.id);
   const editor = useRef<CodeEditorHandle>(null);
+  const fileNames = program.files.map((f) => f.name);
+  const [active, setActive] = useState(fileNames[0]);
+  const current = fileNames.includes(active) ? active : fileNames[0];
+  const code = files.drafts[current] ?? '';
+  const grammar = grammarFor(program.language, current);
+  const keys = useMemo(() => symbolKeys(program.language, grammar), [program.language, grammar]);
 
-  // The runtime only starts (and, for Python, only downloads) once the student has said yes.
-  const runMode = language.run === 'python' || language.run === 'javascript' ? language.run : null;
-  const enabled = runMode === 'javascript' || (runMode === 'python' && pythonNoticeSeen);
-  const runner = useCodeRunner(runMode ?? 'javascript', enabled && runMode !== null);
+  // Text languages run in their own engine (Python, JavaScript, or the C / C++ interpreter); a web page is shown in a sandboxed frame.
+  const engine = language.engine === 'web' ? 'javascript' : language.engine;
+  const wantsEngine = !isWeb && (language.engine !== 'python' || pythonNoticeSeen);
+  const runner = useCodeRunner(engine, wantsEngine);
 
-  const [tab, setTab] = useState<PanelTab>(exerciseInfo ? 'task' : 'output');
-  const [panelOpen, setPanelOpen] = useState(!!exerciseInfo);
-  const [result, setResult] = useState<RunResult | null>(null);
-  const [xpGain, setXpGain] = useState<{ xp: number; level: number } | null>(null);
-  const [tests, setTests] = useState<TestRow[] | null>(null);
-  const [testsRunning, setTestsRunning] = useState(false);
+  const [open, setOpen] = useState(true);
   const [running, setRunning] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [renaming, setRenaming] = useState<'project' | 'file' | null>(null);
-  const [renameError, setRenameError] = useState<string | null>(null);
-  const [findOpen, setFindOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [matchAt, setMatchAt] = useState(0);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [menu, setMenu] = useState<'main' | 'examples' | null>(null);
+  const [renaming, setRenaming] = useState(false);
   const [area, setArea] = useState(0);
+  // Web page: what the frame shows, what it logged, and which text it was built from.
+  const [page, setPage] = useState(() => composeWebPage(program.files.map((f) => ({ name: f.name, content: files.drafts[f.name] ?? f.content }))));
+  const [pageKey, setPageKey] = useState(0);
+  const [pageSession] = useState(() => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
+  const [lines, setLines] = useState<ConsoleLine[]>([]);
+  const [builtFrom, setBuiltFrom] = useState(() => program.files.map((f) => files.drafts[f.name] ?? f.content).join('\u0000'));
+  const ranRef = useRef(false);
 
-  const matches = useMemo(() => findAll(code, query), [code, query]);
-  const keys = useMemo(() => symbolKeys(project.language, grammar), [project.language, grammar]);
-  const taskDone = exerciseInfo ? exercisesDone.includes(exerciseInfo.exercise.id) : false;
-  const busy = running || testsRunning;
-
-  // The output panel keeps at least 150 pt of editor above it.
-  const panelHeight = Math.max(120, Math.min(300, area - 150 - 44));
+  const draftSignature = fileNames.map((n) => files.drafts[n] ?? '').join('\u0000');
+  const needsInput = asksForInput(program.language, code);
   const showPanel = keyboard === 0;
+  const panelHeight = Math.max(150, Math.min(isWeb ? 360 : 300, area - 150));
+
+  const phase: Phase = running ? (runner.status === 'running' ? 'running' : 'preparing') : runner.status === 'failed' ? 'failed' : result ? 'done' : 'idle';
 
   const confirmPython = (then: () => void) => {
-    if (runMode !== 'python' || pythonNoticeSeen) {
+    if (program.language !== 'python' || pythonNoticeSeen) {
       then();
       return;
     }
-    Alert.alert(
-      'Download Python?',
-      `Running Python needs a one-time download of about ${PYTHON_DOWNLOAD_MB} MB from the internet. After that it is kept on your phone. Download it now?`,
-      [
-        { text: 'Not now', style: 'cancel' },
-        {
-          text: 'Download and run',
-          onPress: () => {
-            acknowledgePython();
-            then();
-          },
+    Alert.alert('Download Python?', `Running Python needs a one-time download of about ${PYTHON_DOWNLOAD_MB} MB from the internet. After that it stays on your phone.`, [
+      { text: 'Not now', style: 'cancel' },
+      {
+        text: 'Download and run',
+        onPress: () => {
+          acknowledgePython();
+          then();
         },
-      ],
-    );
+      },
+    ]);
   };
 
-  const showOutput = () => {
-    Keyboard.dismiss();
-    setPanelOpen(true);
-    setTab('output');
+  const refreshPage = () => {
+    const built = composeWebPage(program.files.map((f) => ({ name: f.name, content: files.drafts[f.name] ?? f.content })));
+    setPage(built);
+    setBuiltFrom(draftSignature);
+    setLines([]);
+    setPageKey((k) => k + 1);
   };
 
   const onRun = () => {
-    if (busy) return;
-    if (!runMode) {
-      showOutput();
+    if (running) return;
+    Keyboard.dismiss();
+    files.flush();
+    setOpen(true);
+    if (isWeb) {
+      ranRef.current = true;
+      refreshPage();
+      return;
+    }
+    // C and C++ run in a small interpreter: say plainly when the code uses something it does not have.
+    const unsupported = language.engine === 'cpp' ? findUnsupported(code) : null;
+    if (unsupported) {
+      setResult({ ok: false, lines: [], ms: 0, error: { name: 'NotAvailable', message: unsupported.message, line: unsupported.line } });
+      haptic.error();
       return;
     }
     confirmPython(async () => {
-      files.flush();
-      showOutput();
       setResult(null);
-      setXpGain(null);
       setRunning(true);
-      const res = await runner.run({ code, stdin: project.stdin });
+      const res = await runner.run({ code, stdin: program.input });
       setRunning(false);
       setResult(res);
       if (res.ok) {
         haptic.success();
-        const before = useUserStore.getState().totalXp;
-        recordLab('run', project.language);
-        const after = useUserStore.getState().totalXp;
-        if (after > before) setXpGain({ xp: after - before, level: levelFor(after) });
+        recordLab('run', program.language);
       } else {
         haptic.error();
-        if (res.error?.line) setTab('output');
       }
     });
   };
 
-  const onCheck = () => {
-    if (busy || !exerciseInfo || !runMode) return;
-    const { exercise, challenge } = exerciseInfo;
-    confirmPython(async () => {
-      files.flush();
-      Keyboard.dismiss();
-      setPanelOpen(true);
-      setTab('tests');
-      setTests(null);
-      setTestsRunning(true);
-      const rows: TestRow[] = [];
-      for (const t of exercise.tests ?? []) {
-        const r = await runner.run({ code, stdin: t.stdin ?? '', echo: false });
-        if (r.error) {
-          rows.push({ name: t.name, pass: false, error: describeError(r.error) });
-          if (r.timedOut) break;
-        } else {
-          const got = r.lines.filter((l) => l.stream === 'out').map((l) => l.text).join('\n');
-          rows.push({ name: t.name, pass: outputMatches(got, t.expect), expected: t.expect, got });
-        }
-      }
-      setTestsRunning(false);
-      setTests(rows);
-      const allPass = rows.length > 0 && rows.length === (exercise.tests ?? []).length && rows.every((r) => r.pass);
-      if (!allPass) {
-        haptic.error();
-        return;
-      }
-      haptic.success();
-      markExerciseDone(exercise.id);
-      if (claimChallenge(challenge.id)) {
-        const before = useUserStore.getState().totalXp;
-        useUserStore.getState().grantXp(challenge.xp);
-        const level = levelFor(useUserStore.getState().totalXp);
-        Alert.alert('Challenge complete!', `You finished ${challenge.title}. +${challenge.xp} XP${level > levelFor(before) ? ` and you reached level ${level}!` : '.'}`);
-      }
-    });
-  };
-
-  const onAsk = (kind: 'explain' | 'error') => {
-    files.flush();
-    if (kind === 'error' && result?.error) openTutorWith(errorPrompt(language.name, code, result.error));
-    else if (exerciseInfo && !taskDone) openTutorWith(helpPrompt(language.name, code, `${exerciseInfo.exercise.title}. ${exerciseInfo.exercise.prompt}`));
-    else openTutorWith(explainPrompt(language.name, code));
-  };
-
-  const goNext = () => {
-    if (!exerciseInfo) return;
-    const { challenge, index } = exerciseInfo;
-    const nextId = challenge.exercises[index + 1]?.id ?? nextExercise(challenge.id, exercisesDone);
-    if (!nextId || nextId === exerciseInfo.exercise.id) {
-      router.replace('/study-tools/code');
-      return;
+  // Stable on purpose: Expo hands a function prop to the web side by identity, so it must not change between renders.
+  const onPageMessage = useCallback(async (data: string) => {
+    const m = parseMessage(data);
+    if (!m) return;
+    if (m.type === 'console') setLines((l) => (l.length >= 200 ? l : [...l, { level: m.level, text: m.text }]));
+    else if (m.type === 'pageerror') setLines((l) => [...l, { level: 'error', text: m.message }]);
+    else if (m.type === 'loaded' && ranRef.current) {
+      ranRef.current = false;
+      recordLab('run', 'web');
     }
-    const projectId = useCodeStore.getState().openExercise(nextId);
-    if (projectId) router.replace({ pathname: '/study-tools/code-editor', params: { project: projectId } });
-    else Alert.alert('Too many projects', 'Delete a project from the Playground to make room.');
+  }, []);
+
+  const allFilesText = () => program.files.map((f) => `/* ${f.name} */\n${files.drafts[f.name] ?? f.content}`).join('\n\n');
+  const ask = () => {
+    files.flush();
+    const text = isWeb ? allFilesText() : code;
+    if (!isWeb && result?.error) openTutorWith(errorPrompt(language.name, text, result.error));
+    else openTutorWith(explainPrompt(language.name, text));
+  };
+
+  const loadExample = (example: Example) => {
+    Alert.alert('Open this example?', 'It replaces the code in this program.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Replace',
+        onPress: () => {
+          files.load(example.files, example.input);
+          setActive(example.files[0].name);
+          setResult(null);
+          if (isWeb) setPage(composeWebPage(example.files));
+        },
+      },
+    ]);
   };
 
   const menuItems: MenuItem[] = [
-    { id: 'rename-project', label: 'Rename project', icon: 'edit' },
-    { id: 'rename-file', label: 'Rename file', icon: 'drive_file_rename_outline' },
-    { id: 'copy', label: 'Copy code', icon: 'content_copy' },
-    { id: 'share', label: 'Share code', icon: 'ios_share' },
-    ...(exerciseInfo ? [{ id: 'reset', label: 'Reset to the starter code', icon: 'restart_alt' }] : template ? [{ id: 'reset', label: 'Reset to the template', icon: 'restart_alt' }] : []),
-    { id: 'delete', label: 'Delete project', icon: 'delete', destructive: true },
+    { id: 'rename', label: 'Rename', icon: 'edit' },
+    { id: 'examples', label: 'Start from an example', icon: 'auto_awesome' },
+    { id: 'size', label: `Text size: ${SIZE_LABEL[textSize]}`, icon: 'format_size' },
+    { id: 'paste', label: 'Paste over the code', icon: 'content_paste' },
+    { id: 'copy', label: 'Copy the code', icon: 'content_copy' },
+    { id: 'share', label: 'Share the code', icon: 'ios_share' },
+    { id: 'delete', label: 'Delete this program', icon: 'delete', destructive: true },
   ];
+  const exampleItems: MenuItem[] = examplesFor(program.language).map((e) => ({ id: e.id, label: e.title, icon: 'description' }));
 
   const onMenu = async (id: string) => {
-    if (id === 'rename-project') {
-      setRenameError(null);
-      setRenaming('project');
-    } else if (id === 'rename-file') {
-      setRenameError(null);
-      setRenaming('file');
-    } else if (id === 'copy') {
-      await Clipboard.setStringAsync(code);
-      haptic.success();
-    } else if (id === 'share') {
-      await Share.share({ message: code, title: file.name }).catch(() => {});
-    } else if (id === 'reset') {
-      Alert.alert('Reset code?', 'Your current code in this file will be replaced. You can undo this.', [
+    if (menu === 'examples') {
+      const e = examplesFor(program.language).find((x) => x.id === id);
+      setMenu(null);
+      if (e) loadExample(e);
+      return;
+    }
+    if (id === 'rename') setRenaming(true);
+    else if (id === 'size') setTextSize(NEXT_SIZE[textSize]);
+    else if (id === 'examples') setTimeout(() => setMenu('examples'), 50);
+    else if (id === 'paste') {
+      const text = normalizeTyped((await Clipboard.getStringAsync().catch(() => '')) ?? '');
+      if (text.trim() === '') {
+        Alert.alert('Nothing to paste', 'Copy some code first, then choose this again.');
+        return;
+      }
+      Alert.alert('Replace the code?', `${isWeb ? current : 'This program'} will be replaced by what you copied. You can undo it.`, [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Reset',
-          style: 'destructive',
+          text: 'Replace',
           onPress: () => {
-            const original = exerciseInfo?.exercise.starter[0]?.content ?? template?.files[0]?.content;
-            if (original !== undefined) files.edit(file.name, original);
-            if (exerciseInfo) resetExercise(project.id);
+            files.edit(current, text);
+            setResult(null);
+            haptic.success();
           },
         },
       ]);
-    } else if (id === 'delete') {
-      Alert.alert('Delete this project?', 'The code in it will be removed from this phone. This cannot be undone.', [
+    } else if (id === 'copy') {
+      await Clipboard.setStringAsync(isWeb ? allFilesText() : code);
+      haptic.success();
+    } else if (id === 'share') await Share.share({ message: isWeb ? allFilesText() : code, title: program.name }).catch(() => {});
+    else if (id === 'delete') {
+      Alert.alert('Delete this program?', 'It will be removed from this phone.', [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            deleteProject(project.id);
+            remove(program.id);
             router.replace('/study-tools/code');
           },
         },
@@ -270,43 +256,13 @@ function CodeEditorScreen({ project }: { project: Project }) {
     }
   };
 
-  const submitRename = (value: string) => {
-    const v = value.trim();
-    if (renaming === 'project') {
-      if (v === '') {
-        setRenameError('Give the project a name.');
-        return;
-      }
-      renameProject(project.id, v);
-      setRenaming(null);
-    } else if (renaming === 'file') {
-      if (!validFileName(v)) {
-        setRenameError('Use letters, numbers, dots, dashes and underscores (up to 40).');
-        return;
-      }
-      if (!files.rename(file.name, v)) {
-        setRenameError('A file with that name already exists.');
-        return;
-      }
-      setRenaming(null);
-    }
-  };
-
-  // Walking through the matches puts the caret on each one.
-  const gotoMatch = (n: number) => {
-    if (matches.length === 0) return;
-    const i = ((n % matches.length) + matches.length) % matches.length;
-    setMatchAt(i);
-    editor.current?.select(matches[i], matches[i] + query.length);
-  };
-
-  const saveLabel = files.saved ? 'Saved' : 'Saving...';
+  const stale = isWeb && builtFrom !== draftSignature;
 
   return (
     <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard : insets.bottom }}>
       {runner.host}
 
-      {/* Header */}
+      {/* Header: back, name, menu */}
       <View className="flex-row items-center gap-space-xs px-2" style={{ height: 56 }}>
         <Pressable
           accessibilityRole="button"
@@ -321,197 +277,135 @@ function CodeEditorScreen({ project }: { project: Project }) {
         >
           <Icon name="arrow_back_ios_new" size={20} color={colors['on-surface']} />
         </Pressable>
-        <View className="min-w-0 flex-1">
+        <Pressable accessibilityRole="button" accessibilityLabel={`${program.name}. Rename`} onPress={() => setRenaming(true)} className="min-w-0 flex-1">
           <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary" numberOfLines={1}>
-            {exerciseInfo ? `${exerciseInfo.challenge.title} · ${exerciseInfo.index + 1}/${exerciseInfo.challenge.exercises.length}` : 'Code Playground'}
+            {language.name}
+            {files.saved ? ' · Saved' : ' · Saving...'}
           </Text>
-          <Text variant="headline-sm" numberOfLines={1} accessibilityRole="header">
-            {project.name}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="More options"
-          onPress={() => setMenu(true)}
-          className="h-11 w-11 items-center justify-center rounded-xl"
-          style={{ backgroundColor: colors['surface-container'] }}
-        >
+          <View className="flex-row items-center gap-1.5">
+            <Text variant="headline-sm" numberOfLines={1} accessibilityRole="header" className="shrink">
+              {program.name}
+            </Text>
+            <Icon name="edit" size={16} color={colors.outline} />
+          </View>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setMenu('main')} className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: colors['surface-container'] }}>
           <Icon name="more_vert" size={22} color={colors['on-surface']} />
         </Pressable>
       </View>
 
-      {/* File, language, save state */}
-      <View className="flex-row items-center gap-space-xs px-gutter pb-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`File ${file.name}. Rename`}
-          onPress={() => {
-            setRenameError(null);
-            setRenaming('file');
-          }}
-          className="flex-row items-center gap-1.5 rounded-xl px-3"
-          style={{ height: 36, backgroundColor: colors['surface-container-high'] }}
-        >
-          <Icon name="description" size={16} color={colors.primary} />
-          <Text variant="label-md" weight="800" numberOfLines={1} style={{ maxWidth: 150 }}>
-            {file.name}
-          </Text>
-          <Icon name="edit" size={14} color={colors.outline} />
-        </Pressable>
-        <Pill label={runner.version && runMode === 'python' ? `Python ${runner.version}` : shortLanguage(language.name)} bg={colors['surface-container']} fg={colors.primary} />
-        <View className="flex-1" />
-        <Pill label={saveLabel} bg={colors['surface-container-low']} fg={files.saved ? game['mint-edge'] : colors['on-surface-variant']} icon={files.saved ? 'check_circle' : 'sync'} />
-      </View>
-
-      {/* Toolbar */}
-      <View className="flex-row items-center gap-1.5 px-gutter pb-2">
-        <ToolbarButton icon="undo" label="Undo" disabled={!files.canUndo(file.name)} onPress={() => files.undo(file.name)} />
-        <ToolbarButton icon="redo" label="Redo" disabled={!files.canRedo(file.name)} onPress={() => files.redo(file.name)} />
-        <ToolbarButton icon="search" label="Find in code" active={findOpen} onPress={() => setFindOpen((v) => !v)} />
-        <View className="flex-row items-center rounded-xl" style={{ backgroundColor: colors['surface-container'], height: 36 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Smaller text" disabled={fontSize <= MIN_FONT} onPress={() => setFontSize(fontSize - 1)} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: fontSize <= MIN_FONT ? 0.4 : 1 }}>
-            <Text variant="label-md" weight="800" className="text-on-surface-variant">
-              A-
-            </Text>
-          </Pressable>
-          <View style={{ width: 1, height: 14, backgroundColor: colors['outline-variant'] }} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Larger text" disabled={fontSize >= MAX_FONT} onPress={() => setFontSize(fontSize + 1)} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: fontSize >= MAX_FONT ? 0.4 : 1 }}>
-            <Text variant="label-md" weight="800" className="text-on-surface-variant">
-              A+
-            </Text>
-          </Pressable>
-        </View>
-        <View className="flex-1" />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Ask Ollie about this code"
-          onPress={() => onAsk(result?.error ? 'error' : 'explain')}
-          className="flex-row items-center gap-1.5 rounded-xl px-2.5"
-          style={{ height: 36, backgroundColor: colors['tertiary-fixed'] }}
-        >
-          <Icon name="psychology" size={18} color={colors.tertiary} />
-          <Text variant="label-md" weight="800" style={{ color: colors['on-tertiary-fixed'] }}>
-            Ask Ollie
-          </Text>
-        </Pressable>
-      </View>
-
-      {findOpen ? (
-        <View className="flex-row items-center gap-1.5 px-gutter pb-2">
-          <TextInput
-            value={query}
-            onChangeText={(t) => {
-              setQuery(t);
-              setMatchAt(0);
-            }}
-            placeholder="Find in code"
-            placeholderTextColor={colors.outline}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoFocus
-            returnKeyType="search"
-            onSubmitEditing={() => gotoMatch(matchAt + 1)}
-            accessibilityLabel="Find in code"
-            style={{ flex: 1, height: 36, borderRadius: 10, paddingHorizontal: 12, backgroundColor: colors['surface-container'], color: colors['on-surface'], fontFamily: MONO, fontSize: 14 }}
-          />
-          <Text variant="label-md" weight="800" className="text-on-surface-variant" accessibilityLiveRegion="polite">
-            {query === '' ? '' : matches.length === 0 ? 'No match' : `${matchAt + 1}/${matches.length}`}
-          </Text>
-          <ToolbarButton icon="keyboard_arrow_up" label="Previous match" disabled={matches.length === 0} onPress={() => gotoMatch(matchAt - 1)} />
-          <ToolbarButton icon="keyboard_arrow_down" label="Next match" disabled={matches.length === 0} onPress={() => gotoMatch(matchAt + 1)} />
+      {/* A web page has three files: pick which one to edit. */}
+      {isWeb ? (
+        <View className="flex-row gap-space-xs px-gutter pb-2">
+          {fileNames.map((n) => {
+            const selected = n === current;
+            return (
+              <Pressable
+                key={n}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${fileLabel(n)} file`}
+                onPress={() => {
+                  haptic.select();
+                  setActive(n);
+                }}
+                className="flex-1 items-center justify-center rounded-xl"
+                style={{ height: 40, backgroundColor: selected ? colors['primary-container'] : colors['surface-container-lowest'], boxShadow: selected ? undefined : `0 2px 0 0 ${colors['outline-variant']}` }}
+              >
+                <Text variant="label-md" weight="800" style={{ color: selected ? colors['on-primary'] : colors['on-surface'] }}>
+                  {fileLabel(n)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
 
-      {/* Editor, symbol keys and the output panel share the middle of the screen. */}
+      {/* Code, a few symbol keys, and what came out */}
       <View className="flex-1" onLayout={(e) => setArea(Math.round(e.nativeEvent.layout.height))}>
         <View className="flex-1" style={{ minHeight: 120 }}>
-          <CodeEditor ref={editor} value={code} onChangeText={(text) => files.edit(file.name, text)} grammar={grammar} fontSize={fontSize} accessibilityLabel={`Code editor, ${file.name}`} />
+          <CodeEditor ref={editor} value={code} onChangeText={(t) => files.edit(current, t)} grammar={grammar} fontSize={TEXT_SIZES[textSize]} accessibilityLabel={`Code editor, ${current}`} />
         </View>
-        <SymbolBar keys={keys} onKey={(k) => editor.current?.insert(k)} />
-        {showPanel ? (
-          <OutputPanel
-            tab={tab}
-            onTab={setTab}
-            open={panelOpen}
-            onToggle={() => setPanelOpen((v) => !v)}
-            height={panelHeight}
-            language={runMode ?? 'javascript'}
-            languageName={language.name}
-            fileName={file.name}
-            version={runner.version}
-            runtimeStatus={running ? 'running' : runner.status}
-            runtimeMessage={runner.message || (runMode === 'python' && !pythonNoticeSeen ? `Python is downloaded the first time you press RUN CODE (about ${PYTHON_DOWNLOAD_MB} MB).` : '')}
-            result={result}
-            stdin={project.stdin}
-            onStdin={(text) => setStdin(project.id, text)}
-            tests={tests}
-            testsRunning={testsRunning}
-            task={
-              exerciseInfo
-                ? {
-                    title: exerciseInfo.exercise.title,
-                    prompt: exerciseInfo.exercise.prompt,
-                    hint: exerciseInfo.exercise.hint,
-                    index: exerciseInfo.index,
-                    total: exerciseInfo.challenge.exercises.length,
-                    done: taskDone,
-                  }
-                : undefined
-            }
-            xpGain={xpGain}
-            editorOnly={!runMode}
-            onAsk={onAsk}
+        {keyboard > 0 ? (
+          <SymbolBar
+            keys={keys}
+            onKey={(k) => editor.current?.insert(k)}
+            onUndo={() => files.undo(current)}
+            onRedo={() => files.redo(current)}
+            canUndo={files.canUndo(current)}
+            canRedo={files.canRedo(current)}
+            onDone={() => Keyboard.dismiss()}
           />
         ) : null}
+
+        {showPanel ? (
+          isWeb ? (
+            <ResultPanel title="Your page" note={stale ? 'You changed it. Press Run' : undefined} open={open} onToggle={() => setOpen((v) => !v)} height={panelHeight}>
+              <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
+                <CodeSandbox html={page.html} reload={pageKey} session={pageSession} job={null} onMessage={onPageMessage} dom={{ style: { flex: 1 }, containerStyle: { flex: 1 }, scrollEnabled: true }} />
+              </View>
+              {lines.length > 0 || page.warnings.length > 0 ? (
+                <ScrollView style={{ maxHeight: 74, backgroundColor: '#0b0d16' }} contentContainerStyle={{ padding: 10, gap: 2 }}>
+                  {page.warnings.map((w) => (
+                    <RNText key={w} style={{ color: '#fcd34d', fontFamily: MONO, fontSize: 12 }}>
+                      {w}
+                    </RNText>
+                  ))}
+                  {lines.map((l, i) => (
+                    <RNText key={i} selectable style={{ color: LINE_COLOR[l.level], fontFamily: MONO, fontSize: 12, lineHeight: 17 }}>
+                      {l.level === 'error' ? 'Error: ' : l.level === 'warn' ? 'Warning: ' : ''}
+                      {l.text}
+                    </RNText>
+                  ))}
+                </ScrollView>
+              ) : null}
+            </ResultPanel>
+          ) : (
+            <ResultPanel title="Output" open={open} onToggle={() => setOpen((v) => !v)} height={panelHeight + (needsInput ? 110 : 0)}>
+              {needsInput ? <InputBox language={program.language} value={program.input} onChange={(t) => setInput(program.id, t)} /> : null}
+              <OutputBody language={program.language as 'python' | 'javascript' | 'c' | 'cpp' | 'sql'} phase={phase} message={runner.message} result={result} limits={language.limits} onAsk={ask} />
+            </ResultPanel>
+          )
+        ) : null}
       </View>
 
-      {/* Actions */}
-      <View className="flex-row items-center gap-space-sm px-gutter pt-2 pb-2" style={{ backgroundColor: colors.surface }}>
-        <View style={{ flex: 1 }}>
-          <TactileButton label="Explain" tone="outline" size="md" leadingIcon="smart_toy" onPress={() => onAsk('explain')} />
-        </View>
-        {exerciseInfo && runMode ? (
-          <View style={{ flex: 1.2 }}>
-            <TactileButton label={busy ? 'Working...' : 'Run'} tone="soft" size="md" leadingIcon="play_arrow" disabled={busy} onPress={onRun} />
-          </View>
-        ) : null}
-        <View style={{ flex: 1.6 }}>
-          {exerciseInfo && runMode ? (
-            taskDone && tests?.every((t) => t.pass) ? (
-              <TactileButton label="Next exercise" tone="success" size="md" trailingIcon="arrow_forward" labelWeight="900" onPress={goNext} />
-            ) : (
-              <TactileButton label={testsRunning ? 'Checking...' : 'Check answer'} tone="success" size="md" leadingIcon="task_alt" labelWeight="900" disabled={busy} onPress={onCheck} />
-            )
-          ) : (
-            <TactileButton
-              label={busy ? 'RUNNING...' : runMode ? 'RUN CODE' : 'CAN\'T RUN YET'}
-              tone="success"
-              size="md"
-              leadingIcon="play_arrow"
-              labelWeight="900"
-              disabled={busy || !runMode}
-              onPress={onRun}
-            />
-          )}
-        </View>
+      {/* Two buttons: ask for help, and run */}
+      <View className="flex-row items-center gap-space-sm px-gutter pt-2 pb-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={running ? 'Stop the program' : panelOpen ? 'Hide the console' : 'Show the console'}
-          onPress={() => (running ? runner.stop() : setPanelOpen((v) => !v))}
-          style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: running ? colors['error-container'] : colors['surface-container'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+          accessibilityLabel="Ask Ollie about this code"
+          onPress={ask}
+          className="items-center justify-center rounded-2xl"
+          style={{ width: 56, height: 52, backgroundColor: colors['tertiary-fixed'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
         >
-          <Icon name={running ? 'stop' : 'terminal'} size={22} color={running ? colors.error : colors['on-surface']} />
+          <Icon name="psychology" size={26} color={colors.tertiary} />
         </Pressable>
+        <View style={{ flex: 1 }}>
+          <TactileButton label={running ? 'Running...' : 'Run'} tone="success" size="lg" leadingIcon={running ? undefined : 'play_arrow'} labelWeight="900" disabled={running} onPress={onRun} />
+        </View>
+        {running ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Stop the program" onPress={runner.stop} className="items-center justify-center rounded-2xl" style={{ width: 52, height: 52, backgroundColor: colors['error-container'] }}>
+            <Icon name="stop" size={24} color={colors.error} />
+          </Pressable>
+        ) : null}
       </View>
 
-      <ActionMenu visible={menu} title={project.name} items={menuItems} onSelect={onMenu} onClose={() => setMenu(false)} />
+      <ActionMenu
+        visible={menu !== null}
+        title={menu === 'examples' ? 'Start from an example' : program.name}
+        items={menu === 'examples' ? exampleItems : menuItems}
+        onSelect={onMenu}
+        onClose={() => setMenu(null)}
+      />
       <TextPrompt
-        visible={renaming !== null}
-        title={renaming === 'file' ? 'Rename file' : 'Rename project'}
-        initial={renaming === 'file' ? file.name : project.name}
-        error={renameError}
-        onSubmit={submitRename}
-        onClose={() => setRenaming(null)}
+        visible={renaming}
+        title="Rename program"
+        initial={program.name}
+        onSubmit={(v) => {
+          if (v.trim() !== '') rename(program.id, v);
+          setRenaming(false);
+        }}
+        onClose={() => setRenaming(false)}
       />
     </View>
   );

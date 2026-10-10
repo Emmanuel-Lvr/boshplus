@@ -17,9 +17,9 @@ export const INDENT = '    ';
 
 /**
  * Keeps the indent when the student presses Enter, and adds one level after a line that opens a block (`:` in Python, `{` in
- * the C family and JavaScript). `prev` and `next` are the field's text before and after the change; if the change was anything
- * but one newline typed in, this returns null and the text is left alone. `caret` is where the caret was before the change,
- * which settles the (rare) case where the same text could come from two places.
+ * JavaScript and CSS). `prev` and `next` are the field's text before and after the change; if the change was anything but one
+ * newline typed in, this returns null and the text is left alone. `caret` is where the caret was before the change, which
+ * settles the (rare) case where the same text could come from two places.
  */
 export function autoIndent(prev: string, next: string, grammar: Grammar, caret?: number): Edit | null {
   if (next.length !== prev.length + 1) return null;
@@ -35,7 +35,7 @@ export function autoIndent(prev: string, next: string, grammar: Grammar, caret?:
   const before = next.slice(lineStart, i);
   const indent = /^[ \t]*/.exec(before)?.[0] ?? '';
   const trimmed = before.replace(/\s+$/, '');
-  const opens = grammar === 'python' ? trimmed.endsWith(':') : grammar === 'js' || grammar === 'clike' || grammar === 'css' ? trimmed.endsWith('{') : false;
+  const opens = grammar === 'python' ? trimmed.endsWith(':') : grammar === 'js' || grammar === 'css' || grammar === 'clike' ? trimmed.endsWith('{') : false;
   const add = indent + (opens ? INDENT : '');
   if (add === '') return null;
   return { text: next.slice(0, i + 1) + add + next.slice(i + 1), cursor: i + 1 + add.length };
@@ -57,66 +57,22 @@ export interface SymbolKey {
   name: string;
 }
 
-const common: SymbolKey[] = [
-  { label: '( )', insert: '()', back: 1, name: 'Parentheses' },
-  { label: '{ }', insert: '{}', back: 1, name: 'Curly braces' },
-  { label: '[ ]', insert: '[]', back: 1, name: 'Square brackets' },
-  { label: '"', insert: '""', back: 1, name: 'Double quote' },
-  { label: "'", insert: "''", back: 1, name: 'Single quote' },
-  { label: ':', insert: ':', name: 'Colon' },
-  { label: '=', insert: ' = ', name: 'Equals' },
-  { label: ';', insert: ';', name: 'Semicolon' },
-  { label: '+', insert: ' + ', name: 'Plus' },
-  { label: '-', insert: ' - ', name: 'Minus' },
-  { label: '*', insert: ' * ', name: 'Times' },
-  { label: '/', insert: ' / ', name: 'Divide' },
-  { label: '<', insert: ' < ', name: 'Less than' },
-  { label: '>', insert: ' > ', name: 'Greater than' },
-  { label: '#', insert: '#', name: 'Hash' },
-];
+const key = (label: string, insert: string, name: string, back = 0): SymbolKey => ({ label, insert, name, back });
 
-const tab: SymbolKey = { label: 'Tab', insert: INDENT, name: 'Indent' };
+const TAB = key('Tab', INDENT, 'Indent');
+const BRACKETS = [key('( )', '()', 'Parentheses', 1), key('[ ]', '[]', 'Square brackets', 1), key('{ }', '{}', 'Curly braces', 1), key('" "', '""', 'Double quotes', 1), key("' '", "''", 'Single quotes', 1)];
 
-const web: SymbolKey[] = [
-  { label: '<', insert: '<', name: 'Less than' },
-  { label: '>', insert: '>', name: 'Greater than' },
-  { label: '</>', insert: '</>', back: 1, name: 'Closing tag' },
-  { label: 'class=""', insert: 'class=""', back: 1, name: 'class attribute' },
-  { label: 'id=""', insert: 'id=""', back: 1, name: 'id attribute' },
-  { label: '<div>', insert: '<div></div>', back: 6, name: 'div element' },
-  { label: '<p>', insert: '<p></p>', back: 4, name: 'paragraph element' },
-  { label: '{ }', insert: '{}', back: 1, name: 'Curly braces' },
-  { label: '( )', insert: '()', back: 1, name: 'Parentheses' },
-  { label: ';', insert: ';', name: 'Semicolon' },
-  { label: ':', insert: ': ', name: 'Colon' },
-  { label: '"', insert: '""', back: 1, name: 'Double quote' },
-  { label: '=', insert: ' = ', name: 'Equals' },
-];
-
-/** The keys above the keyboard for a file, ordered the way that language needs them most. */
+/** The few keys above the keyboard for a file: the ones that are slow to find on a phone. */
 export function symbolKeys(language: LanguageId, grammar: Grammar): SymbolKey[] {
-  if (grammar === 'html' || grammar === 'css' || (language === 'web' && grammar === 'js')) {
-    const forFile = grammar === 'html' ? web : web.filter((k) => !/^</.test(k.label) && !/=""$/.test(k.label));
-    return [tab, ...forFile];
+  if (grammar === 'html') return [TAB, key('<', '<', 'Less than'), key('>', '>', 'Greater than'), key('</>', '</>', 'Closing tag', 1), key('=', '=', 'Equals'), ...BRACKETS.slice(3)];
+  if (grammar === 'css') return [TAB, key('{ }', '{}', 'Curly braces', 1), key(':', ': ', 'Colon'), key(';', ';', 'Semicolon'), key('#', '#', 'Hash'), key('.', '.', 'Dot'), ...BRACKETS.slice(0, 1)];
+  if (language === 'python') return [TAB, ...BRACKETS, key(':', ':', 'Colon'), key('=', ' = ', 'Equals'), key('#', '# ', 'Comment')];
+  if (grammar === 'sql') return [TAB, key('( )', '()', 'Parentheses', 1), key("' '", "''", 'Single quotes', 1), key(',', ', ', 'Comma'), key(';', ';', 'Semicolon'), key('*', '*', 'Star'), key('=', ' = ', 'Equals'), key('%', '%', 'Percent'), key('--', '-- ', 'Comment')];
+  if (grammar === 'clike') {
+    const io = language === 'cpp' ? [key('<<', ' << ', 'Output arrows'), key('>>', ' >> ', 'Input arrows')] : [key('&', '&', 'Address of'), key('%', '%', 'Percent')];
+    return [TAB, ...BRACKETS, key(';', ';', 'Semicolon'), key('=', ' = ', 'Equals'), ...io, key('#', '#', 'Hash')];
   }
-  if (grammar === 'python') return [tab, ...common.filter((k) => k.label !== ';')];
-  if (grammar === 'bash') return [tab, ...common.filter((k) => k.label !== ':')];
-  if (grammar === 'sql') return [tab, ...common.filter((k) => !['{ }', '#', ':'].includes(k.label)), { label: ',', insert: ', ', name: 'Comma' }];
-  return [tab, ...common.filter((k) => k.label !== '#' && k.label !== ':'), { label: ',', insert: ', ', name: 'Comma' }];
-}
-
-/** Where `query` starts in `text`, every time (case-insensitive). */
-export function findAll(text: string, query: string): number[] {
-  if (query === '') return [];
-  const hay = text.toLowerCase();
-  const needle = query.toLowerCase();
-  const found: number[] = [];
-  let at = hay.indexOf(needle);
-  while (at !== -1 && found.length < 500) {
-    found.push(at);
-    at = hay.indexOf(needle, at + Math.max(1, needle.length));
-  }
-  return found;
+  return [TAB, ...BRACKETS, key(';', ';', 'Semicolon'), key('=', ' = ', 'Equals'), key('//', '// ', 'Comment')];
 }
 
 export const lineCount = (text: string): number => text.split('\n').length;

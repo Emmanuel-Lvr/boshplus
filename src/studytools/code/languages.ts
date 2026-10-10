@@ -1,210 +1,96 @@
 /**
- * The Code Playground's languages, as data. What each one can really do is stated here once: only `run` languages execute
- * code on the phone, every other one is an editor with highlighting (the design's "Syntax Only" badge, for more languages).
+ * What the Code Playground can really run: everything listed here works. (Java, SQL and the rest are not here because there
+ * is no way to run them on a phone.) C and C++ run in a small interpreter for the beginner subset, and say so.
  */
 
-export type LanguageId = 'python' | 'javascript' | 'cpp' | 'java' | 'web' | 'sql' | 'csharp' | 'rust-go' | 'bash';
+export type LanguageId = 'python' | 'javascript' | 'web' | 'c' | 'cpp' | 'sql';
 
-/** How a language runs: in the Pyodide runtime, in the phone's JavaScript engine, as a web page, or not at all. */
-export type RunMode = 'python' | 'javascript' | 'web' | null;
+/** The runtime a language uses: C and C++ share one interpreter. */
+export type Engine = 'python' | 'javascript' | 'cpp' | 'sql' | 'web';
 
-/** Which highlighter reads the text. */
-export type Grammar = 'python' | 'js' | 'clike' | 'html' | 'css' | 'sql' | 'bash';
-
-export type LanguageFilter = 'all' | 'popular' | 'general' | 'web';
+/** Which highlighter reads a file. */
+export type Grammar = 'python' | 'js' | 'html' | 'css' | 'clike' | 'sql';
 
 export interface LanguageInfo {
   id: LanguageId;
   name: string;
+  /** One plain sentence on what it is for. */
   tagline: string;
-  /** The version badge on the card. */
-  badge: string;
-  blurb: string;
-  /** Runtime line at the foot of the card. */
-  runtime: string;
-  /** Short mark drawn in the card's tile. */
+  /** Short mark drawn in the language's tile. */
   mark: string;
-  grammar: Grammar;
-  /** File name a new blank project starts with. */
-  fileName: string;
-  run: RunMode;
-  /** Used by the filter chips. */
-  filters: Exclude<LanguageFilter, 'all'>[];
-  /** Part of the Cameroon GCE / Cambridge syllabus lists (shown as a tag). */
-  gce: boolean;
   /** Accent: one of the Study Tools accent names. */
-  accent: 'primary' | 'secondary' | 'tertiary' | 'mint' | 'rose' | 'amber';
+  accent: 'primary' | 'amber' | 'rose' | 'mint' | 'tertiary';
+  engine: Engine;
+  /** What to know before choosing it, in one plain sentence (shown on the language's screen). */
+  limits?: string;
+  /** The files a new program of this language starts with (the first is the one opened). */
+  fileNames: string[];
 }
 
 export const LANGUAGES: readonly LanguageInfo[] = [
+  { id: 'python', name: 'Python', tagline: 'Easy to read. A good first language, and the one used in exams.', mark: 'Py', accent: 'primary', engine: 'python', fileNames: ['main.py'] },
+  { id: 'javascript', name: 'JavaScript', tagline: 'The language of the web. Runs instantly, even offline.', mark: 'JS', accent: 'amber', engine: 'javascript', fileNames: ['main.js'] },
+  { id: 'web', name: 'Web page', tagline: 'HTML, CSS and JavaScript, with a live preview of your page.', mark: '</>', accent: 'rose', engine: 'web', fileNames: ['index.html', 'style.css', 'script.js'] },
   {
-    id: 'python',
-    name: 'Python 3.11',
-    tagline: 'General purpose & A-Level CS paper 2',
-    badge: 'Ready',
-    blurb: 'Fast, readable syntax ideal for exam algorithms, pseudo-code translation, and automated checks.',
-    runtime: 'CPython 3.11 (in-app)',
-    mark: 'Py',
-    grammar: 'python',
-    fileName: 'main.py',
-    run: 'python',
-    filters: ['popular', 'general'],
-    gce: true,
-    accent: 'primary',
-  },
-  {
-    id: 'javascript',
-    name: 'JavaScript (ES2023)',
-    tagline: 'Web frontend & scripts',
-    badge: 'Runs offline',
-    blurb: 'Interactive logic with a real console: loops, functions, arrays and string work run instantly on your phone.',
-    runtime: 'Phone JavaScript engine',
-    mark: 'JS',
-    grammar: 'js',
-    fileName: 'main.js',
-    run: 'javascript',
-    filters: ['popular', 'web', 'general'],
-    gce: false,
-    accent: 'amber',
-  },
-  {
-    id: 'web',
-    name: 'HTML5 & CSS3',
-    tagline: 'Visual webpage structure and styling',
-    badge: 'Live preview',
-    blurb: 'Write HTML, CSS and JavaScript together and see the page render right next to your editor.',
-    runtime: 'In-app web preview',
-    mark: '</>',
-    grammar: 'html',
-    fileName: 'index.html',
-    run: 'web',
-    filters: ['popular', 'web'],
-    gce: true,
-    accent: 'rose',
+    id: 'c',
+    name: 'C',
+    tagline: 'Close to the machine. Variables, loops, functions and arrays with printf and scanf.',
+    mark: 'C',
+    accent: 'mint',
+    engine: 'cpp',
+    fileNames: ['main.c'],
+    limits: 'Runs the basics. Structs, files and the rest of the standard library are not available.',
   },
   {
     id: 'cpp',
-    name: 'C++ 20',
-    tagline: 'Standard GCE & Cambridge curriculum',
-    badge: 'Editor only',
-    blurb: 'Write and practise C++ with highlighting and templates. Running C++ needs a compiler service, which is not built yet.',
-    runtime: 'Highlighting only',
+    name: 'C++',
+    tagline: 'The exam favourite. Variables, loops, functions and arrays with cin and cout.',
     mark: 'C++',
-    grammar: 'clike',
-    fileName: 'main.cpp',
-    run: null,
-    filters: ['popular', 'general'],
-    gce: true,
-    accent: 'secondary',
-  },
-  {
-    id: 'java',
-    name: 'Java 21',
-    tagline: 'OOP concepts, classes & AP exams',
-    badge: 'Editor only',
-    blurb: 'Object-oriented practice with highlighting and templates. Running Java needs a compiler service, which is not built yet.',
-    runtime: 'Highlighting only',
-    mark: 'Java',
-    grammar: 'clike',
-    fileName: 'Main.java',
-    run: null,
-    filters: ['general'],
-    gce: false,
-    accent: 'rose',
+    accent: 'tertiary',
+    engine: 'cpp',
+    fileNames: ['main.cpp'],
+    limits: 'Runs the basics. Classes, structs, string and vector are not available yet.',
   },
   {
     id: 'sql',
-    name: 'SQL (SQLite)',
-    tagline: 'Relational queries & tables',
-    badge: 'Editor only',
-    blurb: 'SELECT, JOIN and schema practice with highlighting. Running queries is not built yet.',
-    runtime: 'Highlighting only',
+    name: 'SQL',
+    tagline: 'Create tables and ask questions of your data with SELECT.',
     mark: 'SQL',
-    grammar: 'sql',
-    fileName: 'query.sql',
-    run: null,
-    filters: ['general'],
-    gce: true,
-    accent: 'tertiary',
-  },
-  {
-    id: 'csharp',
-    name: 'C# (.NET 8)',
-    tagline: 'Modern typed object-oriented development',
-    badge: 'Editor only',
-    blurb: 'Classes, LINQ and typed code with highlighting. Running C# is not built yet.',
-    runtime: 'Highlighting only',
-    mark: 'C#',
-    grammar: 'clike',
-    fileName: 'Program.cs',
-    run: null,
-    filters: ['general'],
-    gce: false,
-    accent: 'tertiary',
-  },
-  {
-    id: 'rust-go',
-    name: 'Rust & Go',
-    tagline: 'Modern systems programming',
-    badge: 'Editor only',
-    blurb: 'Memory safety and concurrency practice with highlighting. Running them is not built yet.',
-    runtime: 'Highlighting only',
-    mark: 'Rs',
-    grammar: 'clike',
-    fileName: 'main.rs',
-    run: null,
-    filters: ['general'],
-    gce: false,
     accent: 'amber',
+    engine: 'sql',
+    fileNames: ['query.sql'],
+    limits: 'A fresh, empty SQLite database for every run: create your tables and add your rows in the same file.',
   },
-  {
-    id: 'bash',
-    name: 'Bash / Shell',
-    tagline: 'Command line & scripts',
-    badge: 'Editor only',
-    blurb: 'Terminal scripting practice with highlighting. Running shell scripts is not possible on a phone.',
-    runtime: 'Highlighting only',
-    mark: '$_',
-    grammar: 'bash',
-    fileName: 'script.sh',
-    run: null,
-    filters: ['general'],
-    gce: false,
-    accent: 'mint',
-  },
-];
-
-export const LANGUAGE_FILTERS: { id: LanguageFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'popular', label: 'Popular' },
-  { id: 'general', label: 'General Purpose' },
-  { id: 'web', label: 'Web' },
 ];
 
 export const getLanguage = (id: string): LanguageInfo | undefined => LANGUAGES.find((l) => l.id === id);
 
 export const isLanguageId = (id: string | undefined): id is LanguageId => LANGUAGES.some((l) => l.id === id);
 
-/** Languages matching a search (name, tagline, mark, id) and a filter chip. */
-export function filterLanguages(query: string, filter: LanguageFilter = 'all'): LanguageInfo[] {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return LANGUAGES.filter((l) => {
-    if (filter !== 'all' && !l.filters.includes(filter)) return false;
-    if (terms.length === 0) return true;
-    const text = [l.name, l.tagline, l.mark, l.id, l.fileName].join(' ').toLowerCase();
-    return terms.every((t) => text.includes(t));
-  });
+/** The highlighter for one file: a web page mixes three. */
+export function grammarFor(language: LanguageId, fileName: string): Grammar {
+  if (language === 'python') return 'python';
+  if (language === 'javascript') return 'js';
+  if (language === 'c' || language === 'cpp') return 'clike';
+  if (language === 'sql') return 'sql';
+  if (/\.css$/i.test(fileName)) return 'css';
+  if (/\.js$/i.test(fileName)) return 'js';
+  return 'html';
 }
 
-/** What can be said of a language's ability to run, for the screens that offer a Run button. */
-export const canRun = (language: LanguageId): boolean => (getLanguage(language)?.run ?? null) !== null;
+/** A short label for a web file: what a beginner calls it. */
+export function fileLabel(fileName: string): string {
+  if (/\.html?$/i.test(fileName)) return 'HTML';
+  if (/\.css$/i.test(fileName)) return 'CSS';
+  if (/\.js$/i.test(fileName)) return 'JavaScript';
+  return fileName;
+}
 
-/** The grammar for one file of a project: a web project mixes three. */
-export function grammarFor(language: LanguageId, fileName: string): Grammar {
-  if (language === 'web') {
-    if (/\.css$/i.test(fileName)) return 'css';
-    if (/\.js$/i.test(fileName)) return 'js';
-    return 'html';
-  }
-  return getLanguage(language)?.grammar ?? 'bash';
+/** True when the code asks the user to type something (input() in Python, prompt() in JavaScript). */
+export function asksForInput(language: LanguageId, code: string): boolean {
+  if (language === 'python') return /(^|[^\w.])input\s*\(/.test(code);
+  if (language === 'javascript') return /(^|[^\w.])prompt\s*\(/.test(code);
+  if (language === 'c') return /\b(scanf|gets|fgets|getchar)\s*\(/.test(code);
+  if (language === 'cpp') return /\bcin\s*>>|\bgetline\s*\(|\b(scanf|getchar)\s*\(/.test(code);
+  return false;
 }

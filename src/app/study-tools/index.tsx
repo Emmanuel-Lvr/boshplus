@@ -17,8 +17,8 @@ import { filterTools, getTool, TOOL_CATEGORIES, TOOLS, type ToolCategory, type T
 import { LANGUAGES } from '@/studytools/code/languages';
 import { UNIT_CATEGORIES } from '@/studytools/units/data';
 
-/** Languages that can really run code (the rest are editors). */
-const RUNNABLE = LANGUAGES.filter((l) => l.run).length;
+/** Languages the playground can run. */
+const RUNNABLE = LANGUAGES.length;
 
 /** Two to a row, so the cards in a row are always the same height. */
 const pairs = <T,>(list: readonly T[]): T[][] => Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2));

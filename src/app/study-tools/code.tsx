@@ -1,30 +1,18 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Alert, Pressable, Text as RNText, View } from 'react-native';
 
-import { images } from '@/assets';
-import { LanguageTile, languageColors, MiniCode, Pill, SectionTitle } from '@/components/code/parts';
-import { openProject, startExercise } from '@/components/code/start';
-import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
+import { MONO } from '@/components/code/CodeEditor';
+import { languageColors, Pill } from '@/components/code/parts';
+import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { Icon } from '@/components/ui/Icon';
 import { PressScale, Reveal } from '@/components/ui/motion';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
-import { useProgress, useStreak } from '@/store/user';
-import { CHALLENGES, type Challenge } from '@/studytools/code/challenges';
-import { getLanguage, grammarFor, LANGUAGES } from '@/studytools/code/languages';
-import { challengeProgress, nextExercise, sortedProjects, useCodeStore, type Project } from '@/studytools/code/store';
-import { colors, game } from '@/theme';
-
-const LEVEL_TONE: Record<Challenge['level'], { bg: string; fg: string }> = {
-  Beginner: { bg: colors['primary-fixed'], fg: colors.primary },
-  Intermediate: { bg: colors['tertiary-fixed'], fg: colors.tertiary },
-  Advanced: { bg: 'rgba(255,77,106,0.14)', fg: game['rose-edge'] },
-  'Web Dev': { bg: 'rgba(34,197,94,0.16)', fg: game['mint-edge'] },
-};
+import { EXAMPLES, starterFor, type Example } from '@/studytools/code/examples';
+import { getLanguage, LANGUAGES, type LanguageId } from '@/studytools/code/languages';
+import { MAX_PROGRAMS, sortedPrograms, useCodeStore, type Program } from '@/studytools/code/store';
+import { colors } from '@/theme';
 
 const ago = (at: number): string => {
   const m = Math.max(0, Math.round((Date.now() - at) / 60000));
@@ -36,271 +24,245 @@ const ago = (at: number): string => {
   return d === 1 ? 'Yesterday' : `${d} days ago`;
 };
 
-/** The Code Playground's home: continue where you left off, practise, or pick a language. */
+/**
+ * A one-line, plain-text peek at a program, to recognise it by: for a web page its title or heading, otherwise the first line
+ * of code that is not a comment or blank.
+ */
+const peek = (p: Program): string => {
+  const first = p.files[0]?.content ?? '';
+  if (p.language === 'web') {
+    const named = /<title>\s*([^<]+?)\s*<\/title>/i.exec(first) ?? /<h1[^>]*>\s*([^<]+?)\s*<\/h1>/i.exec(first);
+    if (named) return named[1].slice(0, 60);
+  }
+  const line = first.split('\n').find((l) => l.trim() !== '' && !/^\s*(#|\/\/|\/\*|<!|<\/?html|<\/?head|<meta)/i.test(l));
+  return (line ?? '').trim().slice(0, 60);
+};
+
+/** A short hint under each language tile: what it is good for. */
+const KNOWS: Record<LanguageId, string> = { python: 'Easy to read', javascript: 'Runs instantly', web: 'Pages and style', c: 'The classic basics', cpp: 'Basics for exams', sql: 'Ask your data' };
+
+type ExampleFilter = 'all' | LanguageId;
+const SHOWN_PROGRAMS = 4;
+
+/** The Code Playground's home: one clear next step, then new programs, your programs, and examples. */
 export default function CodePlaygroundHome() {
   const router = useRouter();
   useToolUsed('code');
-  const streak = useStreak();
-  const { totalXp } = useProgress();
-  const projects = useCodeStore((s) => s.projects);
-  const exercisesDone = useCodeStore((s) => s.exercisesDone);
-  const paid = useCodeStore((s) => s.challengesPaid);
-  const deleteProject = useCodeStore((s) => s.deleteProject);
+  const programs = useCodeStore((s) => s.programs);
+  const create = useCodeStore((s) => s.create);
+  const remove = useCodeStore((s) => s.remove);
+  const mine = useMemo(() => sortedPrograms(programs), [programs]);
+  const [filter, setFilter] = useState<ExampleFilter>('all');
+  const [showAll, setShowAll] = useState(false);
 
-  const recents = useMemo(() => sortedProjects(projects).slice(0, 8), [projects]);
-  const nextChallenge = CHALLENGES.find((c) => !paid.includes(c.id));
+  // The language tiles, three to a row.
+  const rows = Array.from({ length: Math.ceil(LANGUAGES.length / 3) }, (_, r) => LANGUAGES.slice(r * 3, r * 3 + 3));
 
-  const resume = (p: Project) => {
+  const latest = mine[0];
+  const others = mine.slice(1);
+  const visibleOthers = showAll ? others : others.slice(0, SHOWN_PROGRAMS);
+  const examples = EXAMPLES.filter((e) => filter === 'all' || e.language === filter);
+
+  const open = (id: string) => router.push({ pathname: '/study-tools/code-editor', params: { program: id } });
+
+  const start = (example: Example) => {
+    const id = create({ language: example.language, name: example.title, files: example.files, input: example.input });
+    if (!id) {
+      Alert.alert('Too many programs', `This phone holds ${MAX_PROGRAMS} programs. Delete one you no longer need to make room.`);
+      return;
+    }
     haptic.tap();
-    openProject(router, p.id, p.language);
+    open(id);
   };
-  const confirmDelete = (p: Project) =>
-    Alert.alert('Delete this project?', `"${p.name}" will be removed from this phone. This cannot be undone.`, [
+
+  const confirmDelete = (p: Program) =>
+    Alert.alert('Delete this program?', `"${p.name}" will be removed from this phone.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => deleteProject(p.id) },
+      { text: 'Delete', style: 'destructive', onPress: () => remove(p.id) },
     ]);
 
-  return (
-    <ToolScreen title="Code Playground" subtitle="BoshPlus Study Tools" tool="code" fallback="/study-tools">
-      <View className="gap-space-lg px-gutter">
-        {/* Real numbers only: the streak and XP the student has. */}
-        <View className="flex-row items-center gap-space-xs">
-          <Pill label={`${streak} ${streak === 1 ? 'Day' : 'Days'}`} icon="local_fire_department" bg="rgba(255,143,31,0.16)" fg={game['orange-edge']} />
-          <Pill label={`${totalXp} XP`} icon="bolt" bg="rgba(255,201,60,0.3)" fg={game['yellow-edge']} />
-        </View>
+  const filterOptions: { id: ExampleFilter; label: string }[] = [{ id: 'all', label: 'All' }, ...LANGUAGES.map((l) => ({ id: l.id as ExampleFilter, label: l.id === 'web' ? 'Web' : l.name }))];
 
-        <Reveal index={0}>
-          <View className="overflow-hidden rounded-3xl p-space-lg" style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}>
-            <View className="flex-row items-center gap-2">
-              <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}>
-                <Icon name="terminal" size={22} color={colors['on-primary']} />
-              </View>
-              <View>
-                <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: game.yellow }}>
-                  Code on your phone
+  return (
+    <ToolScreen title="Code Playground" subtitle="Write code and run it" tool="code" fallback="/study-tools">
+      <View className="gap-space-lg px-gutter pb-space-xl">
+        {/* 1. The next step: carry on, or (the first time) begin */}
+        {latest ? (
+          <Reveal index={0}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Continue ${latest.name}, ${getLanguage(latest.language)?.name}, ${ago(latest.updatedAt)}`}
+              onPress={() => open(latest.id)}
+              className="gap-space-sm rounded-3xl p-space-md"
+              style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}
+            >
+              <View className="flex-row items-center justify-between">
+                <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                  Continue where you stopped
                 </Text>
-                <Text variant="headline-md" weight="900" style={{ color: colors['on-primary'] }}>
-                  Start Coding
+                <Text variant="label-sm" weight="700" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                  {ago(latest.updatedAt)}
                 </Text>
               </View>
-            </View>
-            <Text variant="body-md" className="mt-space-sm" style={{ color: 'rgba(255,255,255,0.88)' }}>
-              Write code, run it, and get help from Ollie. Python, JavaScript and web pages run right here.
-            </Text>
-            <View className="mt-space-md flex-row items-center gap-space-md">
-              <TactileButton label="New Playground" tone="reward" size="md" trailingIcon="bolt" labelWeight="900" onPress={() => router.push('/study-tools/code-languages')} />
-              <Pressable accessibilityRole="button" onPress={() => router.push('/study-tools/code-languages')} className="min-h-[44px] flex-row items-center gap-1">
-                <Text variant="label-lg" weight="800" style={{ color: colors['on-primary'] }}>
-                  Browse Languages
+              <Text variant="headline-md" weight="900" numberOfLines={1} style={{ color: colors['on-primary'] }}>
+                {latest.name}
+              </Text>
+              {peek(latest) !== '' ? (
+                <View className="rounded-xl px-3 py-2" style={{ backgroundColor: 'rgba(11,13,22,0.35)' }}>
+                  <RNText numberOfLines={1} style={{ color: '#e2e8f0', fontFamily: MONO, fontSize: 13 }}>
+                    {peek(latest)}
+                  </RNText>
+                </View>
+              ) : null}
+              <View className="flex-row items-center gap-1">
+                <Text variant="label-lg" weight="900" style={{ color: colors['on-primary'] }}>
+                  Open
                 </Text>
                 <Icon name="arrow_forward" size={18} color={colors['on-primary']} />
-              </Pressable>
-            </View>
-          </View>
-        </Reveal>
-
-        <Reveal index={1}>
-          <View className="flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-space-sm" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-            <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 56, height: 56 }} accessibilityLabel="Ollie" />
-            <View className="min-w-0 flex-1 gap-1">
-              <View className="flex-row flex-wrap items-center gap-1.5">
-                <Text variant="label-sm" weight="900" className="uppercase tracking-wider text-tertiary">
-                  Prof. Ollie&apos;s spark
-                </Text>
-                {nextChallenge ? <Pill label={`+${nextChallenge.xp} XP ready`} bg="rgba(255,201,60,0.3)" fg={game['yellow-edge']} /> : null}
               </View>
-              <Text variant="body-sm" className="text-on-surface-variant">
-                {nextChallenge
-                  ? `Try ${nextChallenge.title}: finishing every exercise pays ${nextChallenge.xp} XP, once.`
-                  : 'You have finished every practice challenge. Build something of your own in the Web Playground.'}
-              </Text>
-            </View>
+            </Pressable>
+          </Reveal>
+        ) : (
+          <View className="gap-1">
+            <Text variant="headline-md" weight="900">
+              Write code. Press Run.
+            </Text>
+            <Text variant="body-md" className="text-on-surface-variant">
+              Pick a language to start. Your work is saved on this phone.
+            </Text>
           </View>
-        </Reveal>
+        )}
 
-        {/* Continue coding */}
+        {/* 2. New program: three equal tiles, nothing to read */}
         <View className="gap-space-sm">
-          <SectionTitle icon="history" title="Continue Coding" note={recents.length > 0 ? `${Object.keys(projects).length} ${Object.keys(projects).length === 1 ? 'project' : 'projects'}` : undefined} />
-          {recents.length === 0 ? (
-            <View className="items-center gap-2 rounded-2xl bg-surface-container-low p-space-md">
-              <Text variant="body-md" weight="700" className="text-center">
-                Nothing here yet
-              </Text>
-              <Text variant="body-sm" className="text-center text-on-surface-variant">
-                Your projects are saved on this phone as you type. Start one and it will show up here.
-              </Text>
-            </View>
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingBottom: 6 }} style={{ marginHorizontal: -16 }}>
-              {recents.map((p) => {
-                const lang = getLanguage(p.language)!;
-                const file = p.files[0];
-                const { bg, fg } = languageColors(lang.accent);
+          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
+            Start something new
+          </Text>
+          {rows.map((row, r) => (
+            <View key={r} className="flex-row gap-space-sm">
+              {row.map((l, i) => {
+                const { bg, fg } = languageColors(l.accent);
                 return (
-                  <Pressable
-                    key={p.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${p.name}, ${lang.name}, ${ago(p.updatedAt)}. Press to resume. Long press to delete.`}
-                    onPress={() => resume(p)}
-                    onLongPress={() => confirmDelete(p)}
-                    style={{ width: 250, backgroundColor: colors['surface-container-lowest'], borderRadius: 20, padding: 14, gap: 10, boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-                  >
-                    <View className="flex-row items-center justify-between">
-                      <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: bg }}>
-                        <Text variant="label-sm" weight="800" style={{ color: fg }}>
-                          {lang.name}
-                        </Text>
-                      </View>
-                      <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                        {ago(p.updatedAt)}
-                      </Text>
-                    </View>
-                    <Text variant="headline-sm" numberOfLines={1}>
-                      {p.name}
-                    </Text>
-                    <MiniCode code={file?.content ?? ''} grammar={grammarFor(p.language, file?.name ?? '')} lines={4} />
-                    <View className="h-11 flex-row items-center justify-center gap-1 rounded-xl" style={{ backgroundColor: colors['primary-container'] }}>
-                      <Text variant="label-lg" weight="800" style={{ color: colors['on-primary'] }}>
-                        Resume
-                      </Text>
-                      <Icon name="play_arrow" size={18} color={colors['on-primary']} />
-                    </View>
-                  </Pressable>
+                  <View key={l.id} className="flex-1">
+                    <Reveal index={r * 3 + i + 1} style={{ flex: 1 }}>
+                      <PressScale
+                        accessibilityRole="button"
+                        accessibilityLabel={`New ${l.name} program. ${l.tagline}`}
+                        onPress={() => start(starterFor(l.id))}
+                        scaleTo={0.96}
+                        containerStyle={{ flex: 1 }}
+                        style={{ flex: 1 }}
+                      >
+                        <View className="flex-1 items-center gap-2 rounded-2xl bg-surface-container-lowest px-2 py-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
+                          <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: bg }}>
+                            <Text variant="headline-sm" weight="900" style={{ color: fg, fontSize: l.mark.length > 2 ? 16 : 20 }}>
+                              {l.mark}
+                            </Text>
+                          </View>
+                          <Text variant="body-lg" weight="900" numberOfLines={1} style={{ textAlign: 'center' }}>
+                            {l.name}
+                          </Text>
+                          <Text variant="label-sm" className="text-center text-on-surface-variant" numberOfLines={2}>
+                            {KNOWS[l.id]}
+                          </Text>
+                          <View className="mt-1 flex-row items-center gap-0.5 rounded-full px-3 py-1" style={{ backgroundColor: bg }}>
+                            <Icon name="add" size={16} color={fg} />
+                            <Text variant="label-sm" weight="900" style={{ color: fg }}>
+                              New
+                            </Text>
+                          </View>
+                        </View>
+                      </PressScale>
+                    </Reveal>
+                  </View>
                 );
               })}
-            </ScrollView>
-          )}
+              {row.length < 3 ? <View className="flex-1" /> : null}
+              {row.length < 2 ? <View className="flex-1" /> : null}
+            </View>
+          ))}
         </View>
 
-        {/* Practice challenges */}
-        <View className="gap-space-sm">
-          <SectionTitle icon="trophy" title="Practice Challenges" note="Checked by running your code" />
-          {CHALLENGES.map((c, i) => {
-            const prog = challengeProgress(c.id, exercisesDone);
-            const finished = prog.done === prog.total;
-            const tone = LEVEL_TONE[c.level];
-            const next = nextExercise(c.id, exercisesDone);
-            const nextIndex = c.exercises.findIndex((e) => e.id === next);
-            return (
-              <Reveal key={c.id} index={i + 2}>
-                <View className="gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-                  <View className="flex-row items-start gap-space-sm">
-                    <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: tone.bg }}>
-                      <Icon name={c.icon} size={26} color={tone.fg} />
-                    </View>
-                    <View className="min-w-0 flex-1 gap-1">
-                      <View className="flex-row items-center justify-between gap-2">
-                        <Text variant="headline-sm" numberOfLines={1} className="shrink" style={{ fontSize: 17 }}>
-                          {c.title}
-                        </Text>
-                        <Pill label={paid.includes(c.id) ? 'Earned' : `+${c.xp} XP`} bg="rgba(255,201,60,0.3)" fg={game['yellow-edge']} weight="900" />
-                      </View>
-                      <View className="flex-row items-center gap-2">
-                        <Pill label={c.level} bg={tone.bg} fg={tone.fg} />
-                        <View className="flex-row items-center gap-1">
-                          <Icon name="schedule" size={14} color={colors['on-surface-variant']} />
-                          <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                            {c.minutes} mins
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-                  </View>
-                  <Text variant="body-sm" className="text-on-surface-variant">
-                    {c.summary}
-                  </Text>
-                  {prog.done > 0 ? (
-                    <View className="gap-1">
-                      <View className="flex-row justify-between">
-                        <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                          Progress: {prog.done} / {prog.total} exercises
-                        </Text>
-                        <Text variant="label-sm" weight="900" className="text-primary">
-                          {Math.round((prog.done / prog.total) * 100)}%
-                        </Text>
-                      </View>
-                      <ProgressBar value={(prog.done / prog.total) * 100} height={10} />
-                    </View>
-                  ) : null}
-                  <TactileButton
-                    label={finished ? 'Review exercises' : prog.done > 0 ? `Continue Exercise ${nextIndex + 1}` : 'Start Challenge'}
-                    tone={prog.done > 0 && !finished ? 'primary' : 'soft'}
-                    size="md"
-                    fullWidth
-                    trailingIcon={finished ? 'replay' : 'bolt'}
-                    labelWeight="800"
-                    onPress={() => next && startExercise(router, next, c.language)}
-                  />
-                </View>
-              </Reveal>
-            );
-          })}
-        </View>
-
-        {/* Explore languages */}
-        <View className="gap-space-sm">
-          <SectionTitle icon="language" title="Explore Languages" note={`${LANGUAGES.length} available`} />
-          <View className="flex-row flex-wrap gap-space-sm">
-            {LANGUAGES.map((l) => {
-              const action = l.run === 'web' ? 'Web preview' : l.run ? 'Run code' : 'Editor only';
+        {/* 3. Your other programs */}
+        {others.length > 0 ? (
+          <View className="gap-space-sm">
+            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
+              Your programs · {mine.length}
+            </Text>
+            {visibleOthers.map((p) => {
+              const l = getLanguage(p.language);
+              const { bg, fg } = languageColors(l?.accent ?? 'primary');
               return (
-                <View key={l.id} style={{ width: '48%', flexGrow: 1 }}>
-                  <PressScale
+                <View key={p.id} className="flex-row items-center rounded-2xl bg-surface-container-lowest" style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
+                  <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${l.name}. ${action}.`}
-                    onPress={() => {
-                      haptic.tap();
-                      router.push({ pathname: '/study-tools/code-templates', params: { language: l.id } });
-                    }}
-                    scaleTo={0.97}
+                    accessibilityLabel={`${p.name}, ${l?.name}, ${ago(p.updatedAt)}. Open`}
+                    onPress={() => open(p.id)}
+                    className="min-w-0 flex-1 flex-row items-center gap-space-sm p-space-sm"
                   >
-                    <View className="gap-2 rounded-2xl bg-surface-container-lowest p-space-sm" style={{ minHeight: 132, boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-                      <View className="flex-row items-center justify-between">
-                        <LanguageTile language={l} size={40} />
-                        {l.gce ? <Pill label="GCE" bg={colors['surface-container']} fg={colors['on-surface-variant']} /> : null}
-                      </View>
-                      <View>
-                        <Text variant="body-lg" weight="900" numberOfLines={1}>
-                          {l.name.replace(/ \(.*\)$/, '')}
-                        </Text>
-                        <Text variant="label-sm" className="text-on-surface-variant" numberOfLines={1}>
-                          {l.runtime}
-                        </Text>
-                      </View>
-                      <View className="mt-auto flex-row items-center gap-1">
-                        <Icon name={l.run ? 'bolt' : 'edit_note'} size={15} color={l.run ? colors.primary : colors['on-surface-variant']} />
-                        <Text variant="label-sm" weight="800" style={{ color: l.run ? colors.primary : colors['on-surface-variant'] }}>
-                          {action}
-                        </Text>
-                      </View>
+                    <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: bg }}>
+                      <Text variant="label-md" weight="900" style={{ color: fg }}>
+                        {l?.mark}
+                      </Text>
                     </View>
-                  </PressScale>
+                    <View className="min-w-0 flex-1">
+                      <Text variant="body-lg" weight="800" numberOfLines={1}>
+                        {p.name}
+                      </Text>
+                      <Text variant="label-sm" className="text-on-surface-variant" numberOfLines={1}>
+                        {ago(p.updatedAt)}
+                        {peek(p) !== '' ? `  ·  ${peek(p)}` : ''}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${p.name}`} onPress={() => confirmDelete(p)} className="h-12 w-12 items-center justify-center">
+                    <Icon name="delete" size={22} color={colors['on-surface-variant']} />
+                  </Pressable>
                 </View>
               );
             })}
+            {others.length > SHOWN_PROGRAMS ? (
+              <Pressable accessibilityRole="button" onPress={() => setShowAll((v) => !v)} className="min-h-[44px] items-center justify-center">
+                <Text variant="label-lg" weight="800" className="text-primary">
+                  {showAll ? 'Show fewer' : `Show all ${mine.length} programs`}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
-        </View>
+        ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Need help writing syntax? Ask Professor Ollie"
-          onPress={() => router.push('/tutor')}
-          className="flex-row items-center gap-space-sm rounded-2xl p-space-md"
-          style={{ backgroundColor: colors['tertiary-fixed'] }}
-        >
-          <View className="h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: colors.tertiary }}>
-            <Icon name="smart_toy" size={26} color={colors['on-tertiary']} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text variant="body-lg" weight="900" style={{ color: colors['on-tertiary-fixed'] }}>
-              Need help writing syntax?
-            </Text>
-            <Text variant="body-sm" style={{ color: colors['on-tertiary-fixed-variant'] }}>
-              Ask Professor Ollie for hints. In the editor, Ask Ollie sends your code along.
-            </Text>
-          </View>
-          <Icon name="chevron_right" size={24} color={colors['on-tertiary-fixed']} />
-        </Pressable>
+        {/* 4. Examples: filtered by language */}
+        <View className="gap-space-sm">
+          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
+            Try an example
+          </Text>
+          <Chips options={filterOptions} value={filter} onChange={setFilter} label="Example language" />
+          {examples.map((e) => {
+            const l = getLanguage(e.language);
+            const { bg, fg } = languageColors(l?.accent ?? 'primary');
+            return (
+              <Pressable
+                key={e.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${l?.name} example: ${e.title}. ${e.about}`}
+                onPress={() => start(e)}
+                className="flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-space-sm"
+                style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
+              >
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="body-lg" weight="800" numberOfLines={1}>
+                    {e.title}
+                  </Text>
+                  <Text variant="label-md" className="text-on-surface-variant" numberOfLines={2}>
+                    {e.about}
+                  </Text>
+                </View>
+                {filter === 'all' ? <Pill label={l?.mark ?? ''} bg={bg} fg={fg} /> : null}
+                <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </ToolScreen>
   );

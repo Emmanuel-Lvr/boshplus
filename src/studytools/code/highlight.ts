@@ -6,7 +6,7 @@ import type { Grammar } from './languages';
  * back into exactly the input, which is what lets the editor draw them over the text field without moving a character.
  */
 
-export type TokenKind = 'plain' | 'keyword' | 'flow' | 'builtin' | 'string' | 'number' | 'comment' | 'operator' | 'tag' | 'attr' | 'variable';
+export type TokenKind = 'plain' | 'keyword' | 'flow' | 'builtin' | 'string' | 'number' | 'comment' | 'operator' | 'tag' | 'attr';
 
 export interface Token {
   text: string;
@@ -21,13 +21,12 @@ interface Spec {
   keywords: Set<string>;
   flow: Set<string>;
   constants: Set<string>;
-  ignoreCase?: boolean;
-  /** `#include`, `#define`: a hash at the start of a line begins a directive. */
-  directives?: boolean;
-  /** `$name` is a variable. */
-  dollarVariables?: boolean;
   /** Words that name what follows them (`def area`, `class Cat`), drawn like a call. */
   namers: Set<string>;
+  /** `#include`, `#define`: a hash at the start of a line begins a directive. */
+  directives?: boolean;
+  /** Keywords match whatever the case (SQL). */
+  ignoreCase?: boolean;
 }
 
 const set = (words: string) => new Set(words.split(/\s+/).filter(Boolean));
@@ -55,14 +54,14 @@ const JS: Spec = {
 const CLIKE: Spec = {
   lineComments: ['//'],
   blockComments: [['/*', '*/']],
-  strings: ['"', "'", '`'],
+  strings: ['"', "'"],
   keywords: set(
-    'int long short char float double bool boolean byte void string String auto const static struct class enum union public private protected internal namespace using include import package interface extends implements throws throw try catch finally return new delete template typename virtual override final abstract sealed readonly var val let mut pub impl trait use mod fn func defer chan go type extern unsigned signed size_t this self super where as is in out ref typeof sizeof operator nullptr foreach',
+    'int long short char float double bool void unsigned signed const static struct class enum union typedef public private protected namespace using include return new delete string vector auto sizeof extern register inline template typename this nullptr',
   ),
-  flow: set('if else for while do switch case break continue goto default match loop select'),
-  constants: set('true false null nil None'),
+  flow: set('if else for while do switch case break continue goto default'),
+  constants: set('true false NULL nullptr'),
   directives: true,
-  namers: set('class struct enum interface fn func namespace trait'),
+  namers: set('struct class enum namespace'),
 };
 
 const SQL: Spec = {
@@ -70,7 +69,7 @@ const SQL: Spec = {
   blockComments: [['/*', '*/']],
   strings: ["'", '"'],
   keywords: set(
-    'select from where group by order having insert into values update set delete create table drop alter add column primary key foreign references index view join inner left right outer full cross on as distinct union all limit offset and or not in is null like between exists case when then else end asc desc count sum avg min max default unique check constraint with',
+    'select from where group by order having insert into values update set delete create table drop alter add column primary key foreign references index view join inner left right outer full cross on as distinct union all limit offset and or not in is null like between exists case when then else end asc desc count sum avg min max default unique check constraint with integer int text real numeric varchar char boolean date',
   ),
   flow: set(''),
   constants: set('true false'),
@@ -78,18 +77,7 @@ const SQL: Spec = {
   namers: set(''),
 };
 
-const BASH: Spec = {
-  lineComments: ['#'],
-  blockComments: [],
-  strings: ['"', "'"],
-  keywords: set('echo cd ls cat grep sed awk mkdir rm cp mv chmod export read printf test source exit return local function declare unset'),
-  flow: set('if then else elif fi for in do done while until case esac select'),
-  constants: set('true false'),
-  dollarVariables: true,
-  namers: set(''),
-};
-
-const SPECS: Partial<Record<Grammar, Spec>> = { python: PYTHON, js: JS, clike: CLIKE, sql: SQL, bash: BASH };
+const SPECS: Partial<Record<Grammar, Spec>> = { python: PYTHON, js: JS, clike: CLIKE, sql: SQL };
 
 const NUMBER = /^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|(?:\d[\d_]*\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/;
 const WORD = /^[A-Za-z_$][\w$]*/;
@@ -127,7 +115,6 @@ function stringEnd(code: string, start: number, q: string): number {
 function tokenizeGeneric(code: string, spec: Spec): Token[] {
   const tokens: Token[] = [];
   let i = 0;
-  let lineStart = true;
   let previousWord = '';
   const push = (text: string, kind: TokenKind) => tokens.push({ text, kind });
 
@@ -138,7 +125,6 @@ function tokenizeGeneric(code: string, spec: Spec): Token[] {
     if (c === '\n') {
       push(c, 'plain');
       i += 1;
-      lineStart = true;
       continue;
     }
 
@@ -148,33 +134,29 @@ function tokenizeGeneric(code: string, spec: Spec): Token[] {
       const end = close === -1 ? code.length : close + block[1].length;
       push(code.slice(i, end), 'comment');
       i = end;
-      lineStart = false;
       continue;
     }
 
     if (spec.lineComments.some((lc) => rest.startsWith(lc))) {
-      // A bash `$#` or `${#x}` is not a comment.
-      if (!(spec.dollarVariables && i > 0 && (code[i - 1] === '$' || code[i - 1] === '{'))) {
-        const nl = code.indexOf('\n', i);
-        const end = nl === -1 ? code.length : nl;
-        push(code.slice(i, end), 'comment');
-        i = end;
-        continue;
-      }
+      const nl = code.indexOf('\n', i);
+      const end = nl === -1 ? code.length : nl;
+      push(code.slice(i, end), 'comment');
+      i = end;
+      continue;
     }
 
-    if (spec.directives && lineStart && c === '#') {
-      const m = /^#\s*[A-Za-z_]+/.exec(rest);
+    // `#include <stdio.h>`: the directive is a keyword and the header between < > is drawn like a string.
+    if (spec.directives && c === '#' && /^[ \t]*$/.test(code.slice(code.lastIndexOf('\n', i - 1) + 1, i))) {
+      const m = /^#[ \t]*[A-Za-z_]+/.exec(rest);
       if (m) {
         push(m[0], 'keyword');
         i += m[0].length;
-        const angle = /^(\s*)(<[^>\n]*>)/.exec(code.slice(i));
-        if (angle) {
-          push(angle[1], 'plain');
-          push(angle[2], 'string');
-          i += angle[0].length;
+        const header = /^([ \t]*)(<[^>\n]*>)/.exec(code.slice(i));
+        if (header) {
+          push(header[1], 'plain');
+          push(header[2], 'string');
+          i += header[0].length;
         }
-        lineStart = false;
         continue;
       }
     }
@@ -184,7 +166,6 @@ function tokenizeGeneric(code: string, spec: Spec): Token[] {
       const end = stringEnd(code, i, quote);
       push(code.slice(i, end), 'string');
       i = end;
-      lineStart = false;
       continue;
     }
 
@@ -192,16 +173,6 @@ function tokenizeGeneric(code: string, spec: Spec): Token[] {
       push(c, 'plain');
       i += 1;
       continue;
-    }
-    lineStart = false;
-
-    if (spec.dollarVariables && c === '$') {
-      const m = /^\$(?:\{[^}\n]*\}|[A-Za-z_]\w*|[0-9#?@*$!])/.exec(rest);
-      if (m) {
-        push(m[0], 'variable');
-        i += m[0].length;
-        continue;
-      }
     }
 
     const prevChar = i > 0 ? code[i - 1] : '';
