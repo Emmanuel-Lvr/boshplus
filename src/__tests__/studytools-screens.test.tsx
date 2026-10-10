@@ -291,7 +291,7 @@ describe('Scientific Calculator', () => {
     press(r, 'Copy result');
     expect(mockCopy).toHaveBeenCalledWith('42');
     press(r, 'All clear');
-    press(r, 'Show history');
+    // The recent calculations are always on the page: no need to open anything.
     expect(screenText(r)).toContain('= 42');
     press(r, 'Use result 42');
     keys(r, 'Add', '1', 'Equals');
@@ -303,6 +303,54 @@ describe('Scientific Calculator', () => {
     keys(r, '3', 'Divide', '4', 'Equals');
     press(r, 'Show answers as fractions');
     expect(screenText(r)).toContain('= 3/4');
+  });
+});
+
+describe('Calculator in the arcade design', () => {
+  const keys = (r: ReactTestRenderer, ...labels: string[]) => labels.forEach((l) => press(r, l));
+
+  it('shows Ollie\'s strip, the display label and the recent calculations tray', () => {
+    const text = screenText(render(<CalculatorScreen />));
+    expect(text).toContain("Ollie's Lab");
+    expect(text).toContain('ready');
+    expect(text).toContain('BoshPlus Math');
+    expect(text).toContain('Recent Calculations');
+    expect(text).toContain('Need step-by-step breakdown?');
+  });
+
+  it('marks the = key with what a calculation pays, until the day is used up', () => {
+    run(() => useLabStore.getState().reset());
+    expect(screenText(render(<CalculatorScreen />))).toContain('+2 XP');
+    run(() => {
+      for (let i = 0; i < 20; i += 1) useLabStore.getState().record('calc', `${i}+${i}`);
+    });
+    expect(screenText(render(<CalculatorScreen />))).not.toContain('+2 XP');
+  });
+
+  it('shows = for an exact answer and ≈ for a rounded one', () => {
+    const exact = render(<CalculatorScreen />);
+    keys(exact, '6', 'Multiply', '7', 'Equals');
+    expect(screenText(exact)).toContain('=');
+    const rounded = render(<CalculatorScreen />);
+    keys(rounded, '1', 'Divide', '3', 'Equals');
+    expect(screenText(rounded)).toContain('≈');
+  });
+
+  it('brings the last answer back with ANS, and the tutor opens with the sum', () => {
+    const r = render(<CalculatorScreen />);
+    keys(r, '6', 'Multiply', '7', 'Equals');
+    keys(r, 'All clear', 'Previous answer');
+    expect(byLabel(r, 'Result so far: 42')).toBeDefined();
+    keys(r, 'Ask the tutor to explain this calculation');
+    expect(mockOpenTutor).toHaveBeenCalledWith(expect.stringContaining('step by step'));
+  });
+
+  it('has the design\'s scientific rows, with the rest of the keys on the second layer', () => {
+    const r = render(<CalculatorScreen />);
+    pressableText(r, 'Scientific');
+    for (const label of ['Second function', 'sin', 'cos', 'tan', 'Logarithm base 10', 'Natural logarithm', 'Square root', 'Squared', 'Power', 'Pi', 'Euler number', 'Reciprocal', 'Percent', 'Cubed', 'Nth root', 'Factorial', 'Absolute value']) expect(byLabel(r, label)).toBeDefined();
+    press(r, 'Second function');
+    for (const label of ['Inverse sin', 'Logarithm base 2', 'Ten to the power', 'E to the power', 'Hyperbolic sine', 'Hyperbolic cosine', 'Hyperbolic tangent', 'Remainder']) expect(byLabel(r, label)).toBeDefined();
   });
 });
 
@@ -456,7 +504,8 @@ describe('Calculator opened from the toolbox', () => {
 describe('every tool screen has its own icon in the header', () => {
   it('shows the tool icon beside the title', () => {
     const iconOf = (r: ReactTestRenderer) => r.root.findAll((n) => typeof n.type === 'string' && n.props.importantForAccessibility === 'no' && n.props.accessibilityElementsHidden === true).length;
-    expect(iconOf(render(<CalculatorScreen />))).toBe(1);
+    // The calculator uses the arcade header, which has no tool icon.
+    expect(iconOf(render(<CalculatorScreen />))).toBe(0);
     expect(iconOf(render(<GraphScreen />))).toBe(1);
     expect(iconOf(render(<ChemistryScreen />))).toBe(1);
     expect(iconOf(render(<UnitConverterScreen />))).toBe(1);

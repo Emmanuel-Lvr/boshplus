@@ -53,12 +53,15 @@ export interface ToolScreenProps {
    * subtitle. Other screens keep the plain header.
    */
   titleBadge?: ReactNode;
+  /** The same arcade header without a badge beside the title. */
+  arcade?: boolean;
   /** Lets a screen scroll its page (to bring a card into view). */
   scrollRef?: React.Ref<ScrollView>;
 }
 
 /** The frame of every Study Tools screen: back button, title, and room above the keyboard. */
-export function ToolScreen({ title, subtitle, children, right, scrollEnabled, tool, fallback = '/study-tools', titleBadge, scrollRef }: ToolScreenProps) {
+export function ToolScreen({ title, subtitle, children, right, scrollEnabled, tool, fallback = '/study-tools', titleBadge, arcade: arcadeProp, scrollRef }: ToolScreenProps) {
+  const arcade = Boolean(titleBadge) || Boolean(arcadeProp);
   const router = useRouter();
   const info = tool ? getTool(tool) : undefined;
   const accent = info ? accentColors(info.accent) : null;
@@ -77,12 +80,12 @@ export function ToolScreen({ title, subtitle, children, right, scrollEnabled, to
               accessibilityRole="button"
               accessibilityLabel="Go back"
               onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))}
-              className={titleBadge ? 'h-11 w-11 items-center justify-center rounded-xl' : 'min-h-[44px] min-w-[44px] items-center justify-center rounded-full'}
-              style={titleBadge ? { backgroundColor: colors['surface-container'] } : undefined}
+              className={arcade ? 'h-11 w-11 items-center justify-center rounded-xl' : 'min-h-[44px] min-w-[44px] items-center justify-center rounded-full'}
+              style={arcade ? { backgroundColor: colors['surface-container'] } : undefined}
             >
-              <Icon name={titleBadge ? 'arrow_back_ios_new' : 'arrow_back'} size={titleBadge ? 20 : 24} color={colors['on-surface']} />
+              <Icon name={arcade ? 'arrow_back_ios_new' : 'arrow_back'} size={arcade ? 20 : 24} color={colors['on-surface']} />
             </Pressable>
-            {info && accent && !titleBadge ? (
+            {info && accent && !arcade ? (
               <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: accent.bg }} accessibilityElementsHidden importantForAccessibility="no">
                 <Icon name={info.icon} size={22} color={accent.fg} />
               </View>
@@ -100,7 +103,7 @@ export function ToolScreen({ title, subtitle, children, right, scrollEnabled, to
                   {title}
                 </Text>
               )}
-              {subtitle && !titleBadge ? (
+              {subtitle && !arcade ? (
                 <Text variant="label-sm" numberOfLines={1} className="text-on-surface-variant">
                   {subtitle}
                 </Text>
