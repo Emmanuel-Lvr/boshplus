@@ -5,16 +5,20 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { CATEGORY_FILL, ELEMENT_INK } from '@/components/studytools/elementColors';
 import { PeriodicTable } from '@/components/studytools/PeriodicTable';
 import { EmptyState, SearchField, ToolScreen, useAfterFirstPaint, useToolUsed } from '@/components/studytools/parts';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { CATEGORY_LABEL, CATEGORY_ORDER, ELEMENTS, type ChemicalElement, type ElementCategory } from '@/studytools/chemistry/elements';
 import { searchElements } from '@/studytools/chemistry/search';
+import { useLabStore } from '@/studytools/game/store';
 import { colors } from '@/theme';
 
 export default function PeriodicTableScreen() {
   useToolUsed('periodic-table');
   const router = useRouter();
   const ready = useAfterFirstPaint();
+  const seen = useLabStore((s) => s.seenElements);
+  const discovered = useMemo(() => new Set(seen), [seen]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ElementCategory | 'all'>('all');
 
@@ -55,6 +59,17 @@ export default function PeriodicTableScreen() {
               );
             })}
           </ScrollView>
+          <View className="gap-1" accessible accessibilityLabel={`${seen.length} of ${ELEMENTS.length} elements discovered`}>
+            <View className="flex-row items-center justify-between">
+              <Text variant="label-md" weight="800" className="text-on-surface-variant">
+                {seen.length === 0 ? 'Open an element to start your collection' : 'Elements discovered'}
+              </Text>
+              <Text variant="label-md" weight="900" className="text-on-surface-variant">
+                {seen.length}/{ELEMENTS.length}
+              </Text>
+            </View>
+            <ProgressBar value={(seen.length / ELEMENTS.length) * 100} height={8} />
+          </View>
           {filtering ? (
             <View className="flex-row items-center justify-between">
               <Text variant="label-md" weight="800" accessibilityLiveRegion="polite" className="text-on-surface-variant">
@@ -118,6 +133,7 @@ export default function PeriodicTableScreen() {
         {ready ? (
           <PeriodicTable
             matches={matches}
+            discovered={discovered}
             onSelect={open}
             onPickSeries={(c) => setCategory(c)}
           />

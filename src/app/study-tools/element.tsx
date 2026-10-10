@@ -1,11 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { CATEGORY_FILL, ELEMENT_INK } from '@/components/studytools/elementColors';
+import { NewBadge } from '@/components/studytools/lab';
 import { Card, CopyButton, EmptyState, Field, Note, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { recordLab, useLabStore } from '@/studytools/game/store';
 import { CATEGORY_SINGULAR, ELEMENT_NOTES, ELEMENTS, getElement, type ChemicalElement, type EstimatedProperty } from '@/studytools/chemistry/elements';
 import { oxidationText, prettyConfiguration } from '@/studytools/chemistry/search';
 import { formatNumber } from '@/studytools/math/format';
@@ -47,6 +49,12 @@ export default function ElementScreen() {
   const element = getElement(z);
   const [isotope, setIsotope] = useState('');
 
+  // New or not is decided before the visit is recorded, so the "New" pop shows on the first look only.
+  const isNew = useMemo(() => element !== undefined && !useLabStore.getState().seenElements.includes(element.number), [element]);
+  useEffect(() => {
+    if (element) recordLab('element', `e${element.number}`, element.number);
+  }, [element]);
+
   if (!element) {
     return (
       <ToolScreen tool="periodic-table" title="Element" fallback="/study-tools/periodic-table">
@@ -76,6 +84,7 @@ export default function ElementScreen() {
   return (
     <ToolScreen tool="periodic-table" title={e.name} subtitle={`${CATEGORY_SINGULAR[e.category]} · No. ${e.number}`} fallback="/study-tools/periodic-table">
       <View className="gap-space-md px-gutter">
+        {isNew ? <NewBadge label="New element discovered!" /> : null}
         <View className="flex-row items-center gap-space-md rounded-2xl p-space-md" style={{ backgroundColor: CATEGORY_FILL[e.category] }}>
           <View className="h-24 w-24 items-center justify-center rounded-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.55)' }}>
             <Text weight="900" style={{ fontSize: 44, lineHeight: 50, color: ELEMENT_INK }} accessibilityLabel={`Symbol ${e.symbol}`}>

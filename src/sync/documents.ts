@@ -8,6 +8,7 @@ import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
 import { MAX_INTERVAL, MIN_EASE, type CardState } from '@/srs/schedule';
 import { useRevisionStore } from '@/store/revision';
+import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { useSeenStore } from '@/community/activity';
 import { usePremiumStore } from '@/premium/store';
@@ -236,6 +237,8 @@ export function wipeLocalAccountData(): void {
   useRevisionStore.getState().reset();
   // So is what a student calculated and saved in Study Tools (history, favourites).
   useStudyToolsStore.getState().reset();
+  // The Lab's discoveries, badges and quests are this student's too.
+  useLabStore.getState().reset();
   // Which replies a student has looked at is theirs too.
   useSeenStore.getState().reset();
 }

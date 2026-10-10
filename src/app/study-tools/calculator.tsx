@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
 import { currentValue, initialCalcState, insertValue, missingClosers, pressKey, preview, shownResult, type CalcKey, type CalcState } from '@/studytools/calculator/engine';
 import { expressionText, formatNumber, groupDigits } from '@/studytools/math/format';
+import { recordLab } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { colors, isDark } from '@/theme';
 
@@ -177,7 +178,10 @@ export default function CalculatorScreen() {
     const next = pressKey(state, key, ctx);
     setState(next);
     // History is written here, not inside the state update, so it happens once per press.
-    if (key.type === 'equals' && next.justEvaluated && next.answer !== null && !next.error) addHistory(next.expression, next.answer);
+    if (key.type === 'equals' && next.justEvaluated && next.answer !== null && !next.error) {
+      addHistory(next.expression, next.answer);
+      recordLab('calc', `${next.expression}=${next.answer}`);
+    }
     if (second) setInverse(false);
   };
 

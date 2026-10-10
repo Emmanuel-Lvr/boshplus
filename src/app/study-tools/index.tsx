@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { LabHero, QuestStrip } from '@/components/studytools/lab';
 import { QuickCalc } from '@/components/studytools/QuickCalc';
 import { Chips, EmptyState, SearchField, ToolScreen } from '@/components/studytools/parts';
 import { ResumeCard, ToolCard, ToolChip } from '@/components/studytools/ToolCard';
@@ -10,6 +11,7 @@ import { Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { ELEMENTS } from '@/studytools/chemistry/elements';
 import { FORMULAS } from '@/studytools/formulas/data';
+import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { filterTools, getTool, TOOL_CATEGORIES, TOOLS, type ToolCategory, type ToolInfo } from '@/studytools/tools';
 import { UNIT_CATEGORIES } from '@/studytools/units/data';
@@ -47,6 +49,7 @@ export default function StudyToolsHome() {
   const recents = useStudyToolsStore((s) => s.recentTools);
   const saved = useStudyToolsStore((s) => s.history.length);
   const toggleFavorite = useStudyToolsStore((s) => s.toggleFavoriteTool);
+  const opened = useLabStore((s) => s.toolsOpened);
 
   const tools = useMemo(() => filterTools({ query, category }), [query, category]);
   const searching = query.trim() !== '' || category !== 'all';
@@ -80,6 +83,18 @@ export default function StudyToolsHome() {
               </Pressable>
             ))}
           </View>
+        ) : null}
+
+        {/* The game around the tools: rank, streak and today's trial, then the day's quests. They step aside while searching. */}
+        {!searching ? (
+          <Reveal index={0}>
+            <LabHero />
+          </Reveal>
+        ) : null}
+        {!searching ? (
+          <Reveal index={1}>
+            <QuestStrip />
+          </Reveal>
         ) : null}
 
         {!searching && resume ? <ResumeCard tool={resume} meta={metaFor(resume, saved)} onOpen={() => open(resume)} /> : null}
@@ -140,7 +155,7 @@ export default function StudyToolsHome() {
                 {pair.map((tool, col) => (
                   <View key={tool.id} className="flex-1">
                     <Reveal index={row * 2 + col} style={{ flex: 1 }}>
-                      <ToolCard tool={tool} meta={metaFor(tool, saved)} favorite={favorites.includes(tool.id)} onOpen={() => open(tool)} onToggleFavorite={() => toggleFavorite(tool.id)} />
+                      <ToolCard tool={tool} meta={metaFor(tool, saved)} favorite={favorites.includes(tool.id)} fresh={!opened.includes(tool.id)} onOpen={() => open(tool)} onToggleFavorite={() => toggleFavorite(tool.id)} />
                     </Reveal>
                   </View>
                 ))}

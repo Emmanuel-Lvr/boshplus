@@ -5,6 +5,7 @@ const SOURCE_TAG: Record<Reward['source'], string> = {
   paper: 'Paper Complete',
   review: 'Review Complete',
   lesson: 'Lesson Complete',
+  trial: 'Trial Complete',
 };
 
 /** Words for the reward card; never shames a low score. */
@@ -26,7 +27,7 @@ export function rewardCopy(r: Reward, name: string) {
     leveledUp,
     tag: SOURCE_TAG[r.source],
     title: r.xp ? `+${r.xp} XP EARNED` : 'WELL DONE!',
-    body: r.source === 'lesson' ? (r.xp ? `Lesson done, ${name}. Keep the momentum going.` : `Lesson revisited, ${name}. Revision keeps it fresh.`) : `${cheer}, ${name}. ${score}.`,
+    body: r.source === 'trial' ? `Trial cleared, ${name}. A fresh one is waiting for you tomorrow.` : r.source === 'lesson' ? (r.xp ? `Lesson done, ${name}. Keep the momentum going.` : `Lesson revisited, ${name}. Revision keeps it fresh.`) : `${cheer}, ${name}. ${score}.`,
   };
 }
 

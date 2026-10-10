@@ -45,7 +45,7 @@ export interface Reward {
   streakExtended: boolean;
   answered: number;
   correct: number;
-  source: 'quiz' | 'paper' | 'review' | 'lesson';
+  source: 'quiz' | 'paper' | 'review' | 'lesson' | 'trial';
   /** When the reward was earned; lets a quiz that follows a lesson fold it in. */
   at: number;
 }

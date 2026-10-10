@@ -5,6 +5,7 @@ import Animated, {
   FadeInDown,
   FadeInRight,
   FadeInUp,
+  FadeOutUp,
   SlideInDown,
   ZoomIn,
   useAnimatedStyle,
@@ -27,6 +28,16 @@ export function Reveal({ children, index = 0, step = 55, style, className }: { c
   const calm = useReducedMotion();
   return (
     <Animated.View entering={calm ? undefined : FadeInDown.delay(Math.min(index, 8) * step).duration(340)} style={style} className={className}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Drops in from the top edge and lifts away again: a toast. Unmount it to play the exit. */
+export function DropIn({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const calm = useReducedMotion();
+  return (
+    <Animated.View entering={calm ? undefined : FadeInDown.springify().damping(15).stiffness(190)} exiting={calm ? undefined : FadeOutUp.duration(220)} style={style}>
       {children}
     </Animated.View>
   );

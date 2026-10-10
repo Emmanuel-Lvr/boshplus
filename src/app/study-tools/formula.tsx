@@ -1,13 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Share, View } from 'react-native';
 
+import { NewBadge } from '@/components/studytools/lab';
 import { Card, CopyButton, EmptyState, IconButton, MathView, Note, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { FORMULAS, getFormula } from '@/studytools/formulas/data';
 import { toPlainText } from '@/studytools/formulas/markup';
 import { SUBJECT_LABEL } from '@/studytools/formulas/types';
+import { recordLab, useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { colors, game } from '@/theme';
 
@@ -20,8 +22,12 @@ export default function FormulaScreen() {
   const toggleFavorite = useStudyToolsStore((s) => s.toggleFavoriteFormula);
   const markViewed = useStudyToolsStore((s) => s.markFormulaViewed);
 
+  // New or not is decided before the visit is recorded, so the "New" pop shows on the first read only.
+  const isNew = useMemo(() => formula !== undefined && !useLabStore.getState().seenFormulas.includes(formula.id), [formula]);
   useEffect(() => {
-    if (formula) markViewed(formula.id);
+    if (!formula) return;
+    markViewed(formula.id);
+    recordLab('formula', formula.id, formula.id);
   }, [formula, markViewed]);
 
   if (!formula) {
@@ -56,6 +62,7 @@ export default function FormulaScreen() {
       }
     >
       <View className="gap-space-md px-gutter">
+        {isNew ? <NewBadge label="New formula read!" /> : null}
         <View className="gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
           <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
             Formula

@@ -21,12 +21,12 @@ const y = (row: number) => TOP + (row - 1) * (CELL_H + GAP) + (row >= 8 ? SERIES
 export const TABLE_WIDTH = LEFT + 18 * (CELL_W + GAP);
 export const TABLE_HEIGHT = TOP + 9 * (CELL_H + GAP) + SERIES_GAP;
 
-const Cell = memo(function Cell({ element, dimmed, selected, onPress }: { element: ChemicalElement; dimmed: boolean; selected: boolean; onPress: (e: ChemicalElement) => void }) {
+const Cell = memo(function Cell({ element, dimmed, selected, found, onPress }: { element: ChemicalElement; dimmed: boolean; selected: boolean; found: boolean; onPress: (e: ChemicalElement) => void }) {
   const { row, column } = tablePosition(element);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${element.name}, symbol ${element.symbol}, atomic number ${element.number}`}
+      accessibilityLabel={`${element.name}, symbol ${element.symbol}, atomic number ${element.number}${found ? ', discovered' : ''}`}
       accessibilityState={{ selected }}
       onPress={() => onPress(element)}
       style={{
@@ -47,6 +47,8 @@ const Cell = memo(function Cell({ element, dimmed, selected, onPress }: { elemen
       <Text weight="700" allowFontScaling={false} style={{ fontSize: 10, lineHeight: 12, color: ELEMENT_INK }}>
         {element.number}
       </Text>
+      {/* A small tick for an element the student has opened: the table fills in as they explore it. */}
+      {found ? <View pointerEvents="none" style={{ position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: ELEMENT_INK, opacity: 0.6 }} /> : null}
       <Text weight="900" allowFontScaling={false} style={{ fontSize: 19, lineHeight: 21, color: ELEMENT_INK, textAlign: 'center' }}>
         {element.symbol}
       </Text>
@@ -90,12 +92,14 @@ export interface PeriodicTableProps {
   /** Elements that match the search and filter; the others are dimmed. `null` means everything matches. */
   matches: ReadonlySet<number> | null;
   selected?: number | null;
+  /** Atomic numbers the student has opened; each gets a small tick. */
+  discovered?: ReadonlySet<number>;
   onSelect: (element: ChemicalElement) => void;
   onPickSeries: (category: ElementCategory) => void;
 }
 
 /** The conventional table, drawn at a readable size and scrolled sideways, with group and period numbers. */
-export function PeriodicTable({ matches, selected = null, onSelect, onPickSeries }: PeriodicTableProps) {
+export function PeriodicTable({ matches, selected = null, discovered, onSelect, onPickSeries }: PeriodicTableProps) {
   const dimmed = (e: ChemicalElement) => matches !== null && !matches.has(e.number);
   const seriesDimmed = (c: ElementCategory) => matches !== null && !ELEMENTS.some((e) => e.category === c && matches.has(e.number));
   return (
@@ -112,7 +116,7 @@ export function PeriodicTable({ matches, selected = null, onSelect, onPickSeries
           </Text>
         ))}
         {ELEMENTS.map((e) => (
-          <Cell key={e.number} element={e} dimmed={dimmed(e)} selected={selected === e.number} onPress={onSelect} />
+          <Cell key={e.number} element={e} dimmed={dimmed(e)} selected={selected === e.number} found={discovered?.has(e.number) ?? false} onPress={onSelect} />
         ))}
         <SeriesMarker label="57–71" category="lanthanide" row={6} onPress={onPickSeries} dimmed={seriesDimmed('lanthanide')} />
         <SeriesMarker label="89–103" category="actinide" row={7} onPress={onPickSeries} dimmed={seriesDimmed('actinide')} />

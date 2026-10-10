@@ -13,6 +13,7 @@ export const FadeIn = preset;
 export const FadeOut = preset;
 export const FadeInDown = preset;
 export const FadeInUp = preset;
+export const FadeOutUp = preset;
 export const FadeInRight = preset;
 export const SlideInDown = preset;
 export const FadeOutRight = preset;

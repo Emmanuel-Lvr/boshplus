@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { NewBadge } from '@/components/studytools/lab';
 import { Card, Chips, CopyButton, ErrorNote, Field, Note, Segmented, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -9,21 +10,25 @@ import { Text } from '@/components/ui/Text';
 import { balanceEquation } from '@/studytools/chemistry/balance';
 import { safeMolarMass } from '@/studytools/chemistry/formula';
 import { AVOGADRO, RELATIONS, solveMole, VARIABLE_INFO, type MoleInput, type MoleRelation, type MoleVariable } from '@/studytools/chemistry/moles';
+import { prettyEquation, prettyFormula as pretty } from '@/studytools/chemistry/pretty';
+import { recordLab } from '@/studytools/game/store';
 import { formatNumber } from '@/studytools/math/format';
 import { colors } from '@/theme';
 
 type Tab = 'mass' | 'balance' | 'moles';
-
-const SUBSCRIPT = '₀₁₂₃₄₅₆₇₈₉';
-/** "Ca(OH)2" → "Ca(OH)₂" for reading. */
-const pretty = (formula: string) => formula.replace(/([A-Za-z)\]])(\d+)/g, (_m, a: string, d: string) => a + [...d].map((c) => SUBSCRIPT[Number(c)]).join(''));
-const prettyEquation = (eq: string) => eq.split(' ').map((part) => (/^\d*[A-Z(\[]/.test(part) ? pretty(part) : part)).join(' ');
 
 /* ------------------------------------------------------------------ molar mass */
 
 function MolarMassTab({ initial }: { initial: string }) {
   const [text, setText] = useState(initial);
   const result = useMemo(() => (text.trim() === '' ? null : safeMolarMass(text)), [text]);
+  // Counted once the student stops typing, so "C", "C6", "C6H" on the way to C6H12O6 are not three molar masses.
+  const settled = result?.ok ? result.value.formula : null;
+  useEffect(() => {
+    if (!settled) return;
+    const id = setTimeout(() => recordLab('molar', settled), 1200);
+    return () => clearTimeout(id);
+  }, [settled]);
   return (
     <View className="gap-space-md">
       <Field label="Chemical formula" value={text} onChangeText={setText} placeholder="e.g. Ca(OH)2" maxLength={60} error={result !== null && !result.ok} fontSize={20} />
@@ -83,6 +88,10 @@ function BalanceTab() {
   const [text, setText] = useState('');
   const [submitted, setSubmitted] = useState('');
   const result = useMemo(() => (submitted.trim() === '' ? null : balanceEquation(submitted)), [submitted]);
+  const balancedText = result?.ok ? result.balanced : null;
+  useEffect(() => {
+    if (balancedText) recordLab('balance', balancedText);
+  }, [balancedText]);
   const run = () => setSubmitted(text);
   return (
     <View className="gap-space-md">
@@ -112,6 +121,7 @@ function BalanceTab() {
       {result && !result.ok ? <ErrorNote>{result.error}</ErrorNote> : null}
       {result?.ok ? (
         <Card className="gap-space-sm">
+          <NewBadge label="Balanced!" />
           <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
             Balanced equation
           </Text>

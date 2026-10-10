@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/Text';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { haptic } from '@/lib/haptics';
 import { toPlainText, parseMarkup, type MathNode } from '@/studytools/formulas/markup';
+import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { getTool, type ToolId } from '@/studytools/tools';
 import { colors } from '@/theme';
@@ -18,10 +19,12 @@ import { accentColors } from './accents';
 /** Records that a tool was opened (for "Recently used"), once per visit. */
 export function useToolUsed(id: ToolId) {
   const mark = useStudyToolsStore((s) => s.markToolUsed);
+  const openTool = useLabStore((s) => s.openTool);
   useEffect(() => {
     // Braces matter: the store's setter returns a promise, and an effect may only return a cleanup function.
     mark(id);
-  }, [id, mark]);
+    openTool(id);
+  }, [id, mark, openTool]);
 }
 
 /** True after the first frame, so a heavy screen can show a light placeholder first instead of freezing the transition. */

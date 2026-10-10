@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
 import { formatNumber } from '@/studytools/math/format';
+import { recordLab, useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { UNIT_CATEGORIES, type Quantity, type Unit } from '@/studytools/units/data';
 import { convert, findQuantity, formulaLine, getCategory, getUnit, parseQuantity, resultText, sameConversion, type ConversionRecord } from '@/studytools/units/convert';
@@ -98,6 +99,7 @@ export default function UnitConverterScreen() {
   const favorites = useStudyToolsStore((s) => s.favoriteConversions);
   const addRecent = useStudyToolsStore((s) => s.addRecentConversion);
   const toggleFavorite = useStudyToolsStore((s) => s.toggleFavoriteConversion);
+  const tried = useLabStore((s) => s.convertedCategories);
 
   // Choosing another category picks sensible units for it.
   const chooseCategory = (id: string) => {
@@ -125,7 +127,12 @@ export default function UnitConverterScreen() {
   // Saved to "recent" once the student stops typing, not on every key.
   useEffect(() => {
     if (!parsed.ok || !converted?.ok || input.trim() === '') return;
-    const id = setTimeout(() => addRecent(record), 900);
+    const id = setTimeout(() => {
+      addRecent(record);
+      // Only a conversion the student set up counts for the Lab, not the 1 km → mi the screen opens with.
+      const changed = input.trim() !== '1' || categoryId !== initial || from !== start.from || to !== start.to || quantity.id !== start.quantity;
+      if (changed) recordLab('convert', `${categoryId}:${quantity.id}:${from}:${to}:${input.trim()}`, categoryId);
+    }, 900);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, from, to, categoryId, quantity.id, parsed.ok, converted?.ok]);
@@ -158,7 +165,7 @@ export default function UnitConverterScreen() {
   return (
     <ToolScreen tool="unit-converter" title="Unit Converter" subtitle="Scientific and everyday units">
       <View className="gap-space-md px-gutter">
-        <Chips label="Conversion categories" value={categoryId} onChange={chooseCategory} options={UNIT_CATEGORIES.map((c) => ({ id: c.id, label: c.name }))} />
+        <Chips label="Conversion categories" value={categoryId} onChange={chooseCategory} options={UNIT_CATEGORIES.map((c) => ({ id: c.id, label: `${tried.includes(c.id) ? '✓ ' : ''}${c.name}` }))} />
 
         {category.quantities.length > 1 ? <Chips label="Electrical quantity" value={quantity.id} onChange={chooseQuantity} options={category.quantities.map((q) => ({ id: q.id, label: q.name }))} /> : null}
 

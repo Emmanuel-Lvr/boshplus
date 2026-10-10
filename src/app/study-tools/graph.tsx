@@ -25,6 +25,7 @@ import {
   type Point,
   type Viewport,
 } from '@/studytools/graph/plot';
+import { recordLab } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { colors, game } from '@/theme';
 
@@ -61,6 +62,18 @@ export default function GraphScreen() {
   const colorsList = palette();
 
   const parsed = useMemo(() => entries.map((e) => ({ entry: e, result: parseFunctionInput(e.text, angle) })), [entries, angle]);
+
+  // A function the student wrote themselves (not the y = x^2 the screen opens with), counted once they stop typing.
+  const written = parsed
+    .filter((p) => p.entry.visible && p.result.ok)
+    .map((p) => p.entry.text.replace(/\s+/g, ''))
+    .filter((t) => t !== 'y=x^2')
+    .join('|');
+  useEffect(() => {
+    if (!written) return;
+    const id = setTimeout(() => written.split('|').forEach((t) => recordLab('plot', t)), 1200);
+    return () => clearTimeout(id);
+  }, [written]);
 
   // Refs let the gesture handlers (created once) see the latest view, size and functions.
   const vpRef = useRef(vp);

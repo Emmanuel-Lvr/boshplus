@@ -11,17 +11,18 @@ import { useAcademicProfile } from '@/store/academic';
 import { FORMULAS, getFormula } from '@/studytools/formulas/data';
 import { searchFormulas, topicsOf } from '@/studytools/formulas/search';
 import { SUBJECT_LABEL, SUBJECT_ORDER, type Formula, type FormulaSubject } from '@/studytools/formulas/types';
+import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { colors, game } from '@/theme';
 
 const SUBJECT_ICON: Record<FormulaSubject, string> = { mathematics: 'calculate', physics: 'bolt', chemistry: 'science', electrical: 'electrical_services', engineering: 'build' };
 
-function FormulaRow({ formula, favorite, onOpen, onToggle }: { formula: Formula; favorite: boolean; onOpen: () => void; onToggle: () => void }) {
+function FormulaRow({ formula, favorite, seen, onOpen, onToggle }: { formula: Formula; favorite: boolean; seen: boolean; onOpen: () => void; onToggle: () => void }) {
   return (
     <View className="relative">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${formula.name}, ${SUBJECT_LABEL[formula.subject]}, ${formula.topic}`}
+        accessibilityLabel={`${formula.name}, ${SUBJECT_LABEL[formula.subject]}, ${formula.topic}${seen ? ', read' : ''}`}
         onPress={onOpen}
         className="gap-1.5 rounded-xl bg-surface-container-lowest p-space-md"
         style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
@@ -32,9 +33,12 @@ function FormulaRow({ formula, favorite, onOpen, onToggle }: { formula: Formula;
             {SUBJECT_LABEL[formula.subject]} · {formula.topic}
           </Text>
         </View>
-        <Text variant="headline-sm" style={{ fontSize: 16, lineHeight: 21 }} className="pr-10">
-          {formula.name}
-        </Text>
+        <View className="flex-row items-center gap-1.5 pr-10">
+          <Text variant="headline-sm" style={{ fontSize: 16, lineHeight: 21 }} className="shrink">
+            {formula.name}
+          </Text>
+          {seen ? <Icon name="check_circle" size={16} color={game['mint-edge']} /> : null}
+        </View>
         <View className="rounded-lg bg-surface-container-low px-2 py-1.5" pointerEvents="none">
           <MathView markup={formula.equation} size={17} />
         </View>
@@ -71,6 +75,7 @@ export default function FormulaLibraryScreen() {
   const favorites = useStudyToolsStore((s) => s.favoriteFormulas);
   const recents = useStudyToolsStore((s) => s.recentFormulas);
   const toggleFavorite = useStudyToolsStore((s) => s.toggleFavoriteFormula);
+  const seenFormulas = useLabStore((s) => s.seenFormulas);
 
   const topics = useMemo(() => topicsOf(subject), [subject]);
   const results = useMemo(
@@ -153,7 +158,7 @@ export default function FormulaLibraryScreen() {
         ) : null}
 
         <Text variant="label-md" weight="800" accessibilityLiveRegion="polite" className="text-on-surface-variant">
-          {results.length} {results.length === 1 ? 'formula' : 'formulas'}
+          {results.length} {results.length === 1 ? 'formula' : 'formulas'} · {seenFormulas.length} of {FORMULAS.length} read
         </Text>
 
         {results.length === 0 ? (
@@ -166,7 +171,7 @@ export default function FormulaLibraryScreen() {
         ) : (
           <View className="gap-space-sm">
             {results.map((f) => (
-              <FormulaRow key={f.id} formula={f} favorite={favorites.includes(f.id)} onOpen={() => open(f)} onToggle={() => toggleFavorite(f.id)} />
+              <FormulaRow key={f.id} formula={f} favorite={favorites.includes(f.id)} seen={seenFormulas.includes(f.id)} onOpen={() => open(f)} onToggle={() => toggleFavorite(f.id)} />
             ))}
           </View>
         )}

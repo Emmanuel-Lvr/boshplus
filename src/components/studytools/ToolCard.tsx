@@ -13,6 +13,7 @@ export function ToolCard({
   tool,
   meta,
   favorite,
+  fresh = false,
   onOpen,
   onToggleFavorite,
 }: {
@@ -20,6 +21,8 @@ export function ToolCard({
   /** One true fact about the tool ("118 elements", "59 formulas"), shown at the foot of the card. */
   meta: string;
   favorite: boolean;
+  /** Not opened yet: opening it is a discovery for the Lab, so it says so. */
+  fresh?: boolean;
   onOpen: () => void;
   onToggleFavorite: () => void;
 }) {
@@ -28,7 +31,7 @@ export function ToolCard({
     <View className="relative flex-1">
       <PressScale
         accessibilityRole="button"
-        accessibilityLabel={`${tool.title}. ${tool.description} ${meta}.`}
+        accessibilityLabel={`${tool.title}. ${tool.description} ${meta}.${fresh ? ' Not opened yet.' : ''}`}
         onPress={() => {
           haptic.tap();
           onOpen();
@@ -58,7 +61,16 @@ export function ToolCard({
                   {meta}
                 </Text>
               </View>
-              <Icon name="arrow_forward" size={18} color={colors['on-surface-variant']} />
+              {fresh ? (
+                <View className="flex-row items-center gap-0.5 rounded-full px-2 py-0.5" style={{ backgroundColor: 'rgba(255,201,60,0.35)' }}>
+                  <Icon name="bolt" size={13} color={game['yellow-edge']} />
+                  <Text variant="label-sm" weight="900" style={{ color: game.ink, fontSize: 10.5 }}>
+                    New
+                  </Text>
+                </View>
+              ) : (
+                <Icon name="arrow_forward" size={18} color={colors['on-surface-variant']} />
+              )}
             </View>
           </View>
         </View>
