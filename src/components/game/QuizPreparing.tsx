@@ -19,10 +19,10 @@ const STEP_MS = 2400;
  * the questions, check every answer a second time); they advance on a timer, because the server reports no progress, and the last
  * one keeps working until the questions arrive. Never a percentage, which would be a made-up number.
  */
-export function QuizPreparing({ lesson, unit }: { lesson: boolean; unit: boolean }) {
-  const what = lesson ? 'your lesson quiz' : unit ? 'your unit test' : "today's questions";
+export function QuizPreparing({ lesson, unit, revise = false }: { lesson: boolean; unit: boolean; revise?: boolean }) {
+  const what = revise ? 'your revision questions' : lesson ? 'your lesson quiz' : unit ? 'your unit test' : "today's questions";
   const steps = [
-    lesson ? 'Reading your lesson' : unit ? 'Reading the whole unit' : 'Picking from what you have learned',
+    revise ? 'Looking at the lessons you finished' : lesson ? 'Reading your lesson' : unit ? 'Reading the whole unit' : 'Picking from what you have learned',
     'Writing questions just for you',
     'Checking every answer a second time',
   ];

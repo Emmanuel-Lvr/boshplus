@@ -1,13 +1,14 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { usePremiumStore } from '@/premium/store';
 import { useAcademicStore } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
+import { useRevisionStore } from '@/store/revision';
 import { usePapersStore } from '@/store/papers';
 import { useSettingsStore } from '@/store/settings';
 import { useTutorStore } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
-import { hasUnsyncedChanges, storeAdapters, wipeLocalAccountData } from '@/sync/documents';
+import { hasUnsyncedChanges, resetRevisionPause, REVISION_RETRY_MS, storeAdapters, wipeLocalAccountData } from '@/sync/documents';
 import type { Adapter, DocKey } from '@/sync/engine';
 import { canonical } from '@/sync/merge';
 
@@ -22,7 +23,7 @@ beforeEach(() => {
 
 describe('what is synced', () => {
   it('has every kind of data, and chats only once the student turns the backup on', () => {
-    expect(storeAdapters().map((a) => a.key)).toEqual(['profile', 'progress', 'mistakes', 'settings', 'chats']);
+    expect(storeAdapters().map((a) => a.key)).toEqual(['profile', 'progress', 'mistakes', 'settings', 'chats', 'revision']);
     const chats = adapter('chats');
     expect(chats.enabled?.()).toBe(false);
     useSettingsStore.setState({ syncChats: true });
@@ -173,6 +174,66 @@ describe('settings', () => {
     useSettingsStore.setState({ leagueJoined: true });
     wipeLocalAccountData();
     expect(useSettingsStore.getState().leagueJoined).toBe(false);
+  });
+});
+
+describe('the revision schedule', () => {
+  const state = { due: '2026-10-12', interval: 3, ease: 2.5, reps: 2, lapses: 0, born: '2026-10-08', last: '2026-10-09' };
+
+  it('reads what the phone has, and puts what the account sends into the store', () => {
+    resetRevisionPause();
+    useRevisionStore.getState().grade('lesson:definition:abc', 'good', '2026-10-10');
+    const doc = adapter('revision').read() as { cards: Record<string, unknown> };
+    expect(Object.keys(doc.cards)).toEqual(['lesson:definition:abc']);
+    adapter('revision').apply({ cards: { 'other:idea:1': state } });
+    expect(useRevisionStore.getState().cards).toEqual({ 'other:idea:1': state });
+  });
+
+  it('never lets a malformed card from the network into the store, and clamps numbers to what the scheduler can make', () => {
+    adapter('revision').apply({
+      cards: {
+        ok: state,
+        noDay: { ...state, due: 'tomorrow' },
+        negative: { ...state, interval: -1 },
+        huge: { ...state, interval: 999_999 },
+        nan: { ...state, ease: 'fast' },
+        text: 'x',
+        wildEase: { ...state, ease: 99 },
+      },
+    });
+    const cards = useRevisionStore.getState().cards;
+    expect(Object.keys(cards).sort()).toEqual(['ok', 'wildEase']);
+    expect(cards.wildEase.ease).toBe(5);
+    adapter('revision').apply({ cards: 'oops' });
+    expect(Object.keys(useRevisionStore.getState().cards)).toHaveLength(2);
+  });
+
+  it('merges two phones’ schedules without losing a card', () => {
+    const merged = adapter('revision').merge(undefined, { cards: { a: state } }, { cards: { b: state } }) as { cards: Record<string, unknown> };
+    expect(Object.keys(merged.cards).sort()).toEqual(['a', 'b']);
+  });
+
+  it('is left alone for a while after the account refused it, so nothing hammers a server without the migration', () => {
+    resetRevisionPause();
+    const a = adapter('revision');
+    expect(a.optional).toBe(true);
+    expect(a.enabled?.()).toBe(true);
+    a.onSkipped?.(new Error('501'));
+    expect(a.enabled?.()).toBe(false);
+    // ...and a refused schedule does not make this phone look as if it has changes to save.
+    const base = Object.fromEntries(storeAdapters().filter((x) => x.key !== 'revision').map((x) => [x.key, x.read()]));
+    expect(hasUnsyncedChanges(base as never)).toBe(false);
+    jest.useFakeTimers().setSystemTime(Date.now() + REVISION_RETRY_MS + 1000);
+    expect(a.enabled?.()).toBe(true);
+    jest.useRealTimers();
+    resetRevisionPause();
+  });
+
+  it('is cleared when the account is wiped from the phone, so the next student does not inherit it', () => {
+    useRevisionStore.getState().grade('lesson:definition:abc', 'good', '2026-10-10');
+    expect(Object.keys(useRevisionStore.getState().cards)).toHaveLength(1);
+    wipeLocalAccountData();
+    expect(useRevisionStore.getState().cards).toEqual({});
   });
 });
 

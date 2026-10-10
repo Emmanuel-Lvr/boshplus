@@ -386,6 +386,8 @@ const en = {
   'profile.freePlan': 'Free Plan · See Premium',
   'profile.premium': 'Premium',
   'profile.communityTitle': 'Community',
+  'profile.toolsTitle': 'Study Tools',
+  'profile.toolsBody': 'Calculator, Periodic Table, Formulas & more.',
   'profile.communityBody': 'Student forum and weekly league',
 } as const;
 
@@ -771,6 +773,8 @@ const fr: Record<StringKey, string> = {
   'profile.freePlan': 'Gratuit · Voir Premium',
   'profile.premium': 'Premium',
   'profile.communityTitle': 'Communauté',
+  'profile.toolsTitle': 'Outils d\'étude',
+  'profile.toolsBody': 'Calculatrice, tableau périodique, formules et plus.',
   'profile.communityBody': 'Forum des élèves et ligue hebdomadaire',
 };
 

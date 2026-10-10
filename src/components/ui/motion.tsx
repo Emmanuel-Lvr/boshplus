@@ -84,16 +84,24 @@ export function PressScale({
   children,
   scaleTo = 0.97,
   style,
+  containerStyle,
   onPressIn,
   onPressOut,
   ...rest
-}: Omit<PressableProps, 'children' | 'style'> & { children: ReactNode; scaleTo?: number; style?: StyleProp<ViewStyle> }) {
+}: Omit<PressableProps, 'children' | 'style'> & {
+  children: ReactNode;
+  scaleTo?: number;
+  style?: StyleProp<ViewStyle>;
+  /** Style of the pressable itself (the animated view inside takes `style`). Needed to let it fill a flex row. */
+  containerStyle?: StyleProp<ViewStyle>;
+}) {
   const calm = useReducedMotion();
   const scale = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <Pressable
       {...rest}
+      style={containerStyle}
       onPressIn={(e) => {
         if (!calm) scale.set(withSpring(scaleTo, { damping: 16, stiffness: 320 }));
         onPressIn?.(e);

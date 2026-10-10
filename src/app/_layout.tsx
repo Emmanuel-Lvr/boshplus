@@ -83,9 +83,12 @@ function RootStack() {
           <Stack.Screen name="feedback" />
           <Stack.Screen name="paper-results" />
           <Stack.Screen name="mistakes" />
+          <Stack.Screen name="revise" />
           <Stack.Screen name="practice-topic" />
           <Stack.Screen name="premium" />
           <Stack.Screen name="academic-profile" />
+          {/* The Study Tools toolbox (calculator, periodic table, converter, formulas, graphs, chemistry): its own stack, opened from Profile. */}
+          <Stack.Screen name="study-tools" />
           <Stack.Screen name="change-path" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="discussion" />

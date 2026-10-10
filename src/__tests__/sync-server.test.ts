@@ -115,6 +115,10 @@ describe('parsePut', () => {
     expect(parsePut({ key: 'progress', baseVersion: 0, data: { totalXp: 1 } })).toEqual({ key: 'progress', baseVersion: 0, data: { totalXp: 1 } });
   });
 
+  it('accepts the review schedule as a document', () => {
+    expect(parsePut({ key: 'revision', baseVersion: 0, data: { cards: {} } })).toEqual({ key: 'revision', baseVersion: 0, data: { cards: {} } });
+  });
+
   it('refuses anything else: unknown areas, odd versions, non-objects, and huge documents', () => {
     const bad: unknown[] = [
       null, 'x', {}, { key: 'passwords', baseVersion: 0, data: {} }, { key: 'progress', baseVersion: -1, data: {} }, { key: 'progress', baseVersion: 1.5, data: {} },
@@ -245,6 +249,21 @@ describe('/api/sync', () => {
     expect(Object.keys((await call('GET', 'user_aaaa')).body.docs)).toEqual(['progress']);
     expect((await send('?key=passwords')).status).toBe(400);
     expect(Object.keys((await call('GET', 'user_aaaa')).body.docs)).toEqual(['progress']);
+  });
+
+  it('answers 501 (not a failure) when the database has not had the review-schedule migration, but still 400 for the older kinds', async () => {
+    const base = mockFetch.getMockImplementation()!;
+    // A database from before 0006: its key constraint refuses the new name.
+    mockFetch.mockImplementation(async (url, init) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { p_key?: string };
+      if (url.includes('/rpc/sync_put') && ['revision', 'progress'].includes(body.p_key ?? '')) return new Response('{"code":"23514"}', { status: 400 });
+      return base(url, init);
+    });
+    const revision = await call('POST', 'user_aaaa', { key: 'revision', baseVersion: 0, data: { cards: {} } });
+    expect(revision.status).toBe(501);
+    expect(revision.body).toMatchObject({ error: 'unsupported' });
+    const progress = await call('POST', 'user_aaaa', { key: 'progress', baseVersion: 0, data: {} });
+    expect(progress.status).toBe(400);
   });
 
   it('turns a database outage into a 503 the app can retry on', async () => {

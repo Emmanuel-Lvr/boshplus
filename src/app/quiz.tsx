@@ -1,10 +1,9 @@
 import { Image } from 'expo-image';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { useListen } from '@/hooks/use-listen';
-import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { explanationForSpeech, questionForSpeech } from '@/lib/speech-text';
 import { playSound } from '@/lib/sounds';
@@ -19,6 +18,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { QuizPreparing, SourceChip } from '@/components/game/QuizPreparing';
+import { ListenButton } from '@/components/game/ListenButton';
 import { SegmentedProgress } from '@/components/game/SegmentedProgress';
 import { MAX_SEGMENTS, runOfCorrect } from '@/data/quiz-progress';
 import { reviewBatch, snapshotOf } from '@/data/mistakes';
@@ -97,7 +97,6 @@ export default function QuizScreen() {
   const [elapsed, setElapsed] = useState(resume?.seconds ?? 0);
   // Ollie's hint for the question on screen: asked for, not handed out.
   const [hintShown, setHintShown] = useState(false);
-  const t = useT();
   const listen = useListen('quiz');
 
   // The timer is soft: reaching zero in a paper never ends it. It starts when the questions are ready, not while they are written.
@@ -159,10 +158,14 @@ export default function QuizScreen() {
       else record(entry.origin.id, entry.question.id, selected);
     } else if (paper && !right) {
       record(paper.id, question.id, selected);
-    } else if (!right) {
-      // An AI-written question is saved whole with the mistake, since the AI will not write the same one twice.
+    } else if (!paper) {
       const origin = study?.origins[question.id];
-      if (origin) record(origin.bankKey, question.id, selected, snapshotOf(question, origin));
+      if (origin) {
+        // Asked the moment it is answered, so leaving half way does not bring the same questions back first next time.
+        useQuestionBank.getState().asked(origin.bankKey, [question.id]);
+        // An AI-written question is saved whole with the mistake, since the AI will not write the same one twice.
+        if (!right) record(origin.bankKey, question.id, selected, snapshotOf(question, origin));
+      }
     }
   };
 
@@ -183,13 +186,6 @@ export default function QuizScreen() {
       } else {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
         completeSession({ academicPath: path, xp: earnedXp, answered: questions.length, correct, source: 'quiz' });
-        // These AI-written questions have now been asked, so the next quiz starts with ones the student has not seen.
-        const askedByBank: Record<string, string[]> = {};
-        for (const q of questions) {
-          const origin = study?.origins[q.id];
-          if (origin) (askedByBank[origin.bankKey] ??= []).push(q.id);
-        }
-        for (const [bank, ids] of Object.entries(askedByBank)) useQuestionBank.getState().asked(bank, ids);
         if (study?.scoreKey) useUserStore.getState().recordScore(study.scoreKey, correct, questions.length);
         router.replace({ pathname: '/feedback', params: { to: study?.returnTo ?? '/(tabs)' } });
       }
@@ -303,16 +299,7 @@ export default function QuizScreen() {
           <Text variant="headline-md" className="min-w-0 flex-1">
             {question.prompt}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={listen.state === 'idle' ? t('tutor.listen') : t('tutor.stopListening')}
-            accessibilityState={{ selected: listen.state !== 'idle' }}
-            onPress={() => listen.toggle(questionForSpeech(question.prompt, question.options))}
-            className="h-11 w-11 items-center justify-center rounded-full"
-            style={{ backgroundColor: listen.state === 'idle' ? colors['surface-container'] : colors['primary-fixed'] }}
-          >
-            {listen.state === 'loading' ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={listen.state === 'playing' ? 'stop' : 'volume_up'} size={22} color={listen.state === 'idle' ? colors['on-surface-variant'] : colors.primary} />}
-          </Pressable>
+          <ListenButton state={listen.state} onPress={() => listen.toggle(questionForSpeech(question.prompt, question.options))} />
         </View>
 
         <View className="flex-row items-center gap-space-md rounded-xl bg-surface-container-low p-space-sm">

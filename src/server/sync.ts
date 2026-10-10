@@ -8,7 +8,7 @@ import { DbError, rpc, type DbConfig } from './supabase';
  * is asking, keep students apart, refuse stale saves, and keep documents a sensible size.
  */
 
-export const DOC_KEYS = ['profile', 'progress', 'mistakes', 'chats', 'settings'] as const;
+export const DOC_KEYS = ['profile', 'progress', 'mistakes', 'chats', 'settings', 'revision'] as const;
 export type DocKey = (typeof DOC_KEYS)[number];
 
 export const isDocKey = (value: unknown): value is DocKey => typeof value === 'string' && (DOC_KEYS as readonly string[]).includes(value);
@@ -46,6 +46,12 @@ export function parsePut(body: unknown): PutRequest | { error: string } {
 export async function listDocs(userId: string, config?: DbConfig | null): Promise<Partial<Record<DocKey, StoredDoc>>> {
   return rpc<Partial<Record<DocKey, StoredDoc>>>('sync_get_all', { p_user: userId }, config);
 }
+
+/**
+ * Documents added after the first release. A database that has not had their migration yet refuses them; for these the app is
+ * told "not supported yet" (and carries on) instead of getting a server error.
+ */
+export const OPTIONAL_DOC_KEYS: readonly DocKey[] = ['revision'];
 
 /** Saves a document if it was based on the version stored; otherwise says so and returns the stored one to merge with. */
 export async function saveDoc(userId: string, request: PutRequest, config?: DbConfig | null): Promise<PutResult> {

@@ -41,3 +41,15 @@ export function liveStreak(streak: number, lastActive: string | null, today: str
   if (!lastActive) return 0;
   return lastActive === today || lastActive === addDays(today, -1) ? streak : 0;
 }
+
+/**
+ * The XP ledger: XP is counted per device (each phone adds only to its own entry), so two phones that earn XP while apart both
+ * count when they meet. This entry holds XP from before the ledger existed (and from phones that predate it); every phone has
+ * the same copy of it, so it is merged by taking the larger, never added up twice.
+ */
+export const LEGACY_XP_KEY = 'legacy';
+
+/** The ledger after `deviceId` earns `xp` more. */
+export function earnedLedger(ledger: Record<string, number>, deviceId: string, xp: number): Record<string, number> {
+  return xp > 0 ? { ...ledger, [deviceId]: (ledger[deviceId] ?? 0) + xp } : ledger;
+}

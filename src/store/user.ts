@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { AcademicPath } from '@/academic';
 import { lessonIdsForPath } from '@/content';
-import { addDays, advanceStreak, dayKey, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
+import { addDays, advanceStreak, dayKey, earnedLedger, LEGACY_XP_KEY, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 
 /** Questions and lessons are counted per academic path, so each path's statistics stay its own. */
@@ -13,10 +13,19 @@ export interface PathDayLog {
   lessons: number;
 }
 
-export interface DayLog extends PathDayLog {
+/** What one day added up to, in total or for a single device. */
+export interface DayContribution extends PathDayLog {
   /** XP belongs to the student, whichever path earned it. */
   xp: number;
   paths?: Partial<Record<AcademicPath, PathDayLog>>;
+}
+
+export interface DayLog extends DayContribution {
+  /**
+   * The same counts split by device (see `LEGACY_XP_KEY` for counts from before the split), so that two phones that were active
+   * on the same day add up when they sync instead of one hiding the other. The fields above are always the sum of these.
+   */
+  by?: Record<string, DayContribution>;
 }
 
 export interface PathStats {
@@ -55,6 +64,10 @@ interface UserState {
   /** Email of the account created on this device. The password is never stored. */
   email: string | null;
   totalXp: number;
+  /** XP earned, by device (see `LEGACY_XP_KEY`): what lets two phones' XP add up when they sync. `totalXp` is their sum after a sync. */
+  xpLedger: Record<string, number>;
+  /** Names this install in the ledger. Stays when the account is wiped from the phone: it belongs to the phone, not the student. */
+  deviceId: string;
   streak: number;
   longestStreak: number;
   /** Local day (`YYYY-MM-DD`) of the last quiz or lesson. */
@@ -81,6 +94,8 @@ interface UserState {
 }
 
 const KEEP_DAYS = 30;
+
+const newDeviceId = () => `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const LESSON_QUIZ_WINDOW_MS = 30 * 60 * 1000;
 
 function apply(state: UserState, input: SessionInput, extra: { lessonId?: string } = {}) {
@@ -93,11 +108,22 @@ function apply(state: UserState, input: SessionInput, extra: { lessonId?: string
   const cutoff = addDays(today, -KEEP_DAYS);
   const daily = Object.fromEntries(Object.entries(state.daily).filter(([k]) => k >= cutoff));
   const lessons = extra.lessonId ? 1 : 0;
+  const mine = prev.by?.[state.deviceId] ?? { xp: 0, questions: 0, lessons: 0 };
+  const minePath = mine.paths?.[input.academicPath] ?? { questions: 0, lessons: 0 };
   daily[today] = {
     xp: prev.xp + input.xp,
     questions: prev.questions + input.answered,
     lessons: prev.lessons + lessons,
     paths: { ...prev.paths, [input.academicPath]: { questions: prevPath.questions + input.answered, lessons: prevPath.lessons + lessons } },
+    by: {
+      ...prev.by,
+      [state.deviceId]: {
+        xp: mine.xp + input.xp,
+        questions: mine.questions + input.answered,
+        lessons: mine.lessons + lessons,
+        paths: { ...mine.paths, [input.academicPath]: { questions: minePath.questions + input.answered, lessons: minePath.lessons + lessons } },
+      },
+    },
   };
   const prevStats = state.pathStats[input.academicPath] ?? { answered: 0, correct: 0 };
 
@@ -126,6 +152,7 @@ function apply(state: UserState, input: SessionInput, extra: { lessonId?: string
     reward,
     patch: {
       totalXp,
+      xpLedger: earnedLedger(state.xpLedger, state.deviceId, input.xp),
       streak,
       longestStreak: Math.max(state.longestStreak, streak),
       lastActive: today,
@@ -143,6 +170,8 @@ export const useUserStore = create<UserState>()(
       name: 'Student',
       email: null,
       totalXp: 0,
+      xpLedger: {},
+      deviceId: newDeviceId(),
       streak: 0,
       longestStreak: 0,
       lastActive: null,
@@ -164,7 +193,7 @@ export const useUserStore = create<UserState>()(
         return reward;
       },
       clearReward: () => set({ lastReward: null }),
-      grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp })),
+      grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp, xpLedger: earnedLedger(s.xpLedger, s.deviceId, xp) })),
       setName: (name) => set({ name }),
       setEmail: (email) => set({ email }),
       recordScore: (key, correct, total) =>
@@ -176,11 +205,34 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'boshplus-user',
-      version: 2,
-      // v1 counted questions across every path, so those totals cannot be assigned to one path: they are dropped.
-      migrate: (old) => {
-        const { questionsAnswered: _a, questionsCorrect: _c, ...rest } = (old ?? {}) as Record<string, unknown>;
-        return { ...rest, pathStats: {} } as never;
+      version: 4,
+      migrate: (old, version) => {
+        let next = (old ?? {}) as Record<string, unknown>;
+        // v1 counted questions across every path, so those totals cannot be assigned to one path: they are dropped.
+        if (version < 2) {
+          const { questionsAnswered: _a, questionsCorrect: _c, ...rest } = next;
+          next = { ...rest, pathStats: {} };
+        }
+        // v2 had no ledger: the XP so far is the shared "legacy" entry, so it is never counted twice when phones meet.
+        if (version < 3) {
+          const total = typeof next.totalXp === 'number' && Number.isFinite(next.totalXp) ? next.totalXp : 0;
+          next = { ...next, deviceId: newDeviceId(), xpLedger: total > 0 ? { [LEGACY_XP_KEY]: total } : {} };
+        }
+        // v3 counted each day as one number: whatever was counted so far is the shared "legacy" share of that day.
+        if (version < 4) {
+          const daily = next.daily && typeof next.daily === 'object' ? (next.daily as Record<string, Record<string, unknown>>) : {};
+          next = {
+            ...next,
+            daily: Object.fromEntries(
+              Object.entries(daily).map(([day, log]) => {
+                if (!log || typeof log !== 'object' || log.by) return [day, log];
+                const { by: _by, ...totals } = log;
+                return [day, { ...totals, by: { [LEGACY_XP_KEY]: totals } }];
+              }),
+            ),
+          };
+        }
+        return next as never;
       },
       storage: createJSONStorage(() => appStorage),
       partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, ...rest }) => rest,

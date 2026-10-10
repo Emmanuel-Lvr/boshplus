@@ -36,6 +36,8 @@ export interface ScreenProps {
   bottomPad?: number;
   /** Set false for screens that manage their own scrolling. */
   scroll?: boolean;
+  /** Pauses the page's scrolling while something on it (a graph being dragged) needs the touch. */
+  scrollEnabled?: boolean;
   /** Gives a screen control of the scroll view (a chat scrolling to its newest message). */
   scrollRef?: Ref<ScrollView>;
   /** Called on every scroll, for a screen that reacts to where it is scrolled to (a "jump to latest" button). */
@@ -60,6 +62,7 @@ export function Screen({
   tabBar = true,
   bottomPad = 0,
   scroll = true,
+  scrollEnabled = true,
   scrollRef,
   onScroll: onScrollProp,
 }: ScreenProps) {
@@ -95,7 +98,7 @@ export function Screen({
   return (
     <View className="flex-1 bg-surface">
       {scroll ? (
-        <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar || onScrollProp ? onScroll : undefined} scrollEventThrottle={16}>
+        <ScrollView ref={scrollRef} scrollEnabled={scrollEnabled} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar || onScrollProp ? onScroll : undefined} scrollEventThrottle={16}>
           {body}
         </ScrollView>
       ) : (

@@ -6,6 +6,9 @@ import { useAiPapers } from '@/store/ai-papers';
 import { useQuestionBank } from '@/store/question-bank';
 import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
+import { MAX_INTERVAL, MIN_EASE, type CardState } from '@/srs/schedule';
+import { useRevisionStore } from '@/store/revision';
+import { useStudyToolsStore } from '@/studytools/store';
 import { useSeenStore } from '@/community/activity';
 import { usePremiumStore } from '@/premium/store';
 import { useSettingsStore } from '@/store/settings';
@@ -13,10 +16,10 @@ import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
 
 import type { Adapter, Doc } from './engine';
-import { canonical, mergeChats, mergeFields, mergeMistakes, mergeProgress, same } from './merge';
+import { canonical, mergeChats, mergeFields, mergeMistakes, mergeProgress, mergeRevision, same } from './merge';
 
 /**
- * The five kinds of data kept in the account, as the app's real stores see them. Anything that arrives from the account
+ * The six kinds of data kept in the account, as the app's real stores see them. Anything that arrives from the account
  * is checked here before it is allowed into a store: the network is not trusted to send well-formed data.
  */
 
@@ -32,6 +35,7 @@ const progressAdapter: Adapter = {
     const u = useUserStore.getState();
     return {
       totalXp: u.totalXp,
+      xpLedger: u.xpLedger,
       streak: u.streak,
       longestStreak: u.longestStreak,
       lastActive: u.lastActive,
@@ -46,6 +50,11 @@ const progressAdapter: Adapter = {
     const patch: Record<string, unknown> = {};
     const xp = nonNegative(doc.totalXp);
     if (xp !== undefined) patch.totalXp = xp;
+    if (isObj(doc.xpLedger)) {
+      // Whatever the network sends: only sensible names and amounts get in, and no more devices than a student could own.
+      const entries = Object.entries(doc.xpLedger).filter(([device, value]) => device.length > 0 && device.length <= 64 && nonNegative(value) !== undefined);
+      patch.xpLedger = Object.fromEntries(entries.slice(0, 50));
+    }
     const streak = nonNegative(doc.streak);
     if (streak !== undefined) patch.streak = streak;
     const longest = nonNegative(doc.longestStreak);
@@ -147,10 +156,58 @@ const settingsAdapter: Adapter = {
 };
 
 /**
- * Every document, in the order they are synced. Not here on purpose: the AI-consent and analytics choices (a student
+ * Every document, in the order they are synced (the newest kind goes last, so it can never hold the others up). Not here on purpose: the AI-consent and analytics choices (a student
  * agrees on each phone), the chat-backup switch itself, and the Premium flag (that will come from the server, not the phone).
  */
-export const storeAdapters = (): Adapter[] => [profileAdapter, progressAdapter, mistakesAdapter, settingsAdapter, chatsAdapter];
+export const storeAdapters = (): Adapter[] => [profileAdapter, progressAdapter, mistakesAdapter, settingsAdapter, chatsAdapter, revisionAdapter];
+
+/* ------------------------------------------------------------------ the review schedule */
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const whole = (v: unknown, max: number): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : undefined);
+
+/** One card's state from the account, or undefined when it is not well formed. Numbers are kept inside what the scheduler can produce. */
+function validCardState(raw: unknown): CardState | undefined {
+  if (!isObj(raw)) return undefined;
+  const { due, born, last } = raw;
+  const interval = whole(raw.interval, MAX_INTERVAL);
+  const reps = whole(raw.reps, 10_000);
+  const lapses = whole(raw.lapses, 10_000);
+  const ease = typeof raw.ease === 'number' && Number.isFinite(raw.ease) ? Math.min(5, Math.max(MIN_EASE, raw.ease)) : undefined;
+  if (typeof due !== 'string' || !DAY.test(due) || typeof born !== 'string' || !DAY.test(born) || typeof last !== 'string' || !DAY.test(last)) return undefined;
+  if (interval === undefined || reps === undefined || lapses === undefined || ease === undefined) return undefined;
+  return { due, interval, ease, reps, lapses, born, last };
+}
+
+/** How long a refused review-schedule save is left alone before it is tried again (a server that has not had its migration yet). */
+export const REVISION_RETRY_MS = 30 * 60_000;
+let revisionPausedUntil = 0;
+/** For tests: forget that the account refused the review schedule. */
+export const resetRevisionPause = () => {
+  revisionPausedUntil = 0;
+};
+
+const revisionAdapter: Adapter = {
+  key: 'revision',
+  optional: true,
+  // Not asked again for a while after the account refused it, so a server without the migration is not hit on every change.
+  enabled: () => Date.now() >= revisionPausedUntil,
+  onSkipped: () => {
+    revisionPausedUntil = Date.now() + REVISION_RETRY_MS;
+  },
+  read: () => ({ cards: useRevisionStore.getState().cards }),
+  apply: (doc) => {
+    if (!isObj(doc.cards)) return;
+    const cards: Record<string, CardState> = {};
+    for (const [id, raw] of Object.entries(doc.cards)) {
+      const state = id.length <= 200 ? validCardState(raw) : undefined;
+      if (state) cards[id] = state;
+    }
+    useRevisionStore.setState({ cards });
+  },
+  // Reviews only add up, so it needs no reference copy.
+  merge: (_base, local, remote) => mergeRevision(local, remote ?? local),
+};
 
 /** True when this phone has changes the account has not seen: something differs from the last copy both agreed on. */
 export function hasUnsyncedChanges(base: Partial<Record<Adapter['key'], Doc>>): boolean {
@@ -162,7 +219,7 @@ export function hasUnsyncedChanges(base: Partial<Record<Adapter['key'], Doc>>): 
  * preferences (language, voice, sounds) stay. Only call this once the data is safely in the account, or the student has agreed.
  */
 export function wipeLocalAccountData(): void {
-  useUserStore.setState({ name: 'Student', email: null, totalXp: 0, streak: 0, longestStreak: 0, lastActive: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
+  useUserStore.setState({ name: 'Student', email: null, totalXp: 0, xpLedger: {}, streak: 0, longestStreak: 0, lastActive: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
   usePapersStore.setState({ best: {}, last: null, sessions: {}, saved: [], downloads: {} });
   useMistakesStore.setState({ items: {}, lastReview: null });
   // Saved AI-written questions are made for this student's lessons and mistakes, so they go too.
@@ -175,6 +232,10 @@ export function wipeLocalAccountData(): void {
   useSettingsStore.setState({ leagueJoined: false });
   // Premium belongs to the account too: the next student on this phone must not get it.
   usePremiumStore.getState().reset();
+  // The revision schedule is made of this student's own answers (it is kept on this phone only, for now).
+  useRevisionStore.getState().reset();
+  // So is what a student calculated and saved in Study Tools (history, favourites).
+  useStudyToolsStore.getState().reset();
   // Which replies a student has looked at is theirs too.
   useSeenStore.getState().reset();
 }

@@ -152,10 +152,11 @@ export async function prepareDaily(input: DailyInput, deps: SessionDeps = defaul
     }
   }
 
-  // Least-asked first, weak lessons ahead of the rest, then the longest ago. `pick` already ordered each bank that way.
+  // Weak lessons first (that is what makes them weak lessons: they come up ahead of the rest, per lesson capped so a round still
+  // covers several things), then the least asked, then the longest ago. `pick` already ordered each bank that way.
   const banks = deps.banks();
   const asked = (p: (typeof picked)[number]) => banks[p.key]?.asked[p.q.id];
-  const ranked = [...picked].sort((a, b) => (asked(a)?.n ?? 0) - (asked(b)?.n ?? 0) || Number(b.weak) - Number(a.weak) || (asked(a)?.at ?? 0) - (asked(b)?.at ?? 0));
+  const ranked = [...picked].sort((a, b) => Number(b.weak) - Number(a.weak) || (asked(a)?.n ?? 0) - (asked(b)?.n ?? 0) || (asked(a)?.at ?? 0) - (asked(b)?.at ?? 0));
   const chosen = ranked.slice(0, DAILY_ROUND);
   for (const p of chosen) origins[p.q.id] = { bankKey: p.key, label: p.label, subjectId: p.subjectId };
   const questions = chosen.map((p) => toQuiz(p.q));

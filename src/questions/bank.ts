@@ -79,8 +79,12 @@ export function toBankQuestions(list: readonly WrittenQuestion[]): BankQuestion[
 /** How many saved questions the student has not been asked yet. */
 export const unseenCount = (entry: BankEntry | undefined): number => (entry ? entry.questions.filter((q) => !entry.asked[q.id]).length : 0);
 
-/** Adds a batch, skipping questions already there, and trims the bank back to `max` by dropping the most-asked, oldest-asked first. */
-export function mergeBank(entry: BankEntry | undefined, incoming: readonly BankQuestion[], now: number, max: number = MAX_BANK): BankEntry {
+/**
+ * Adds a batch, skipping questions already there, and trims the bank back to `max` by dropping the most-asked, oldest-asked first.
+ * Questions in `keep` (ids the student's revision schedule is built on) go last among the asked ones: they are the ones a
+ * student has studied most, so without this the trim would remove exactly the cards they are in the middle of learning.
+ */
+export function mergeBank(entry: BankEntry | undefined, incoming: readonly BankQuestion[], now: number, max: number = MAX_BANK, keep: ReadonlySet<string> = new Set()): BankEntry {
   const base = entry ?? emptyBank();
   const have = new Set(base.questions.map((q) => q.id));
   const seenPrompts = new Set(base.questions.map((q) => normalise(q.prompt)));
@@ -97,15 +101,16 @@ export function mergeBank(entry: BankEntry | undefined, incoming: readonly BankQ
   if (questions.length > max) {
     const rank = (q: BankQuestion) => {
       const a = asked[q.id];
-      return a ? [1, a.n, -a.at] : [0, 0, 0];
+      return a ? [1, keep.has(q.id) ? 0 : 1, a.n, -a.at] : [0, 0, 0, 0];
     };
-    // Most asked, then asked longest ago, go first. Unasked questions sort last and are never dropped before the rest.
+    // Asked ones that are not on the schedule go first (most asked, then asked longest ago), then the scheduled ones.
+    // Unasked questions sort last and are never dropped before the rest.
     const drop = new Set(
       [...questions]
         .sort((x, y) => {
           const a = rank(x);
           const b = rank(y);
-          return b[0] - a[0] || b[1] - a[1] || b[2] - a[2];
+          return b[0] - a[0] || b[1] - a[1] || b[2] - a[2] || b[3] - a[3];
         })
         .slice(0, questions.length - max)
         .map((q) => q.id),

@@ -12,6 +12,7 @@ import { request } from 'node:http';
 import { beforeAll, describe, expect, it } from '@jest/globals';
 
 import { useMistakesStore } from '@/store/mistakes';
+import { useRevisionStore } from '@/store/revision';
 import { useSettingsStore } from '@/store/settings';
 import { useUserStore } from '@/store/user';
 import { createSyncApi } from '@/sync/api';
@@ -162,6 +163,7 @@ suite('the real server and database', () => {
     useSettingsStore.setState({ language: 'fr', soundEffects: false });
     useUserStore.setState({ totalXp: 640, lessonsDone: ['l1', 'l2'], name: 'Amina' });
     useMistakesStore.setState({ items: { q1: { key: 'q1', paperId: 'p1', questionId: 'q1', lastPicked: 2, wrongCount: 3, addedAt: 9 } } });
+    useRevisionStore.getState().grade('lesson:definition:abc', 'good', '2026-10-10');
     expect(await syncOnce('full', deps)).toBe('ok');
 
     // A new phone: nothing local, same account.
@@ -172,6 +174,8 @@ suite('the real server and database', () => {
     expect(useUserStore.getState()).toMatchObject({ totalXp: 640, lessonsDone: ['l1', 'l2'], name: 'Amina' });
     expect(useMistakesStore.getState().items.q1?.wrongCount).toBe(3);
     expect(useSettingsStore.getState()).toMatchObject({ language: 'fr', soundEffects: false });
+    // The review schedule came with them.
+    expect(useRevisionStore.getState().cards['lesson:definition:abc']).toMatchObject({ interval: 1, due: '2026-10-11', reps: 1 });
   });
 
   it('removes one document, then everything, and the student can start again', async () => {

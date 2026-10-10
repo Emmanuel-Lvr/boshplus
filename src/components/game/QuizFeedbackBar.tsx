@@ -1,13 +1,13 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
+import { ListenButton } from '@/components/game/ListenButton';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn, Rise, SheetIn } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { useT } from '@/i18n';
 import type { SpeakState } from '@/lib/speech';
 import { colors, game, isDark } from '@/theme';
 import { comboTitle } from '@/data/quiz-progress';
@@ -61,7 +61,6 @@ const theme = () => {
 
 /** Pinned action bar: Hint + Check while answering, then the colour-coded feedback sheet. */
 export function QuizFeedbackBar({ state, question, canCheck, isLast, hintShown, run = 1, onHint, onCheck, onContinue, onFlag, onListen, listenState = 'idle' }: QuizFeedbackBarProps) {
-  const tr = useT();
   if (state === 'idle') {
     return (
       <View className="max-w-[640px] flex-row items-center gap-space-sm self-center px-gutter py-space-md" style={{ width: '100%' }}>
@@ -97,18 +96,7 @@ export function QuizFeedbackBar({ state, question, canCheck, isLast, hintShown, 
               </Text>
             </View>
             <View className="flex-row items-center">
-              {onListen ? (
-                <Pressable
-                  className="h-9 w-9 items-center justify-center rounded-full"
-                  accessibilityRole="button"
-                  accessibilityLabel={listenState === 'idle' ? tr('tutor.listen') : tr('tutor.stopListening')}
-                  accessibilityState={{ selected: listenState !== 'idle' }}
-                  onPress={onListen}
-                  style={{ backgroundColor: listenState === 'idle' ? 'transparent' : colors['primary-fixed'] }}
-                >
-                  {listenState === 'loading' ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={listenState === 'playing' ? 'stop' : 'volume_up'} size={20} color={listenState === 'idle' ? colors.outline : colors.primary} />}
-                </Pressable>
-              ) : null}
+              {onListen ? <ListenButton state={listenState} onPress={onListen} size={36} quiet /> : null}
               <Pressable className="h-8 w-8 items-center justify-center" accessibilityRole="button" accessibilityLabel="Flag question" onPress={onFlag}>
                 <Icon name="flag" size={20} color={colors.outline} />
               </Pressable>

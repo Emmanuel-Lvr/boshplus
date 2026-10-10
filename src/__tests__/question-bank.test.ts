@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { avoidList, bankKey, emptyBank, markAsked, MAX_BANK, mergeBank, pick, questionId, toBankQuestions, toQuiz, unseenCount, type BankQuestion, type WrittenQuestion } from '@/questions/bank';
 import { scopeKey } from '@/questions/scope';
 import { useQuestionBank } from '@/store/question-bank';
+import { useRevisionStore } from '@/store/revision';
 import { wipeLocalAccountData } from '@/sync/documents';
 
 const written = (n: number, over: Partial<WrittenQuestion> = {}): WrittenQuestion => ({
@@ -72,6 +73,40 @@ describe('mergeBank', () => {
     expect(ids.has(bq(2).id)).toBe(false);
     expect(ids.has(bq(101).id)).toBe(true);
     expect(Object.keys(entry.asked).every((id) => ids.has(id))).toBe(true);
+  });
+});
+
+describe('mergeBank and the revision schedule', () => {
+  it('drops other asked questions before one the student is learning, but still never an unasked one first', () => {
+    let entry = mergeBank(undefined, range(MAX_BANK).map(bq), 1);
+    // 1 is the most asked of all, yet it is on the schedule; 2 and 3 are asked less often and are not.
+    entry = markAsked(entry, [bq(1).id], 5);
+    entry = markAsked(entry, [bq(1).id], 6);
+    entry = markAsked(entry, [bq(1).id], 7);
+    entry = markAsked(entry, [bq(2).id, bq(3).id], 8);
+    entry = mergeBank(entry, [bq(101), bq(102)], 9, MAX_BANK, new Set([bq(1).id]));
+    const ids = new Set(entry.questions.map((q) => q.id));
+    expect(entry.questions).toHaveLength(MAX_BANK);
+    expect(ids.has(bq(1).id)).toBe(true);
+    expect(ids.has(bq(2).id)).toBe(false);
+    expect(ids.has(bq(3).id)).toBe(false);
+    expect(ids.has(bq(101).id) && ids.has(bq(102).id)).toBe(true);
+  });
+
+  it('the phone’s saved questions protect the cards on this student’s schedule', () => {
+    useQuestionBank.getState().clear();
+    useRevisionStore.getState().reset();
+    useQuestionBank.getState().add('k', range(MAX_BANK).map(bq));
+    useQuestionBank.getState().asked('k', [bq(1).id]);
+    useQuestionBank.getState().asked('k', [bq(1).id]);
+    useQuestionBank.getState().asked('k', [bq(2).id]);
+    useRevisionStore.getState().grade(`k#${bq(1).id}`, 'good', '2026-10-10');
+    useQuestionBank.getState().add('k', [bq(101)]);
+    const ids = new Set(useQuestionBank.getState().banks.k.questions.map((q) => q.id));
+    expect(ids.has(bq(1).id)).toBe(true);
+    expect(ids.has(bq(2).id)).toBe(false);
+    useQuestionBank.getState().clear();
+    useRevisionStore.getState().reset();
   });
 });
 

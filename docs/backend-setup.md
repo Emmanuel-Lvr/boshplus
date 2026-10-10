@@ -29,7 +29,7 @@ log-in run, and nothing syncs. With the key, the real screens replace them (the 
 npm run check:setup
 ```
 
-It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0005) have not
+It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0006) have not
 been run on your Supabase, and what to do about each. It only reads (it calls one harmless read-only function per migration) and never
 prints a key.
 
@@ -48,6 +48,8 @@ The numbered steps below do the same thing one file at a time; they must go in o
    profile and settings that already sync). Until you do, the League shows an error and everything else keeps working. Safe to run twice.
    1d. Then run **`supabase/migrations/0004_entitlements.sql`** the same way (needs 0001 first). Until you do, the app treats everyone as a
    free student. Safe to run twice.
+   1e. Then run **`supabase/migrations/0006_sync_revision.sql`** the same way (needs 0001 first). It lets a student's review schedule (spaced repetition) follow them to a new phone. Until you do, the schedule
+   stays on the phone it was made on, and everything else keeps working. Safe to run twice.
 3. **Project Settings > API Keys**: copy the **Project URL** and the **secret key** (`sb_secret_...`).
    The secret key is a password for the whole database: it goes only on the server, never in the app, never in git.
 

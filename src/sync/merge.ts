@@ -4,13 +4,16 @@
  * app merges, with these rules. They are pure functions (no stores, no network) so they can be tested exhaustively.
  *
  * The rules are chosen so that a merge never loses what a student earned:
- *   - progress only grows: XP, finished lessons, best scores and best paper results take the higher side;
+ *   - progress only grows: finished lessons, best scores and best paper results take the higher side, and XP and the
+ *     per-day counts are kept per device so what two phones did apart is added up (see `mergeXp`, `mergeDay`);
  *   - collections (mistakes, chats) use a three-way merge against the last copy both sides agreed on (`base`), so a
  *     mistake fixed on one phone is not brought back by another that has not heard yet, while new items from either side
  *     are kept;
  *   - plain settings use "whoever changed it since the last sync wins", and a phone signing in to an existing account
  *     takes the account's values rather than its own defaults.
  */
+
+import { LEGACY_XP_KEY } from '@/lib/progress';
 
 type Json = Record<string, unknown>;
 type Dict<T> = Record<string, T>;
@@ -79,26 +82,103 @@ interface PathDay {
 interface Day extends PathDay {
   xp: number;
   paths?: Dict<PathDay>;
+  /** The same counts by device; the fields above are their sum. */
+  by?: Dict<Day>;
 }
 
-const maxDay = (a: Partial<PathDay> | undefined, b: Partial<PathDay> | undefined): PathDay => ({ questions: Math.max(num(a?.questions), num(b?.questions)), lessons: Math.max(num(a?.lessons), num(b?.lessons)) });
+/** A day's counts as one flat list of counters: `xp`, `q` (questions), `l` (lessons), and `q:<path>` / `l:<path>`. */
+type Flat = Dict<number>;
+
+function flatten(d: Partial<Day> | undefined): Flat {
+  const f: Flat = {};
+  if (!d || typeof d !== 'object') return f;
+  const add = (key: string, value: unknown) => {
+    const n = num(value);
+    if (n > 0) f[key] = n;
+  };
+  add('xp', d.xp);
+  add('q', d.questions);
+  add('l', d.lessons);
+  for (const [path, v] of Object.entries(obj<PathDay>(d.paths))) {
+    add(`q:${path}`, v?.questions);
+    add(`l:${path}`, v?.lessons);
+  }
+  return f;
+}
+
+function unflatten(f: Flat): Day {
+  const day: Day = { xp: f.xp ?? 0, questions: f.q ?? 0, lessons: f.l ?? 0 };
+  const paths: Dict<PathDay> = {};
+  for (const [key, value] of Object.entries(f)) {
+    const m = key.match(/^([ql]):(.+)$/);
+    if (!m) continue;
+    (paths[m[2]] ??= { questions: 0, lessons: 0 })[m[1] === 'q' ? 'questions' : 'lessons'] = value;
+  }
+  if (Object.keys(paths).length) day.paths = paths;
+  return day;
+}
+
+/**
+ * One day from two copies. Every counter is kept per device and each device only adds to its own, so the larger entry per
+ * device is the true one and the day's total is their sum: two phones used on the same day both count, and merging a copy
+ * with itself changes nothing. A total with nothing behind it (an older app, or a day from before the split) is the shared
+ * "legacy" share, merged by taking the larger.
+ */
+function mergeDay(x: Day | undefined, y: Day | undefined): Day {
+  const devices: Dict<Flat> = {};
+  for (const side of [x, y]) {
+    for (const [device, contribution] of Object.entries(obj<Day>(side?.by))) {
+      const into = (devices[device] ??= {});
+      for (const [key, value] of Object.entries(flatten(contribution))) into[key] = Math.max(into[key] ?? 0, value);
+    }
+  }
+  const floor: Flat = {};
+  for (const side of [flatten(x), flatten(y)]) for (const [key, value] of Object.entries(side)) floor[key] = Math.max(floor[key] ?? 0, value);
+
+  const total: Flat = {};
+  const legacy = (devices[LEGACY_XP_KEY] ??= {});
+  for (const key of new Set([...Object.keys(floor), ...Object.values(devices).flatMap((d) => Object.keys(d))])) {
+    const others = Object.entries(devices).reduce((sum, [device, f]) => (device === LEGACY_XP_KEY ? sum : sum + (f[key] ?? 0)), 0);
+    // The total can be ahead of what the devices account for (an older app saved it): the difference is legacy.
+    const share = Math.max(legacy[key] ?? 0, (floor[key] ?? 0) - others, 0);
+    if (share > 0) legacy[key] = share;
+    else delete legacy[key];
+    if (others + share > 0) total[key] = others + share;
+  }
+  const by = Object.fromEntries(Object.entries(devices).filter(([, f]) => Object.keys(f).length > 0).map(([device, f]) => [device, unflatten(f)]));
+  return { ...unflatten(total), ...(Object.keys(by).length ? { by } : {}) };
+}
 
 function mergeDaily(a: unknown, b: unknown): Dict<Day> {
   const out: Dict<Day> = {};
-  for (const key of new Set([...Object.keys(obj(a)), ...Object.keys(obj(b))])) {
-    const x = obj<Day>(a)[key];
-    const y = obj<Day>(b)[key];
-    const day: Day = { xp: Math.max(num(x?.xp), num(y?.xp)), ...maxDay(x, y) };
-    const paths = new Set([...Object.keys(obj(x?.paths)), ...Object.keys(obj(y?.paths))]);
-    if (paths.size) day.paths = Object.fromEntries([...paths].map((p) => [p, maxDay(obj<PathDay>(x?.paths)[p], obj<PathDay>(y?.paths)[p])]));
-    out[key] = day;
-  }
+  for (const key of new Set([...Object.keys(obj(a)), ...Object.keys(obj(b))])) out[key] = mergeDay(obj<Day>(a)[key], obj<Day>(b)[key]);
   // Same window the app keeps: the last 30 days up to the newest day either side has.
   const days = Object.keys(out).sort();
   const newest = days.at(-1);
   if (!newest) return out;
   const cutoff = new Date(new Date(`${newest}T00:00:00Z`).getTime() - 30 * 86_400_000).toISOString().slice(0, 10);
   return Object.fromEntries(Object.entries(out).filter(([k]) => k >= cutoff));
+}
+
+/**
+ * XP from two copies. Each phone only ever adds to its own entry in the ledger, so the larger entry per device is the true one and
+ * the total is their sum: two phones that earned XP while apart both count, and merging a copy with itself (or with a copy it
+ * has already been merged into) changes nothing. A total with no ledger behind it (an older app, or XP from before the ledger)
+ * is kept in the shared "legacy" entry, which is merged by taking the larger.
+ */
+export function mergeXp(a: Json, b: Json): { ledger: Dict<number>; total: number } {
+  const ledger: Dict<number> = {};
+  for (const side of [obj<unknown>(a.xpLedger), obj<unknown>(b.xpLedger)]) {
+    for (const [device, value] of Object.entries(side)) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue;
+      ledger[device] = Math.max(ledger[device] ?? 0, value);
+    }
+  }
+  const others = Object.entries(ledger).reduce((sum, [device, xp]) => (device === LEGACY_XP_KEY ? sum : sum + xp), 0);
+  // The total can be ahead of the ledger (an older app saved it): the difference is legacy XP.
+  const legacy = Math.max(ledger[LEGACY_XP_KEY] ?? 0, Math.max(num(a.totalXp), num(b.totalXp)) - others, 0);
+  if (legacy > 0) ledger[LEGACY_XP_KEY] = legacy;
+  return { ledger, total: others + legacy };
 }
 
 /** Progress documents: XP, streaks, finished lessons, scores and best paper results. Never lowers anything. */
@@ -124,8 +204,10 @@ export function mergeProgress(a: Json, b: Json): Json {
   // Sorted, so the same two lists give the same result whichever side is "a".
   const lessonsDone = [...new Set([...list<string>(a.lessonsDone), ...list<string>(b.lessonsDone)].filter((id) => typeof id === 'string'))].sort();
 
+  const xp = mergeXp(a, b);
   return {
-    totalXp: Math.max(num(a.totalXp), num(b.totalXp)),
+    totalXp: xp.total,
+    xpLedger: xp.ledger,
     streak,
     longestStreak: Math.max(num(a.longestStreak), num(b.longestStreak)),
     lastActive,
@@ -135,6 +217,49 @@ export function mergeProgress(a: Json, b: Json): Json {
     daily: mergeDaily(a.daily, b.daily),
     papersBest: mergeBest(a.papersBest, b.papersBest),
   };
+}
+
+/* ------------------------------------------------------------------ the review schedule */
+
+/** What the review schedule remembers about one card (the same shape the revision store keeps). */
+export interface CardStateLike {
+  due: string;
+  interval: number;
+  ease: number;
+  reps: number;
+  lapses: number;
+  born: string;
+  last: string;
+}
+
+/** Most cards kept in the account, so the document stays well inside the server's size limit. The least recently reviewed go first. */
+export const MAX_REVISION_CARDS = 1800;
+
+/**
+ * One card seen on two phones: the copy that was reviewed more recently knows more (it was answered with what the other phone had
+ * answered before). On the same day, the one with more answers in a row. Lapses only ever count up, and the card was "born" on the
+ * earlier day.
+ */
+export function mergeCardState(a: CardStateLike, b: CardStateLike): CardStateLike {
+  const winner = a.last !== b.last ? (a.last > b.last ? a : b) : a.reps !== b.reps ? (a.reps > b.reps ? a : b) : tieBreak(a, b);
+  return { ...winner, born: a.born <= b.born ? a.born : b.born, lapses: Math.max(num(a.lapses), num(b.lapses)) };
+}
+
+/** Review schedules: a card on either phone is kept, and a card on both takes the more recently reviewed copy. Never loses a review. */
+export function mergeRevision(a: Json, b: Json): Json {
+  const left = obj<CardStateLike>(a.cards);
+  const right = obj<CardStateLike>(b.cards);
+  const merged: Dict<CardStateLike> = {};
+  for (const id of new Set([...Object.keys(left), ...Object.keys(right)])) {
+    const x = left[id];
+    const y = right[id];
+    merged[id] = x && y ? mergeCardState(x, y) : (x ?? y);
+  }
+  const ids = Object.keys(merged);
+  if (ids.length <= MAX_REVISION_CARDS) return { cards: merged };
+  // Over the limit: keep the most recently reviewed (ties by id, so both phones keep the same ones).
+  const keep = ids.sort((p, q) => (merged[q].last > merged[p].last ? 1 : merged[q].last < merged[p].last ? -1 : p < q ? -1 : 1)).slice(0, MAX_REVISION_CARDS);
+  return { cards: Object.fromEntries(keep.map((id) => [id, merged[id]])) };
 }
 
 /* ------------------------------------------------------------------ plain values: whoever changed it wins */

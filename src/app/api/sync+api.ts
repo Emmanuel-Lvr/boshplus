@@ -1,7 +1,7 @@
 import { authConfigFromEnv, userIdOf } from '@/server/auth';
 import { guard } from '@/server/guard';
 import { DbError, dbConfigFromEnv } from '@/server/supabase';
-import { eraseDoc, eraseUser, isDocKey, listDocs, parsePut, saveDoc } from '@/server/sync';
+import { eraseDoc, eraseUser, isDocKey, listDocs, OPTIONAL_DOC_KEYS, parsePut, saveDoc } from '@/server/sync';
 
 /**
  * Cloud sync of a signed-in student's data (see src/server/sync.ts and src/sync).
@@ -10,6 +10,7 @@ import { eraseDoc, eraseUser, isDocKey, listDocs, parsePut, saveDoc } from '@/se
  *   POST    { key, baseVersion, data }
  *             -> 200 { version }                                           saved
  *             -> 409 { error: 'conflict', version, data }                  someone saved first: merge with `data`, try again
+ *             -> 501 { error: 'unsupported' }                              a newer kind of document this database cannot hold yet
  *   DELETE  -> { documents, accountDeleted }                               forget the student completely
  *   DELETE ?key=chats -> { documents }                                     forget just one document (for example the chat backup)
  *
@@ -63,6 +64,11 @@ export async function POST(request: Request) {
     const result = await saveDoc(who.userId, parsed);
     return result.ok ? json({ version: result.version }) : json({ error: 'conflict', version: result.version, data: result.data }, 409);
   } catch (error) {
+    // A newer kind of document, and a database that has not had its migration yet: say so plainly, so the app leaves it for later.
+    if (error instanceof DbError && error.code === 'rejected' && OPTIONAL_DOC_KEYS.includes(parsed.key)) {
+      console.warn(`[sync] the database refused a "${parsed.key}" document (has the latest file in supabase/migrations been run?)`);
+      return json({ error: 'unsupported', message: 'This is not available on the server yet.' }, 501);
+    }
     return failure(error);
   }
 }

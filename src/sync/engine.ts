@@ -10,7 +10,7 @@ import { same } from './merge';
  * with two simulated phones.
  */
 
-export type DocKey = 'profile' | 'progress' | 'mistakes' | 'chats' | 'settings';
+export type DocKey = 'profile' | 'progress' | 'mistakes' | 'chats' | 'settings' | 'revision';
 export type Doc = Record<string, unknown>;
 
 export interface RemoteDoc {
@@ -28,6 +28,12 @@ export interface SyncApi {
 /** One kind of data kept in the account, and how this phone reads, merges and applies it. */
 export interface Adapter {
   key: DocKey;
+  /**
+   * True for a kind the account may not be able to hold yet (a newer one). If saving it fails for any reason the pass carries
+   * on with the other documents instead of failing, and `onSkipped` says why so the adapter can wait before trying again.
+   */
+  optional?: boolean;
+  onSkipped?: (error: unknown) => void;
   /** False while this kind is switched off (for example chat backup before the student turns it on). */
   enabled?: () => boolean;
   read: () => Doc;
@@ -101,7 +107,14 @@ export async function runSync(adapters: Adapter[], api: SyncApi, memory: { get: 
   try {
     for (const adapter of adapters) {
       if (adapter.enabled && !adapter.enabled()) continue;
-      if (!(await syncDocument(adapter, api, remote, mem, report))) report.postponed.push(adapter.key);
+      let settled = false;
+      try {
+        settled = await syncDocument(adapter, api, remote, mem, report);
+      } catch (error) {
+        if (!adapter.optional) throw error;
+        adapter.onSkipped?.(error);
+      }
+      if (!settled) report.postponed.push(adapter.key);
     }
   } finally {
     // What was learned is kept even if the network drops half way through: the next pass starts from there.

@@ -14,6 +14,7 @@ export const MIGRATIONS = [
   { file: '0003_league.sql', what: 'the weekly league', fn: 'league_board', args: { p_user: 'check_setup', p_path: 'GCE_AL', p_from: '2000-01-03', p_to: '2000-01-09', p_limit: 1 } },
   { file: '0004_entitlements.sql', what: 'Premium', fn: 'entitlement_get', args: { p_user: 'check_setup' } },
   { file: '0005_forum_followups.sql', what: 'forum moderation and new-reply alerts', fn: 'forum_review_list', args: { p_limit: 1 } },
+  { file: '0006_sync_revision.sql', what: 'syncing the review schedule between phones', fn: 'sync_doc_keys', args: {} },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */

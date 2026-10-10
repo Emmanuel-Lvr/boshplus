@@ -111,6 +111,35 @@ describe('ensureBank', () => {
   });
 });
 
+describe('ensureBank when a second caller needs more than the one already running', () => {
+  it('waits for the running request, then writes more if that was not enough for it', async () => {
+    const w = world();
+    const spy = jest.spyOn(w.deps, 'fetch');
+    const small = ensureBank(profile, lessonScope('l1'), 'en', 6, () => true, w.deps);
+    const big = ensureBank(profile, lessonScope('l1'), 'en', 12, () => true, w.deps);
+    expect(await small).toBe('filled');
+    expect(await big).toBe('filled');
+    expect(w.banks[keyOf('l1')].questions.length).toBeGreaterThanOrEqual(12);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not ask again behind a request that failed, and says what happened', async () => {
+    const w = world({ fetch: async () => { throw Object.assign(new Error('x'), { code: 'server' }); } });
+    const spy = jest.spyOn(w.deps, 'fetch');
+    const [a, b] = await Promise.all([ensureBank(profile, lessonScope('l1'), 'en', 6, () => true, w.deps), ensureBank(profile, lessonScope('l1'), 'en', 12, () => true, w.deps)]);
+    expect([a, b]).toEqual(['failed', 'failed']);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('a caller that needs no more than the running one just shares its result', async () => {
+    const w = world();
+    const spy = jest.spyOn(w.deps, 'fetch');
+    const [a, b] = await Promise.all([ensureBank(profile, lessonScope('l1'), 'en', 6, () => true, w.deps), ensureBank(profile, lessonScope('l1'), 'en', 4, () => true, w.deps)]);
+    expect([a, b]).toEqual(['filled', 'filled']);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('prepareLessonQuiz', () => {
   const ref = findLesson('GCE_AL', lessons[0].id)!;
 
@@ -209,6 +238,19 @@ describe('prepareDaily', () => {
     const set = await prepareDaily({ ...base, doneLessonIds: done, weakLessonIds: new Set([weak]) }, w.session);
     const fromWeak = Object.values(set.origins).filter((o) => o.bankKey === keyOf(weak)).length;
     expect(fromWeak).toBe(4);
+  });
+
+  it('puts a weak lesson first even when its saved questions have been asked before and the others’ are all new (nothing new can be written)', async () => {
+    const w = world({ fetch: async () => { throw Object.assign(new Error('x'), { code: 'offline' }); } });
+    // More lessons than a round has room for (4 each), so who comes first decides who is asked at all.
+    const done = [lessons[0].id, lessons[1].id, lessons[2].id, lessons[3].id];
+    for (const id of [...done, lessons[4].id]) w.banks[keyOf(id)] = mergeBank(undefined, toBankQuestions(batchOf(8)), 1);
+    const weak = lessons[0].id;
+    const key = keyOf(weak);
+    w.banks[key] = { ...w.banks[key], asked: Object.fromEntries(w.banks[key].questions.map((q) => [q.id, { n: 1, at: 5 }])) };
+    const set = await prepareDaily({ ...base, doneLessonIds: done, weakLessonIds: new Set([weak]) }, w.session);
+    expect(Object.values(set.origins).filter((o) => o.bankKey === key)).toHaveLength(4);
+    expect(set.questions).toHaveLength(10);
   });
 
   it('falls back to the built-in daily questions, as a backup set, when nothing can be written', async () => {

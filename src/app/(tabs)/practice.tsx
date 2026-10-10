@@ -21,7 +21,14 @@ import { tutorSamplePrompt } from '@/data/tutor';
 import { useT } from '@/i18n';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
-import { useProgress } from '@/store/user';
+import { getActiveCourse } from '@/content';
+import { dayKey } from '@/lib/progress';
+import { revisionDeck } from '@/srs/deck';
+import { useQuestionBank } from '@/store/question-bank';
+import { useSettingsStore } from '@/store/settings';
+import { buildQueue } from '@/srs/schedule';
+import { useRevisionStore } from '@/store/revision';
+import { useProgress, useUserStore } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 
 const barColor = (tone: 'primary' | 'today' | 'empty') => ({ primary: colors['primary-container'], today: colors['secondary-container'], empty: colors['surface-container-high'] })[tone];
@@ -36,6 +43,17 @@ export default function PracticeScreen() {
   const info = pathInfo(profile.path);
   const challenge = dailyChallengeFor(profile, dailyGoalFor(profile));
   const mistakeItems = useMistakesStore((m) => m.items);
+  // Revision cards come from the lessons finished; what is due depends on how each card was answered.
+  const lessonsDone = useUserStore((s) => s.lessonsDone);
+  const cardStates = useRevisionStore((s) => s.cards);
+  const banks = useQuestionBank((s) => s.banks);
+  const language = useSettingsStore((s) => s.language);
+  const revision = useMemo(() => {
+    const course = getActiveCourse(profile.path, profile.subjects);
+    const cards = course ? revisionDeck({ course, path: profile.path, language, doneLessonIds: lessonsDone, banks, scheduled: cardStates }) : [];
+    const q = buildQueue(cards, cardStates, dayKey());
+    return { total: cards.length, due: q.dueTotal, fresh: q.fresh.length };
+  }, [profile.path, profile.subjects, language, lessonsDone, cardStates, banks]);
   // Shown only when the student set an exam date and it is still ahead.
   const daysLeft = profile.examDate ? daysUntil(profile.examDate) : null;
   const examDate = profile.examDate ? new Date(`${profile.examDate}T00:00:00`) : null;
@@ -127,9 +145,18 @@ export default function PracticeScreen() {
             tileFg={colors.tertiary}
             tileEdge={colors['tertiary-fixed-dim']}
             title="Spaced Repetition"
-            badge={<ModeBadge label="Soon" bg={colors['surface-container']} fg={colors.tertiary} />}
+            badge={
+              revision.due > 0 ? (
+                <ModeBadge label={`${revision.due} due`} bg={colors.tertiary} fg={colors['on-tertiary']} bold />
+              ) : revision.fresh > 0 ? (
+                <ModeBadge label={`${revision.fresh} new`} bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} bold />
+              ) : (
+                <ModeBadge label={revision.total > 0 ? 'Caught up' : 'Learn first'} bg={colors['surface-container']} fg={colors.tertiary} />
+              )
+            }
             description="Revise key facts and formulas"
-            footer={<FooterStat icon="schedule" color={colors.tertiary} label="Coming soon" />}
+            onPress={() => router.push('/revise')}
+            footer={<FooterStat icon="schedule" color={colors.tertiary} label={revision.total > 0 ? `${revision.total} cards` : 'From your lessons'} strong={revision.due > 0} />}
           />
           <PracticeModeCard
             icon="healing"

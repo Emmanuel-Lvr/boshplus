@@ -312,3 +312,30 @@ describe('runSync with two phones', () => {
     }
   });
 });
+
+describe('a document the account may not be able to hold yet', () => {
+  const memory = () => {
+    let mem: SyncMemory = { base: {}, versions: {} };
+    return { get: () => mem, set: (m: SyncMemory) => void (mem = m) };
+  };
+  const doc = (key: DocKey, extra: Partial<Adapter> = {}): Adapter => ({ key, read: () => ({ a: 1 }), apply: () => {}, merge: (_b, l) => l, ...extra });
+  const refusing = (key: DocKey): SyncApi => ({
+    fetchAll: async () => ({}),
+    put: async (k): Promise<PutOutcome> => {
+      if (k === key) throw new Error('unsupported');
+      return { ok: true, version: 1 };
+    },
+  });
+
+  it('is skipped, reported as postponed and explained to the adapter, while every other document still syncs', async () => {
+    const skipped: unknown[] = [];
+    const report = await runSync([doc('progress'), doc('revision', { optional: true, onSkipped: (e) => void skipped.push(e) }), doc('settings')], refusing('revision'), memory());
+    expect(report.pushed).toEqual(['progress', 'settings']);
+    expect(report.postponed).toEqual(['revision']);
+    expect(skipped).toHaveLength(1);
+  });
+
+  it('still fails the pass for a document that is not optional', async () => {
+    await expect(runSync([doc('progress'), doc('settings')], refusing('settings'), memory())).rejects.toThrow('unsupported');
+  });
+});

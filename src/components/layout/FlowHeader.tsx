@@ -31,8 +31,16 @@ export function FlowHeader({ title }: FlowHeaderProps) {
         >
           <Icon name="arrow_back" size={24} color={colors['on-surface']} />
         </Pressable>
-        <Image source={images.mascotAvatar} contentFit="contain" style={{ height: 28, width: 28 }} />
-        <Text variant="headline-sm" numberOfLines={1} style={{ maxWidth: 160 }}>
+        {/* Ollie in a round, ringed badge (the same look as the tutor's header) instead of a square crop shrunk to a thumbnail. */}
+        <View
+          accessible
+          accessibilityLabel="Professor Ollie"
+          className="overflow-hidden rounded-full bg-surface-container-high"
+          style={{ width: 38, height: 38, borderWidth: 2, borderColor: colors['primary-fixed'], boxShadow: '0 2px 6px rgba(24,60,230,0.18)' }}
+        >
+          <Image source={images.mascotAvatar} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+        </View>
+        <Text variant="headline-sm" numberOfLines={1} className="ml-0.5" style={{ maxWidth: 160 }}>
           {title}
         </Text>
       </View>

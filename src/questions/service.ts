@@ -39,8 +39,8 @@ const defaults = (consented: () => boolean): EnsureDeps => ({
   add: (key, incoming) => useQuestionBank.getState().add(key, incoming),
 });
 
-/** One request per bank at a time, so a screen and the background top-up never write the same lesson twice. */
-const inflight = new Map<string, Promise<EnsureStatus>>();
+/** One request per bank at a time, so a screen and the background top-up never write the same lesson twice. `need` is what it was asked for. */
+const inflight = new Map<string, { need: number; job: Promise<EnsureStatus> }>();
 
 /** Whether a failure was the phone being offline (the app's own offline error), rather than the server saying no. */
 const isOffline = (error: unknown) => !!error && typeof error === 'object' && (error as { code?: unknown }).code === 'offline';
@@ -60,7 +60,13 @@ export function ensureBank(
   const key = bankKey(profile.path, language, scope);
   if (unseenCount(deps.entry(key)) >= need) return Promise.resolve('ready');
   const running = inflight.get(key);
-  if (running) return running;
+  if (running) {
+    // It was started for someone who needed no more than this caller: its result is this caller's too.
+    if (running.need >= need) return running.job;
+    // This caller needs more than the running request will write. Wait for it, then top up if it was not enough, unless it
+    // failed (asking straight away again would only fail the same way).
+    return running.job.then((status) => (status === 'filled' || status === 'partial' || status === 'ready' ? ensureBank(profile, scope, language, need, consented, deps) : status));
+  }
 
   const job = (async (): Promise<EnsureStatus> => {
     if (!deps.consented()) return 'no-consent';
@@ -85,6 +91,6 @@ export function ensureBank(
     return unseenCount(deps.entry(key)) >= need ? 'filled' : wrote > 0 ? 'partial' : 'failed';
   })().finally(() => inflight.delete(key));
 
-  inflight.set(key, job);
+  inflight.set(key, { need, job });
   return job;
 }
