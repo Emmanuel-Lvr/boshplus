@@ -13,12 +13,23 @@ import { seeded, shuffled } from './random';
 
 /* ------------------------------------------------------------------ constants */
 
+/** What a student can do in a tool that the Lab notices. */
+export type LabAction = 'calc' | 'convert' | 'element' | 'formula' | 'balance' | 'molar' | 'plot' | 'trial';
+
 export const TRIAL_LENGTH = 5;
 export const TRIAL_XP_PER_CORRECT = 5;
 export const TRIAL_PERFECT_BONUS = 10;
 export const CHEST_XP = 15;
 export const BADGE_XP = 15;
 export const MAX_TRIAL_XP = TRIAL_LENGTH * TRIAL_XP_PER_CORRECT + TRIAL_PERFECT_BONUS;
+
+/**
+ * XP for everyday actions in the tools. Each pays once per distinct thing per day, and a discovery (a first element or formula)
+ * pays more. All of it together stops at `DAILY_ACTION_XP_CAP` a day, so mashing the calculator cannot out-earn a lesson.
+ */
+export const DAILY_ACTION_XP_CAP = 30;
+export const ACTION_XP: Record<Exclude<LabAction, 'trial'>, number> = { calc: 2, convert: 2, balance: 5, molar: 5, plot: 5, element: 0, formula: 0 };
+export const DISCOVERY_XP = 10;
 
 /** XP for a trial's score. Only the first trial of a day pays out (see `finishTrial`). */
 export const trialXp = (score: number): number => {
@@ -31,8 +42,6 @@ export const trialStars = (score: number): 1 | 2 | 3 => (score >= TRIAL_LENGTH ?
 
 /* ------------------------------------------------------------------ state */
 
-/** What a student can do in a tool that the Lab notices. */
-export type LabAction = 'calc' | 'convert' | 'element' | 'formula' | 'balance' | 'molar' | 'plot' | 'trial';
 
 export interface LabDay {
   /** Local day (`YYYY-MM-DD`). */
@@ -43,6 +52,8 @@ export interface LabDay {
   trialDone: boolean;
   trialScore: number;
   chestOpened: boolean;
+  /** XP the tools paid today for everyday actions (not the trial, chest or badges). */
+  xp: number;
 }
 
 export interface LabState {
@@ -65,7 +76,7 @@ export interface LabState {
 const MAX_ITEMS = 300;
 const MAX_ACTIVE_DAYS = 120;
 
-export const emptyDay = (key: string): LabDay => ({ key, counts: {}, items: [], trialDone: false, trialScore: 0, chestOpened: false });
+export const emptyDay = (key: string): LabDay => ({ key, counts: {}, items: [], trialDone: false, trialScore: 0, chestOpened: false, xp: 0 });
 
 export const emptyTotals = (): Record<LabAction, number> => ({ calc: 0, convert: 0, element: 0, formula: 0, balance: 0, molar: 0, plot: 0, trial: 0 });
 
@@ -84,7 +95,14 @@ export const initialLabState = (today: string): LabState => ({
 });
 
 /** Today's counts: yesterday's do not carry over. */
-export const dayFor = (state: LabState, today: string): LabDay => (state.day.key === today ? state.day : emptyDay(today));
+export const dayFor = (state: LabState, today: string): LabDay => (state.day.key === today ? { ...state.day, xp: state.day.xp ?? 0 } : emptyDay(today));
+
+/** XP an action would pay right now: what it is worth, limited by what is left of today's cap. */
+export function actionXp(day: LabDay, action: LabAction, isDiscovery: boolean): number {
+  if (action === 'trial') return 0;
+  const worth = (action === 'element' || action === 'formula') ? (isDiscovery ? DISCOVERY_XP : 0) : ACTION_XP[action];
+  return Math.max(0, Math.min(worth, DAILY_ACTION_XP_CAP - (day.xp ?? 0)));
+}
 
 const withToday = (state: LabState, today: string): LabState => (state.day.key === today ? state : { ...state, day: emptyDay(today) });
 
@@ -96,15 +114,25 @@ export function applyAction(input: LabState, action: LabAction, key: string, dis
   const id = `${action}:${key}`;
   const next: LabState = { ...state, activeDays: markActive(state.activeDays, today) };
 
-  if (action === 'element' && typeof discovery === 'number' && !state.seenElements.includes(discovery)) next.seenElements = [...state.seenElements, discovery];
-  if (action === 'formula' && typeof discovery === 'string' && !state.seenFormulas.includes(discovery)) next.seenFormulas = [...state.seenFormulas, discovery];
+  let isDiscovery = false;
+  if (action === 'element' && typeof discovery === 'number' && !state.seenElements.includes(discovery)) {
+    next.seenElements = [...state.seenElements, discovery];
+    isDiscovery = true;
+  }
+  if (action === 'formula' && typeof discovery === 'string' && !state.seenFormulas.includes(discovery)) {
+    next.seenFormulas = [...state.seenFormulas, discovery];
+    isDiscovery = true;
+  }
   if (action === 'convert' && typeof discovery === 'string' && !state.convertedCategories.includes(discovery)) next.convertedCategories = [...state.convertedCategories, discovery];
 
+  // The same thing twice in one day counts, and pays, once.
   if (state.day.items.includes(id)) return next;
+  const day: LabDay = state.day;
   next.day = {
-    ...state.day,
-    counts: { ...state.day.counts, [action]: (state.day.counts[action] ?? 0) + 1 },
-    items: [...state.day.items, id].slice(-MAX_ITEMS),
+    ...day,
+    counts: { ...day.counts, [action]: (day.counts[action] ?? 0) + 1 },
+    items: [...day.items, id].slice(-MAX_ITEMS),
+    xp: (day.xp ?? 0) + actionXp(day, action, isDiscovery),
   };
   next.totals = { ...state.totals, [action]: state.totals[action] + 1 };
   return next;
@@ -304,6 +332,8 @@ export interface Celebration {
 /** Everything worth a cheer between two states: new discoveries, finished quests, a badge, a new rank. */
 export function celebrationsBetween(before: LabState, after: LabState, today: string, names: { element: (n: number) => string | undefined; formula: (id: string) => string | undefined }): Celebration[] {
   const out: Celebration[] = [];
+  const gained = dayFor(after, today).xp - dayFor(before, today).xp;
+  const xpNote = gained > 0 ? ` · +${gained} XP` : '';
   const push = (kind: CelebrationKind, title: string, detail: string, icon: string) => out.push({ id: `${kind}:${title}:${out.length}`, kind, title, detail, icon });
 
   after.toolsOpened.filter((t) => !before.toolsOpened.includes(t)).forEach((t) => {
@@ -311,10 +341,10 @@ export function celebrationsBetween(before: LabState, after: LabState, today: st
     push('discovery', `New tool: ${info?.title ?? t}`, `${after.toolsOpened.length} of ${TOOLS.length} tools opened`, info?.icon ?? 'handyman');
   });
   after.seenElements.filter((n) => !before.seenElements.includes(n)).forEach((n) => {
-    push('discovery', `Element found: ${names.element(n) ?? `No. ${n}`}`, `${after.seenElements.length} of ${ELEMENTS.length} found`, 'grid_view');
+    push('discovery', `Element found: ${names.element(n) ?? `No. ${n}`}`, `${after.seenElements.length} of ${ELEMENTS.length} found${xpNote}`, 'grid_view');
   });
   after.seenFormulas.filter((f) => !before.seenFormulas.includes(f)).forEach((f) => {
-    push('discovery', `Formula read: ${names.formula(f) ?? f}`, `${after.seenFormulas.length} of ${FORMULAS.length} read`, 'functions');
+    push('discovery', `Formula read: ${names.formula(f) ?? f}`, `${after.seenFormulas.length} of ${FORMULAS.length} read${xpNote}`, 'functions');
   });
   after.convertedCategories.filter((c) => !before.convertedCategories.includes(c)).forEach((c) => {
     const cat = UNIT_CATEGORIES.find((x) => x.id === c);

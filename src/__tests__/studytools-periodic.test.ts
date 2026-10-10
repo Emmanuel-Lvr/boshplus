@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { CATEGORY_ORDER, ELEMENTS, getElement, getElementBySymbol, tablePosition } from '@/studytools/chemistry/elements';
+import { CATEGORY_ORDER, ELEMENTS, getElement, getElementBySymbol, LATIN_NAME, tablePosition } from '@/studytools/chemistry/elements';
 import { filterByCategory, oxidationText, prettyConfiguration, searchElements } from '@/studytools/chemistry/search';
+import { shellOccupancy, shellsFor } from '@/studytools/chemistry/shells';
 
 const NOBLE_CORE: Record<string, number> = { He: 2, Ne: 10, Ar: 18, Kr: 36, Xe: 54, Rn: 86 };
 const electronsIn = (config: string): number => {
@@ -179,5 +180,35 @@ describe('searching the table', () => {
     expect(prettyConfiguration('[Xe] 4f14 5d10 6s1')).toBe('[Xe] 4f¹⁴ 5d¹⁰ 6s¹');
     expect(oxidationText([-2, 4, 6])).toBe('−2, +4, +6');
     expect(oxidationText([])).toBe('none common');
+  });
+});
+
+
+describe('electron shells', () => {
+  it('gives the textbook shells for well-known elements', () => {
+    expect(shellsFor(1)).toEqual([1]);
+    expect(shellsFor(11)).toEqual([2, 8, 1]);
+    expect(shellsFor(17)).toEqual([2, 8, 7]);
+    expect(shellsFor(26)).toEqual([2, 8, 14, 2]);
+    expect(shellsFor(29)).toEqual([2, 8, 18, 1]);
+    expect(shellsFor(79)).toEqual([2, 8, 18, 32, 18, 1]);
+  });
+
+  it('adds up to the atomic number for every element', () => {
+    ELEMENTS.forEach((e) => {
+      const total = shellsFor(e.number).reduce((a, b) => a + b, 0);
+      expect(total).toBe(e.number);
+    });
+  });
+
+  it('reads configurations written with a core or with plain digits', () => {
+    expect(shellOccupancy('[Ne] 3s2 3p4')).toEqual([2, 8, 6]);
+    expect(shellOccupancy('nonsense')).toEqual([]);
+  });
+
+  it('names only elements that exist, with their classic Latin names', () => {
+    Object.keys(LATIN_NAME).forEach((n) => expect(ELEMENTS.some((e) => e.number === Number(n))).toBe(true));
+    expect(LATIN_NAME[26]).toBe('Ferrum');
+    expect(LATIN_NAME[79]).toBe('Aurum');
   });
 });

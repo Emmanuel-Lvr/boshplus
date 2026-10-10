@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -18,7 +18,8 @@ import { useAcademicProfile } from '@/store/academic';
 import { useUserStore } from '@/store/user';
 import { dayFor, questsFinished, trialStars, trialXp, TRIAL_LENGTH } from '@/studytools/game/lab';
 import { labStateOf, useLabStore } from '@/studytools/game/store';
-import { buildTrial, dailySeed, type TrialQuestion } from '@/studytools/game/trial';
+import { getElement } from '@/studytools/chemistry/elements';
+import { buildElementQuiz, buildTrial, buildUnitQuiz, dailySeed, type TrialQuestion } from '@/studytools/game/trial';
 import { colors, game } from '@/theme';
 
 const practiceSeed = () => `practice:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 6)}`;
@@ -109,7 +110,7 @@ interface Outcome {
   personalBest: boolean;
 }
 
-function Result({ questions, picks, outcome, onCollect, onAgain }: { questions: TrialQuestion[]; picks: number[]; outcome: Outcome; onCollect: () => void; onAgain: () => void }) {
+function Result({ questions, picks, outcome, onCollect, onAgain, quiz = false, backLabel = 'Back to the element' }: { questions: TrialQuestion[]; picks: number[]; outcome: Outcome; onCollect: () => void; onAgain: () => void; quiz?: boolean; backLabel?: string }) {
   const { day, quests } = useLab();
   const xp = useCountUp(outcome.xp, 900);
   const stars = trialStars(outcome.score);
@@ -155,7 +156,7 @@ function Result({ questions, picks, outcome, onCollect, onAgain }: { questions: 
           ) : null}
         </View>
         <Text variant="label-sm" weight="700" className="text-center text-on-surface-variant">
-          {finished === quests.length ? `All ${quests.length} quests done today. Open your chest in the toolbox.` : `${finished} of ${quests.length} quests done today.`}
+          {quiz ? 'Practice only: it does not change your Daily Trial or your quests.' : finished === quests.length ? `All ${quests.length} quests done today. Open your chest in the toolbox.` : `${finished} of ${quests.length} quests done today.`}
         </Text>
       </View>
 
@@ -184,7 +185,7 @@ function Result({ questions, picks, outcome, onCollect, onAgain }: { questions: 
       </View>
 
       <View className="gap-space-xs">
-        <TactileButton label={outcome.paid ? 'Collect XP' : 'Back to the toolbox'} tone={outcome.paid ? 'reward' : 'primary'} trailingIcon="arrow_forward" onPress={onCollect} />
+        <TactileButton label={outcome.paid ? 'Collect XP' : quiz ? backLabel : 'Back to the toolbox'} tone={outcome.paid ? 'reward' : 'primary'} trailingIcon="arrow_forward" onPress={onCollect} />
         <TactileButton label="Play another round" tone="soft" leadingIcon="replay" onPress={onAgain} />
       </View>
     </View>
@@ -197,6 +198,12 @@ export default function TrialScreen() {
   const profile = useAcademicProfile();
   const completeSession = useUserStore((s) => s.completeSession);
   const finishTrial = useLabStore((s) => s.finishTrial);
+  // Opened from an element's page: five questions about that element. It is only practice: it never touches the Daily Trial.
+  const params = useLocalSearchParams<{ element?: string; units?: string }>();
+  const quizElement = getElement(Number.parseInt(params.element ?? '', 10));
+  // Or from the unit converter: five conversions. Also practice only.
+  const quizUnits = params.units === '1';
+  const isQuiz = quizElement !== undefined || quizUnits;
 
   // Today's trial is the first round. Once it is cleared, every round after it (and any visit later in the day) is practice.
   // This is decided once, on arrival: clearing the trial must not turn it into "practice" under the student's eyes. The seed is
@@ -205,8 +212,9 @@ export default function TrialScreen() {
     const cleared = dayFor(labStateOf(useLabStore.getState()), dayKey()).trialDone;
     return { practice: cleared, seed: cleared ? practiceSeed() : dailySeed(dayKey()) };
   });
-  const { practice, seed } = round;
-  const questions = useMemo(() => buildTrial(seed), [seed]);
+  const { seed } = round;
+  const practice = round.practice || isQuiz;
+  const questions = useMemo(() => (quizElement ? buildElementQuiz(quizElement.number, seed) : quizUnits ? buildUnitQuiz(seed) : buildTrial(seed)), [seed, quizElement, quizUnits]);
 
   const [pos, setPos] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -242,6 +250,10 @@ export default function TrialScreen() {
       // Recorded the moment the last answer is in, so closing the app on the result screen loses nothing.
       finished.current = true;
       const score = nextResults.filter(Boolean).length;
+      if (isQuiz) {
+        setOutcome({ score, xp: 0, paid: false, personalBest: false });
+        return;
+      }
       const bestBefore = useLabStore.getState().bestTrial;
       const { firstToday } = finishTrial(score);
       // Only today's own trial pays, and only the first time it is finished.
@@ -275,15 +287,17 @@ export default function TrialScreen() {
 
   const collect = () => {
     if (outcome?.paid) router.replace({ pathname: '/feedback', params: { to: '/study-tools' } });
+    else if (isQuiz) router.back();
     else router.replace('/study-tools');
   };
 
-  const title = practice ? 'Practice Round' : 'Daily Trial';
+  const fallback = quizElement ? `/study-tools/element?number=${quizElement.number}` : quizUnits ? '/study-tools/unit-converter' : '/study-tools';
+  const title = quizElement ? `${quizElement.name} Quiz` : quizUnits ? 'Unit Conversions' : practice ? 'Practice Round' : 'Daily Trial';
 
   if (phase === 'result' && outcome) {
     return (
-      <ToolScreen title={title} subtitle="Round complete" fallback="/study-tools">
-        <Result questions={questions} picks={picks} outcome={outcome} onCollect={collect} onAgain={again} />
+      <ToolScreen title={title} subtitle="Round complete" fallback={fallback}>
+        <Result questions={questions} picks={picks} outcome={outcome} onCollect={collect} onAgain={again} quiz={isQuiz} backLabel={quizUnits ? 'Back to the converter' : 'Back to the element'} />
       </ToolScreen>
     );
   }
@@ -296,7 +310,7 @@ export default function TrialScreen() {
   };
 
   return (
-    <ToolScreen title={title} subtitle={practice ? 'No XP, just practice' : `${TRIAL_LENGTH} questions · up to +${trialXp(TRIAL_LENGTH)} XP`} fallback="/study-tools">
+    <ToolScreen title={title} subtitle={practice ? 'No XP, just practice' : `${TRIAL_LENGTH} questions · up to +${trialXp(TRIAL_LENGTH)} XP`} fallback={fallback}>
       <View className="gap-space-md px-gutter">
         {/* The row keeps its height whether or not the combo chip is there, so the question does not jump when it appears. */}
         <View className="flex-row items-center gap-space-sm" style={{ minHeight: 30 }}>

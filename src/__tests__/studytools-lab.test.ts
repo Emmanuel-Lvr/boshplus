@@ -13,8 +13,12 @@ import {
   applyToolOpened,
   applyTrial,
   BADGES,
+  ACTION_XP,
+  actionXp,
   BADGE_XP,
   CHEST_XP,
+  DAILY_ACTION_XP_CAP,
+  DISCOVERY_XP,
   collections,
   DISCOVERY_TOTAL,
   dayFor,
@@ -35,7 +39,7 @@ import {
 } from '@/studytools/game/lab';
 import { seeded, shuffled } from '@/studytools/game/random';
 import { useLabStore } from '@/studytools/game/store';
-import { BALANCE_POOL, buildTrial, MOLAR_POOL, TRIAL_KINDS, UNIT_POOL } from '@/studytools/game/trial';
+import { BALANCE_POOL, buildElementQuiz, buildTrial, buildUnitQuiz, MOLAR_POOL, TRIAL_KINDS, UNIT_POOL } from '@/studytools/game/trial';
 import { convert, findQuantity, getCategory } from '@/studytools/units/convert';
 import { TOOLS } from '@/studytools/tools';
 
@@ -106,6 +110,67 @@ describe('lab rules', () => {
     expect(trialXp(TRIAL_LENGTH)).toBe(MAX_TRIAL_XP);
     expect(trialXp(99)).toBe(MAX_TRIAL_XP);
     expect([0, 2, 3, 4, 5].map(trialStars)).toEqual([1, 1, 2, 2, 3]);
+  });
+});
+
+describe('everyday action XP', () => {
+  it('pays a small amount for each distinct action, and nothing for a repeat', () => {
+    let s = initialLabState(TODAY);
+    s = act(s, 'calc', '1+1');
+    expect(s.day.xp).toBe(ACTION_XP.calc);
+    s = act(s, 'calc', '1+1');
+    expect(s.day.xp).toBe(ACTION_XP.calc);
+    s = act(s, 'balance', 'H2 + O2 -> H2O');
+    expect(s.day.xp).toBe(ACTION_XP.calc + ACTION_XP.balance);
+  });
+
+  it('pays a bonus for a first element or formula, once, and never for one already known', () => {
+    let s = act(initialLabState(TODAY), 'element', 'e26', 26);
+    expect(s.day.xp).toBe(DISCOVERY_XP);
+    s = act(s, 'element', 'e26', 26);
+    expect(s.day.xp).toBe(DISCOVERY_XP);
+    // Another day: the element is no longer a discovery, so it pays nothing (but still counts for the quest).
+    const later = act(s, 'element', 'e26', 26, TOMORROW);
+    expect(later.day.xp).toBe(0);
+    expect(later.day.counts.element).toBe(1);
+    s = act(s, 'formula', 'ohm', 'ohm');
+    expect(s.day.xp).toBe(2 * DISCOVERY_XP);
+  });
+
+  it('stops at the daily cap, and starts again tomorrow', () => {
+    let s = initialLabState(TODAY);
+    for (let i = 0; i < 40; i += 1) s = act(s, 'calc', `${i}+${i}`);
+    expect(s.day.xp).toBe(DAILY_ACTION_XP_CAP);
+    expect(actionXp(s.day, 'calc', false)).toBe(0);
+    // Quests still count after the cap: only the XP stops.
+    expect(s.day.counts.calc).toBe(40);
+    s = act(s, 'calc', 'new', undefined, TOMORROW);
+    expect(s.day.xp).toBe(ACTION_XP.calc);
+  });
+
+  it('only pays what is left under the cap', () => {
+    const day = { ...initialLabState(TODAY).day, xp: DAILY_ACTION_XP_CAP - 3 };
+    expect(actionXp(day, 'balance', false)).toBe(3);
+    expect(actionXp(day, 'element', true)).toBe(3);
+  });
+
+  it('is added to the student XP by the store, once, and shown as the latest gain', () => {
+    useLabStore.getState().reset();
+    useUserStore.setState({ totalXp: 0, xpLedger: {} });
+    useLabStore.getState().record('calc', '2+2');
+    useLabStore.getState().record('calc', '2+2');
+    expect(useUserStore.getState().totalXp).toBe(ACTION_XP.calc);
+    expect(useLabStore.getState().lastGain?.xp).toBe(ACTION_XP.calc);
+    useLabStore.getState().record('element', 'e1', 1);
+    expect(useUserStore.getState().totalXp).toBe(ACTION_XP.calc + DISCOVERY_XP);
+    expect(useLabStore.getState().celebrations[0].detail).toContain(`+${DISCOVERY_XP} XP`);
+  });
+
+  it('keeps old saved days (without an xp field) working', () => {
+    const old = { ...initialLabState(TODAY).day } as Partial<ReturnType<typeof initialLabState>['day']>;
+    delete old.xp;
+    const s = applyAction({ ...initialLabState(TODAY), day: old as never }, 'calc', '5+5', undefined, TODAY);
+    expect(s.day.xp).toBe(ACTION_XP.calc);
   });
 });
 
@@ -284,6 +349,44 @@ describe('the daily trial generator', () => {
 
   it('keeps the shuffle stable', () => {
     expect(shuffled([1, 2, 3, 4, 5], seeded('x'))).toEqual(shuffled([1, 2, 3, 4, 5], seeded('x')));
+  });
+});
+
+describe('the unit conversion quiz', () => {
+  it('asks five different, well-formed conversions with the right answer among the options', () => {
+    for (let i = 0; i < 30; i += 1) {
+      const quiz = buildUnitQuiz(`seed-${i}`);
+      expect(quiz).toHaveLength(5);
+      expect(new Set(quiz.map((q) => q.prompt)).size).toBe(5);
+      quiz.forEach((q) => {
+        expect(q.options).toHaveLength(4);
+        expect(new Set(q.options).size).toBe(4);
+        expect(q.explain).toContain('The rule:');
+      });
+    }
+    expect(buildUnitQuiz('a')).toEqual(buildUnitQuiz('a'));
+  });
+});
+
+describe('the quiz about one element', () => {
+  it('asks five well-formed questions with the right answers, for every element', () => {
+    ELEMENTS.forEach((el) => {
+      const quiz = buildElementQuiz(el.number, 'test');
+      expect(quiz).toHaveLength(5);
+      quiz.forEach((q) => {
+        expect(q.options).toHaveLength(4);
+        expect(new Set(q.options).size).toBe(4);
+        expect(q.answer).toBeGreaterThanOrEqual(0);
+        expect(q.prompt).toContain(el.name);
+      });
+      const answers = quiz.map((q) => q.options[q.answer]);
+      expect(answers).toEqual(expect.arrayContaining([el.symbol, String(el.number), `Period ${el.period}`, `${el.block}-block`]));
+    });
+  });
+
+  it('is the same for the same seed and empty for an unknown element', () => {
+    expect(buildElementQuiz(26, 'a')).toEqual(buildElementQuiz(26, 'a'));
+    expect(buildElementQuiz(999)).toEqual([]);
   });
 });
 

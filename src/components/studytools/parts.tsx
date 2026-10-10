@@ -48,10 +48,17 @@ export interface ToolScreenProps {
   tool?: ToolId;
   /** Where the back button goes when there is nothing to go back to (a deep link). */
   fallback?: string;
+  /**
+   * The "arcade" header of the Stitch designs: a tile back button, the title with a badge beside it, and no tool icon or
+   * subtitle. Other screens keep the plain header.
+   */
+  titleBadge?: ReactNode;
+  /** Lets a screen scroll its page (to bring a card into view). */
+  scrollRef?: React.Ref<ScrollView>;
 }
 
 /** The frame of every Study Tools screen: back button, title, and room above the keyboard. */
-export function ToolScreen({ title, subtitle, children, right, scrollEnabled, tool, fallback = '/study-tools' }: ToolScreenProps) {
+export function ToolScreen({ title, subtitle, children, right, scrollEnabled, tool, fallback = '/study-tools', titleBadge, scrollRef }: ToolScreenProps) {
   const router = useRouter();
   const info = tool ? getTool(tool) : undefined;
   const accent = info ? accentColors(info.accent) : null;
@@ -61,6 +68,7 @@ export function ToolScreen({ title, subtitle, children, right, scrollEnabled, to
       tabBar={false}
       headerPadding={8}
       scrollEnabled={scrollEnabled}
+      scrollRef={scrollRef}
       bottomPad={keyboard > 0 ? keyboard : 24}
       header={
         <>
@@ -69,20 +77,30 @@ export function ToolScreen({ title, subtitle, children, right, scrollEnabled, to
               accessibilityRole="button"
               accessibilityLabel="Go back"
               onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))}
-              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full"
+              className={titleBadge ? 'h-11 w-11 items-center justify-center rounded-xl' : 'min-h-[44px] min-w-[44px] items-center justify-center rounded-full'}
+              style={titleBadge ? { backgroundColor: colors['surface-container'] } : undefined}
             >
-              <Icon name="arrow_back" size={24} color={colors['on-surface']} />
+              <Icon name={titleBadge ? 'arrow_back_ios_new' : 'arrow_back'} size={titleBadge ? 20 : 24} color={colors['on-surface']} />
             </Pressable>
-            {info && accent ? (
+            {info && accent && !titleBadge ? (
               <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: accent.bg }} accessibilityElementsHidden importantForAccessibility="no">
                 <Icon name={info.icon} size={22} color={accent.fg} />
               </View>
             ) : null}
             <View className="min-w-0 flex-1">
-              <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1}>
-                {title}
-              </Text>
-              {subtitle ? (
+              {titleBadge ? (
+                <View className="flex-row items-center gap-1.5">
+                  <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1} className="shrink">
+                    {title}
+                  </Text>
+                  {titleBadge}
+                </View>
+              ) : (
+                <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1}>
+                  {title}
+                </Text>
+              )}
+              {subtitle && !titleBadge ? (
                 <Text variant="label-sm" numberOfLines={1} className="text-on-surface-variant">
                   {subtitle}
                 </Text>

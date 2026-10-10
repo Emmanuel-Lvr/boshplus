@@ -35,6 +35,8 @@ import {
 interface LabStore extends LabState {
   /** Waiting to be shown as toasts, oldest first. Not saved. */
   celebrations: Celebration[];
+  /** The latest everyday-action XP, for the small "+2 XP" pop. Not saved. */
+  lastGain: { id: number; xp: number } | null;
 
   /** A thing done in a tool. `key` names it (so a repeat is not counted twice); `discovery` is what it adds to a collection. */
   record: (action: LabAction, key: string, discovery?: string | number) => void;
@@ -67,10 +69,11 @@ const labPart = (s: LabStore): LabState => ({
  * Hands out what a change earned: badges (with their XP), and cheers for everything new. Returns the state with the badges
  * recorded and the cheers to queue.
  */
-function settle(before: LabState, after: LabState, today: string): { state: LabState; cheers: Celebration[] } {
+function settle(before: LabState, after: LabState, today: string): { state: LabState; cheers: Celebration[]; actionXp: number } {
   const cheers = celebrationsBetween(before, after, today, names);
+  const actionXp = Math.max(0, dayFor(after, today).xp - dayFor(before, today).xp);
   const fresh = earnedBadges(after);
-  if (fresh.length === 0) return { state: after, cheers };
+  if (fresh.length === 0 && actionXp === 0) return { state: after, cheers, actionXp };
 
   const now = Date.now();
   const badges = { ...after.badges };
@@ -79,11 +82,13 @@ function settle(before: LabState, after: LabState, today: string): { state: LabS
   });
   const user = useUserStore.getState();
   const levelBefore = levelFor(user.totalXp);
-  user.grantXp(fresh.length * BADGE_XP);
+  user.grantXp(fresh.length * BADGE_XP + actionXp);
   const levelAfter = levelFor(useUserStore.getState().totalXp);
-  if (levelAfter > levelBefore) cheers.push({ id: `level:${levelAfter}`, kind: 'level', title: `Level ${levelAfter}!`, detail: 'Your badge XP took you up a level', icon: 'military_tech' });
-  return { state: { ...after, badges }, cheers };
+  if (levelAfter > levelBefore) cheers.push({ id: `level:${levelAfter}`, kind: 'level', title: `Level ${levelAfter}!`, detail: 'Your tool XP took you up a level', icon: 'military_tech' });
+  return { state: { ...after, badges }, cheers, actionXp };
 }
+
+let gainCounter = 0;
 
 export const useLabStore = create<LabStore>()(
   persist(
@@ -92,13 +97,19 @@ export const useLabStore = create<LabStore>()(
       const commit = (change: (state: LabState, today: string) => LabState) => {
         const today = dayKey();
         const before = labPart(get());
-        const { state, cheers } = settle(before, change(before, today), today);
-        set({ ...state, celebrations: [...get().celebrations, ...cheers].slice(-6) });
+        const { state, cheers, actionXp } = settle(before, change(before, today), today);
+        gainCounter += 1;
+        set({
+          ...state,
+          celebrations: [...get().celebrations, ...cheers].slice(-6),
+          ...(actionXp > 0 ? { lastGain: { id: gainCounter, xp: actionXp } } : {}),
+        });
       };
 
       return {
         ...initialLabState(dayKey()),
         celebrations: [],
+        lastGain: null,
         record: (action, key, discovery) => commit((s, today) => applyAction(s, action, key, discovery, today)),
         openTool: (tool) => commit((s, today) => applyToolOpened(s, tool, today)),
         finishTrial: (score) => {
@@ -128,7 +139,7 @@ export const useLabStore = create<LabStore>()(
           return true;
         },
         dismissCelebration: () => set((s) => ({ celebrations: s.celebrations.slice(1) })),
-        reset: () => set({ ...initialLabState(dayKey()), celebrations: [] }),
+        reset: () => set({ ...initialLabState(dayKey()), celebrations: [], lastGain: null }),
       };
     },
     {

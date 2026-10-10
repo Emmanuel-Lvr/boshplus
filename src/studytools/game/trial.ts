@@ -1,5 +1,5 @@
 import { balanceEquation } from '../chemistry/balance';
-import { ELEMENTS, type ChemicalElement } from '../chemistry/elements';
+import { CATEGORY_SINGULAR, ELEMENTS, type ChemicalElement } from '../chemistry/elements';
 import { molarMass, parseFormula } from '../chemistry/formula';
 import { prettyEquation, prettyFormula } from '../chemistry/pretty';
 import { FORMULAS } from '../formulas/data';
@@ -159,8 +159,7 @@ export const UNIT_POOL: readonly UnitSpec[] = [
   { category: 'energy', value: 2.5, from: 'kj', to: 'j' },
 ];
 
-function unitQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
-  const spec = pickOne(UNIT_POOL, rng);
+function unitQuestionFor(spec: UnitSpec, rng: Random): Omit<TrialQuestion, 'id'> {
   const quantity = findQuantity(getCategory(spec.category)!);
   const from = getUnit(quantity, spec.from)!;
   const to = getUnit(quantity, spec.to)!;
@@ -186,6 +185,18 @@ function unitQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
     answer,
     explain: `${formatNumber(spec.value, 6)} ${from.symbol} = ${correct}. The rule: ${formulaLine(quantity, spec.from, spec.to)}.`,
   };
+}
+
+function unitQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
+  return unitQuestionFor(pickOne(UNIT_POOL, rng), rng);
+}
+
+/** Five different unit conversions, for the "practice" button on the converter. The seed decides which and in what order. */
+export function buildUnitQuiz(seed: string = 'units', length: number = TRIAL_LENGTH): TrialQuestion[] {
+  const rng = seeded(`unit-quiz:${seed}`);
+  return shuffled(UNIT_POOL, rng)
+    .slice(0, length)
+    .map((spec, i) => ({ ...unitQuestionFor(spec, rng), id: `units:${seed}:${i}` }));
 }
 
 function formulaQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
@@ -273,3 +284,32 @@ export function buildTrial(seed: string, length: number = TRIAL_LENGTH): TrialQu
 
 /** The seed of today's trial. A replay uses its own seed (see the trial screen), so it does not repeat the daily questions. */
 export const dailySeed = (today: string): string => `daily:${today}`;
+
+/**
+ * Five questions about one element, all read from its own data: symbol, atomic number, period, block and category. For the
+ * "Practice" button on an element's page. The seed only decides the order and the wrong answers.
+ */
+export function buildElementQuiz(number: number, seed: string = 'element'): TrialQuestion[] {
+  const el = ELEMENTS.find((e) => e.number === number);
+  if (!el) return [];
+  const rng = seeded(`element-quiz:${number}:${seed}`);
+  const make = (kind: TrialKind, prompt: string, correct: string, wrong: string[], explain: string): Omit<TrialQuestion, 'id'> => {
+    const { options, answer } = arrange(correct, wrong.filter((w) => w !== correct), rng);
+    return { kind, topic: 'Element', icon: 'grid_view', prompt, options, answer, explain };
+  };
+
+  const symbols = shuffled(FAMILIAR.filter((e) => e.number !== el.number && e.symbol !== el.symbol), rng).slice(0, 3).map((e) => e.symbol);
+  const nearby = shuffled([-3, -2, -1, 1, 2, 3, 5, 10], rng).map((d) => el.number + d).filter((n) => n >= 1 && n <= ELEMENTS.length).slice(0, 3);
+  const periods = shuffled([1, 2, 3, 4, 5, 6, 7].filter((p) => p !== el.period), rng).slice(0, 3);
+  const blocks = ['s', 'p', 'd', 'f'].filter((b) => b !== el.block);
+  const categories = shuffled([...new Set(ELEMENTS.map((e) => e.category))].filter((c) => c !== el.category), rng).slice(0, 3);
+
+  const questions = [
+    make('symbol', `What is the symbol for ${el.name}?`, el.symbol, symbols, `${el.name} is written ${el.symbol}.`),
+    make('atomic-number', `What is the atomic number of ${el.name}?`, String(el.number), nearby.map(String), `${el.name} has ${el.number} protons, so its atomic number is ${el.number}.`),
+    make('element-number', `Which period is ${el.name} in?`, `Period ${el.period}`, periods.map((p) => `Period ${p}`), `${el.name} is in period ${el.period}: its electrons fill ${el.period} shells.`),
+    make('element-number', `Which block of the table is ${el.name} in?`, `${el.block}-block`, blocks.map((b) => `${b}-block`), `${el.name} is in the ${el.block}-block: its outer electrons are in ${el.block} orbitals.`),
+    make('element-number', `What kind of element is ${el.name}?`, CATEGORY_SINGULAR[el.category], categories.map((c) => CATEGORY_SINGULAR[c]), `${el.name} is a ${CATEGORY_SINGULAR[el.category].toLowerCase()}.`),
+  ];
+  return shuffled(questions, rng).map((q, i) => ({ ...q, id: `element:${number}:${seed}:${i}` }));
+}

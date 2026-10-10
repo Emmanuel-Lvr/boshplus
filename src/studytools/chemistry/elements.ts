@@ -281,6 +281,24 @@ export const ELEMENT_NOTES: Record<number, string[]> = {
 const bySymbol = new Map(ELEMENTS.map((e) => [e.symbol.toLowerCase(), e] as const));
 const byNumber = new Map(ELEMENTS.map((e) => [e.number, e] as const));
 
+/** The Latin name behind symbols that do not match the English one (Fe for ferrum). */
+export const LATIN_NAME: Readonly<Record<number, string>> = {
+  11: 'Natrium',
+  19: 'Kalium',
+  26: 'Ferrum',
+  29: 'Cuprum',
+  47: 'Argentum',
+  50: 'Stannum',
+  51: 'Stibium',
+  74: 'Wolfram',
+  79: 'Aurum',
+  80: 'Hydrargyrum',
+  82: 'Plumbum',
+};
+
+/** Ferromagnetic at room temperature: only iron, cobalt and nickel (gadolinium is, but only below about 20 °C). */
+export const FERROMAGNETIC: ReadonlySet<number> = new Set([26, 27, 28]);
+
 export const getElement = (number: number): ChemicalElement | undefined => byNumber.get(number);
 export const getElementBySymbol = (symbol: string): ChemicalElement | undefined => bySymbol.get(symbol.toLowerCase());
 

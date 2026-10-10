@@ -13,6 +13,7 @@ import UnitConverterScreen from '@/app/study-tools/unit-converter';
 import { useAcademicStore } from '@/store/academic';
 import { FORMULAS } from '@/studytools/formulas/data';
 import { searchFormulas } from '@/studytools/formulas/search';
+import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { filterTools } from '@/studytools/tools';
 
@@ -31,6 +32,9 @@ jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: (text: string) => mockCopy(text) }));
 jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+const mockOpenTutor = jest.fn();
+jest.mock('@/lib/tutor-handoff', () => ({ openTutorWith: (text: string) => mockOpenTutor(text) }));
+jest.mock('@/hooks/use-listen', () => ({ useListen: () => ({ state: 'idle', toggle: jest.fn(), stop: jest.fn() }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 
 const mounted: ReactTestRenderer[] = [];
@@ -463,26 +467,51 @@ describe('every tool screen has its own icon in the header', () => {
 });
 
 describe('Periodic Table', () => {
-  it('draws all 118 elements as buttons, and opens one', async () => {
+  it('draws all 118 elements as buttons, shows the picked one in the spotlight and opens it', async () => {
     const r = render(<PeriodicTableScreen />);
     await flush();
     const cells = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && /, symbol [A-Z][a-z]?, atomic number \d+$/.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function');
     expect(cells).toHaveLength(118);
+    // Tapping an element puts it in the spotlight under the table; its button then opens the page.
     run(() => cells.find((c) => c.props.accessibilityLabel.startsWith('Iron,'))!.props.onPress());
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screenText(r)).toContain('Iron (Ferrum)');
+    expect(screenText(r)).toContain('2, 8, 14, 2');
+    press(r, 'Add Iron to favourites');
+    expect(useStudyToolsStore.getState().favoriteElements).toContain(26);
+    pressableText(r, 'Open Iron Deep Dive');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/element', params: { number: '26' } });
   });
 
-  it('has the legend and filters by category', async () => {
+  it('has the arcade header, the collection card and the table card', async () => {
     const r = render(<PeriodicTableScreen />);
     await flush();
-    for (const label of ['Alkali metals', 'Alkaline earth metals', 'Transition metals', 'Post-transition metals', 'Metalloids', 'Nonmetals', 'Halogens', 'Noble gases', 'Lanthanides', 'Actinides']) expect(screenText(r)).toContain(label);
-    press(r, 'Noble gases, 7 elements');
-    expect(screenText(r)).toContain('7 elements match');
+    const text = screenText(r);
+    expect(text).toContain('Arcade');
+    expect(text).toContain('Quest Codex');
+    expect(text).toContain('Discovered');
+    expect(text).toContain('Swipe 18 Groups horizontally');
+    expect(text).toContain('P1 – P7');
+    expect(text).toContain('GRP');
   });
 
-  it('searches by symbol, name and atomic number', async () => {
+  it('shows an All chip and a count on every category chip, in the short names of the design', async () => {
     const r = render(<PeriodicTableScreen />);
     await flush();
+    const text = screenText(r);
+    expect(text).toContain('All (118)');
+    for (const label of ['Alkali (6)', 'Alkaline Earth (6)', 'Transition Metals', 'Post-Transition', 'Metalloids', 'Nonmetals', 'Halogens', 'Noble Gases (7)', 'Lanthanides', 'Actinides']) expect(text).toContain(label);
+    press(r, 'Noble gases, 7 elements');
+    expect(screenText(r)).toContain('7 elements match');
+    press(r, 'All elements, 118');
+    expect(screenText(r)).not.toContain('7 elements match');
+  });
+
+  it('keeps the search behind the header icon, and searches by symbol, name and atomic number', async () => {
+    const r = render(<PeriodicTableScreen />);
+    await flush();
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Search elements' && typeof n.props.onChangeText === 'function')).toHaveLength(0);
+    press(r, 'Open search');
     type(r, 'Search elements', 'Fe');
     expect(screenText(r)).toContain('Iron');
     type(r, 'Search elements', 'sodium');
@@ -492,13 +521,44 @@ describe('Periodic Table', () => {
     type(r, 'Search elements', 'qqqq');
     expect(screenText(r)).toContain('No element found');
   });
+
+  it('opens the profile from the header avatar', async () => {
+    const r = render(<PeriodicTableScreen />);
+    await flush();
+    press(r, 'Open your profile');
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/profile');
+  });
 });
 
 describe('Element details', () => {
   it('shows the properties of an element', () => {
     mockParams = { number: '26' };
     const text = screenText(render(<ElementScreen />));
-    for (const expected of ['Iron', 'Fe', 'Atomic number 26', '55.845 u', '[Ar] 3d⁶ 4s²', '+2, +3', 'Solid', '7.874 g/cm³', '1538 °C', '2861 °C', 'Transition metal', 'd-block']) expect(text).toContain(expected);
+    for (const expected of ['Iron', 'Fe', 'Atomic number', '26', '55.845 u', '[Ar] 3d⁶ 4s²', '+2, +3', 'Solid', '7.874 g/cm³', '1538 °C', '2861 °C', 'Transition metal', 'd-block']) expect(text).toContain(expected);
+  });
+
+  it('has a favourite star, a practice button for that element and the molar mass shortcut', () => {
+    mockParams = { number: '26' };
+    const r = render(<ElementScreen />);
+    press(r, 'Add Iron to favourites');
+    expect(useStudyToolsStore.getState().favoriteElements).toEqual([26]);
+    press(r, 'Remove Iron from favourites');
+    expect(useStudyToolsStore.getState().favoriteElements).toEqual([]);
+    pressableText(r, 'Practice Iron questions');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/trial', params: { element: '26' } });
+    pressableText(r, 'Molar mass of Fe');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/chemistry', params: { formula: 'Fe' } });
+  });
+
+  it('shows the ions an element forms, and marks the ferromagnetic ones', () => {
+    mockParams = { number: '26' };
+    const text = screenText(render(<ElementScreen />));
+    expect(text).toContain('Fe²⁺ · Fe³⁺');
+    expect(text).toContain('Ferromagnetic');
+    mockParams = { number: '11' };
+    const sodium = screenText(render(<ElementScreen />));
+    expect(sodium).toContain('Na⁺');
+    expect(sodium).not.toContain('Ferromagnetic');
   });
 
   it('only works out neutrons once an isotope is given', () => {
@@ -593,11 +653,44 @@ describe('Unit Converter', () => {
     expect(byLabel(r, 'Value in kilogram')).toBeDefined();
   });
 
+  it('shows the same value in other units, and switches the To unit when one is tapped', () => {
+    const r = render(<UnitConverterScreen />);
+    type(r, 'Value in kilometre', '2');
+    expect(screenText(r)).toContain('Quick target units');
+    const metres = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Convert to metre:') && typeof n.props.onPress === 'function')[0];
+    expect(metres.props.accessibilityLabel).toContain('2000 m');
+    run(() => metres.props.onPress());
+    expect(screenText(r)).toContain('2000');
+  });
+
+  it('shows the conversion quest and what a conversion pays', () => {
+    run(() => useLabStore.getState().reset());
+    const text = screenText(render(<UnitConverterScreen />));
+    expect(text).toMatch(/Convert 2 measurements|unit types tried/);
+    expect(text).toMatch(/\+2 XP/);
+  });
+
+  it('clears the recent conversions', () => {
+    run(() => useStudyToolsStore.getState().addRecentConversion({ category: 'length', quantity: 'length', from: 'km', to: 'mi', input: '5' }));
+    const r = render(<UnitConverterScreen />);
+    expect(screenText(r)).toContain('Recent conversions');
+    press(r, 'Clear');
+    expect(useStudyToolsStore.getState().recentConversions).toEqual([]);
+  });
+
+  it('starts a practice round and opens the tutor with a question', () => {
+    const r = render(<UnitConverterScreen />);
+    press(r, 'Practice unit conversions');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/trial', params: { units: '1' } });
+    press(r, 'Ask Ollie why units matter in physics exams');
+    expect(mockOpenTutor).toHaveBeenCalledWith(expect.stringContaining('units matter'));
+  });
+
   it('saves a conversion and shows it again', () => {
     const r = render(<UnitConverterScreen />);
     press(r, 'Save this conversion');
     expect(useStudyToolsStore.getState().favoriteConversions).toHaveLength(1);
-    expect(screenText(r)).toContain('Saved conversions');
+    expect(screenText(r)).toContain('Pinned exam conversions');
   });
 });
 

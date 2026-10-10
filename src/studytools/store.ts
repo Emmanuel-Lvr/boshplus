@@ -37,6 +37,7 @@ interface StudyToolsState {
   favoriteConversions: ConversionRecord[];
   favoriteFormulas: string[];
   recentFormulas: string[];
+  favoriteElements: number[];
 
   toggleFavoriteTool: (id: ToolId) => void;
   markToolUsed: (id: ToolId) => void;
@@ -47,9 +48,11 @@ interface StudyToolsState {
   addHistory: (expression: string, result: number) => void;
   clearHistory: () => void;
   addRecentConversion: (record: ConversionRecord) => void;
+  clearRecentConversions: () => void;
   toggleFavoriteConversion: (record: ConversionRecord) => void;
   toggleFavoriteFormula: (id: string) => void;
   markFormulaViewed: (id: string) => void;
+  toggleFavoriteElement: (number: number) => void;
   reset: () => void;
 }
 
@@ -68,6 +71,7 @@ const initial = {
   favoriteConversions: [] as ConversionRecord[],
   favoriteFormulas: [] as string[],
   recentFormulas: [] as string[],
+  favoriteElements: [] as number[],
 };
 
 let counter = 0;
@@ -92,6 +96,7 @@ export const useStudyToolsStore = create<StudyToolsState>()(
           return { history: [entry, ...s.history].slice(0, MAX_HISTORY) };
         }),
       clearHistory: () => set({ history: [] }),
+      clearRecentConversions: () => set({ recentConversions: [] }),
       addRecentConversion: (record) =>
         set((s) => {
           const rest = s.recentConversions.filter((r) => !(sameConversion(r, record) && r.input === record.input));
@@ -104,6 +109,7 @@ export const useStudyToolsStore = create<StudyToolsState>()(
         }),
       toggleFavoriteFormula: (id) => set((s) => ({ favoriteFormulas: toggle(s.favoriteFormulas, id) })),
       markFormulaViewed: (id) => set((s) => ({ recentFormulas: toFront(s.recentFormulas, id, MAX_RECENT_FORMULAS) })),
+      toggleFavoriteElement: (number) => set((s) => ({ favoriteElements: toggle(s.favoriteElements, number) })),
       reset: () => set({ ...initial }),
     }),
     {
@@ -122,6 +128,7 @@ export const useStudyToolsStore = create<StudyToolsState>()(
         favoriteConversions: s.favoriteConversions,
         favoriteFormulas: s.favoriteFormulas,
         recentFormulas: s.recentFormulas,
+        favoriteElements: s.favoriteElements,
       }),
     },
   ),
