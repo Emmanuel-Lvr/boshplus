@@ -1,20 +1,25 @@
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { images } from '@/assets';
+import { useUserStore } from '@/store/user';
 import { colors } from '@/theme';
 
 export interface AppHeaderProps {
   streak: number;
   level: number;
-  /** When given, the round button at the right becomes a Settings gear (Profile) instead of the plain person badge. */
+  /** When given, the round button at the right becomes a Settings gear (Profile) instead of the student's picture. */
   onOpenSettings?: () => void;
 }
 
-/** Brand + stat pills shown in the top bar of the main tab screens. */
+/** Brand + stat pills shown in the top bar of the main tab screens, with the student's picture at the right. */
 export function AppHeader({ streak, level, onOpenSettings }: AppHeaderProps) {
+  const router = useRouter();
+  const avatar = useUserStore((s) => s.avatar);
   return (
     <>
       <View className="flex-row items-center gap-space-xs">
@@ -41,9 +46,10 @@ export function AppHeader({ streak, level, onOpenSettings }: AppHeaderProps) {
             <Icon name="settings" size={18} color={colors['on-primary']} />
           </Pressable>
         ) : (
-          <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
-            <Icon name="person" size={18} color={colors['on-primary']} />
-          </View>
+          // The student's own picture; it opens their profile.
+          <Pressable accessibilityRole="button" accessibilityLabel="Your profile" onPress={() => router.navigate('/(tabs)/profile')} hitSlop={8}>
+            <StudentAvatar id={avatar} size={32} />
+          </Pressable>
         )}
       </View>
     </>
