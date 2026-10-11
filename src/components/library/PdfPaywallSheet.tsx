@@ -6,18 +6,20 @@ import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
-const BENEFITS = ['Download practice papers as PDFs', 'Marking scheme with explanations', 'Read them offline, no data needed'];
+const BENEFITS = ['pdf.b1', 'pdf.b2', 'pdf.b3'] as const;
 
 /** Bottom sheet shown when a free student taps a locked PDF button. */
 export function PdfPaywallSheet({ visible, onClose, onUpgrade }: { visible: boolean; onClose: () => void; onUpgrade: () => void }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(20,20,43,0.5)' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={onClose} style={{ flex: 1 }} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.dismiss')} onPress={onClose} style={{ flex: 1 }} />
         <View
           className="items-center rounded-t-[28px] bg-surface-container-lowest px-margin pt-3"
           style={{ paddingBottom: Math.max(insets.bottom, 16) + 8, boxShadow: '0 -12px 32px rgba(20,20,43,0.12)' }}
@@ -28,10 +30,10 @@ export function PdfPaywallSheet({ visible, onClose, onUpgrade }: { visible: bool
           <Image source={images.locked} contentFit="contain" style={{ width: 96, height: 108 }} accessibilityLabel="Ollie holding a padlock" />
 
           <Text variant="headline-md" className="mt-2 text-center">
-            Download & Study Offline
+            {t('pdf.title')}
           </Text>
           <Text variant="body-md" className="mt-1 text-center text-on-surface-variant">
-            Get your exam papers wherever you go.
+            {t('pdf.subtitle')}
           </Text>
 
           <View className="mt-4 w-full gap-2.5 rounded-2xl bg-surface-container-low p-space-md">
@@ -41,18 +43,18 @@ export function PdfPaywallSheet({ visible, onClose, onUpgrade }: { visible: bool
                   <Icon name="check" size={16} color={colors.primary} />
                 </View>
                 <Text variant="body-md" weight="700">
-                  {b}
+                  {t(b)}
                 </Text>
               </View>
             ))}
           </View>
 
           <View className="mt-5 w-full">
-            <TactileButton label="See BoshPlus Premium" tone="reward" radius={14} labelWeight="900" trailingIcon="arrow_forward" onPress={onUpgrade} />
+            <TactileButton label={t('pdf.see')} tone="reward" radius={14} labelWeight="900" trailingIcon="arrow_forward" onPress={onUpgrade} />
           </View>
           <Pressable accessibilityRole="button" onPress={onClose} className="mt-1 h-12 items-center justify-center px-6">
             <Text variant="label-lg" weight="700" className="text-on-surface-variant">
-              Maybe later
+              {t('pdf.later')}
             </Text>
           </Pressable>
         </View>
