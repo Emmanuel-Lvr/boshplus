@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useNativeGlass } from '@/components/ui/glass';
 import { useT } from '@/i18n';
 import { AnimatedPillNavigation, NAV_HEIGHT, navBottomOffset, type PillNavItem } from './AnimatedPillNavigation';
 
@@ -21,6 +22,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme();
+  const nativeGlass = useNativeGlass();
   // The app canvas colour (`surface`), fading in from nothing so content dissolves behind the pill.
   const fade = scheme === 'dark' ? '18,18,31' : '252,248,255';
   const items = TABS.map((tab) => ({ ...tab, label: t(`tab.${tab.key}` as 'tab.home') }));
@@ -44,12 +46,15 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
       pointerEvents="box-none"
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: NAV_HEIGHT + navBottomOffset(insets.bottom), paddingBottom: navBottomOffset(insets.bottom) }}
     >
-      <LinearGradient
-        pointerEvents="none"
-        colors={[`rgba(${fade},0)`, `rgba(${fade},0.85)`, `rgba(${fade},0.97)`, `rgba(${fade},1)`]}
-        locations={[0, 0.3, 0.6, 1]}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0 }}
-      />
+      {/* A canvas-coloured fade so content dissolves behind a blur or translucent pill. Real Liquid Glass refracts the content itself, so there it would only hide what the glass is meant to show. */}
+      {nativeGlass ? null : (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[`rgba(${fade},0)`, `rgba(${fade},0.85)`, `rgba(${fade},0.97)`, `rgba(${fade},1)`]}
+          locations={[0, 0.3, 0.6, 1]}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0 }}
+        />
+      )}
       <AnimatedPillNavigation items={items} currentIndex={currentIndex} onItemSelected={onItemSelected} />
     </View>
   );

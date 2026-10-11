@@ -9,6 +9,7 @@ import { haptic } from '@/lib/haptics';
 import { images } from '@/assets';
 import { PathNode, nodeAnchorY, nodeOffsetX } from '@/components/game/PathNode';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { GlassSurface } from '@/components/ui/glass';
 import { Reveal } from '@/components/ui/motion';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
@@ -229,9 +230,13 @@ export default function LearnScreen() {
       overlay={
         ref ? (
           <View className="px-gutter pb-space-xs" pointerEvents="box-none">
-            <View
-              className="w-full max-w-md self-center rounded-2xl bg-surface-container-lowest p-space-sm"
-              style={{ borderWidth: 2, borderColor: `${course.theme.accent}55`, boxShadow: '0 10px 25px rgba(20,20,43,0.12)' }}
+            {/* A quick-action panel floating over the path: Liquid Glass tinted with the course colour on iOS 26, the solid card elsewhere. */}
+            <GlassSurface
+              radius={16}
+              tint={`${course.theme.accent}22`}
+              fallbackColor={colors['surface-container-lowest']}
+              fallbackStyle={{ borderWidth: 2, borderColor: `${course.theme.accent}55`, boxShadow: '0 10px 25px rgba(20,20,43,0.12)' }}
+              style={{ width: '100%', maxWidth: 448, alignSelf: 'center', padding: 8 }}
             >
               <View className="flex-row items-center justify-between gap-space-sm">
                 <View className="min-w-0 flex-1 gap-0.5">
@@ -262,7 +267,7 @@ export default function LearnScreen() {
                   onPress={() => router.push({ pathname: '/lesson', params: { id: ref.lesson.id } })}
                 />
               </View>
-            </View>
+            </GlassSurface>
           </View>
         ) : undefined
       }

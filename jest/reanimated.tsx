@@ -52,3 +52,15 @@ export const interpolate = (value: number, input: number[], output: number[]) =>
   const t = (value - input[0]) / (input[input.length - 1] - input[0] || 1);
   return output[0] + (output[output.length - 1] - output[0]) * Math.max(0, Math.min(1, t));
 };
+
+/** A shared value made outside a component (the floating navigation's "shrink while scrolling" flag). */
+export const makeMutable = <T,>(initial: T): Shared<T> => {
+  const box: Shared<T> = {
+    value: initial,
+    get: () => box.value,
+    set: (next) => {
+      box.value = typeof next === 'function' ? (next as (prev: T) => T)(box.value) : next;
+    },
+  };
+  return box;
+};

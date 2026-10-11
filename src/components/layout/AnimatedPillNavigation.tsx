@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
 import { Platform, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { GlassSurface, useNativeGlass } from '@/components/ui/glass';
 import { Text } from '@/components/ui/Text';
 import { navCompact, setNavCompact } from './navChrome';
 
@@ -87,24 +87,16 @@ function bumpOf(active: number, index: number) {
 
 const PALETTE = {
   light: {
-    glass: 'rgba(255,255,255,0.72)',
-    border: 'rgba(255,255,255,0.85)',
     edge: 'rgba(20,20,43,0.07)',
-    shadow: '0 12px 32px rgba(20,20,43,0.16), 0 2px 8px rgba(20,20,43,0.06)',
     indicator: 'rgba(61,90,254,0.14)',
     idle: '#444656',
     active: '#183ce6',
-    tint: 'light' as const,
   },
   dark: {
-    glass: 'rgba(30,30,44,0.72)',
-    border: 'rgba(255,255,255,0.14)',
     edge: 'rgba(0,0,0,0.4)',
-    shadow: '0 12px 32px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3)',
     indicator: 'rgba(143,160,255,0.22)',
     idle: 'rgba(240,240,255,0.72)',
     active: '#c9d1ff',
-    tint: 'dark' as const,
   },
 };
 
@@ -219,6 +211,13 @@ const lightHaptic = () => Haptics.selectionAsync();
 export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: AnimatedPillNavigationProps) {
   const scheme = useColorScheme();
   const palette = scheme === 'dark' ? PALETTE.dark : PALETTE.light;
+  const nativeGlass = useNativeGlass();
+  // With Reduce Motion on, the capsule still moves to the selected tab, but in a short fade-like timing, not a spring, and the pill never shrinks.
+  const reduceMotion = useReducedMotion();
+  const settle = (to: number) => {
+    'worklet';
+    return reduceMotion ? withTiming(to, { duration: 120 }) : withSpring(to, SPRING);
+  };
   const { width: screen } = useWindowDimensions();
   const pillWidth = Math.min(screen - sideMargin(screen) * 2, MAX_WIDTH);
   const trackWidth = pillWidth - (PADDING + BORDER) * 2;
@@ -236,12 +235,14 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
   // harmless: a spring to the value it is already at does nothing, and it re-syncs after a theme change.
   useEffect(() => {
     setValue(selected, currentIndex);
-    setValue(active, withSpring(currentIndex, SPRING));
-  }, [currentIndex, scheme, active, selected]);
+    setValue(active, settle(currentIndex));
+  }, [currentIndex, scheme, active, selected]); // eslint-disable-line react-hooks/exhaustive-deps -- `settle` only reads `reduceMotion`
 
   const compact = useAnimatedStyle(() => {
+    if (reduceMotion) return { opacity: 1, transform: [{ scale: 1 }, { translateY: 0 }] };
     const c = navCompact.value;
-    return { opacity: 1 - 0.15 * c, transform: [{ scale: 1 - 0.16 * c }, { translateY: 10 * c }] };
+    // Native glass is never faded: opacity on glass flattens it (and 0 makes it vanish). It only shrinks.
+    return { opacity: nativeGlass ? 1 : 1 - 0.15 * c, transform: [{ scale: 1 - 0.16 * c }, { translateY: 10 * c }] };
   });
 
   const select = (i: number) => {
@@ -272,50 +273,45 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
     .onEnd((e) => {
       // A flick carries a little further than the finger did.
       const target = clamp(Math.round(active.value + e.velocityX / (cell * 14)), 0, count - 1);
-      setValue(active, withSpring(target, SPRING));
+      setValue(active, settle(target));
       if (target !== selected.value) scheduleOnRN(select, target);
     })
     .onFinalize((_e, success) => {
-      if (!success) setValue(active, withSpring(selected.value, SPRING));
+      if (!success) setValue(active, settle(selected.value));
     });
+
+  const track = (
+    <View style={{ flex: 1 }}>
+      <ActiveIndicator active={active} count={count} width={trackWidth} extra={extra} color={palette.indicator} />
+      {items.map((item, i) => (
+        <NavigationItem
+          key={item.key}
+          item={item}
+          index={i}
+          count={count}
+          active={active}
+          width={trackWidth}
+          extra={extra}
+          palette={palette}
+          focused={currentIndex === i}
+          onPress={() => select(i)}
+        />
+      ))}
+    </View>
+  );
 
   return (
     <GestureHandlerRootView style={{ alignSelf: 'center', width: pillWidth, height: NAV_HEIGHT }}>
       <GestureDetector gesture={swipe}>
-        <Animated.View style={[{ width: pillWidth, height: NAV_HEIGHT, borderRadius: 34, boxShadow: palette.shadow }, compact]}>
-          <BlurView
-            intensity={55}
-            tint={palette.tint}
-            style={{
-              flex: 1,
-              borderRadius: 34,
-              overflow: 'hidden',
-              backgroundColor: palette.glass,
-              borderWidth: BORDER,
-              borderColor: palette.border,
-              padding: PADDING,
-            }}
-          >
-            {/* A hairline just inside the border gives the glass its edge. */}
-            <View pointerEvents="none" style={{ position: 'absolute', inset: 0, borderRadius: 34, borderWidth: 0.5, borderColor: palette.edge }} />
-            <View style={{ flex: 1 }}>
-              <ActiveIndicator active={active} count={count} width={trackWidth} extra={extra} color={palette.indicator} />
-              {items.map((item, i) => (
-                <NavigationItem
-                  key={item.key}
-                  item={item}
-                  index={i}
-                  count={count}
-                  active={active}
-                  width={trackWidth}
-                  extra={extra}
-                  palette={palette}
-                  focused={currentIndex === i}
-                  onPress={() => select(i)}
-                />
-              ))}
-            </View>
-          </BlurView>
+        <Animated.View style={[{ width: pillWidth, height: NAV_HEIGHT, borderRadius: 34 }, compact]}>
+          {/* Apple's Liquid Glass on iOS 26+, a translucent blur (iOS < 26, Reduce Transparency) or surface (Android) elsewhere. */}
+          <GlassSurface radius={34} elevated style={{ flex: 1, padding: PADDING }}>
+            {/* On the fallback, a hairline just inside the border gives the surface its edge; native glass draws its own. */}
+            {nativeGlass ? null : (
+              <View pointerEvents="none" style={{ position: 'absolute', inset: 0, borderRadius: 34, borderWidth: 0.5, borderColor: palette.edge }} />
+            )}
+            {track}
+          </GlassSurface>
         </Animated.View>
       </GestureDetector>
     </GestureHandlerRootView>
