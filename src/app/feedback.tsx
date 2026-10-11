@@ -8,6 +8,8 @@ import { useEffect } from 'react';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
+import { levelTitle } from '@/data/home';
+import { rankArt } from '@/ranks';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { Glow, Pulse, useCountUp } from '@/components/ui/motion';
@@ -65,6 +67,10 @@ function LevelUpCard({ reward, name, onContinue }: { reward: Reward; name: strin
           accessibilityLabel={copy.title}
           style={{ width: 170, height: 170 }}
         />
+        {copy.leveledUp && reward ? (
+          // The rank the student has reached: its emblem on the corner of the celebration.
+          <Image source={rankArt(reward.toLevel)} contentFit="contain" accessibilityLabel={`${levelTitle(reward.toLevel).title} rank`} style={{ position: 'absolute', right: -6, bottom: -6, width: 78, height: 78 }} />
+        ) : null}
       </View>
 
       <View className="mb-4 mt-1 items-center">

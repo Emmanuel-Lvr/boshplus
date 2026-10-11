@@ -14,6 +14,8 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { getSpecialization, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
+import { levelTitle } from '@/data/home';
+import { rankArt } from '@/ranks';
 import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
 import { AvatarPicker } from '@/components/profile/AvatarPicker';
 import { MasteryRowView } from '@/components/profile/MasteryRowView';
@@ -147,6 +149,7 @@ export default function ProfileScreen() {
               <View>
                 <View className="flex-row items-center gap-1.5">
                   <Text variant="headline-sm">{name}</Text>
+                  <Image source={rankArt(level)} contentFit="contain" style={{ width: 24, height: 24 }} accessibilityLabel={`${levelTitle(level).title} rank`} />
                   <View className="rounded-full bg-surface-container px-2 py-0.5">
                     <Text variant="label-sm" weight="700" className="text-primary">
                       Lv {level}

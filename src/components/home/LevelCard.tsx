@@ -1,9 +1,11 @@
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
 import { levelTitle } from '@/data/home';
+import { rankArt } from '@/ranks';
 import { Icon } from '@/components/ui/Icon';
 import { colors } from '@/theme';
 
@@ -16,7 +18,7 @@ export interface LevelCardProps {
 
 /** The student's level, its title, and how far they are from the next one. */
 export function LevelCard({ level, xp, xpForNextLevel }: LevelCardProps) {
-  const { title, icon } = levelTitle(level);
+  const { title } = levelTitle(level);
   const toNext = Math.max(0, xpForNextLevel - xp);
   return (
     <Card
@@ -35,7 +37,7 @@ export function LevelCard({ level, xp, xpForNextLevel }: LevelCardProps) {
             <Text variant="headline-sm" weight="800" numberOfLines={1} className="shrink">
               {title}
             </Text>
-            <Icon name={icon} size={20} color={colors.secondary} />
+            <Image source={rankArt(level)} contentFit="contain" style={{ width: 38, height: 38, marginVertical: -4 }} accessibilityIgnoresInvertColors />
           </View>
           <View className="flex-row items-center gap-1 rounded-full bg-primary-fixed px-2.5 py-1.5">
             <Text variant="label-md" weight="800" className="text-primary">
