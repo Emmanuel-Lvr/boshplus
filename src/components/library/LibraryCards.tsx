@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type ImageSourcePropType } from 'react-native';
 
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
@@ -53,7 +53,7 @@ export function ContinueCard({ paper, answered, onContinue }: { paper: PastPaper
 }
 
 /** A subject in "Your Subjects"; tapping it filters the list. */
-export function SubjectChipCard({ subjectKey, name, icon, papers, selected, onPress }: { subjectKey: SubjectKey; name: string; icon: string; papers: number; selected: boolean; onPress: () => void }) {
+export function SubjectChipCard({ subjectKey, name, icon, art, papers, selected, onPress }: { subjectKey: SubjectKey; name: string; icon: string; /** The subject's illustration; without one the icon is drawn. */ art?: ImageSourcePropType; papers: number; selected: boolean; onPress: () => void }) {
   const c = subjects[subjectKey];
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={`${name}, ${papers} papers`} onPress={onPress}>
@@ -70,9 +70,13 @@ export function SubjectChipCard({ subjectKey, name, icon, papers, selected, onPr
             boxShadow: pressed ? '0 0 0 0 transparent' : `0 3px 0 0 ${selected ? c.edge : colors['surface-container-high']}`,
           }}
         >
-          <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: selected ? c.color : `${c.color}22` }}>
-            <Icon name={icon} size={26} color={selected ? '#ffffff' : isDark() ? c.color : c.edge} />
-          </View>
+          {art ? (
+            <Image source={art} contentFit="contain" style={{ width: 52, height: 52 }} accessibilityIgnoresInvertColors />
+          ) : (
+            <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: selected ? c.color : `${c.color}22` }}>
+              <Icon name={icon} size={26} color={selected ? '#ffffff' : isDark() ? c.color : c.edge} />
+            </View>
+          )}
           <Text variant="label-md" weight="800" className="mt-2 text-center" numberOfLines={2}>
             {name}
           </Text>

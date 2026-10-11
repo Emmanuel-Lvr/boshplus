@@ -16,6 +16,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { REVIEW_BATCH, resolveMistakes } from '@/data/mistakes';
 import { pathInfo } from '@/academic';
+import { subjectArt } from '@/academic/subject-art';
 import { continuePaper, LIBRARY_CHIPS, librarySubjects, papersForChip, progressPct, type LibraryChip, type LibraryContext } from '@/data/library';
 import { searchContent } from '@/content/search';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
@@ -287,7 +288,7 @@ export default function PastQuestionsScreen() {
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 6, gap: 10 }}>
               {subjectCards.map((s) => (
-                <SubjectChipCard key={s.id} subjectKey={s.key} name={s.name} icon={s.icon} papers={s.papers} selected={subjectFilter === s.id} onPress={() => {
+                <SubjectChipCard key={s.id} subjectKey={s.key} name={s.name} icon={s.icon} art={subjectArt(s.id)} papers={s.papers} selected={subjectFilter === s.id} onPress={() => {
                   haptic.select();
                   setSubjectFilter((cur) => (cur === s.id ? null : s.id));
                 }} />

@@ -16,6 +16,7 @@ import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
+import { subjectArt } from '@/academic/subject-art';
 import { courseStats, currentLesson, findLesson, getActiveCourse, type Course } from '@/content';
 import { buildPath, currentUnitId, type PathItem } from '@/data/learn';
 import { useAcademicProfile } from '@/store/academic';
@@ -26,6 +27,7 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
   const { lessonIds, scores, totalXp } = useProgress();
   const stats = courseStats(course, lessonIds, scores);
   const theme = course.theme;
+  const art = subjectArt(course.subjectId);
   const ink = inkOnSurface(theme.ink);
   const currentId = currentUnitId(course, lessonIds);
   const picked = course.units.findIndex((u) => u.id === unit);
@@ -34,9 +36,13 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
   return (
     <View className="px-gutter pb-space-sm pt-space-xs" style={{ backgroundColor: glass(0.95), boxShadow: '0 2px 12px rgba(24,60,230,0.06)' }}>
       <View className="mb-space-xs flex-row items-center gap-space-sm">
-        <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: theme.accent, boxShadow: `0 3px 0 0 ${theme.edge}` }}>
-          <Icon name={course.icon} size={24} color="#ffffff" />
-        </View>
+        {art ? (
+          <Image source={art} contentFit="contain" style={{ width: 48, height: 48 }} accessibilityIgnoresInvertColors />
+        ) : (
+          <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: theme.accent, boxShadow: `0 3px 0 0 ${theme.edge}` }}>
+            <Icon name={course.icon} size={24} color="#ffffff" />
+          </View>
+        )}
         <View className="min-w-0 flex-1 gap-0.5">
           <View className="flex-row">
             <View className="shrink rounded-full px-2 py-0.5" style={{ backgroundColor: `${theme.accent}33` }}>

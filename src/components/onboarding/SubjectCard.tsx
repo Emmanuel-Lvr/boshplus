@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
 import { subjectTheme, type Subject } from '@/academic';
+import { subjectArt } from '@/academic/subject-art';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn, Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
@@ -9,6 +11,7 @@ import { brand } from '@/theme';
 /** A selectable subject tile, shared by onboarding and the change-path flow. */
 export function SubjectCard({ subject, blurb, tag, selected, onToggle, index }: { subject: Subject; blurb: string; tag?: string; selected: boolean; onToggle: () => void; index?: number }) {
   const theme = subjectTheme(subject.key);
+  const art = subjectArt(subject.id);
   const card = (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} accessibilityLabel={subject.name} onPress={onToggle}>
       {({ pressed }) => (
@@ -24,14 +27,16 @@ export function SubjectCard({ subject, blurb, tag, selected, onToggle, index }: 
         >
           <View className="flex-1 flex-row items-center gap-3.5">
             <View
-              className="h-12 w-12 items-center justify-center rounded-xl"
+              className="h-14 w-14 items-center justify-center rounded-xl"
               style={
                 selected
-                  ? { backgroundColor: theme.color, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }
+                  ? { backgroundColor: art ? theme.tint : theme.color, borderWidth: art ? 2 : 0, borderColor: theme.color, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }
                   : { backgroundColor: theme.tint, borderWidth: 1, borderColor: `${theme.color}33`, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }
               }
             >
-              {subject.glyph ? (
+              {art ? (
+                <Image source={art} contentFit="contain" style={{ width: 40, height: 40 }} accessibilityIgnoresInvertColors />
+              ) : subject.glyph ? (
                 <Text variant="body-md" weight="900" style={{ fontFamily: 'Menlo', fontSize: subject.glyph.length > 3 ? 18 : 20, color: selected ? '#fff' : theme.color, letterSpacing: -1 }}>
                   {subject.glyph}
                 </Text>
