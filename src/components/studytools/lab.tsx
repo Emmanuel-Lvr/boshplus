@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { images } from '@/assets';
+import { labRankArt } from '@/studytools/game/rank-art';
 import { Icon } from '@/components/ui/Icon';
 import { DropIn, PopIn, PressScale, Pulse } from '@/components/ui/motion';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -181,7 +182,11 @@ export function LabHero() {
           <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 56, height: 56 }} accessibilityLabel="Ollie" />
           <View className="min-w-0 flex-1 gap-1">
             <View className="flex-row items-center gap-1.5">
-              <Icon name={rank.rank.icon} size={18} color={colors.tertiary} />
+              {labRankArt(rank.rank.name) ? (
+                <Image source={labRankArt(rank.rank.name)} contentFit="contain" style={{ width: 30, height: 30, marginVertical: -3 }} accessibilityIgnoresInvertColors />
+              ) : (
+                <Icon name={rank.rank.icon} size={18} color={colors.tertiary} />
+              )}
               <Text variant="headline-sm" weight="900" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22 }}>
                 {rank.rank.name}
               </Text>

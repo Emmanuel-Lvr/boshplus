@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
+import { labRankArt } from '@/studytools/game/rank-art';
 import { Stars, useLab, useStreak } from '@/components/studytools/lab';
 import { ToolScreen } from '@/components/studytools/parts';
 import { Icon } from '@/components/ui/Icon';
@@ -151,8 +152,12 @@ export default function LabScreen() {
                   Lab rank {rank.index + 1} of {RANKS.length}
                 </Text>
                 <View className="flex-row items-center gap-1.5">
-                  <Icon name={rank.rank.icon} size={22} color={colors.tertiary} />
-                  <Text variant="headline-md" weight="900" numberOfLines={1}>
+                  {labRankArt(rank.rank.name) ? (
+                    <Image source={labRankArt(rank.rank.name)} contentFit="contain" style={{ width: 48, height: 48, marginVertical: -6 }} accessibilityIgnoresInvertColors />
+                  ) : (
+                    <Icon name={rank.rank.icon} size={22} color={colors.tertiary} />
+                  )}
+                  <Text variant="headline-md" weight="900" numberOfLines={1} className="shrink">
                     {rank.rank.name}
                   </Text>
                 </View>
