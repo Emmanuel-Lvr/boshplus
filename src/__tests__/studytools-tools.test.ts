@@ -5,8 +5,8 @@ import { useStudyToolsStore } from '@/studytools/store';
 import { filterTools, getTool, TOOL_CATEGORIES, TOOLS } from '@/studytools/tools';
 
 describe('the tool list', () => {
-  it('has the seven tools, each with a route, icon, description and category', () => {
-    expect(TOOLS.map((t) => t.id)).toEqual(['calculator', 'periodic-table', 'unit-converter', 'formulas', 'graph', 'chemistry', 'code']);
+  it('has the eight tools, each with a route, icon, description and category', () => {
+    expect(TOOLS.map((t) => t.id)).toEqual(['calculator', 'periodic-table', 'unit-converter', 'formulas', 'graph', 'chemistry', 'code', 'room']);
     const known = icons as Record<string, number>;
     for (const tool of TOOLS) {
       expect(known[tool.icon]).toBeDefined();
@@ -14,7 +14,7 @@ describe('the tool list', () => {
       expect(tool.description.length).toBeGreaterThan(10);
       expect(tool.categories.length).toBeGreaterThan(0);
     }
-    expect(new Set(TOOLS.map((t) => t.href)).size).toBe(7);
+    expect(new Set(TOOLS.map((t) => t.href)).size).toBe(8);
     expect(TOOLS.map((t) => t.description)).toEqual([
       'Solve calculations with advanced mathematical functions.',
       'Explore all 118 chemical elements.',
@@ -23,18 +23,19 @@ describe('the tool list', () => {
       'Visualize mathematical functions.',
       'Calculate molar masses, moles, and balance equations.',
       'Write and run code, and build web pages.',
+      'Focus together: a shared timer with friends, or on your own.',
     ]);
     expect(TOOL_CATEGORIES.map((c) => c.label)).toEqual(['All', 'Mathematics', 'Chemistry', 'Physics', 'Engineering', 'Coding', 'General']);
   });
 
   it('filters by category immediately', () => {
-    expect(filterTools({ category: 'all' })).toHaveLength(7);
+    expect(filterTools({ category: 'all' })).toHaveLength(8);
     expect(filterTools({ category: 'chemistry' }).map((t) => t.id)).toEqual(['periodic-table', 'formulas', 'chemistry']);
     expect(filterTools({ category: 'mathematics' }).map((t) => t.id)).toEqual(['calculator', 'formulas', 'graph']);
     expect(filterTools({ category: 'physics' }).map((t) => t.id)).toEqual(['unit-converter', 'formulas']);
     expect(filterTools({ category: 'engineering' }).map((t) => t.id)).toEqual(['unit-converter', 'formulas']);
     expect(filterTools({ category: 'coding' }).map((t) => t.id)).toEqual(['code']);
-    expect(filterTools({ category: 'general' }).map((t) => t.id)).toEqual(['calculator', 'unit-converter']);
+    expect(filterTools({ category: 'general' }).map((t) => t.id)).toEqual(['calculator', 'unit-converter', 'room']);
   });
 
   it('searches names, descriptions, categories and keywords', () => {
@@ -47,7 +48,7 @@ describe('the tool list', () => {
     expect(filterTools({ query: 'chemistry' }).map((t) => t.id)).toEqual(expect.arrayContaining(['chemistry', 'periodic-table']));
     expect(filterTools({ query: 'python' }).map((t) => t.id)).toEqual(['code']);
     expect(filterTools({ query: 'zzzz' })).toEqual([]);
-    expect(filterTools({ query: '   ' })).toHaveLength(7);
+    expect(filterTools({ query: '   ' })).toHaveLength(8);
   });
 
   it('combines a search with a category', () => {

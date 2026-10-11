@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -35,10 +35,12 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   forum: { perMinute: 90, perDay: 4000 },
   // A new post or reply is read by the safety check first (one model request), so it is limited like the AI features.
   forumWrite: { perMinute: 4, perDay: 40 },
+  // A study room is polled every few seconds by each member (the poll is also how a phone says it is here), so it needs room.
+  room: { perMinute: 40, perDay: 8000 },
 };
 
 /** Kinds that cost us no AI request, so they do not count towards the global AI budget. */
-const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum'];
+const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room'];
 
 /** Requests allowed across all students per day; keeps a bug or an attack from running up a bill. */
 const GLOBAL_DAILY_BUDGET = Number(process.env.AI_DAILY_BUDGET ?? 20000);

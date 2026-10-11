@@ -3,7 +3,7 @@
  * the Profile entry all read this one list.
  */
 
-export type ToolId = 'calculator' | 'periodic-table' | 'unit-converter' | 'formulas' | 'graph' | 'chemistry' | 'code';
+export type ToolId = 'calculator' | 'periodic-table' | 'unit-converter' | 'formulas' | 'graph' | 'chemistry' | 'code' | 'room';
 
 export type ToolCategory = 'mathematics' | 'chemistry' | 'physics' | 'engineering' | 'coding' | 'general';
 
@@ -24,7 +24,7 @@ export interface ToolInfo {
   /** Material Symbols name. */
   icon: string;
   /** Route inside the Study Tools stack. */
-  href: '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/graph' | '/study-tools/chemistry' | '/study-tools/code';
+  href: '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/graph' | '/study-tools/chemistry' | '/study-tools/code' | '/study-tools/room';
   categories: ToolCategory[];
   keywords: string[];
   /** Which of the app's colour pairs (background token, icon token) decorates the card. */
@@ -101,6 +101,16 @@ export const TOOLS: readonly ToolInfo[] = [
     categories: ['coding'],
     keywords: ['code', 'coding', 'program', 'python', 'javascript', 'html', 'css', 'web', 'editor', 'console', 'algorithm', 'computer science', 'ide', 'compiler'],
     accent: 'primary',
+  },
+  {
+    id: 'room',
+    title: 'Study Room',
+    description: 'Focus together: a shared timer with friends, or on your own.',
+    icon: 'groups',
+    href: '/study-tools/room',
+    categories: ['general'],
+    keywords: ['study', 'room', 'focus', 'timer', 'pomodoro', 'together', 'friends', 'group', 'concentrate', 'break', 'revise'],
+    accent: 'mint',
   },
 ];
 

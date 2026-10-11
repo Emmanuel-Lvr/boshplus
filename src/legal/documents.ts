@@ -11,7 +11,7 @@ export const LEGAL = {
   /** The youngest student we allow. */
   minAge: 13,
   /** Shown at the top of both documents. */
-  updated: '10 October 2026',
+  updated: '12 October 2026',
 } as const;
 
 export interface LegalSection {
@@ -47,6 +47,7 @@ export const PRIVACY: LegalDocument = {
         'Your Premium status: whether you have BoshPlus Premium and when it ends, kept with your account.',
         'Your settings: language, tutor mode, read-aloud voice, sounds and tips.',
         'What you post in the Community forum: the questions and replies you write, which course and topic they belong to, and the likes and reports you make. Other students on your course see your posts with your first name and your level beside them, never your email address.',
+        'Study rooms, only if you start or join one: your first name and your level are shown to the other students in the same room, together with whether you are there and the cheer you last sent. Students in a room can see only that. A room can be joined only with its code and holds at most 8 students. There is no chat and nothing you can type to each other.',
         'The Weekly League, only if you join it: your first name, your level and the XP you earned this week are shown to other students on your course. You are not listed unless you choose to join, and you can leave any time from the League screen.',
         'Your AI chats and scan history: saved on your phone. They go to your account only if you turn on "Back up my chats" in Settings. It is off unless you switch it on.',
         'What you send to the AI: the questions you type, the photos you scan, the voice notes you record and the forum posts you write (the AI reads each post once, to check it is safe, before it appears). If you use the natural read-aloud voice, the text of the answer is sent as well, so that audio can be made.',
@@ -79,13 +80,13 @@ export const PRIVACY: LegalDocument = {
     {
       heading: 'What our server keeps',
       paragraphs: [
-        'Our server passes your questions, photos and voice notes to the AI provider and returns the answer. It does not save them. Forum posts and replies are saved in our database so other students can read them, and stay until you delete them or delete your account. A post that several students report is hidden from the forum, and we may keep it for review. Your account data in the database is kept until you delete your account. Photos and voice notes are not stored in your account.',
+        'Our server passes your questions, photos and voice notes to the AI provider and returns the answer. It does not save them. Forum posts and replies are saved in our database so other students can read them, and stay until you delete them or delete your account. A study room is kept only while students are using it: it is removed when the last student leaves, or after 12 hours with nobody in it. A post that several students report is hidden from the forum, and we may keep it for review. Your account data in the database is kept until you delete your account. Photos and voice notes are not stored in your account.',
       ],
     },
     {
       heading: 'Your choices',
       bullets: [
-        'Delete your account: Settings → Your account → Delete my account. This erases everything we hold about you in our database, including your forum posts, replies and likes and your place in the Weekly League, and removes your login.',
+        'Delete your account: Settings → Your account → Delete my account. This erases everything we hold about you in our database, including your forum posts, replies and likes, your place in the Weekly League and your study room, and removes your login.',
         'Leave the Weekly League: Community → Weekly League → tap "Visible". You disappear from the board straight away. Your progress is not affected.',
         'Delete a forum post or reply of yours at any time, from the post itself (the ⋯ button).',
         'Back up my chats: switch it off in Settings and your backed-up chats are deleted from our database.',

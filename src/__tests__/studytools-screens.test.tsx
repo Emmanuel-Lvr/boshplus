@@ -153,7 +153,7 @@ describe('Study Tools home', () => {
     expect(text).toContain('Periodic Table');
     expect(text).toContain('Chemistry Toolkit');
     expect(text).not.toContain('Graph Plotter');
-    press(r, 'General · 2');
+    press(r, 'General · 3');
     text = screenText(r);
     expect(text).toContain('Scientific Calculator');
     expect(text).toContain('Unit Converter');
@@ -197,8 +197,8 @@ describe('Study Tools home', () => {
   it('shows how many tools are in each category, and how many were found', () => {
     const r = render(<StudyToolsHome />);
     const text = screenText(r);
-    for (const label of ['All · 7', 'Mathematics · 3', 'Chemistry · 3', 'Physics · 2', 'Engineering · 2', 'Coding · 1', 'General · 2']) expect(text).toContain(label);
-    expect(text).toContain('All tools · 7');
+    for (const label of ['All · 8', 'Mathematics · 3', 'Chemistry · 3', 'Physics · 2', 'Engineering · 2', 'Coding · 1', 'General · 3']) expect(text).toContain(label);
+    expect(text).toContain('All tools · 8');
     type(r, 'Search tools', 'molar');
     expect(screenText(r)).toContain('1 tool found');
   });

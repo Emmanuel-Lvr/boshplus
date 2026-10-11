@@ -28,7 +28,7 @@ describe('supabase/setup-all.sql', () => {
       await db.exec(all);
       await db.exec(all);
       const { rows } = await db.query("select table_name from information_schema.tables where table_schema = 'public' order by 1");
-      assert.deepEqual(rows.map((r) => r.table_name), ['entitlements', 'forum_likes', 'forum_posts', 'forum_replies', 'forum_reports', 'user_data']);
+      assert.deepEqual(rows.map((r) => r.table_name), ['entitlements', 'forum_likes', 'forum_posts', 'forum_replies', 'forum_reports', 'study_room_members', 'study_rooms', 'user_data']);
     } finally {
       await db.close();
     }

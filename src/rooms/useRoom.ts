@@ -1,0 +1,271 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
+import { recordLab } from '@/studytools/game/store';
+
+import { roomApi, RoomError, type Cheer, type RoomApi, type RoomJson } from './api';
+import { useRoomStats } from './store';
+import { blockStartMs, timerAt, type TimerState } from './timer';
+
+/** How often a room is read. Reading is also how a phone says "I am here". */
+export const POLL_MS = 6000;
+/** A phone that has not been heard from for this long has been away: a focus block it was away for does not count. */
+export const AWAY_MS = 30_000;
+/** To count a focus block a student must have been there for the start of it: within this fraction of its length. */
+export const LATE_FRACTION = 0.2;
+
+/** The app is in front. Right at start-up the state can still be 'unknown': that is not "away". */
+const isFront = (state: string | null | undefined): boolean => state !== 'background' && state !== 'inactive';
+
+export type RoomStatus = 'loading' | 'ready' | 'gone' | 'error';
+
+export interface RoomSettings {
+  focusSec: number;
+  breakSec: number;
+  rounds: number;
+}
+
+export interface RoomView {
+  status: RoomStatus;
+  room: RoomJson | null;
+  /** The server's idea of now (ms), moving every second. */
+  nowMs: number;
+  timer: TimerState;
+  /** The last read failed (no signal): the timer keeps going, and the room refreshes when the phone is back online. */
+  reconnecting: boolean;
+  error: string | null;
+  /** A cheer someone else sent, until it has been shown. */
+  incoming: { name: string; cheer: Cheer; key: string } | null;
+  /** A focus block that just finished and counted: shown as a small pat on the back. */
+  finishedBlock: { block: number; xp: number; key: string } | null;
+  actions: {
+    start: () => Promise<void>;
+    stop: () => Promise<void>;
+    cheer: (kind: Cheer) => Promise<void>;
+    leave: () => Promise<void>;
+  };
+}
+
+/** Counts finished focus blocks for the student, as long as they were there for them. Used by both kinds of room. */
+function useFocusRewards(roomId: string | null, settings: RoomSettings | null, startedMs: number | null, timer: TimerState, nowMs: number, present: boolean, localNow: number) {
+  const countBlock = useRoomStats((s) => s.countBlock);
+  // The server time since which this phone has been continuously here.
+  const presentSince = useRef<number | null>(null);
+  const lastSeen = useRef<number | null>(null);
+  const previousPhase = useRef<TimerState['phase'] | null>(null);
+  const previousBlocks = useRef<number | null>(null);
+  const last = useRoomStats((s) => s.last);
+
+  useEffect(() => {
+    if (present) {
+      if (lastSeen.current === null || nowMs - lastSeen.current > AWAY_MS) presentSince.current = nowMs;
+      lastSeen.current = nowMs;
+    }
+  }, [present, nowMs]);
+
+  useEffect(() => {
+    // Phase changes are felt, not just seen: a tap, and a sound when a block ends.
+    if (previousPhase.current !== null && previousPhase.current !== timer.phase) {
+      if (timer.phase === 'break' || timer.phase === 'done') {
+        haptic.success();
+        playSound('complete');
+      } else if (timer.phase === 'focus') {
+        haptic.tap();
+      }
+    }
+    previousPhase.current = timer.phase;
+  }, [timer.phase]);
+
+  useEffect(() => {
+    const done = timer.blocksDone;
+    const before = previousBlocks.current;
+    previousBlocks.current = done;
+    // Only a block that finished while this screen was watching: the first reading just sets the baseline.
+    if (before === null || done <= before || !roomId || !settings || startedMs === null) return;
+    const block = done - 1;
+    const start = blockStartMs(settings, startedMs, block);
+    const here = presentSince.current;
+    const wasThere = here !== null && here <= start + settings.focusSec * 1000 * LATE_FRACTION && lastSeen.current !== null && nowMs - lastSeen.current <= AWAY_MS;
+    if (!wasThere) return;
+    if (countBlock(roomId, block, settings.focusSec / 60)) {
+      recordLab('focus', `${roomId}:${block}`);
+    }
+  }, [timer.blocksDone, roomId, settings, startedMs, nowMs, countBlock]);
+
+  // "Block done" is shown for a few seconds after it counted.
+  return last && last.roomId === roomId && localNow - last.at < 6000 ? { block: last.block, xp: 5, key: `${last.roomId}:${last.block}` } : null;
+}
+
+/** A room kept on the server: read every few seconds, and the timer worked out against the server's clock. */
+export function useRemoteRoom(roomId: string, api: RoomApi = roomApi): RoomView {
+  const [room, setRoom] = useState<RoomJson | null>(null);
+  const [offsetMs, setOffsetMs] = useState(0);
+  const [status, setStatus] = useState<RoomStatus>('loading');
+  const [error, setError] = useState<string | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
+  const [tick, setTick] = useState(() => Date.now());
+  const [active, setActive] = useState(isFront(AppState.currentState));
+  const [incoming, setIncoming] = useState<RoomView['incoming']>(null);
+  const shownCheers = useRef(new Set<string>());
+  const [lastOk, setLastOk] = useState<number | null>(null);
+
+  const apply = useCallback((answer: { room: RoomJson; offsetMs: number }) => {
+    setRoom(answer.room);
+    setOffsetMs(answer.offsetMs);
+    setStatus('ready');
+    setReconnecting(false);
+    setError(null);
+    setLastOk(Date.now());
+    // A cheer from someone else, shown once.
+    for (const m of answer.room.members) {
+      if (m.you || !m.cheer || !m.cheerAt) continue;
+      const key = `${m.name}:${m.cheerAt}`;
+      if (shownCheers.current.has(key)) continue;
+      shownCheers.current.add(key);
+      setIncoming({ name: m.name, cheer: m.cheer, key });
+    }
+  }, []);
+
+  const fail = useCallback((e: unknown) => {
+    if (e instanceof RoomError && e.gone) {
+      setStatus('gone');
+      return;
+    }
+    if (e instanceof RoomError && !e.retryable) {
+      setError(e.message);
+      setStatus((s) => (s === 'ready' ? s : 'error'));
+      return;
+    }
+    // Offline or busy: keep what is on screen, and try again at the next read.
+    setReconnecting(true);
+    setStatus((s) => (s === 'loading' ? 'error' : s));
+    setError(e instanceof Error ? e.message : null);
+  }, []);
+
+  // Read the room now and then while the app is in front.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => setActive(isFront(s)));
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!active || status === 'gone') return undefined;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const read = async () => {
+      try {
+        const answer = await api.state(roomId);
+        if (!stopped) apply(answer);
+      } catch (e) {
+        if (!stopped) fail(e);
+      }
+      if (!stopped) timer = setTimeout(read, POLL_MS);
+    };
+    void read();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [api, roomId, active, apply, fail, status === 'gone']); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The clock on screen moves every second.
+  useEffect(() => {
+    const id = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const nowMs = tick + offsetMs;
+  const settings = useMemo<RoomSettings | null>(() => (room ? { focusSec: room.focusSec, breakSec: room.breakSec, rounds: room.rounds } : null), [room?.focusSec, room?.breakSec, room?.rounds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const startedMs = room?.startedAt ? Date.parse(room.startedAt) : null;
+  const timer = useMemo(() => (settings ? timerAt(settings, startedMs, nowMs) : timerAt({ focusSec: 1500, breakSec: 300, rounds: 4 }, null, nowMs)), [settings, startedMs, nowMs]);
+  const present = active && lastOk !== null && tick - lastOk <= AWAY_MS;
+  const finishedBlock = useFocusRewards(room?.id ?? null, settings, startedMs, timer, nowMs, present, tick);
+
+  // Something changed (a cheer was shown for a while): let it go.
+  useEffect(() => {
+    if (!incoming) return undefined;
+    const id = setTimeout(() => setIncoming(null), 3500);
+    return () => clearTimeout(id);
+  }, [incoming]);
+
+  const run = useCallback(
+    async (call: () => Promise<{ room: RoomJson; offsetMs: number }>) => {
+      try {
+        apply(await call());
+      } catch (e) {
+        if (e instanceof RoomError) {
+          if (e.gone) setStatus('gone');
+          else setError(e.message);
+        } else setError(e instanceof Error ? e.message : null);
+      }
+    },
+    [apply],
+  );
+
+  const actions = useMemo(
+    () => ({
+      start: () => run(() => api.start(roomId)),
+      stop: () => run(() => api.stop(roomId)),
+      cheer: (kind: Cheer) => run(() => api.cheer(roomId, kind)),
+      leave: async () => {
+        try {
+          await api.leave(roomId);
+        } catch {
+          // Gone either way: the server drops a phone that stops reading after a while.
+        }
+      },
+    }),
+    [api, roomId, run],
+  );
+
+  return { status, room, nowMs, timer, reconnecting, error, incoming, finishedBlock, actions };
+}
+
+/** A room for one: the same timer and screen, kept on the phone, with nobody else in it and no network. */
+export function useSoloRoom(settings: RoomSettings & { subject: string; code?: string }): RoomView {
+  const [startedMs, setStartedMs] = useState<number | null>(null);
+  const [tick, setTick] = useState(() => Date.now());
+  const [active, setActive] = useState(isFront(AppState.currentState));
+  const [id] = useState(() => `solo-${Date.now().toString(36)}`);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => setActive(isFront(s)));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    const t = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const room = useMemo<RoomJson>(
+    () => ({
+      id,
+      code: settings.code ?? 'SOLO',
+      subject: settings.subject,
+      focusSec: settings.focusSec,
+      breakSec: settings.breakSec,
+      rounds: settings.rounds,
+      startedAt: startedMs === null ? null : new Date(startedMs).toISOString(),
+      owner: true,
+      members: [{ name: 'You', level: 1, here: true, you: true, owner: true, cheer: null, cheerAt: null }],
+    }),
+    [id, settings.code, settings.subject, settings.focusSec, settings.breakSec, settings.rounds, startedMs],
+  );
+  const timerSettings = useMemo(() => ({ focusSec: settings.focusSec, breakSec: settings.breakSec, rounds: settings.rounds }), [settings.focusSec, settings.breakSec, settings.rounds]);
+  const timer = useMemo(() => timerAt(timerSettings, startedMs, tick), [timerSettings, startedMs, tick]);
+  const finishedBlock = useFocusRewards(id, timerSettings, startedMs, timer, tick, active, tick);
+
+  const actions = useMemo(
+    () => ({
+      start: async () => setStartedMs(Date.now()),
+      stop: async () => setStartedMs(null),
+      cheer: async () => {},
+      leave: async () => {},
+    }),
+    [],
+  );
+
+  return { status: 'ready', room, nowMs: tick, timer, reconnecting: false, error: null, incoming: null, finishedBlock, actions };
+}

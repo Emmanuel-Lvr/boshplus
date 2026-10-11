@@ -43,6 +43,8 @@ function metaFor(tool: ToolInfo, saved: number): string {
       return '3 calculators';
     case 'code':
       return `${RUNNABLE} languages run`;
+    case 'room':
+      return 'Up to 8 friends';
   }
 }
 
