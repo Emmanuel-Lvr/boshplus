@@ -116,7 +116,9 @@ describe('home', () => {
     for (const t of ['Write code. Press Run.', 'Start something new', 'Python', 'JavaScript', 'Web page', 'C++', 'SQL', 'Try an example', 'Hello, Python']) expect(text).toContain(t);
     expect(text).not.toContain('Your programs');
     expect(text).not.toContain('Continue where you stopped');
-    expect(text).not.toMatch(/Java\b|XP|Challenge/);
+    expect(text).not.toMatch(/Java\b/);
+    // The tasks that are checked for you have their own card.
+    expect(text).toContain('Coding challenges');
   });
 
   it('starts a program from a language card and opens the editor', () => {
@@ -638,9 +640,11 @@ describe('showing where it went wrong', () => {
 describe('the home design', () => {
   it('shows a caption under each language tile and a tip from Ollie', () => {
     newProgram('py-hello');
-    const text = screenText(render(<CodePlaygroundHome />));
+    const r = render(<CodePlaygroundHome />);
+    const text = screenText(r);
     for (const caption of ['Beginner friendly', 'Web and apps', 'HTML and CSS', 'Databases']) expect(text).toContain(caption);
-    expect(text).toContain('Tip from Ollie');
+    expect(text).toContain('Tip from Professor Ollie');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Professor Ollie').length).toBeGreaterThan(0);
     expect(text).toContain('Tap to create');
   });
 
@@ -672,7 +676,10 @@ describe('the home design', () => {
 
 describe('a calmer screen once you know your way around', () => {
   it('shows full language tiles to a new student and short ones to someone with programs', () => {
-    const fresh = screenText(render(<CodePlaygroundHome />));
+    const freshScreen = render(<CodePlaygroundHome />);
+    const fresh = screenText(freshScreen);
+    // A new student is welcomed by Professor Ollie as well as shown his tip.
+    expect(freshScreen.root.findAll((n) => n.props.accessibilityLabel === 'Professor Ollie').length).toBeGreaterThan(1);
     expect(fresh).toContain('Start something new');
     expect(fresh).toContain('Easy to read');
 

@@ -14,7 +14,7 @@ import { seeded, shuffled } from './random';
 /* ------------------------------------------------------------------ constants */
 
 /** What a student can do in a tool that the Lab notices. */
-export type LabAction = 'calc' | 'convert' | 'element' | 'formula' | 'balance' | 'molar' | 'plot' | 'run' | 'trial';
+export type LabAction = 'calc' | 'convert' | 'element' | 'formula' | 'balance' | 'molar' | 'plot' | 'run' | 'solve' | 'trial';
 
 export const TRIAL_LENGTH = 5;
 export const TRIAL_XP_PER_CORRECT = 5;
@@ -28,7 +28,7 @@ export const MAX_TRIAL_XP = TRIAL_LENGTH * TRIAL_XP_PER_CORRECT + TRIAL_PERFECT_
  * pays more. All of it together stops at `DAILY_ACTION_XP_CAP` a day, so mashing the calculator cannot out-earn a lesson.
  */
 export const DAILY_ACTION_XP_CAP = 30;
-export const ACTION_XP: Record<Exclude<LabAction, 'trial'>, number> = { calc: 2, convert: 2, balance: 5, molar: 5, plot: 5, run: 5, element: 0, formula: 0 };
+export const ACTION_XP: Record<Exclude<LabAction, 'trial'>, number> = { calc: 2, convert: 2, balance: 5, molar: 5, plot: 5, run: 5, solve: 10, element: 0, formula: 0 };
 export const DISCOVERY_XP = 10;
 
 /** XP for a trial's score. Only the first trial of a day pays out (see `finishTrial`). */
@@ -78,7 +78,7 @@ const MAX_ACTIVE_DAYS = 120;
 
 export const emptyDay = (key: string): LabDay => ({ key, counts: {}, items: [], trialDone: false, trialScore: 0, chestOpened: false, xp: 0 });
 
-export const emptyTotals = (): Record<LabAction, number> => ({ calc: 0, convert: 0, element: 0, formula: 0, balance: 0, molar: 0, plot: 0, run: 0, trial: 0 });
+export const emptyTotals = (): Record<LabAction, number> => ({ calc: 0, convert: 0, element: 0, formula: 0, balance: 0, molar: 0, plot: 0, run: 0, solve: 0, trial: 0 });
 
 export const initialLabState = (today: string): LabState => ({
   toolsOpened: [],
@@ -303,6 +303,8 @@ export const BADGES: readonly BadgeDef[] = [
   { id: 'balancer', title: 'Balancer', hint: 'Balance 5 equations', icon: 'balance', need: 5, have: (s) => s.totals.balance },
   { id: 'mole-master', title: 'Mole Master', hint: 'Find 5 molar masses', icon: 'biotech', need: 5, have: (s) => s.totals.molar },
   { id: 'plotter', title: 'Plotter', hint: 'Plot 5 functions', icon: 'show_chart', need: 5, have: (s) => s.totals.plot },
+  { id: 'problem-solver', title: 'Problem Solver', hint: 'Solve 3 coding challenges', icon: 'task_alt', need: 3, have: (s) => s.totals.solve ?? 0 },
+  { id: 'code-champion', title: 'Code Champion', hint: 'Solve 10 coding challenges', icon: 'military_tech', need: 10, have: (s) => s.totals.solve ?? 0 },
   { id: 'trial-rookie', title: 'Trial Taker', hint: 'Finish a Daily Trial', icon: 'quiz', need: 1, have: (s) => s.totals.trial },
   { id: 'perfect-score', title: 'Flawless', hint: 'Score 5 out of 5 in a trial', icon: 'stars', need: 1, have: (s) => s.perfectTrials },
   { id: 'lab-regular', title: 'Lab Regular', hint: 'Use the tools on 7 different days', icon: 'calendar_month', need: 7, have: (s) => s.activeDays.length },

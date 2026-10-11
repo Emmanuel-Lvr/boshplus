@@ -14,6 +14,8 @@ import { images } from '@/assets';
 import { haptic } from '@/lib/haptics';
 import { EXAMPLES, starterFor, type Example } from '@/studytools/code/examples';
 import { getLanguage, LANGUAGES, type LanguageId } from '@/studytools/code/languages';
+import { useChallengeStore } from '@/studytools/code/challengeStore';
+import { CHALLENGES } from '@/studytools/code/challenges';
 import { MAX_PROGRAMS, sortedPrograms, useCodeStore, type Program } from '@/studytools/code/store';
 import { colors } from '@/theme';
 
@@ -80,6 +82,8 @@ export default function CodePlaygroundHome() {
   const create = useCodeStore((s) => s.create);
   const remove = useCodeStore((s) => s.remove);
   const mine = useMemo(() => sortedPrograms(programs), [programs]);
+  const solvedChallenges = useChallengeStore((s) => s.solved);
+  const challengesDone = CHALLENGES.filter((c) => solvedChallenges[c.id] !== undefined).length;
   const [filter, setFilter] = useState<ExampleFilter>('all');
   const [showAll, setShowAll] = useState(false);
   const [sort, setSort] = useState<ProgramSort>('recent');
@@ -156,20 +160,14 @@ export default function CodePlaygroundHome() {
               className="gap-space-md rounded-3xl p-space-md"
               style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}
             >
-              <View className="flex-row items-center justify-between gap-2">
-                <View className="shrink rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
+              <View className="flex-row">
+                <View className="shrink rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.2)', maxWidth: '68%' }}>
                   <Text variant="label-sm" weight="900" className="uppercase tracking-wider" numberOfLines={1} style={{ color: colors['on-primary'] }}>
                     Continue where you stopped
                   </Text>
                 </View>
-                <View className="flex-row items-center gap-1 rounded-full px-2 py-1" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}>
-                  <Icon name="schedule" size={13} color="rgba(255,255,255,0.9)" />
-                  <Text variant="label-sm" weight="700" style={{ color: 'rgba(255,255,255,0.9)' }}>
-                    {ago(latest.updatedAt)}
-                  </Text>
-                </View>
               </View>
-              <View className="flex-row items-center gap-space-sm">
+              <View className="flex-row items-center gap-space-sm" style={{ paddingRight: 80 }}>
                 <LanguageLogo language={latest.language} size={44} />
                 <View className="min-w-0 flex-1">
                   <Text variant="headline-sm" weight="900" numberOfLines={1} style={{ color: colors['on-primary'] }}>
@@ -197,9 +195,13 @@ export default function CodePlaygroundHome() {
                 </View>
               ) : null}
               <View className="flex-row items-center justify-between gap-3">
-                <Text variant="body-sm" numberOfLines={1} className="min-w-0 flex-1" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                  {latest.language === 'web' ? `${latest.files.length} files` : `${(latest.files[0]?.content ?? '').split('\n').length} lines`}
-                </Text>
+                <View className="min-w-0 flex-1 flex-row items-center gap-1">
+                  <Icon name="schedule" size={14} color="rgba(255,255,255,0.85)" />
+                  <Text variant="body-sm" numberOfLines={1} className="shrink" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                    {ago(latest.updatedAt)}
+                    {latest.language === 'web' ? ` · ${latest.files.length} files` : ` · ${(latest.files[0]?.content ?? '').split('\n').length} lines`}
+                  </Text>
+                </View>
                 <View className="flex-row items-center gap-1.5 rounded-xl px-5 py-2.5" style={{ backgroundColor: colors['surface-container-lowest'], boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}>
                   <Text variant="label-lg" weight="900" style={{ color: colors.primary }}>
                     Open
@@ -207,18 +209,63 @@ export default function CodePlaygroundHome() {
                   <Icon name="arrow_forward" size={18} color={colors.primary} />
                 </View>
               </View>
+              <Image
+                source={images.tutor}
+                contentFit="contain"
+                pointerEvents="none"
+                style={{ position: 'absolute', top: 8, right: 10, width: 72, height: 86 }}
+                accessibilityLabel="Professor Ollie"
+              />
             </Pressable>
           </Reveal>
         ) : (
-          <View className="gap-1">
-            <Text variant="headline-md" weight="900">
-              Write code. Press Run.
-            </Text>
-            <Text variant="body-md" className="text-on-surface-variant">
-              Pick a language to start. Your work is saved on this phone.
-            </Text>
+          <View className="flex-row items-center gap-space-sm">
+            <View className="min-w-0 flex-1 gap-1">
+              <Text variant="headline-md" weight="900">
+                Write code. Press Run.
+              </Text>
+              <Text variant="body-md" className="text-on-surface-variant">
+                Pick a language to start. Your work is saved on this phone.
+              </Text>
+            </View>
+            <Image source={images.tutor} contentFit="contain" style={{ width: 84, height: 100 }} accessibilityLabel="Professor Ollie" />
           </View>
         )}
+
+        {/* 1b. Challenges: tasks that are checked for you */}
+        <Reveal index={1}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Coding challenges, ${challengesDone} of ${CHALLENGES.length} solved`}
+            onPress={() => {
+              haptic.tap();
+              router.push('/study-tools/code-challenges');
+            }}
+            className="flex-row items-center gap-space-sm rounded-3xl bg-surface-container-lowest p-3"
+            style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+          >
+            <View className="items-center justify-center rounded-2xl" style={{ width: 48, height: 48, backgroundColor: colors['tertiary-fixed'] }}>
+              <Icon name="task_alt" size={26} color={colors.tertiary} />
+            </View>
+            <View className="min-w-0 flex-1 gap-1">
+              <Text variant="body-lg" weight="900" numberOfLines={1} style={{ fontSize: 16, lineHeight: 20 }}>
+                Coding challenges
+              </Text>
+              <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
+                Write code, get it checked, earn XP
+              </Text>
+              <View className="flex-row items-center gap-2">
+                <View className="h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: colors['surface-container-high'] }}>
+                  <View style={{ width: `${Math.round((challengesDone / CHALLENGES.length) * 100)}%`, height: '100%', borderRadius: 999, backgroundColor: colors.tertiary }} />
+                </View>
+                <Text variant="label-sm" weight="900" style={{ color: colors.tertiary }}>
+                  {challengesDone}/{CHALLENGES.length}
+                </Text>
+              </View>
+            </View>
+            <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
+          </Pressable>
+        </Reveal>
 
         {/* 2. New program: three equal tiles, nothing to read */}
         <View className="gap-space-sm">
@@ -418,15 +465,13 @@ export default function CodePlaygroundHome() {
           ) : null}
         </View>
 
-        {/* 5. A tip from Ollie, a new one each day */}
-        <View className="flex-row items-start gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors['surface-container'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-          <View className="items-center justify-center rounded-2xl" style={{ width: 44, height: 44, backgroundColor: colors['tertiary-fixed'] }}>
-            <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 34, height: 34 }} accessibilityLabel="Ollie" />
-          </View>
+        {/* 5. A tip from Professor Ollie, a new one each day */}
+        <View className="flex-row items-center gap-space-sm rounded-3xl py-space-sm pl-space-sm pr-space-md" style={{ backgroundColor: colors['surface-container'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
+          <Image source={images.tutor} contentFit="contain" style={{ width: 72, height: 86 }} accessibilityLabel="Professor Ollie" />
           <View className="min-w-0 flex-1 gap-0.5">
             <View className="flex-row items-center gap-1.5">
               <Text variant="label-lg" weight="900" style={{ color: colors.tertiary }}>
-                Tip from Ollie
+                Tip from Professor Ollie
               </Text>
               <Icon name="star" size={15} color={colors['secondary-container']} />
             </View>

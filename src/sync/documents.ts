@@ -8,6 +8,7 @@ import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
 import { MAX_INTERVAL, MIN_EASE, type CardState } from '@/srs/schedule';
 import { useRevisionStore } from '@/store/revision';
+import { useChallengeStore } from '@/studytools/code/challengeStore';
 import { useCodeStore } from '@/studytools/code/store';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
@@ -242,6 +243,7 @@ export function wipeLocalAccountData(): void {
   useLabStore.getState().reset();
   // So are their code projects and practice progress.
   useCodeStore.getState().reset();
+  useChallengeStore.getState().reset();
   // Which replies a student has looked at is theirs too.
   useSeenStore.getState().reset();
 }

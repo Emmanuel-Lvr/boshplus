@@ -16,3 +16,20 @@ export function explainPrompt(languageName: string, code: string): string {
 export function errorPrompt(languageName: string, code: string, error: RunError): string {
   return `My ${languageName} program stopped with this error:\n\n${describeError(error)}\n\nWhat does it mean and where should I look? Please guide me to the fix without just giving the whole answer.\n\nMy code:\n\n${fence('', code)}`;
 }
+
+export interface FailedTest {
+  label: string;
+  expected: string;
+  got: string;
+  problem?: string;
+}
+
+/** A coding challenge the student is stuck on: the task, their code and what failed, asking for a nudge, not the answer. */
+export function challengePrompt(languageName: string, brief: string, code: string, failed: FailedTest[]): string {
+  const shown = failed
+    .slice(0, 3)
+    .map((f) => (f.problem ? `- ${f.label}: ${f.problem}` : `- ${f.label}: expected ${f.expected}, my code printed ${f.got === '' ? 'nothing' : f.got}`))
+    .join('\n');
+  const results = failed.length > 0 ? `\n\nThese tests did not pass:\n${shown}` : '';
+  return `I am working on this ${languageName} coding challenge:\n\n${brief}${results}\n\nPlease give me a hint that moves me forward without writing the whole answer for me.\n\nMy code so far:\n\n${fence('', code)}`;
+}
