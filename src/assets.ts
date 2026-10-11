@@ -38,6 +38,8 @@ export const images = {
   voice: require('../assets/images/mascot/mascot-voice.png'),
   /** Scanning a page with a phone: the Scanner. */
   scan: require('../assets/images/mascot/mascot-scan.png'),
+  /** Fists crackling with blue lightning on broken rock: the Daily Boss Quiz and the boss stage on the Learn path. */
+  boss: require('../assets/images/mascot/mascot-boss.png'),
   /** Typing on a laptop in a graduation cap: BoshPlus Codes. */
   coding: require('../assets/images/mascot/mascot-coding.png'),
   /** Ollie studying with three owl friends around a laptop and books: Study Room. A wide group shot (about 1.6 : 1), not a head-and-shoulders pose. */

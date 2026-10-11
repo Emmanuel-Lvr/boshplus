@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
+import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -50,9 +52,12 @@ export function ChallengeCard({ title, description, xp, onAccept }: ChallengeCar
         <Text variant="headline-md" weight="800">
           {title}
         </Text>
-        <Text variant="body-sm" className="text-on-surface-variant">
-          {description}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant">
+            {description}
+          </Text>
+          <Image source={images.boss} contentFit="contain" style={{ width: 76, height: 70 }} accessibilityLabel="Professor Ollie ready for the boss" />
+        </View>
       </View>
       <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-surface-container-low px-3 py-2.5">
         <View className="flex-row items-center gap-1">

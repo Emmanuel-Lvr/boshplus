@@ -161,7 +161,7 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
             colors={['#ffd666', '#f4bf32']}
             style={{ flex: 1, width: '100%', borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="inventory_2" size={36} color={colors['on-secondary-fixed']} />
+            <Image source={images.boss} contentFit="contain" style={{ width: 62, height: 56 }} accessibilityLabel="Professor Ollie, boss stage" />
             <View style={{ position: 'absolute', bottom: 4, right: 4 }}>
               <Icon name={state === 'locked' ? 'lock' : state === 'passed' ? 'check_circle' : 'play_circle'} size={16} color={colors['on-secondary-fixed-variant']} />
             </View>
