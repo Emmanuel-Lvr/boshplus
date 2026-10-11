@@ -36,9 +36,84 @@ export function autoIndent(prev: string, next: string, grammar: Grammar, caret?:
   const indent = /^[ \t]*/.exec(before)?.[0] ?? '';
   const trimmed = before.replace(/\s+$/, '');
   const opens = grammar === 'python' ? trimmed.endsWith(':') : grammar === 'js' || grammar === 'css' || grammar === 'clike' ? trimmed.endsWith('{') : false;
+  // Enter between a bracket and its closer (`{|}`): open the block, and put the closer on its own line under the opener.
+  const opener = trimmed.slice(-1);
+  if (grammar !== 'html' && grammar !== 'sql' && CLOSER_OF[opener] !== undefined && next[i + 1] === CLOSER_OF[opener]) {
+    return { text: next.slice(0, i + 1) + indent + INDENT + '\n' + indent + next.slice(i + 1), cursor: i + 1 + indent.length + INDENT.length };
+  }
   const add = indent + (opens ? INDENT : '');
   if (add === '') return null;
   return { text: next.slice(0, i + 1) + add + next.slice(i + 1), cursor: i + 1 + add.length };
+}
+
+const CLOSER_OF: Record<string, string> = { '(': ')', '[': ']', '{': '}' };
+const CLOSERS = new Set(Object.values(CLOSER_OF));
+
+/** The quote characters a language writes strings with. */
+function quotesFor(grammar: Grammar): string[] {
+  if (grammar === 'js') return ['"', "'", '`'];
+  if (grammar === 'sql') return ["'", '"'];
+  return ['"', "'"];
+}
+
+/** The one character typed into `prev` to make `next`, and where it went; null for anything else. */
+function typedChar(prev: string, next: string, caret?: number): { at: number; ch: string } | null {
+  if (next.length !== prev.length + 1) return null;
+  let i = 0;
+  while (i < prev.length && prev[i] === next[i]) i += 1;
+  if (next.slice(i + 1) !== prev.slice(i)) return null;
+  // The same text can come from several places (a bracket typed before a bracket): the caret says which.
+  if (caret !== undefined && caret >= 0 && caret <= prev.length && prev.slice(0, caret) + next[caret] + prev.slice(caret) === next) i = caret;
+  return { at: i, ch: next[i] };
+}
+
+/**
+ * What a code editor does as you type, so a beginner is not left with an unclosed bracket:
+ * - `(`, `[`, `{` and a quote that starts a string bring their closer, with the caret between;
+ * - typing the closer when it is already there just steps over it;
+ * - a `}` typed at the start of an indented line steps back one level.
+ * Returns null when the change is none of these, and the text is left as typed.
+ */
+export function autoPair(prev: string, next: string, grammar: Grammar, caret?: number): Edit | null {
+  const typed = typedChar(prev, next, caret);
+  if (!typed || typed.ch === '\n') return null;
+  const { at, ch } = typed;
+  const after = prev[at] ?? '';
+  const before = prev[at - 1] ?? '';
+  const quotes = quotesFor(grammar);
+  const isQuote = quotes.includes(ch);
+
+  // Typing over the closer that is already there.
+  if ((CLOSERS.has(ch) || isQuote) && after === ch) return { text: prev, cursor: at + 1 };
+
+  // A closing brace typed on a line that holds only spaces: one level back.
+  if (ch === '}' && (grammar === 'js' || grammar === 'css' || grammar === 'clike')) {
+    const lead = prev.slice(prev.lastIndexOf('\n', at - 1) + 1, at);
+    if (lead.length >= INDENT.length && /^ +$/.test(lead) && lead.endsWith(INDENT)) return { text: prev.slice(0, at - INDENT.length) + '}' + prev.slice(at), cursor: at - INDENT.length + 1 };
+    return null;
+  }
+
+  const nextIsFree = after === '' || /[\s)\]},;:]/.test(after);
+  if (CLOSER_OF[ch] !== undefined && grammar !== 'html' && nextIsFree) return { text: prev.slice(0, at) + ch + CLOSER_OF[ch] + prev.slice(at), cursor: at + 1 };
+
+  if (isQuote && nextIsFree && before !== ch && before !== '\\') {
+    // A quote after a letter is an apostrophe (don't), except a Python string prefix such as f"..." or r'...'.
+    const prefix = grammar === 'python' && /(^|[^\w])[fFrRbBuU]{1,2}$/.test(prev.slice(0, at));
+    if (!/\w/.test(before) || prefix) return { text: prev.slice(0, at) + ch + ch + prev.slice(at), cursor: at + 1 };
+  }
+  return null;
+}
+
+/** Backspace between a bracket and the closer that came with it removes both. */
+export function autoUnpair(prev: string, next: string, grammar: Grammar, caret?: number): Edit | null {
+  if (caret === undefined || next.length !== prev.length - 1 || caret < 1) return null;
+  const i = caret - 1;
+  if (prev.slice(0, i) + prev.slice(i + 1) !== next) return null;
+  const gone = prev[i];
+  const closer = prev[i + 1];
+  const pair = CLOSER_OF[gone] === closer || (quotesFor(grammar).includes(gone) && gone === closer);
+  if (!pair) return null;
+  return { text: prev.slice(0, i) + prev.slice(i + 2), cursor: i };
 }
 
 /** Puts `insert` where the caret is (replacing a selection), with the caret `back` characters before the end of it. */

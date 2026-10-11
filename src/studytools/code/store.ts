@@ -7,7 +7,7 @@ import { clampFile } from './edit';
 import type { CodeFile } from './examples';
 import { getLanguage, isLanguageId, type LanguageId } from './languages';
 
-/** What the Code Playground keeps between visits, on this phone only. */
+/** What BoshPlus Codes keeps between visits, on this phone only. */
 
 export interface Program {
   id: string;
@@ -65,9 +65,14 @@ export const useCodeStore = create<CodeState>()(
         if (Object.keys(get().programs).length >= MAX_PROGRAMS) return null;
         const id = newId();
         const now = Date.now();
+        // Two programs with the same name are hard to tell apart in the list: number the newer one ("Hello, C 2").
+        const wanted = cleanName(name ?? '') || `My ${getLanguage(language)?.name ?? 'program'}`;
+        const taken = new Set(Object.values(get().programs).map((p) => p.name));
+        let unique = wanted;
+        for (let n = 2; taken.has(unique); n += 1) unique = `${wanted.slice(0, 40 - String(n).length - 1)} ${n}`;
         const program: Program = {
           id,
-          name: cleanName(name ?? '') || `My ${getLanguage(language)?.name ?? 'program'}`,
+          name: unique,
           language,
           files: files.map((f) => ({ name: f.name, content: clampFile(f.content) })),
           input: input ?? '',

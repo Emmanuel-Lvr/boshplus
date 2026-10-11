@@ -2,12 +2,15 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text as RNText, View } from 'react-native';
 
+import { Image } from 'expo-image';
+
 import { MONO } from '@/components/code/CodeEditor';
-import { LanguageLogo, languageColors } from '@/components/code/parts';
+import { ActionMenu, LanguageLogo, languageColors, type MenuItem } from '@/components/code/parts';
 import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { Icon } from '@/components/ui/Icon';
 import { PressScale, Reveal } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
+import { images } from '@/assets';
 import { haptic } from '@/lib/haptics';
 import { EXAMPLES, starterFor, type Example } from '@/studytools/code/examples';
 import { getLanguage, LANGUAGES, type LanguageId } from '@/studytools/code/languages';
@@ -49,10 +52,27 @@ const peek = (p: Program): string => {
 /** A short hint under each language tile: what it is good for. */
 const KNOWS: Record<LanguageId, string> = { python: 'Easy to read', javascript: 'Runs instantly', web: 'Pages and style', c: 'The classic basics', cpp: 'Basics for exams', sql: 'Ask your data' };
 
-type ExampleFilter = 'all' | LanguageId;
-const SHOWN_PROGRAMS = 4;
+/** One or two words under a language tile once a student has programs: what it is good for. */
+const CAPTION: Record<LanguageId, string> = { python: 'Beginner friendly', javascript: 'Web and apps', web: 'HTML and CSS', c: 'The basics', cpp: 'For exams', sql: 'Databases' };
 
-/** The Code Playground's home: one clear next step, then new programs, your programs, and examples. */
+/** Ollie's tips: all true of this screen and of programming, one per day. */
+const TIPS = [
+  'Code runs one line at a time, from the top to the bottom. Read your program in that order to find a bug.',
+  'When something goes wrong, the error names a line. Tap Fix line to jump straight to it.',
+  'A program is like a recipe: small, clear steps in the right order.',
+  'Run your code often. A small change is easy to check, a big one is hard to untangle.',
+  'Give things names that say what they hold. total_marks tells you more than x.',
+  'Stuck? Tap Ollie in the editor and ask for a hint instead of starting again.',
+  'Python cares about the spaces at the start of a line. Keep them the same inside a block.',
+];
+
+type ExampleFilter = 'all' | LanguageId;
+type ProgramSort = 'recent' | 'name' | 'language';
+const SORT_LABEL: Record<ProgramSort, string> = { recent: 'recent', name: 'name', language: 'language' };
+const SHOWN_PROGRAMS = 4;
+const SHOWN_EXAMPLES = 3;
+
+/** The home of BoshPlus Codes: one clear next step, then new programs, your programs, and examples. */
 export default function CodePlaygroundHome() {
   const router = useRouter();
   useToolUsed('code');
@@ -62,6 +82,9 @@ export default function CodePlaygroundHome() {
   const mine = useMemo(() => sortedPrograms(programs), [programs]);
   const [filter, setFilter] = useState<ExampleFilter>('all');
   const [showAll, setShowAll] = useState(false);
+  const [sort, setSort] = useState<ProgramSort>('recent');
+  const [sortOpen, setSortOpen] = useState(false);
+  const [allExamples, setAllExamples] = useState(false);
 
   // The language tiles, three to a row.
   const rows = Array.from({ length: Math.ceil(LANGUAGES.length / 3) }, (_, r) => LANGUAGES.slice(r * 3, r * 3 + 3));
@@ -69,9 +92,17 @@ export default function CodePlaygroundHome() {
   // Someone with programs already knows what the languages are: the tiles shrink to one short row each.
   const compact = mine.length > 0;
   const latest = mine[0];
-  const others = mine.slice(1);
+  const others = useMemo(() => {
+    const rest = mine.slice(1);
+    if (sort === 'name') return [...rest].sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === 'language') return [...rest].sort((a, b) => a.language.localeCompare(b.language) || b.updatedAt - a.updatedAt);
+    return rest;
+  }, [mine, sort]);
   const visibleOthers = showAll ? others : others.slice(0, SHOWN_PROGRAMS);
-  const examples = EXAMPLES.filter((e) => filter === 'all' || e.language === filter);
+  const matching = EXAMPLES.filter((e) => filter === 'all' || e.language === filter);
+  // "All" is a long list that would push everything below it out of reach: show a taste, with the rest one tap away.
+  const trimmed = filter === 'all' && !allExamples && matching.length > SHOWN_EXAMPLES;
+  const examples = trimmed ? matching.slice(0, SHOWN_EXAMPLES) : matching;
 
   const open = (id: string) => router.push({ pathname: '/study-tools/code-editor', params: { program: id } });
 
@@ -105,10 +136,15 @@ export default function CodePlaygroundHome() {
       { text: 'Delete', style: 'destructive', onPress: () => remove(p.id) },
     ]);
 
+  const sortItems: MenuItem[] = (['recent', 'name', 'language'] as ProgramSort[]).map((id) => ({
+    id,
+    label: id === 'recent' ? 'Most recent first' : id === 'name' ? 'Name, A to Z' : 'Language',
+    icon: id === sort ? 'check_circle' : 'radio_button_unchecked',
+  }));
   const filterOptions: { id: ExampleFilter; label: string }[] = [{ id: 'all', label: 'All' }, ...LANGUAGES.map((l) => ({ id: l.id as ExampleFilter, label: l.id === 'web' ? 'Web' : l.name }))];
 
   return (
-    <ToolScreen title="Code Playground" subtitle="Write code and run it" tool="code" fallback="/study-tools">
+    <ToolScreen title="BoshPlus Codes" subtitle="Write code and run it" tool="code" fallback="/study-tools">
       <View className="gap-space-lg px-gutter pb-space-xl">
         {/* 1. The next step: carry on, or (the first time) begin */}
         {latest ? (
@@ -117,35 +153,59 @@ export default function CodePlaygroundHome() {
               accessibilityRole="button"
               accessibilityLabel={`Continue ${latest.name}, ${getLanguage(latest.language)?.name}, ${ago(latest.updatedAt)}`}
               onPress={() => open(latest.id)}
-              className="gap-space-sm rounded-3xl p-space-md"
+              className="gap-space-md rounded-3xl p-space-md"
               style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}
             >
-              <View className="flex-row items-center justify-between">
-                <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  Continue where you stopped
-                </Text>
-                <Text variant="label-sm" weight="700" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  {ago(latest.updatedAt)}
-                </Text>
+              <View className="flex-row items-center justify-between gap-2">
+                <View className="shrink rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
+                  <Text variant="label-sm" weight="900" className="uppercase tracking-wider" numberOfLines={1} style={{ color: colors['on-primary'] }}>
+                    Continue where you stopped
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-1 rounded-full px-2 py-1" style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}>
+                  <Icon name="schedule" size={13} color="rgba(255,255,255,0.9)" />
+                  <Text variant="label-sm" weight="700" style={{ color: 'rgba(255,255,255,0.9)' }}>
+                    {ago(latest.updatedAt)}
+                  </Text>
+                </View>
               </View>
               <View className="flex-row items-center gap-space-sm">
                 <LanguageLogo language={latest.language} size={44} />
-                <Text variant="headline-md" weight="900" numberOfLines={1} className="min-w-0 flex-1" style={{ color: colors['on-primary'] }}>
-                  {latest.name}
-                </Text>
+                <View className="min-w-0 flex-1">
+                  <Text variant="headline-sm" weight="900" numberOfLines={1} style={{ color: colors['on-primary'] }}>
+                    {latest.name}
+                  </Text>
+                  <View className="flex-row items-center gap-1.5">
+                    <Text variant="body-sm" numberOfLines={1} style={{ color: 'rgba(255,255,255,0.85)' }}>
+                      {getLanguage(latest.language)?.name}
+                      {latest.language === 'python' ? ' 3.11' : ''}
+                    </Text>
+                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#34d399' }} />
+                    <Text variant="body-sm" numberOfLines={1} style={{ color: 'rgba(255,255,255,0.85)' }}>
+                      Saved automatically
+                    </Text>
+                  </View>
+                </View>
               </View>
               {peek(latest) !== '' ? (
-                <View className="rounded-xl px-3 py-2" style={{ backgroundColor: 'rgba(11,13,22,0.35)' }}>
-                  <RNText numberOfLines={1} style={{ color: '#e2e8f0', fontFamily: MONO, fontSize: 13 }}>
+                <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: '#11131c' }}>
+                  <RNText style={{ color: 'rgba(255,255,255,0.4)', fontFamily: MONO, fontSize: 13 }}>1</RNText>
+                  <RNText numberOfLines={1} style={{ flex: 1, color: '#e2e8f0', fontFamily: MONO, fontSize: 13 }}>
                     {peek(latest)}
                   </RNText>
+                  <Icon name="play_circle" size={18} color="rgba(255,255,255,0.4)" />
                 </View>
               ) : null}
-              <View className="flex-row items-center gap-1">
-                <Text variant="label-lg" weight="900" style={{ color: colors['on-primary'] }}>
-                  Open
+              <View className="flex-row items-center justify-between gap-3">
+                <Text variant="body-sm" numberOfLines={1} className="min-w-0 flex-1" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                  {latest.language === 'web' ? `${latest.files.length} files` : `${(latest.files[0]?.content ?? '').split('\n').length} lines`}
                 </Text>
-                <Icon name="arrow_forward" size={18} color={colors['on-primary']} />
+                <View className="flex-row items-center gap-1.5 rounded-xl px-5 py-2.5" style={{ backgroundColor: colors['surface-container-lowest'], boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}>
+                  <Text variant="label-lg" weight="900" style={{ color: colors.primary }}>
+                    Open
+                  </Text>
+                  <Icon name="arrow_forward" size={18} color={colors.primary} />
+                </View>
               </View>
             </Pressable>
           </Reveal>
@@ -162,9 +222,16 @@ export default function CodePlaygroundHome() {
 
         {/* 2. New program: three equal tiles, nothing to read */}
         <View className="gap-space-sm">
-          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-            {compact ? 'New program' : 'Start something new'}
-          </Text>
+          <View className="flex-row items-center justify-between">
+            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
+              {compact ? 'New program' : 'Start something new'}
+            </Text>
+            {compact ? (
+              <Text variant="label-sm" weight="800" className="text-primary">
+                Tap to create
+              </Text>
+            ) : null}
+          </View>
           {rows.map((row, r) => (
             <View key={r} className="flex-row gap-space-sm">
               {row.map((l, i) => {
@@ -181,10 +248,13 @@ export default function CodePlaygroundHome() {
                         style={{ flex: 1 }}
                       >
                         {compact ? (
-                          <View className="flex-1 flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-2 py-2" style={{ minHeight: 56, boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
-                            <LanguageLogo language={l.id} size={36} />
-                            <Text variant="label-lg" weight="800" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="min-w-0 flex-1">
+                          <View className="flex-1 items-center gap-1 rounded-3xl bg-surface-container-lowest px-2 py-3" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
+                            <LanguageLogo language={l.id} size={40} />
+                            <Text variant="label-md" weight="800" numberOfLines={1} style={{ textAlign: 'center', marginTop: 4 }}>
                               {l.id === 'web' ? 'Web' : l.name}
+                            </Text>
+                            <Text variant="label-sm" numberOfLines={1} className="text-center text-on-surface-variant" style={{ fontSize: 10, letterSpacing: 0 }}>
+                              {CAPTION[l.id]}
                             </Text>
                           </View>
                         ) : (
@@ -218,38 +288,64 @@ export default function CodePlaygroundHome() {
         {/* 3. Your other programs */}
         {others.length > 0 ? (
           <View className="gap-space-sm">
-            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-              Your programs · {mine.length}
-            </Text>
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center gap-1.5">
+                <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
+                  Your programs
+                </Text>
+                <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: colors['outline-variant'] }} />
+                <Text variant="label-lg" weight="900" className="text-primary">
+                  {mine.length}
+                </Text>
+              </View>
+              {others.length > 1 ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Sort by ${SORT_LABEL[sort]}. Change`} onPress={() => setSortOpen(true)} className="min-h-[36px] flex-row items-center gap-0.5">
+                  <Text variant="label-sm" weight="800" className="text-primary">
+                    Sort by {SORT_LABEL[sort]}
+                  </Text>
+                  <Icon name="expand_more" size={16} color={colors.primary} />
+                </Pressable>
+              ) : null}
+            </View>
             {visibleOthers.map((p) => {
               const l = getLanguage(p.language);
               return (
-                <View key={p.id} className="flex-row items-center rounded-2xl bg-surface-container-lowest" style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
+                <View key={p.id} className="flex-row items-center rounded-3xl bg-surface-container-lowest" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${p.name}, ${l?.name}, ${ago(p.updatedAt)}. Open`}
                     onPress={() => open(p.id)}
-                    className="min-w-0 flex-1 flex-row items-center gap-space-sm p-space-sm"
+                    className="min-w-0 flex-1 flex-row items-center gap-space-sm p-3"
                   >
-                    <LanguageLogo language={p.language} size={44} />
+                    <LanguageLogo language={p.language} size={40} />
                     <View className="min-w-0 flex-1">
-                      <Text variant="body-lg" weight="800" numberOfLines={1}>
+                      <Text variant="body-lg" weight="800" numberOfLines={1} style={{ fontSize: 15, lineHeight: 20 }}>
                         {p.name}
                       </Text>
-                      <Text variant="label-sm" className="text-on-surface-variant" numberOfLines={1}>
+                      <RNText numberOfLines={1} style={{ color: colors['on-surface-variant'], fontFamily: MONO, fontSize: 12, marginTop: 2 }}>
                         {ago(p.updatedAt)}
-                        {peek(p) !== '' ? `  ·  ${peek(p)}` : ''}
-                      </Text>
+                        {peek(p) !== '' ? ` · ${peek(p)}` : ''}
+                      </RNText>
                     </View>
                   </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${p.name}`} onPress={() => confirmDelete(p)} className="h-12 w-12 items-center justify-center">
-                    <Icon name="delete" size={22} color={colors['on-surface-variant']} />
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${p.name}`} onPress={() => confirmDelete(p)} className="h-11 w-9 items-center justify-center">
+                    <Icon name="delete" size={20} color={colors['on-surface-variant']} />
                   </Pressable>
+                  <View className="h-11 w-8 items-center justify-center" pointerEvents="none">
+                    <Icon name="chevron_right" size={20} color={colors['on-surface-variant']} />
+                  </View>
                 </View>
               );
             })}
             {others.length > SHOWN_PROGRAMS ? (
-              <Pressable accessibilityRole="button" onPress={() => setShowAll((v) => !v)} className="min-h-[44px] items-center justify-center">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={showAll ? 'Show fewer programs' : `Show all ${mine.length} programs`}
+                onPress={() => setShowAll((v) => !v)}
+                className="min-h-[48px] flex-row items-center justify-center gap-2 rounded-3xl bg-surface-container-lowest"
+                style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+              >
+                <Icon name={showAll ? 'expand_less' : 'inventory_2'} size={20} color={colors.primary} />
                 <Text variant="label-lg" weight="800" className="text-primary">
                   {showAll ? 'Show fewer' : `Show all ${mine.length} programs`}
                 </Text>
@@ -260,36 +356,96 @@ export default function CodePlaygroundHome() {
 
         {/* 4. Examples: filtered by language */}
         <View className="gap-space-sm">
-          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-            Try an example
-          </Text>
+          <View className="flex-row items-center justify-between">
+            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
+              Try an example
+            </Text>
+            <View className="flex-row items-center gap-0.5">
+              <Icon name="auto_awesome" size={14} color={colors.tertiary} />
+              <Text variant="label-sm" weight="800" style={{ color: colors.tertiary }}>
+                Tap and run
+              </Text>
+            </View>
+          </View>
           <Chips options={filterOptions} value={filter} onChange={setFilter} label="Example language" />
           {examples.map((e) => {
             const l = getLanguage(e.language);
+            const { bg, fg } = languageColors(l?.accent ?? 'primary');
             return (
               <Pressable
                 key={e.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${l?.name} example: ${e.title}. ${e.about}`}
                 onPress={() => start(e)}
-                className="flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-space-sm"
-                style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
+                className="flex-row items-center gap-space-sm rounded-3xl bg-surface-container-lowest p-3"
+                style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
               >
+                <LanguageLogo language={e.language} size={40} />
                 <View className="min-w-0 flex-1 gap-0.5">
-                  <Text variant="body-lg" weight="800" numberOfLines={1}>
-                    {e.title}
-                  </Text>
+                  <View className="flex-row items-center gap-1.5">
+                    <Text variant="body-lg" weight="800" numberOfLines={1} className="shrink" style={{ fontSize: 15, lineHeight: 20 }}>
+                      {e.title}
+                    </Text>
+                    {filter === 'all' ? (
+                      <View className="rounded px-1.5 py-0.5" style={{ backgroundColor: bg }}>
+                        <Text variant="label-sm" weight="900" style={{ color: fg, fontSize: 10, lineHeight: 12 }}>
+                          {l?.id === 'web' ? 'Web' : l?.name}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
                   <Text variant="label-md" className="text-on-surface-variant" numberOfLines={2}>
                     {e.about}
                   </Text>
                 </View>
-                {filter === 'all' ? <LanguageLogo language={e.language} size={32} /> : null}
-                <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
+                <Icon name="arrow_forward" size={20} color={colors['on-surface-variant']} />
               </Pressable>
             );
           })}
+          {filter === 'all' && matching.length > SHOWN_EXAMPLES ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={allExamples ? 'Show fewer examples' : `Show all ${matching.length} examples`}
+              onPress={() => setAllExamples((v) => !v)}
+              className="min-h-[48px] flex-row items-center justify-center gap-2 rounded-3xl bg-surface-container-lowest"
+              style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+            >
+              <Icon name={allExamples ? 'expand_less' : 'expand_more'} size={20} color={colors.primary} />
+              <Text variant="label-lg" weight="800" className="text-primary">
+                {allExamples ? 'Show fewer examples' : `Show all ${matching.length} examples`}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        {/* 5. A tip from Ollie, a new one each day */}
+        <View className="flex-row items-start gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors['surface-container'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
+          <View className="items-center justify-center rounded-2xl" style={{ width: 44, height: 44, backgroundColor: colors['tertiary-fixed'] }}>
+            <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 34, height: 34 }} accessibilityLabel="Ollie" />
+          </View>
+          <View className="min-w-0 flex-1 gap-0.5">
+            <View className="flex-row items-center gap-1.5">
+              <Text variant="label-lg" weight="900" style={{ color: colors.tertiary }}>
+                Tip from Ollie
+              </Text>
+              <Icon name="star" size={15} color={colors['secondary-container']} />
+            </View>
+            <Text variant="body-sm" className="text-on-surface-variant">
+              {TIPS[new Date().getDate() % TIPS.length]}
+            </Text>
+          </View>
         </View>
       </View>
+      <ActionMenu
+        visible={sortOpen}
+        title="Sort your programs by"
+        items={sortItems}
+        onSelect={(id) => {
+          setSort(id as ProgramSort);
+          setSortOpen(false);
+        }}
+        onClose={() => setSortOpen(false)}
+      />
     </ToolScreen>
   );
 }

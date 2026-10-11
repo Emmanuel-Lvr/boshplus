@@ -1,6 +1,6 @@
 import { describeError, type RunError } from './runner';
 
-/** What the Code Playground sends to the tutor. Plain text, so it reads naturally in the chat. */
+/** What BoshPlus Codes sends to the tutor. Plain text, so it reads naturally in the chat. */
 
 const MAX_CODE = 3000;
 

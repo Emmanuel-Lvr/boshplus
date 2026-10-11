@@ -11,7 +11,7 @@ export interface SandboxJob {
 }
 
 /**
- * The web side of the Code Playground, rendered by Expo inside its own WebView. It shows one page (`html`) in a sandboxed
+ * The web side of BoshPlus Codes, rendered by Expo inside its own WebView. It shows one page (`html`) in a sandboxed
  * frame, so the student's code has no way to reach the app, Expo's native bridge or this page: all it can do is send text up
  * through `postMessage`. Messages from the frame go to the app through `onMessage`; a job for the frame comes in as a prop.
  * Changing `reload` loads the page again inside the same web view (the app does not remount this component to refresh).

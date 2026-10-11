@@ -34,7 +34,7 @@ export const images = {
   progressStudent: require('../assets/images/stitch/progress-student.jpg'),
 } as const;
 
-/** The logo of each language the Code Playground runs, as supplied by the product owner (trimmed PNGs, 256 px). */
+/** The logo of each language BoshPlus Codes runs, as supplied by the product owner (trimmed PNGs, 256 px). */
 export const languageLogos = {
   python: require('../assets/images/languages/python.png'),
   javascript: require('../assets/images/languages/javascript.png'),

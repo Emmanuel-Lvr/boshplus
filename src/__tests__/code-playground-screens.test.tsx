@@ -147,7 +147,7 @@ describe('home', () => {
     const r = render(<CodePlaygroundHome />);
     // The newest program is the one to carry on with; the others are listed under it.
     expect(screenText(r)).toContain('Continue where you stopped');
-    expect(screenText(r)).toContain('Your programs · 2');
+    expect(screenText(r)).toMatch(/Your programs\s*2/);
     expect(screenText(r)).toContain('My marks');
     pressLabel(r, 'My marks, Python');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/code-editor', params: { program: a } });
@@ -602,9 +602,71 @@ describe('showing where it went wrong', () => {
     expect(screenText(r)).not.toContain('print(undefined_name)');
   });
 
+  it('offers a button that goes to the line that went wrong, only while that line is marked', async () => {
+    const id = useCodeStore.getState().create({ language: 'python', files: [{ name: 'main.py', content: 'x = 1\nprint(undefined_name)\n' }] })!;
+    mockParams = { program: id };
+    mockRun = async () => ({ ok: false, lines: [], ms: 3, error: { name: 'NameError', message: "name 'undefined_name' is not defined", line: 2 } });
+    const r = render(<CodeEditorRoute />);
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Go to line 2')).toHaveLength(0);
+    await pressRun(r);
+    expect(screenText(r)).toContain('Fix line 2');
+    const go = r.root.findAll((n) => n.props.accessibilityLabel === 'Go to line 2' && typeof n.props.onPress === 'function');
+    expect(go.length).toBeGreaterThan(0);
+    act(() => {
+      go[0].props.onPress();
+    });
+    act(() => {
+      byLabel(r, 'Code editor, main.py').props.onChangeText('x = 1\nprint(1)\n');
+    });
+    expect(screenText(r)).not.toContain('Fix line 2');
+  });
+
+  it('numbers a new program whose name is already taken', () => {
+    const first = useCodeStore.getState().create({ language: 'python', name: 'Hello, Python', files: [{ name: 'main.py', content: 'print(1)' }] })!;
+    const second = useCodeStore.getState().create({ language: 'python', name: 'Hello, Python', files: [{ name: 'main.py', content: 'print(2)' }] })!;
+    const third = useCodeStore.getState().create({ language: 'python', name: 'Hello, Python', files: [{ name: 'main.py', content: 'print(3)' }] })!;
+    const names = useCodeStore.getState().programs;
+    expect([names[first].name, names[second].name, names[third].name]).toEqual(['Hello, Python', 'Hello, Python 2', 'Hello, Python 3']);
+  });
+
   it('has a labelled button for Ollie', () => {
     mockParams = { program: newProgram('py-hello') };
     expect(screenText(render(<CodeEditorRoute />))).toContain('Ollie');
+  });
+});
+
+describe('the home design', () => {
+  it('shows a caption under each language tile and a tip from Ollie', () => {
+    newProgram('py-hello');
+    const text = screenText(render(<CodePlaygroundHome />));
+    for (const caption of ['Beginner friendly', 'Web and apps', 'HTML and CSS', 'Databases']) expect(text).toContain(caption);
+    expect(text).toContain('Tip from Ollie');
+    expect(text).toContain('Tap to create');
+  });
+
+  it('puts the language of an example beside its title, and sorts programs by name on request', () => {
+    const names = ['Zebra', 'Mango', 'Apple'];
+    names.forEach((n, i) => {
+      const id = newProgram('py-hello');
+      act(() => {
+        useCodeStore.getState().rename(id, n);
+      });
+      useCodeStore.setState((s) => ({ programs: { ...s.programs, [id]: { ...s.programs[id], updatedAt: Date.now() + (names.length - i) * 60_000 } } }));
+    });
+    const r = render(<CodePlaygroundHome />);
+    const order = () => {
+      const labels = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && /^(Zebra|Apple|Mango), Python/.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function');
+      return labels.map((n) => String(n.props.accessibilityLabel).split(',')[0]);
+    };
+    // Zebra is the newest (the one to continue); the others are listed under it, newest first.
+    expect(order().filter((n) => n !== 'Zebra')).toEqual(['Mango', 'Apple']);
+    pressLabel(r, 'Sort by recent. Change');
+    act(() => {
+      // The backdrop contains the menu, so its text matches too: the row itself is the innermost (last) match.
+      r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).includes('Name, A to Z')).slice(-1)[0].props.onPress();
+    });
+    expect(order().filter((n) => n !== 'Zebra')).toEqual(['Apple', 'Mango']);
+    expect(screenText(r)).toContain('Sort by name');
   });
 });
 
@@ -669,6 +731,10 @@ describe('home details', () => {
 
   it('filters the examples by language', () => {
     const r = render(<CodePlaygroundHome />);
+    // "All" shows a taste of the examples, with the rest one tap away.
+    expect(screenText(r)).toContain('Hello, Python');
+    expect(screenText(r)).not.toContain('Write a function');
+    pressLabel(r, 'Show all');
     expect(screenText(r)).toContain('Write a function');
     const chip = r.root.findAll((n) => n.props.accessibilityLabel === 'Web' && typeof n.props.onPress === 'function')[0];
     act(() => {

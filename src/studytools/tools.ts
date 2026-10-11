@@ -94,7 +94,7 @@ export const TOOLS: readonly ToolInfo[] = [
   },
   {
     id: 'code',
-    title: 'Code Playground',
+    title: 'BoshPlus Codes',
     description: 'Write and run code, and build web pages.',
     icon: 'terminal',
     href: '/study-tools/code',

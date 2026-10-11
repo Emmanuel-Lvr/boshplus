@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, TextInput, View, type NativeSyntheticEvent, type TextInputScrollEventData, type TextInputSelectionChangeEventData } from 'react-native';
 
-import { autoIndent, insertAt, lineCount, longestLine, normalizeTyped, type SymbolKey } from '@/studytools/code/edit';
+import { autoIndent, autoPair, autoUnpair, insertAt, lineCount, longestLine, normalizeTyped, type SymbolKey } from '@/studytools/code/edit';
 import { tokenize, type TokenKind } from '@/studytools/code/highlight';
 import type { Grammar } from '@/studytools/code/languages';
 
@@ -118,13 +118,26 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
   const change = useCallback(
     (raw: string) => {
       const previous = latest.current;
+      const caret = selection.current.start;
       const text = normalizeTyped(raw);
-      const indented = autoIndent(previous, text, grammar, selection.current.start);
-      const final = indented?.text ?? text;
+      // Closing brackets and quotes, stepping over a closer, Enter inside {}: the first rule that fits decides.
+      const assisted = autoPair(previous, text, grammar, caret) ?? autoUnpair(previous, text, grammar, caret) ?? autoIndent(previous, text, grammar, caret);
+      const final = assisted?.text ?? text;
+      if (assisted && final === previous) {
+        // The typed character was swallowed (typed over a closer). Show it first so the field and the text agree, then take it away.
+        latest.current = text;
+        onChangeText(text);
+        setTimeout(() => {
+          latest.current = final;
+          onChangeText(final);
+          moveCaret(assisted.cursor);
+        }, 0);
+        return;
+      }
       latest.current = final;
       onChangeText(final);
-      if (indented) moveCaret(indented.cursor);
-      else if (text !== raw) moveCaret(Math.min(final.length, selection.current.start + (text.length - raw.length) + 1));
+      if (assisted) moveCaret(assisted.cursor);
+      else if (text !== raw) moveCaret(Math.min(final.length, caret + (text.length - raw.length) + 1));
     },
     [grammar, moveCaret, onChangeText],
   );

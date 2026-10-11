@@ -1,5 +1,5 @@
 /**
- * What the Code Playground can really run: everything listed here works. (Java, SQL and the rest are not here because there
+ * What BoshPlus Codes can really run: everything listed here works. (Java, SQL and the rest are not here because there
  * is no way to run them on a phone.) C and C++ run in a small interpreter for the beginner subset, and say so.
  */
 

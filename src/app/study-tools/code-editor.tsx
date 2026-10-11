@@ -47,8 +47,8 @@ export default function CodeEditorRoute() {
         <EmptyState
           icon="code_off"
           title="Program not found"
-          body="It may have been deleted. Start a new one from the Code Playground."
-          action={<TactileButton label="Back to the Playground" tone="soft" size="sm" onPress={() => router.replace('/study-tools/code')} />}
+          body="It may have been deleted. Start a new one from BoshPlus Codes."
+          action={<TactileButton label="Back to BoshPlus Codes" tone="soft" size="sm" onPress={() => router.replace('/study-tools/code')} />}
         />
       </View>
     );
@@ -194,6 +194,16 @@ function Editor({ program }: { program: Program }) {
     }
     // setLines is a state setter (stable): listed because the compiler infers it.
   }, [setLines, pageSession]);
+
+  /** Puts the caret on the line that went wrong (this raises the keyboard and scrolls the line into view). */
+  const goToLine = () => {
+    if (!markedLine) return;
+    const rows = code.split('\n');
+    let start = 0;
+    for (let i = 0; i < markedLine - 1; i += 1) start += rows[i].length + 1;
+    haptic.select();
+    editor.current?.select(start, start + rows[markedLine - 1].length);
+  };
 
   const allFilesText = () => program.files.map((f) => `/* ${f.name} */\n${files.drafts[f.name] ?? f.content}`).join('\n\n');
   const ask = () => {
@@ -408,7 +418,7 @@ function Editor({ program }: { program: Program }) {
           ) : (
             <ResultPanel title="Output" open={open} onToggle={() => setOpen((v) => !v)} height={(idle ? Math.min(panelHeight, 150) : panelHeight) + (needsInput ? 110 : 0)}>
               {needsInput ? <InputBox language={program.language} value={program.input} onChange={(t) => setInput(program.id, t)} /> : null}
-              <OutputBody language={program.language as 'python' | 'javascript' | 'c' | 'cpp' | 'sql'} phase={phase} message={runner.message} result={result} limits={language.limits} notes={notes} sourceLine={sourceLine} onAsk={ask} />
+              <OutputBody language={program.language as 'python' | 'javascript' | 'c' | 'cpp' | 'sql'} phase={phase} message={runner.message} result={result} limits={language.limits} notes={notes} sourceLine={sourceLine} onAsk={ask} onGoToLine={markedLine ? goToLine : undefined} />
             </ResultPanel>
           )
         ) : null}

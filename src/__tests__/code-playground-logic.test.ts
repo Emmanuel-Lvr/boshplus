@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join as join_ } from 'node:path';
 
 import { findUnsupported, prepareCpp, stripLiterals } from '@/studytools/code/cppCheck';
-import { autoIndent, insertAt, normalizeTyped, symbolKeys } from '@/studytools/code/edit';
+import { autoIndent, autoPair, autoUnpair, insertAt, normalizeTyped, symbolKeys } from '@/studytools/code/edit';
 import { EXAMPLES, examplesFor, starterFor } from '@/studytools/code/examples';
 import { tokenize } from '@/studytools/code/highlight';
 import { asksForInput, fileLabel, getLanguage, grammarFor, isLanguageId, LANGUAGES } from '@/studytools/code/languages';
@@ -13,6 +13,83 @@ import { composeWebPage, cppRunnerPage, describeError, hintFor, javascriptRunner
 
 const join = (code: string, g: Parameters<typeof tokenize>[1]) => tokenize(code, g).map((t) => t.text).join('');
 const kinds = (code: string, g: Parameters<typeof tokenize>[1]) => tokenize(code, g).filter((t) => t.kind !== 'plain').map((t) => `${t.kind}:${t.text}`);
+
+describe('typing assist', () => {
+  // The text before, and after one character was typed at `at`.
+  const type = (prev: string, at: number, ch: string) => ({ prev, next: prev.slice(0, at) + ch + prev.slice(at), at });
+
+  it('brings the closer of a bracket, with the caret between', () => {
+    const t = type('print', 5, '(');
+    expect(autoPair(t.prev, t.next, 'python', t.at)).toEqual({ text: 'print()', cursor: 6 });
+    const u = type('x = ', 4, '[');
+    expect(autoPair(u.prev, u.next, 'python', u.at)).toEqual({ text: 'x = []', cursor: 5 });
+    const v = type('if (a)', 6, '{');
+    expect(autoPair(v.prev, v.next, 'clike', v.at)).toEqual({ text: 'if (a){}', cursor: 7 });
+  });
+
+  it('does not bring a closer in front of a word', () => {
+    const t = type('foo', 0, '(');
+    expect(autoPair(t.prev, t.next, 'js', t.at)).toBeNull();
+    // Before a closer or a space it does.
+    const u = type('f()', 2, '(');
+    expect(autoPair(u.prev, u.next, 'js', u.at)).toEqual({ text: 'f(())', cursor: 3 });
+  });
+
+  it('steps over a closer that is already there instead of adding another', () => {
+    const t = type('print()', 6, ')');
+    expect(autoPair(t.prev, t.next, 'python', t.at)).toEqual({ text: 'print()', cursor: 7 });
+    const q = type('s = ""', 5, '"');
+    expect(autoPair(q.prev, q.next, 'python', q.at)).toEqual({ text: 's = ""', cursor: 6 });
+  });
+
+  it('closes a string, but treats a quote inside a word as an apostrophe', () => {
+    const t = type('print(', 6, '"');
+    expect(autoPair(t.prev, t.next, 'python', t.at)).toEqual({ text: 'print(""', cursor: 7 });
+    const word = type("# don", 5, "'");
+    expect(autoPair(word.prev, word.next, 'python', word.at)).toBeNull();
+    // A Python string prefix still starts a string.
+    const f = type('x = f', 5, '"');
+    expect(autoPair(f.prev, f.next, 'python', f.at)).toEqual({ text: 'x = f""', cursor: 6 });
+    // A third quote in a row is a triple quote, not a new pair.
+    const triple = type('x = ""', 6, '"');
+    expect(autoPair(triple.prev, triple.next, 'python', triple.at)).toBeNull();
+    // SQL strings use single quotes; a backtick pairs only in JavaScript.
+    const sql = type("WHERE name = ", 13, "'");
+    expect(autoPair(sql.prev, sql.next, 'sql', sql.at)).toEqual({ text: "WHERE name = ''", cursor: 14 });
+    const tick = type('const a = ', 10, '`');
+    expect(autoPair(tick.prev, tick.next, 'js', tick.at)?.text).toBe('const a = ``');
+    expect(autoPair(tick.prev, tick.next, 'python', tick.at)).toBeNull();
+  });
+
+  it('puts a closing brace typed on an indented empty line one level back', () => {
+    const t = type('int main() {\n    return 0;\n    ', 31, '}');
+    expect(autoPair(t.prev, t.next, 'clike', t.at)).toEqual({ text: 'int main() {\n    return 0;\n}', cursor: 28 });
+    // Not in the middle of a line.
+    const u = type('    x = ', 8, '}');
+    expect(autoPair(u.prev, u.next, 'js', u.at)).toBeNull();
+  });
+
+  it('does nothing for plain typing, pastes and deletions', () => {
+    expect(autoPair('ab', 'abc', 'python', 2)).toBeNull();
+    expect(autoPair('ab', 'a(b)', 'python', 1)).toBeNull();
+    expect(autoPair('abc', 'ab', 'python', 3)).toBeNull();
+    expect(autoPair('a', 'a\n', 'js', 1)).toBeNull();
+  });
+
+  it('removes both halves when backspace hits an empty pair', () => {
+    expect(autoUnpair('print()', 'print)', 'python', 6)).toEqual({ text: 'print', cursor: 5 });
+    expect(autoUnpair('s = ""', 's = "', 'python', 5)).toEqual({ text: 's = ', cursor: 4 });
+    // Only an empty pair: a bracket with something inside, or no caret, is left alone.
+    expect(autoUnpair('f(x)', 'fx)', 'js', 2)).toBeNull();
+    expect(autoUnpair('print()', 'print)', 'python')).toBeNull();
+  });
+
+  it('opens a block with Enter between braces, and puts the closer under the opener', () => {
+    expect(autoIndent('int main() {}', 'int main() {\n}', 'clike', 12)).toEqual({ text: 'int main() {\n    \n}', cursor: 17 });
+    expect(autoIndent('  if (a) {}', '  if (a) {\n}', 'js', 10)).toEqual({ text: '  if (a) {\n      \n  }', cursor: 17 });
+    expect(autoIndent('x = []', 'x = [\n]', 'python', 5)).toEqual({ text: 'x = [\n    \n]', cursor: 10 });
+  });
+});
 
 describe('page sessions', () => {
   it('stamps every page with the session of the screen it was built for, and only letters and digits', () => {

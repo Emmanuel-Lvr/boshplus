@@ -129,6 +129,7 @@ export function OutputBody({
   notes,
   sourceLine,
   onAsk,
+  onGoToLine,
 }: {
   language: Exclude<LanguageId, 'web'>;
   phase: Phase;
@@ -142,6 +143,8 @@ export function OutputBody({
   /** The text of the line that went wrong, to show with the error. */
   sourceLine?: string | null;
   onAsk: () => void;
+  /** Jump to the line that went wrong, so the student can fix it. */
+  onGoToLine?: () => void;
 }) {
   const printWord = language === 'python' ? 'print(...)' : language === 'javascript' ? 'console.log(...)' : language === 'c' ? 'printf(...)' : language === 'sql' ? 'SELECT ...' : 'cout << ...';
   let body: ReactNode;
@@ -204,9 +207,16 @@ export function OutputBody({
               {result.error.message}
             </RNText>
             {hint ? <RNText style={{ color: '#e2e8f0', fontSize: 14, lineHeight: 20 }}>{hint}</RNText> : null}
-            <Pressable accessibilityRole="button" onPress={onAsk} style={{ alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' }}>
-              <RNText style={{ color: '#a5b4fc', fontWeight: '800', fontSize: 14 }}>Ask Ollie to help</RNText>
-            </Pressable>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18 }}>
+              {onGoToLine && result.error.line ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Go to line ${result.error.line}`} onPress={onGoToLine} style={{ minHeight: 40, justifyContent: 'center' }}>
+                  <RNText style={{ color: '#a5b4fc', fontWeight: '800', fontSize: 14 }}>Fix line {result.error.line}</RNText>
+                </Pressable>
+              ) : null}
+              <Pressable accessibilityRole="button" onPress={onAsk} style={{ minHeight: 40, justifyContent: 'center' }}>
+                <RNText style={{ color: '#a5b4fc', fontWeight: '800', fontSize: 14 }}>Ask Ollie to help</RNText>
+              </Pressable>
+            </View>
           </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
