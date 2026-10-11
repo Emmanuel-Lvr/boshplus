@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
@@ -27,6 +27,7 @@ const ROUNDS = [1, 2, 3, 4, 5, 6];
 /** The Study Room lobby: start a room, join one with a code, or study alone. */
 export default function StudyRoomLobby() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ code?: string }>();
   useToolUsed('room');
   const account = useAccountId();
   const subjects = useAcademicStore((s) => s.profile?.subjects) ?? NO_SUBJECTS;
@@ -37,7 +38,10 @@ export default function StudyRoomLobby() {
   const [focus, setFocus] = useState('25');
   const [rest, setRest] = useState('5');
   const [rounds, setRounds] = useState('4');
-  const [code, setCode] = useState('');
+  // A code in the link someone shared (boshplus://study-tools/room?code=K7M3QP) is put in the box, ready to join.
+  const invited = typeof params.code === 'string' ? params.code.replace(/[\s-]+/g, '').toUpperCase() : '';
+  const invitedCode = /^[A-Z0-9]{6}$/.test(invited) ? invited : '';
+  const [code, setCode] = useState(invitedCode);
   const [busy, setBusy] = useState<'create' | 'join' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   /** The room the student is already in (so they can go back to it), once the server has said. */
@@ -121,6 +125,18 @@ export default function StudyRoomLobby() {
           </View>
           <Image source={images.reading} contentFit="contain" style={{ width: 72, height: 86 }} accessibilityLabel="Ollie reading" />
         </View>
+
+        {invitedCode && code === invitedCode ? (
+          <View className="gap-2 rounded-3xl p-space-md" style={{ backgroundColor: colors['secondary-fixed'] }}>
+            <Text variant="headline-sm" weight="900" style={{ color: colors['on-secondary-fixed'] }}>
+              You are invited to a study room
+            </Text>
+            <Text variant="body-sm" style={{ color: colors['on-secondary-fixed'] }}>
+              Room {invitedCode.slice(0, 3)} {invitedCode.slice(3)}. {account ? 'Press Join to go in.' : 'Sign in to your BoshPlus account to join it.'}
+            </Text>
+            <TactileButton label={busy === 'join' ? 'Joining...' : 'Join this room'} tone="success" size="md" leadingIcon="login" disabled={!account || busy !== null} onPress={join} />
+          </View>
+        ) : null}
 
         {current ? (
           <Pressable

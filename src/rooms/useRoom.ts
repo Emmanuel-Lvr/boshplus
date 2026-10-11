@@ -7,12 +7,10 @@ import { recordLab } from '@/studytools/game/store';
 
 import { roomApi, RoomError, type Cheer, type RoomApi, type RoomJson } from './api';
 import { useRoomStats } from './store';
-import { blockStartMs, timerAt, type TimerState } from './timer';
+import { timerAt, type TimerState } from './timer';
 
 /** How often a room is read. Reading is also how a phone says "I am here". */
 export const POLL_MS = 6000;
-/** A phone that has not been heard from for this long has been away: a focus block it was away for does not count. */
-export const AWAY_MS = 30_000;
 /** To count a focus block a student must have been there for the start of it: within this fraction of its length. */
 export const LATE_FRACTION = 0.2;
 
@@ -48,22 +46,34 @@ export interface RoomView {
   };
 }
 
-/** Counts finished focus blocks for the student, as long as they were there for them. Used by both kinds of room. */
-function useFocusRewards(roomId: string | null, settings: RoomSettings | null, startedMs: number | null, timer: TimerState, nowMs: number, present: boolean, localNow: number) {
+/**
+ * Counts finished focus blocks for the student. A block counts when they were in the room at its start: this screen was in
+ * front and had the room within the first fifth of the block. Locking the phone or looking away afterwards does not lose it
+ * (a locked phone cannot be told from another app, and the daily cap on Lab XP bounds what that could ever be worth). A block
+ * the student joined late, or one from before the timer was restarted, does not count. Used by both kinds of room.
+ */
+function useFocusRewards(roomId: string | null, settings: RoomSettings | null, startedMs: number | null, timer: TimerState, inFront: boolean, localNow: number) {
   const countBlock = useRoomStats((s) => s.countBlock);
-  // The server time since which this phone has been continuously here.
-  const presentSince = useRef<number | null>(null);
-  const lastSeen = useRef<number | null>(null);
+  const last = useRoomStats((s) => s.last);
+  // The blocks (0-based) of the current run of the timer that this phone was there for the start of.
+  const atStart = useRef<Set<number>>(new Set());
+  const runStartedMs = useRef<number | null>(null);
   const previousPhase = useRef<TimerState['phase'] | null>(null);
   const previousBlocks = useRef<number | null>(null);
-  const last = useRoomStats((s) => s.last);
 
+  // Who was there for the start of the block now running.
   useEffect(() => {
-    if (present) {
-      if (lastSeen.current === null || nowMs - lastSeen.current > AWAY_MS) presentSince.current = nowMs;
-      lastSeen.current = nowMs;
+    if (runStartedMs.current !== startedMs) {
+      // The timer was started again (or stopped): blocks of the earlier run are not this one's.
+      runStartedMs.current = startedMs;
+      atStart.current = new Set();
+      // Blocks already finished when this run was first seen are not this screen's to count.
+      previousBlocks.current = timer.blocksDone;
     }
-  }, [present, nowMs]);
+    if (!inFront || startedMs === null || !settings || timer.phase !== 'focus') return;
+    const intoBlock = settings.focusSec - timer.remainingSec;
+    if (intoBlock <= settings.focusSec * LATE_FRACTION) atStart.current.add(timer.round - 1);
+  }, [inFront, startedMs, settings, timer.phase, timer.round, timer.remainingSec, timer.blocksDone]);
 
   useEffect(() => {
     // Phase changes are felt, not just seen: a tap, and a sound when a block ends.
@@ -82,17 +92,15 @@ function useFocusRewards(roomId: string | null, settings: RoomSettings | null, s
     const done = timer.blocksDone;
     const before = previousBlocks.current;
     previousBlocks.current = done;
-    // Only a block that finished while this screen was watching: the first reading just sets the baseline.
-    if (before === null || done <= before || !roomId || !settings || startedMs === null) return;
-    const block = done - 1;
-    const start = blockStartMs(settings, startedMs, block);
-    const here = presentSince.current;
-    const wasThere = here !== null && here <= start + settings.focusSec * 1000 * LATE_FRACTION && lastSeen.current !== null && nowMs - lastSeen.current <= AWAY_MS;
-    if (!wasThere) return;
-    if (countBlock(roomId, block, settings.focusSec / 60)) {
-      recordLab('focus', `${roomId}:${block}`);
+    // The first reading only sets the baseline: a block that finished before this screen looked is not its to count.
+    if (before === null || done <= before || !roomId || !settings) return;
+    // Every block that finished since the last look (there can be more than one after a long lock), each only if the
+    // student was there for its start.
+    for (let block = before; block < done; block += 1) {
+      if (!atStart.current.has(block)) continue;
+      if (countBlock(roomId, block, settings.focusSec / 60)) recordLab('focus', `${roomId}:${block}`);
     }
-  }, [timer.blocksDone, roomId, settings, startedMs, nowMs, countBlock]);
+  }, [timer.blocksDone, roomId, settings, countBlock]);
 
   // "Block done" is shown for a few seconds after it counted.
   return last && last.roomId === roomId && localNow - last.at < 6000 ? { block: last.block, xp: 5, key: `${last.roomId}:${last.block}` } : null;
@@ -109,7 +117,6 @@ export function useRemoteRoom(roomId: string, api: RoomApi = roomApi): RoomView 
   const [active, setActive] = useState(isFront(AppState.currentState));
   const [incoming, setIncoming] = useState<RoomView['incoming']>(null);
   const shownCheers = useRef(new Set<string>());
-  const [lastOk, setLastOk] = useState<number | null>(null);
 
   const apply = useCallback((answer: { room: RoomJson; offsetMs: number }) => {
     setRoom(answer.room);
@@ -117,7 +124,6 @@ export function useRemoteRoom(roomId: string, api: RoomApi = roomApi): RoomView 
     setStatus('ready');
     setReconnecting(false);
     setError(null);
-    setLastOk(Date.now());
     // A cheer from someone else, shown once.
     for (const m of answer.room.members) {
       if (m.you || !m.cheer || !m.cheerAt) continue;
@@ -180,8 +186,8 @@ export function useRemoteRoom(roomId: string, api: RoomApi = roomApi): RoomView 
   const settings = useMemo<RoomSettings | null>(() => (room ? { focusSec: room.focusSec, breakSec: room.breakSec, rounds: room.rounds } : null), [room?.focusSec, room?.breakSec, room?.rounds]); // eslint-disable-line react-hooks/exhaustive-deps
   const startedMs = room?.startedAt ? Date.parse(room.startedAt) : null;
   const timer = useMemo(() => (settings ? timerAt(settings, startedMs, nowMs) : timerAt({ focusSec: 1500, breakSec: 300, rounds: 4 }, null, nowMs)), [settings, startedMs, nowMs]);
-  const present = active && lastOk !== null && tick - lastOk <= AWAY_MS;
-  const finishedBlock = useFocusRewards(room?.id ?? null, settings, startedMs, timer, nowMs, present, tick);
+  // In the room: the app is in front and the room has been read at least once (the signal may be down, and that is fine).
+  const finishedBlock = useFocusRewards(room?.id ?? null, settings, startedMs, timer, active && room !== null, tick);
 
   // Something changed (a cheer was shown for a while): let it go.
   useEffect(() => {
@@ -255,7 +261,7 @@ export function useSoloRoom(settings: RoomSettings & { subject: string; code?: s
   );
   const timerSettings = useMemo(() => ({ focusSec: settings.focusSec, breakSec: settings.breakSec, rounds: settings.rounds }), [settings.focusSec, settings.breakSec, settings.rounds]);
   const timer = useMemo(() => timerAt(timerSettings, startedMs, tick), [timerSettings, startedMs, tick]);
-  const finishedBlock = useFocusRewards(id, timerSettings, startedMs, timer, tick, active, tick);
+  const finishedBlock = useFocusRewards(id, timerSettings, startedMs, timer, active, tick);
 
   const actions = useMemo(
     () => ({

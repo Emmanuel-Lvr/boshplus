@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
 import { CHEER_INFO, CHEER_ORDER, lengthText, prettyCode } from '@/rooms/format';
 import { clock, totalSec } from '@/rooms/timer';
+import { cancelRoomAlerts, useRoomAlerts } from '@/rooms/useRoomAlerts';
 import { useRemoteRoom, useSoloRoom, type RoomView } from '@/rooms/useRoom';
 import { BREAK_MINUTES, FOCUS_MINUTES, MAX_ROUNDS } from '@/rooms/constants';
 import { colors } from '@/theme';
@@ -59,6 +60,10 @@ function SoloRoom({ focusSec, breakSec, rounds, subject }: { focusSec: number; b
 function RemoteRoom({ id }: { id: string }) {
   const router = useRouter();
   const view = useRemoteRoom(id);
+  // A room that has ended must not go on sending "break time".
+  useEffect(() => {
+    if (view.status === 'gone') void cancelRoomAlerts();
+  }, [view.status]);
   if (view.status === 'gone') {
     return (
       <View className="flex-1 justify-center bg-surface p-gutter">
@@ -111,17 +116,24 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
     return () => clearTimeout(t);
   }, [copied]);
 
+  const alerts = useRoomAlerts({ focusSec: room.focusSec, breakSec: room.breakSec, rounds: room.rounds }, room.startedAt ? Date.parse(room.startedAt) : null, view.nowMs, timer.phase === 'done');
+
   const phaseColor = timer.phase === 'break' ? BREAK_COLOR : timer.phase === 'done' ? GOOD : colors.primary;
   const progress = timer.lengthSec > 0 ? Math.min(1, Math.max(0, 1 - timer.remainingSec / timer.lengthSec)) : timer.phase === 'done' ? 1 : 0;
   const here = room.members.filter((m) => m.here).length;
   const owner = room.members.find((m) => m.owner);
 
   const ollieLine = useMemo(() => {
-    if (timer.phase === 'waiting') return solo ? 'Press Start when you are ready. I will keep the time.' : room.owner ? 'Press Start when everyone is here.' : `Waiting for ${owner?.name ?? 'the room owner'} to start.`;
+    if (timer.phase === 'waiting') {
+      if (solo) return 'Press Start when you are ready. I will keep the time.';
+      if (room.owner) return 'Press Start when everyone is here.';
+      if (owner && !owner.here) return `${owner.name} is away from the room. The timer starts when they are back.`;
+      return `Waiting for ${owner?.name ?? 'the room owner'} to start.`;
+    }
     if (timer.phase === 'focus') return 'Focus. Put the phone down and I will keep the time.';
     if (timer.phase === 'break') return 'Break. Stand up, stretch and drink some water.';
     return solo ? 'All rounds done. Well done!' : 'All rounds done. Well done, everyone!';
-  }, [timer.phase, room.owner, owner?.name, solo]);
+  }, [timer.phase, room.owner, owner, solo]);
 
   const leave = () =>
     Alert.alert(solo ? 'Stop this session?' : 'Leave the room?', solo ? 'Your timer will stop.' : 'You can join again with the code while the room is open.', [
@@ -130,6 +142,7 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
         text: solo ? 'Stop' : 'Leave',
         style: 'destructive',
         onPress: async () => {
+          await cancelRoomAlerts();
           await view.actions.leave();
           if (router.canGoBack()) router.back();
           else router.replace('/study-tools/room');
@@ -139,7 +152,7 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
 
   const share = async () => {
     haptic.tap();
-    await Share.share({ message: `Study with me on BoshPlus! Join my study room with the code ${room.code}.` }).catch(() => {});
+    await Share.share({ message: `Study with me on BoshPlus! Join my study room with the code ${room.code}.\n\nOr open: boshplus://study-tools/room?code=${room.code}` }).catch(() => {});
   };
   const copy = async () => {
     await Clipboard.setStringAsync(room.code);
@@ -252,6 +265,8 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
               onPress={() => {
                 ease();
                 void view.actions.start();
+                // The first time, the phone asks whether alerts may be shown (while the screen is off).
+                void alerts.ask();
               }}
             />
           ) : (
@@ -275,6 +290,29 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
               }
             />
           )
+        ) : null}
+
+        {/* Alerts with the screen off */}
+        {timer.phase !== 'done' && alerts.permission === 'undetermined' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Allow alerts for breaks"
+            onPress={() => void alerts.ask()}
+            className="flex-row items-center gap-space-sm rounded-2xl p-3"
+            style={{ backgroundColor: colors['secondary-fixed'] }}
+          >
+            <Icon name="notifications" size={22} color={colors['on-secondary-fixed']} />
+            <Text variant="body-sm" weight="700" className="min-w-0 flex-1" style={{ color: colors['on-secondary-fixed'] }}>
+              Get an alert when it is break time, even with the screen off.
+            </Text>
+            <Text variant="label-md" weight="900" style={{ color: colors['on-secondary-fixed'] }}>
+              Allow
+            </Text>
+          </Pressable>
+        ) : timer.phase !== 'done' && alerts.permission === 'denied' ? (
+          <Text variant="label-md" className="text-on-surface-variant">
+            Alerts are off for BoshPlus in your phone settings, so you will not hear when a break starts with the screen off.
+          </Text>
         ) : null}
 
         {/* Invite */}

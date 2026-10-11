@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { Alert } from 'react-native';
+import { Alert, AppState, Share } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import StudyRoomLobby from '@/app/study-tools/room';
 import RoomLiveRoute from '@/app/study-tools/room-live';
 import { roomApi, RoomError, type RoomApi, type RoomJson } from '@/rooms/api';
+import { roomAlertPlatform, type RoomAlertPlatform } from '@/rooms/alertsPlatform';
 import { useRoomStats } from '@/rooms/store';
 import { useRemoteRoom, type RoomView } from '@/rooms/useRoom';
 import { useLabStore } from '@/studytools/game/store';
@@ -16,6 +17,11 @@ let mockParams: Record<string, string> = {};
 let mockAccount: string | null = 'user_me';
 /** The fake server: the module's `roomApi`, every call a mock. */
 const mockApi = roomApi as unknown as { [K in keyof RoomApi]: jest.MockedFunction<RoomApi[K]> };
+/** The phone's notifications, every call a mock. */
+const mockAlerts = roomAlertPlatform as unknown as { [K in keyof RoomAlertPlatform]: jest.MockedFunction<RoomAlertPlatform[K]> };
+/** What the app was told about being in front or not (a locked phone says 'background'). */
+let appStateHandlers: ((state: string) => void)[] = [];
+const setAppState = (state: string) => act(() => appStateHandlers.forEach((h) => h(state)));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
@@ -27,6 +33,9 @@ jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/hooks/use-keyboard-height', () => ({ useKeyboardHeight: () => 0 }));
 jest.mock('@/rooms/useAccount', () => ({ useAccountId: () => mockAccount }));
+jest.mock('@/rooms/alertsPlatform', () => ({
+  roomAlertPlatform: { permission: jest.fn(), request: jest.fn(), replace: jest.fn(), cancel: jest.fn() },
+}));
 jest.mock('@/rooms/api', () => {
   const actual = jest.requireActual('@/rooms/api') as typeof import('@/rooms/api');
   const fn = () => jest.fn();
@@ -104,6 +113,16 @@ beforeEach(() => {
   mockParams = {};
   mockAccount = 'user_me';
   Object.values(mockApi).forEach((f) => f.mockReset());
+  Object.values(mockAlerts).forEach((f) => f.mockReset());
+  mockAlerts.permission.mockResolvedValue('granted');
+  mockAlerts.request.mockResolvedValue('granted');
+  mockAlerts.replace.mockResolvedValue(undefined);
+  mockAlerts.cancel.mockResolvedValue(undefined);
+  appStateHandlers = [];
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_type: string, handler: (s: string) => void) => {
+    appStateHandlers.push(handler);
+    return { remove: () => void (appStateHandlers = appStateHandlers.filter((h) => h !== handler)) };
+  }) as never);
   mockApi.state.mockResolvedValue(answer());
   mockApi.mine.mockResolvedValue(null);
   mockApi.leave.mockResolvedValue(undefined);
@@ -314,12 +333,178 @@ describe('focus blocks that count', () => {
     expect(useLabStore.getState().totals.focus ?? 0).toBe(0);
   });
 
-  it('does not count a block that finished while this phone could not be reached', async () => {
+  it('still counts a block when the phone was locked during it (the student was there for its start)', async () => {
+    const view = await watch(5);
+    await passTime(60_000);
+    setAppState('background');
+    // The phone is locked for the rest of the block, then the screen comes back after the break has begun.
+    await act(async () => {
+      jest.setSystemTime(Date.now() + 1_450_000);
+    });
+    setAppState('active');
+    await passTime(10_000);
+    expect(view().timer.phase).toBe('break');
+    expect(useRoomStats.getState().blocks).toBe(1);
+    expect(useLabStore.getState().totals.focus).toBe(1);
+  });
+
+  it('counts a block when the signal dropped but the screen stayed on', async () => {
     const view = await watch(5);
     mockApi.state.mockRejectedValue(new RoomError(0, 'offline', 'No connection'));
     await passTime(1_500_000);
     expect(view().timer.phase).toBe('break');
+    expect(view().reconnecting).toBe(true);
+    expect(useRoomStats.getState().blocks).toBe(1);
+  });
+
+  it('does not count a block of an earlier run when the timer was started again', async () => {
+    let startedAt = new Date(Date.now() - 5000).toISOString();
+    mockApi.state.mockImplementation(async () => answer({ startedAt }));
+    let view!: RoomView;
+    render(<Probe onView={(v) => (view = v)} />);
+    await settle();
+    await passTime(100_000);
+    // The owner stops and starts the timer again: a fresh run, 20 minutes "ahead" of where this phone's first block was.
+    startedAt = new Date(Date.now() - 1_400_000).toISOString();
+    await passTime(10_000);
+    expect(view.timer.phase).toBe('focus');
+    // That run's first block was already well under way when this phone first saw it: not counted.
+    await passTime(200_000);
     expect(useRoomStats.getState().blocks).toBe(0);
+  });
+});
+
+describe('alerts with the screen off', () => {
+  const open = async () => {
+    mockParams = { id: ID };
+    const r = render(<RoomLiveRoute />);
+    await settle();
+    return r;
+  };
+
+  it('schedules every coming change of phase when the timer is running', async () => {
+    mockApi.state.mockResolvedValue(answer({ startedAt: new Date(Date.now() - 10_000).toISOString() }));
+    await open();
+    expect(mockAlerts.replace).toHaveBeenCalledTimes(1);
+    const planned = mockAlerts.replace.mock.calls[0][0];
+    expect(planned.map((a) => a.title)).toEqual(['Break time', 'Back to focus', 'Break time', 'Back to focus', 'Break time', 'Back to focus', 'Session finished']);
+    // The first goes in about 24 min 50 s, in the phone's clock.
+    expect(planned[0].at.getTime() - Date.now()).toBeGreaterThan(1_480_000);
+    expect(planned[0].at.getTime() - Date.now()).toBeLessThan(1_495_000);
+  });
+
+  it('uses the phone\'s clock for the time of the alert even when the server\'s is ahead', async () => {
+    // The server's clock is 10 minutes ahead of the phone; the room was started 10 s ago on the server's clock.
+    mockApi.state.mockResolvedValue(answer({ startedAt: new Date(Date.now() + 600_000 - 10_000).toISOString() }, 600_000));
+    await open();
+    const planned = mockAlerts.replace.mock.calls[0][0];
+    expect(planned[0].at.getTime() - Date.now()).toBeGreaterThan(1_480_000);
+    expect(planned[0].at.getTime() - Date.now()).toBeLessThan(1_495_000);
+  });
+
+  it('schedules nothing while the timer waits, and does not ask on its own', async () => {
+    await open();
+    expect(mockAlerts.replace).not.toHaveBeenCalled();
+    expect(mockAlerts.request).not.toHaveBeenCalled();
+  });
+
+  it('asks the phone for permission when the owner starts the timer, then schedules', async () => {
+    mockAlerts.permission.mockResolvedValue('undetermined');
+    mockAlerts.request.mockImplementation(async () => {
+      mockAlerts.permission.mockResolvedValue('granted');
+      return 'granted';
+    });
+    const running = answer({ startedAt: new Date().toISOString() });
+    mockApi.start.mockImplementation(async () => {
+      mockApi.state.mockResolvedValue(running);
+      return running;
+    });
+    const r = await open();
+    expect(screenText(r)).toContain('Get an alert when it is break time');
+    await pressWords(r, 'Start the timer');
+    await settle();
+    expect(mockAlerts.request).toHaveBeenCalledTimes(1);
+    expect(mockAlerts.replace).toHaveBeenCalled();
+    expect(screenText(r)).not.toContain('Get an alert when it is break time');
+  });
+
+  it('says so when the student has turned alerts off in the phone, and schedules nothing', async () => {
+    mockAlerts.permission.mockResolvedValue('denied');
+    mockApi.state.mockResolvedValue(answer({ startedAt: new Date().toISOString() }));
+    const r = await open();
+    expect(screenText(r)).toContain('Alerts are off for BoshPlus in your phone settings');
+    expect(mockAlerts.replace).not.toHaveBeenCalled();
+  });
+
+  it('removes the alerts when the owner stops the timer, and when the student leaves', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockApi.state.mockResolvedValue(answer({ startedAt: new Date().toISOString() }));
+    const r = await open();
+    expect(mockAlerts.replace).toHaveBeenCalled();
+    // The server now says the timer is stopped.
+    mockApi.state.mockResolvedValue(answer({ startedAt: null }));
+    await passTime(7000);
+    expect(mockAlerts.cancel).toHaveBeenCalled();
+    mockAlerts.cancel.mockClear();
+    await pressLabel(r, 'Leave the room');
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    await act(async () => {
+      await buttons.find((b) => b.text === 'Leave')?.onPress?.();
+    });
+    expect(mockAlerts.cancel).toHaveBeenCalled();
+  });
+
+  it('removes the alerts of a room that has ended', async () => {
+    mockApi.state.mockResolvedValue(answer({ startedAt: new Date().toISOString() }));
+    await open();
+    mockAlerts.cancel.mockClear();
+    mockApi.state.mockRejectedValue(new RoomError(404, 'not_member', 'gone'));
+    await passTime(7000);
+    expect(mockAlerts.cancel).toHaveBeenCalled();
+  });
+});
+
+describe('inviting a friend', () => {
+  it('shares the code and a link that opens the lobby with it filled in', async () => {
+    const shared = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    mockParams = { id: ID };
+    const r = render(<RoomLiveRoute />);
+    await settle();
+    await pressWords(r, 'Share');
+    expect(shared).toHaveBeenCalledWith({ message: expect.stringContaining('boshplus://study-tools/room?code=K7M3QP') });
+    expect(shared.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('code K7M3QP') });
+  });
+
+  it('opens the lobby from a link with the code ready, and joins on one press', async () => {
+    mockParams = { code: 'k7m3qp' };
+    mockApi.join.mockResolvedValue(answer());
+    const r = render(<StudyRoomLobby />);
+    await settle();
+    expect(screenText(r)).toContain('You are invited to a study room');
+    expect(screenText(r)).toContain('Room K7M 3QP');
+    await pressWords(r, 'Join this room');
+    await settle();
+    expect(mockApi.join).toHaveBeenCalledWith('K7M3QP');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/room-live', params: { id: ID } });
+  });
+
+  it('ignores a link whose code is not a code', async () => {
+    mockParams = { code: 'hello' };
+    const r = render(<StudyRoomLobby />);
+    await settle();
+    expect(screenText(r)).not.toContain('You are invited');
+  });
+});
+
+describe('a room whose owner is away', () => {
+  it('says so while the timer waits, instead of just "waiting"', async () => {
+    mockApi.state.mockResolvedValue(
+      answer({ owner: false, members: [{ name: 'Ben', level: 2, here: false, you: false, owner: true, cheer: null, cheerAt: null }, { name: 'Ada', level: 3, here: true, you: true, owner: false, cheer: null, cheerAt: null }] }),
+    );
+    mockParams = { id: ID };
+    const r = render(<RoomLiveRoute />);
+    await settle();
+    expect(screenText(r)).toContain('Ben is away from the room. The timer starts when they are back.');
   });
 });
 
