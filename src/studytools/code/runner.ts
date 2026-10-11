@@ -25,6 +25,18 @@ export const JSCPP_URL = `https://cdn.jsdelivr.net/gh/felixhao28/JSCPP@${JSCPP_C
  */
 export const SQLJS_VERSION = '1.10.3';
 export const SQLJS_BASE = `https://cdn.jsdelivr.net/npm/sql.js@${SQLJS_VERSION}/dist/`;
+
+/**
+ * The files each runtime is made of. The app keeps its own copy of them on the phone (see runtimeCache.ts) and hands them to
+ * the page, so a student who has run a language once can run it again with no network at all.
+ */
+export const PACK_FILES = {
+  python: ['pyodide.asm.js', 'pyodide.js', 'pyodide-lock.json', 'python_stdlib.zip', 'pyodide.asm.wasm'],
+  cpp: ['JSCPP.es5.min.js'],
+  sql: ['sql-wasm.js', 'sql-wasm.wasm'],
+} as const;
+
+export type PackEngine = keyof typeof PACK_FILES;
 export const SQL_TIMEOUT_MS = 8000;
 /** Rows shown for one result table. */
 export const MAX_TABLE_ROWS = 100;
@@ -247,6 +259,33 @@ export function hintFor(error: RunError | undefined, language: 'python' | 'javas
  */
 const stamp = (page: string, session: string): string => page.replace(/__BOSH_SESSION__/g, session.replace(/[^A-Za-z0-9]/g, ''));
 
+/**
+ * What a page that gets its runtime from the app (rather than from the CDN) needs: ask the app for the files, run them, and
+ * fall back to the CDN when the app has none. Inside the page's own function, after `post` exists.
+ */
+const PACK_HELPERS = `
+var needPack = function (engine, names, done) {
+  var timer = setTimeout(function () { window.removeEventListener('message', onPack); done(null); }, 90000);
+  var onPack = function (e) {
+    var d = e.data;
+    if (!d || !d.boshPack || d.boshPack.engine !== engine) return;
+    window.removeEventListener('message', onPack);
+    clearTimeout(timer);
+    done(d.boshPack.files || null);
+  };
+  window.addEventListener('message', onPack);
+  post({ type: 'need', engine: engine, names: names });
+};
+var evalBytes = function (bytes) { (0, eval)(new TextDecoder().decode(new Uint8Array(bytes))); };
+var addScript = function (src, then) {
+  var s = document.createElement('script');
+  s.src = src;
+  s.onload = function () { then(); };
+  s.onerror = function () { then(); };
+  document.head.appendChild(s);
+};
+`;
+
 const bridge = `
 // The page runs in a sandboxed frame: it talks to the app through its parent, and gets jobs the same way. (It does not use
 // window.ReactNativeWebView: the host web view may define its own, with a different meaning, in every frame.)
@@ -291,9 +330,9 @@ const STORAGE_SHIM = `<script>
 </script>`;
 
 export const javascriptRunnerPage = (session = ''): string => stamp(javascriptPage(), session);
-export const cppRunnerPage = (session = ''): string => stamp(cppPage(), session);
-export const sqlRunnerPage = (session = ''): string => stamp(sqlPage(), session);
-export const pythonRunnerPage = (session = ''): string => stamp(pythonPage(), session);
+export const cppRunnerPage = (session = '', packed = false): string => stamp(cppPage(packed), session);
+export const sqlRunnerPage = (session = '', packed = false): string => stamp(sqlPage(packed), session);
+export const pythonRunnerPage = (session = '', packed = false): string => stamp(pythonPage(packed), session);
 
 /** The page that runs JavaScript. `window.__run({id, code, stdin})` runs a program and reports with messages. */
 function javascriptPage(): string {
@@ -348,16 +387,13 @@ post({ type: 'ready', version: 'ES2023' });
 }
 
 /** The page that runs C and C++ with the interpreter. It loads the script (checked against its hash), then reports `ready`. */
-function cppPage(): string {
+function cppPage(packed = false): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
-<script src="${JSCPP_URL}"></script>
+${packed ? '' : `<script src="${JSCPP_URL}"></script>`}
 <script>
 (function () {
 ${bridge}
-if (typeof JSCPP === 'undefined') {
-  post({ type: 'fatal', message: 'The C and C++ runner could not be downloaded. Check your internet connection and try again.' });
-  return;
-}
+${packed ? PACK_HELPERS : ''}
 window.__run = function (job) {
   var count = 0;
   var emit = function (stream, text) {
@@ -386,30 +422,56 @@ window.__run = function (job) {
     finish();
   } catch (e) { finish(e); }
 };
-post({ type: 'ready', version: 'JSCPP 2.0.9' });
+var announce = function () {
+  if (typeof JSCPP === 'undefined') {
+    post({ type: 'fatal', message: 'The C and C++ runner could not be downloaded. Check your internet connection and try again.' });
+    return;
+  }
+  post({ type: 'ready', version: 'JSCPP 2.0.9' });
+};
+${packed ? `post({ type: 'status', text: 'Starting the C++ runner...' });
+needPack('cpp', ${JSON.stringify(PACK_FILES.cpp)}, function (files) {
+  if (files) {
+    try { evalBytes(files['JSCPP.es5.min.js']); } catch (e) {}
+  }
+  if (typeof JSCPP === 'undefined') { addScript('${JSCPP_URL}', announce); } else { announce(); }
+});` : 'announce();'}
 })();
 </script></body></html>`;
 }
 
 /** The page that runs SQL with SQLite (sql.js). Every run is a new, empty in-memory database. */
-function sqlPage(): string {
+function sqlPage(packed = false): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
-<script src="${SQLJS_BASE}sql-wasm.js"></script>
+${packed ? '' : `<script src="${SQLJS_BASE}sql-wasm.js"></script>`}
 <script>
 (function () {
 ${bridge}
+${packed ? PACK_HELPERS : ''}
 var SQL = null;
-if (typeof initSqlJs !== 'function') {
-  post({ type: 'fatal', message: 'The SQL engine could not be downloaded. Check your internet connection and try again.' });
-  return;
-}
-post({ type: 'status', text: 'Getting SQL ready (about 0.7 MB, first run only)...' });
-initSqlJs({ locateFile: function (f) { return '${SQLJS_BASE}' + f; } }).then(function (lib) {
-  SQL = lib;
-  post({ type: 'ready', version: 'SQLite' });
-}).catch(function (e) {
-  post({ type: 'fatal', message: 'The SQL engine could not start: ' + String((e && e.message) || e) });
-});
+var boot = function (wasmBinary) {
+  if (typeof initSqlJs !== 'function') {
+    post({ type: 'fatal', message: 'The SQL engine could not be downloaded. Check your internet connection and try again.' });
+    return;
+  }
+  post({ type: 'status', text: ${packed ? "'Starting SQL...'" : "'Getting SQL ready (about 0.7 MB, first run only)...'"} });
+  initSqlJs(wasmBinary ? { wasmBinary: wasmBinary } : { locateFile: function (f) { return '${SQLJS_BASE}' + f; } }).then(function (lib) {
+    SQL = lib;
+    post({ type: 'ready', version: 'SQLite' });
+  }).catch(function (e) {
+    post({ type: 'fatal', message: 'The SQL engine could not start: ' + String((e && e.message) || e) });
+  });
+};
+${packed ? `needPack('sql', ${JSON.stringify(PACK_FILES.sql)}, function (files) {
+  if (files) {
+    try {
+      evalBytes(files['sql-wasm.js']);
+      boot(new Uint8Array(files['sql-wasm.wasm']));
+      return;
+    } catch (e) {}
+  }
+  addScript('${SQLJS_BASE}sql-wasm.js', function () { boot(null); });
+});` : 'boot(null);'}
 window.__run = function (job) {
   if (!SQL) { post({ type: 'done', id: job.id, ms: 0, error: { name: 'RuntimeError', message: 'SQL is not ready yet.' } }); return; }
   var t0 = Date.now();
@@ -452,12 +514,13 @@ window.__run = function (job) {
 }
 
 /** The page that runs Python with Pyodide. It downloads the runtime first, then reports `ready`. */
-function pythonPage(): string {
+function pythonPage(packed = false): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
-<script src="${PYODIDE_BASE}pyodide.js"></script>
+${packed ? '' : `<script src="${PYODIDE_BASE}pyodide.js"></script>`}
 <script>
 (function () {
 ${bridge}
+${packed ? PACK_HELPERS : ''}
 var py = null;
 var PRELUDE = [
   'import builtins, sys',
@@ -474,10 +537,11 @@ var PRELUDE = [
   '    return line',
   'builtins.input = _bosh_input'
 ].join('\\n');
+var boot = function () {
 if (typeof loadPyodide !== 'function') {
   post({ type: 'fatal', message: 'The Python runtime could not be downloaded. Check your internet connection and try again.' });
 } else {
-  post({ type: 'status', text: 'Downloading the Python runtime (about ${PYTHON_DOWNLOAD_MB} MB, first run only)...' });
+  post({ type: 'status', text: ${packed ? "'Starting Python...'" : "'Downloading the Python runtime (about ${PYTHON_DOWNLOAD_MB} MB, first run only)...'"} });
   loadPyodide({ indexURL: '${PYODIDE_BASE}' }).then(function (p) {
     py = p;
     // Compiled under its own file name, so it never shows up as a line of the student's code in a traceback.
@@ -488,6 +552,30 @@ if (typeof loadPyodide !== 'function') {
     post({ type: 'fatal', message: 'The Python runtime could not start: ' + String((e && e.message) || e) });
   });
 }
+};
+${packed ? `needPack('python', ${JSON.stringify(PACK_FILES.python)}, function (files) {
+  if (files) {
+    try {
+      // The runtime asks for its files by address: answer from the copy the app gave us, and leave every other address alone.
+      var base = '${PYODIDE_BASE}';
+      var realFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        var url = typeof input === 'string' ? input : (input && (input.href || input.url)) || '';
+        var name = url.indexOf(base) === 0 ? url.slice(base.length).split('?')[0] : null;
+        if (name && files[name]) {
+          var type = /\\.wasm$/.test(name) ? 'application/wasm' : /\\.json$/.test(name) ? 'application/json' : 'application/octet-stream';
+          return Promise.resolve(new Response(files[name], { status: 200, headers: { 'content-type': type } }));
+        }
+        return realFetch(input, init);
+      };
+      evalBytes(files['pyodide.asm.js']);
+      evalBytes(files['pyodide.js']);
+      boot();
+      return;
+    } catch (e) {}
+  }
+  addScript('${PYODIDE_BASE}pyodide.js', function () { boot(); });
+});` : 'boot();'}
 window.__run = function (job) {
   if (!py) { post({ type: 'done', id: job.id, ms: 0, error: { name: 'RuntimeError', message: 'Python is not ready yet.' } }); return; }
   var count = 0;

@@ -14,7 +14,7 @@ import { seeded, shuffled } from './random';
 /* ------------------------------------------------------------------ constants */
 
 /** What a student can do in a tool that the Lab notices. */
-export type LabAction = 'calc' | 'convert' | 'element' | 'formula' | 'balance' | 'molar' | 'plot' | 'run' | 'solve' | 'trial';
+export type LabAction = 'calc' | 'convert' | 'element' | 'formula' | 'balance' | 'molar' | 'plot' | 'run' | 'solve' | 'redo' | 'trial';
 
 export const TRIAL_LENGTH = 5;
 export const TRIAL_XP_PER_CORRECT = 5;
@@ -28,7 +28,7 @@ export const MAX_TRIAL_XP = TRIAL_LENGTH * TRIAL_XP_PER_CORRECT + TRIAL_PERFECT_
  * pays more. All of it together stops at `DAILY_ACTION_XP_CAP` a day, so mashing the calculator cannot out-earn a lesson.
  */
 export const DAILY_ACTION_XP_CAP = 30;
-export const ACTION_XP: Record<Exclude<LabAction, 'trial'>, number> = { calc: 2, convert: 2, balance: 5, molar: 5, plot: 5, run: 5, solve: 10, element: 0, formula: 0 };
+export const ACTION_XP: Record<Exclude<LabAction, 'trial'>, number> = { calc: 2, convert: 2, balance: 5, molar: 5, plot: 5, run: 5, solve: 10, redo: 0, element: 0, formula: 0 };
 export const DISCOVERY_XP = 10;
 
 /** XP for a trial's score. Only the first trial of a day pays out (see `finishTrial`). */
@@ -78,7 +78,7 @@ const MAX_ACTIVE_DAYS = 120;
 
 export const emptyDay = (key: string): LabDay => ({ key, counts: {}, items: [], trialDone: false, trialScore: 0, chestOpened: false, xp: 0 });
 
-export const emptyTotals = (): Record<LabAction, number> => ({ calc: 0, convert: 0, element: 0, formula: 0, balance: 0, molar: 0, plot: 0, run: 0, solve: 0, trial: 0 });
+export const emptyTotals = (): Record<LabAction, number> => ({ calc: 0, convert: 0, element: 0, formula: 0, balance: 0, molar: 0, plot: 0, run: 0, solve: 0, redo: 0, trial: 0 });
 
 export const initialLabState = (today: string): LabState => ({
   toolsOpened: [],
@@ -170,7 +170,7 @@ export function applyChest(input: LabState, today: string): LabState {
 
 /* ------------------------------------------------------------------ quests */
 
-export type QuestId = 'trial' | 'calc' | 'element' | 'convert' | 'formula' | 'balance' | 'molar' | 'plot';
+export type QuestId = 'trial' | 'calc' | 'element' | 'convert' | 'formula' | 'balance' | 'molar' | 'plot' | 'solve';
 
 export interface QuestDef {
   id: QuestId;
@@ -180,7 +180,7 @@ export interface QuestDef {
   icon: string;
   target: number;
   /** Where the quest is done. */
-  href: '/study-tools/trial' | '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/chemistry' | '/study-tools/graph';
+  href: '/study-tools/trial' | '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/chemistry' | '/study-tools/graph' | '/study-tools/code-challenges';
 }
 
 export const TRIAL_QUEST: QuestDef = { id: 'trial', title: 'Play the Daily Trial', short: 'Daily Trial', icon: 'quiz', target: 1, href: '/study-tools/trial' };
@@ -193,6 +193,7 @@ const QUEST_POOL: QuestDef[] = [
   { id: 'balance', title: 'Balance an equation', short: 'Balance one', icon: 'balance', target: 1, href: '/study-tools/chemistry' },
   { id: 'molar', title: 'Find a molar mass', short: 'Molar mass', icon: 'biotech', target: 1, href: '/study-tools/chemistry' },
   { id: 'plot', title: 'Plot a function', short: 'Plot one', icon: 'show_chart', target: 1, href: '/study-tools/graph' },
+  { id: 'solve', title: 'Solve a coding challenge', short: 'Solve one', icon: 'task_alt', target: 1, href: '/study-tools/code-challenges' },
 ];
 
 export const QUEST_DEFS: readonly QuestDef[] = [TRIAL_QUEST, ...QUEST_POOL];
@@ -205,7 +206,8 @@ export function questsFor(today: string): QuestDef[] {
 }
 
 export function questCount(day: LabDay, quest: QuestDef): number {
-  const raw = quest.id === 'trial' ? (day.trialDone ? 1 : 0) : (day.counts[quest.id] ?? 0);
+  // A challenge solved again on another day does not pay XP ('redo'), but it is still a challenge solved today.
+  const raw = quest.id === 'trial' ? (day.trialDone ? 1 : 0) : quest.id === 'solve' ? (day.counts.solve ?? 0) + (day.counts.redo ?? 0) : (day.counts[quest.id] ?? 0);
   return Math.min(quest.target, raw);
 }
 

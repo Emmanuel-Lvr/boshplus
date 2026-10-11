@@ -10,7 +10,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
-import { CHALLENGES, LEVEL_NAME, type Challenge, type ChallengeLanguage, type ChallengeLevel } from '@/studytools/code/challenges';
+import { CHALLENGES, LANGUAGE_NAME, LEVEL_NAME, type Challenge, type ChallengeLanguage, type ChallengeLevel } from '@/studytools/code/challenges';
 import { colors } from '@/theme';
 
 const GOOD = '#16a34a';
@@ -22,17 +22,22 @@ export default function CodeChallengesScreen() {
   const router = useRouter();
   useToolUsed('code');
   const solved = useChallengeStore((s) => s.solved);
+  const generated = useChallengeStore((s) => s.generated);
   const [filter, setFilter] = useState<Filter>('all');
 
-  const shown = useMemo(() => CHALLENGES.filter((c) => filter === 'all' || c.language === filter), [filter]);
-  const done = CHALLENGES.filter((c) => solved[c.id] !== undefined).length;
-  const total = CHALLENGES.length;
+  const everything = useMemo(() => [...CHALLENGES, ...generated], [generated]);
+  const shown = useMemo(() => everything.filter((c) => !c.generated && (filter === 'all' || c.language === filter)), [everything, filter]);
+  const mine = useMemo(() => generated.filter((c) => filter === 'all' || c.language === filter), [generated, filter]);
+  const done = everything.filter((c) => solved[c.id] !== undefined).length;
+  const total = everything.length;
   const levels = ([1, 2, 3] as ChallengeLevel[]).map((level) => ({ level, items: shown.filter((c) => c.level === level) })).filter((g) => g.items.length > 0);
 
   const options: { id: Filter; label: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'python', label: 'Python' },
     { id: 'javascript', label: 'JavaScript' },
+    { id: 'cpp', label: 'C++' },
+    { id: 'sql', label: 'SQL' },
   ];
 
   const open = (c: Challenge) => {
@@ -62,40 +67,77 @@ export default function CodeChallengesScreen() {
           <Image source={images.tutor} contentFit="contain" style={{ width: 72, height: 86 }} accessibilityLabel="Professor Ollie" />
         </View>
 
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ask Ollie for a new challenge"
+          onPress={() => {
+            haptic.tap();
+            router.push('/study-tools/code-challenge-new');
+          }}
+          className="flex-row items-center gap-space-sm rounded-3xl bg-surface-container-lowest p-3"
+          style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+        >
+          <View className="items-center justify-center rounded-2xl" style={{ width: 44, height: 44, backgroundColor: colors['tertiary-fixed'] }}>
+            <Icon name="auto_awesome" size={24} color={colors.tertiary} />
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text variant="body-lg" weight="900" style={{ fontSize: 15, lineHeight: 20 }}>
+              Ask for a new challenge
+            </Text>
+            <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
+              Ollie writes one, and checks it, just for you
+            </Text>
+          </View>
+          <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
+        </Pressable>
+
         <Chips options={options} value={filter} onChange={setFilter} label="Challenge language" />
+
+        {mine.length > 0 ? (
+          <View className="gap-space-sm">
+            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
+              Made for you
+            </Text>
+            {mine.map((c) => (
+              <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} />
+            ))}
+          </View>
+        ) : null}
 
         {levels.map((group) => (
           <View key={group.level} className="gap-space-sm">
             <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
               Level {group.level} · {LEVEL_NAME[group.level]}
             </Text>
-            {group.items.map((c) => {
-              const isSolved = solved[c.id] !== undefined;
-              return (
-                <Pressable
-                  key={c.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${c.title}, ${c.language === 'python' ? 'Python' : 'JavaScript'}, ${isSolved ? 'solved' : 'not solved yet'}`}
-                  onPress={() => open(c)}
-                  className="flex-row items-center gap-space-sm rounded-3xl bg-surface-container-lowest p-3"
-                  style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-                >
-                  <LanguageLogo language={c.language} size={40} />
-                  <View className="min-w-0 flex-1">
-                    <Text variant="body-lg" weight="800" numberOfLines={1} style={{ fontSize: 15, lineHeight: 20 }}>
-                      {c.title}
-                    </Text>
-                    <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
-                      {c.topic} · {c.tests.length} tests
-                    </Text>
-                  </View>
-                  {isSolved ? <Icon name="check_circle" size={24} color={GOOD} /> : <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />}
-                </Pressable>
-              );
-            })}
+            {group.items.map((c) => (
+              <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} />
+            ))}
           </View>
         ))}
       </View>
     </ToolScreen>
+  );
+}
+
+function ChallengeRow({ challenge: c, solved, onOpen }: { challenge: Challenge; solved: boolean; onOpen: (c: Challenge) => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${c.title}, ${LANGUAGE_NAME[c.language]}, ${solved ? 'solved' : 'not solved yet'}`}
+      onPress={() => onOpen(c)}
+      className="flex-row items-center gap-space-sm rounded-3xl bg-surface-container-lowest p-3"
+      style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+    >
+      <LanguageLogo language={c.language} size={40} />
+      <View className="min-w-0 flex-1">
+        <Text variant="body-lg" weight="800" numberOfLines={1} style={{ fontSize: 15, lineHeight: 20 }}>
+          {c.title}
+        </Text>
+        <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
+          {c.topic} · {c.tests.length} tests
+        </Text>
+      </View>
+      {solved ? <Icon name="check_circle" size={24} color={GOOD} /> : <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />}
+    </Pressable>
   );
 }

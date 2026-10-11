@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { appStorage } from '@/store/storage';
 
+import type { Challenge } from './challenges';
 import { clampFile } from './edit';
 
 /** What the coding challenges remember between visits, on this phone only: the student's draft and what they have solved. */
@@ -14,6 +15,8 @@ interface ChallengeState {
   solved: Record<string, number>;
   /** Checks that did not solve it yet, per challenge (to offer a worked answer after a few tries). */
   misses: Record<string, number>;
+  /** Challenges the AI wrote for this student (each one was checked against its own worked answer first), newest first. */
+  generated: Challenge[];
 
   setDraft: (id: string, code: string) => void;
   /** A check that failed. */
@@ -22,11 +25,16 @@ interface ChallengeState {
   recordSolved: (id: string) => boolean;
   /** Starts again from the starter. */
   clearDraft: (id: string) => void;
+  /** Keeps a challenge the AI wrote. */
+  addGenerated: (challenge: Challenge) => void;
+  removeGenerated: (id: string) => void;
   reset: () => void;
 }
 
 /** Failed checks before a worked answer is offered. */
 export const MISSES_FOR_ANSWER = 3;
+/** How many written-for-you challenges are kept (the oldest go first). */
+export const MAX_GENERATED = 24;
 
 export const useChallengeStore = create<ChallengeState>()(
   persist(
@@ -34,6 +42,7 @@ export const useChallengeStore = create<ChallengeState>()(
       drafts: {},
       solved: {},
       misses: {},
+      generated: [],
 
       setDraft: (id, code) => set((s) => (s.drafts[id] === code ? s : { drafts: { ...s.drafts, [id]: clampFile(code) } })),
       recordMiss: (id) => set((s) => ({ misses: { ...s.misses, [id]: (s.misses[id] ?? 0) + 1 } })),
@@ -47,13 +56,15 @@ export const useChallengeStore = create<ChallengeState>()(
           const { [id]: _gone, ...rest } = s.drafts;
           return { drafts: rest, misses: { ...s.misses, [id]: 0 } };
         }),
-      reset: () => set({ drafts: {}, solved: {}, misses: {} }),
+      addGenerated: (challenge) => set((s) => ({ generated: [challenge, ...s.generated.filter((c) => c.id !== challenge.id)].slice(0, MAX_GENERATED) })),
+      removeGenerated: (id) => set((s) => ({ generated: s.generated.filter((c) => c.id !== id) })),
+      reset: () => set({ drafts: {}, solved: {}, misses: {}, generated: [] }),
     }),
     {
       name: 'boshplus-code-challenges',
       version: 1,
       storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ drafts: s.drafts, solved: s.solved, misses: s.misses }),
+      partialize: (s) => ({ drafts: s.drafts, solved: s.solved, misses: s.misses, generated: s.generated }),
     },
   ),
 );

@@ -4,7 +4,9 @@
  * Python and JavaScript runners the editor uses. Nothing here needs a network.
  */
 
-export type ChallengeLanguage = 'python' | 'javascript';
+export type ChallengeLanguage = 'python' | 'javascript' | 'cpp' | 'sql';
+
+export const LANGUAGE_NAME: Record<ChallengeLanguage, string> = { python: 'Python', javascript: 'JavaScript', cpp: 'C++', sql: 'SQL' };
 export type ChallengeLevel = 1 | 2 | 3;
 
 export const LEVEL_NAME: Record<ChallengeLevel, string> = { 1: 'Starter', 2: 'Getting there', 3: 'Stretch' };
@@ -20,6 +22,12 @@ export interface ChallengeTest {
   expected: string;
   /** What to call this test when there is no expression (a short phrase, such as `name Amina`). */
   label?: string;
+  /** C++: statements that run before the expression is printed, inside main (to declare an array to pass in). */
+  before?: string;
+  /** SQL: the tables and rows this test uses instead of the challenge's own (so a hard-coded answer fails). */
+  setup?: string;
+  /** SQL: the rows must come back in this order. Without it only the rows themselves are compared. */
+  ordered?: boolean;
 }
 
 export interface Challenge {
@@ -36,13 +44,17 @@ export interface Challenge {
   /** A nudge that does not give the answer away. */
   hint: string;
   tests: ChallengeTest[];
+  /** SQL: the tables and rows the query runs on, run before the student's query and shown on the task card. */
+  setup?: string;
+  /** Written by the AI for this student rather than by us (such a task is always checked against its own worked answer first). */
+  generated?: boolean;
   /** A worked answer, shown only after a few tries. Every one is run against its own tests in the test suite. */
   solution: string;
 }
 
 const py = (strings: TemplateStringsArray): string => strings[0].replace(/^\n/, '');
 
-export const CHALLENGES: readonly Challenge[] = [
+const PYTHON_AND_JAVASCRIPT: readonly Challenge[] = [
   // ------------------------------------------------------------ Python
   {
     id: 'py-hello-name',
@@ -500,18 +512,415 @@ print("Hello, " + name + "!")
   },
 ];
 
+
+const sql = (strings: TemplateStringsArray): string => strings[0].replace(/^\n/, '');
+
+const CLASS_LIST = sql`CREATE TABLE students (id INTEGER, name TEXT, class TEXT, mark INTEGER);
+INSERT INTO students VALUES (1, 'Amina', 'A', 78);
+INSERT INTO students VALUES (2, 'Joe', 'B', 45);
+INSERT INTO students VALUES (3, 'Mercy', 'A', 91);
+INSERT INTO students VALUES (4, 'Paul', 'B', 62);
+INSERT INTO students VALUES (5, 'Grace', 'C', 38);
+`;
+
+/** A different class: a query that only works on the first list (a hard-coded answer) fails on this one. */
+const OTHER_CLASS_LIST = sql`CREATE TABLE students (id INTEGER, name TEXT, class TEXT, mark INTEGER);
+INSERT INTO students VALUES (1, 'Ben', 'A', 55);
+INSERT INTO students VALUES (2, 'Chi', 'B', 72);
+INSERT INTO students VALUES (3, 'Dina', 'A', 40);
+INSERT INTO students VALUES (4, 'Eli', 'C', 88);
+`;
+
+const WITH_TEACHERS = sql`CREATE TABLE classes (code TEXT, teacher TEXT);
+INSERT INTO classes VALUES ('A', 'Mr Fon');
+INSERT INTO classes VALUES ('B', 'Mrs Ngu');
+INSERT INTO classes VALUES ('C', 'Mr Tabi');
+`;
+const OTHER_TEACHERS = sql`CREATE TABLE classes (code TEXT, teacher TEXT);
+INSERT INTO classes VALUES ('A', 'Ms Eko');
+INSERT INTO classes VALUES ('B', 'Mr Ade');
+INSERT INTO classes VALUES ('C', 'Mrs Bih');
+`;
+
+const SQL_STARTER = '-- Write your query below, then press Check.\n';
+
+const CPP_HEAD = '#include <iostream>\nusing namespace std;\n\n';
+
+const CPP_AND_SQL: readonly Challenge[] = [
+  // ------------------------------------------------------------ C++
+  {
+    id: 'cpp-double',
+    title: 'Double it',
+    topic: 'Variables and arithmetic',
+    language: 'cpp',
+    level: 1,
+    brief: 'Write a function doubleIt(n) that returns n multiplied by 2. Do not write main: it is added for you.',
+    starter: `${CPP_HEAD}int doubleIt(int n) {
+    // return n times two
+    return 0;
+}
+`,
+    hint: 'A function hands back its answer with return. Multiplication is written with *.',
+    tests: [
+      { expr: 'doubleIt(4)', expected: '8' },
+      { expr: 'doubleIt(0)', expected: '0' },
+      { expr: 'doubleIt(-3)', expected: '-6' },
+    ],
+    solution: `${CPP_HEAD}int doubleIt(int n) {
+    return n * 2;
+}
+`,
+  },
+  {
+    id: 'cpp-biggest',
+    title: 'The bigger of two',
+    topic: 'Selection',
+    language: 'cpp',
+    level: 1,
+    brief: 'Write a function biggest(a, b) that returns the larger of two whole numbers.',
+    starter: `${CPP_HEAD}int biggest(int a, int b) {
+    return 0;
+}
+`,
+    hint: 'Use if (a > b) to decide which one to return. When they are equal, either one is right.',
+    tests: [
+      { expr: 'biggest(3, 9)', expected: '9' },
+      { expr: 'biggest(9, 3)', expected: '9' },
+      { expr: 'biggest(-2, -7)', expected: '-2' },
+      { expr: 'biggest(5, 5)', expected: '5' },
+    ],
+    solution: `${CPP_HEAD}int biggest(int a, int b) {
+    if (a > b) {
+        return a;
+    }
+    return b;
+}
+`,
+  },
+  {
+    id: 'cpp-even',
+    title: 'Even or odd',
+    topic: 'Selection',
+    language: 'cpp',
+    level: 1,
+    brief: 'Write a function isEven(n) that returns true when n is even and false when it is odd. (C++ prints true as 1 and false as 0.)',
+    starter: `${CPP_HEAD}bool isEven(int n) {
+    return false;
+}
+`,
+    hint: 'The remainder operator % gives what is left after dividing. An even number leaves 0 when divided by 2.',
+    tests: [
+      { expr: 'isEven(4)', expected: '1' },
+      { expr: 'isEven(7)', expected: '0' },
+      { expr: 'isEven(0)', expected: '1' },
+    ],
+    solution: `${CPP_HEAD}bool isEven(int n) {
+    return n % 2 == 0;
+}
+`,
+  },
+  {
+    id: 'cpp-grade',
+    title: 'Mark to grade',
+    topic: 'Selection',
+    language: 'cpp',
+    level: 2,
+    brief: "Write a function grade(mark) that returns the letter 'A' for 70 or more, 'B' for 50 to 69, 'C' for 40 to 49, and 'F' for anything lower.",
+    starter: `${CPP_HEAD}char grade(int mark) {
+    if (mark >= 70) {
+        return 'A';
+    }
+    // add the other grades here
+    return 'F';
+}
+`,
+    hint: "Check the highest boundary first and use else if for the next ones. A letter is written between single quotes, like 'B'.",
+    tests: [
+      { expr: 'grade(85)', expected: 'A' },
+      { expr: 'grade(70)', expected: 'A' },
+      { expr: 'grade(55)', expected: 'B' },
+      { expr: 'grade(42)', expected: 'C' },
+      { expr: 'grade(12)', expected: 'F' },
+    ],
+    solution: `${CPP_HEAD}char grade(int mark) {
+    if (mark >= 70) {
+        return 'A';
+    } else if (mark >= 50) {
+        return 'B';
+    } else if (mark >= 40) {
+        return 'C';
+    }
+    return 'F';
+}
+`,
+  },
+  {
+    id: 'cpp-sum-to',
+    title: 'Add up to n',
+    topic: 'Iteration',
+    language: 'cpp',
+    level: 2,
+    brief: 'Write a function sumTo(n) that returns 1 + 2 + 3 + ... + n. For 0 it should return 0.',
+    starter: `${CPP_HEAD}int sumTo(int n) {
+    int total = 0;
+    // add each number from 1 to n to total
+    return total;
+}
+`,
+    hint: 'for (int i = 1; i <= n; i++) goes through 1 up to n. Add i to total each time round.',
+    tests: [
+      { expr: 'sumTo(5)', expected: '15' },
+      { expr: 'sumTo(1)', expected: '1' },
+      { expr: 'sumTo(10)', expected: '55' },
+      { expr: 'sumTo(0)', expected: '0' },
+    ],
+    solution: `${CPP_HEAD}int sumTo(int n) {
+    int total = 0;
+    for (int i = 1; i <= n; i++) {
+        total = total + i;
+    }
+    return total;
+}
+`,
+  },
+  {
+    id: 'cpp-factorial',
+    title: 'Factorial',
+    topic: 'Iteration',
+    language: 'cpp',
+    level: 2,
+    brief: 'Write a function factorial(n) that returns n! = 1 x 2 x 3 x ... x n. The factorial of 0 is 1.',
+    starter: `${CPP_HEAD}int factorial(int n) {
+    int result = 1;
+    // multiply result by each number from 2 up to n
+    return result;
+}
+`,
+    hint: 'Start result at 1 and multiply it by i for each i from 2 up to n. For 0 and 1 the loop does nothing, which is right.',
+    tests: [
+      { expr: 'factorial(5)', expected: '120' },
+      { expr: 'factorial(0)', expected: '1' },
+      { expr: 'factorial(1)', expected: '1' },
+      { expr: 'factorial(6)', expected: '720' },
+    ],
+    solution: `${CPP_HEAD}int factorial(int n) {
+    int result = 1;
+    for (int i = 2; i <= n; i++) {
+        result = result * i;
+    }
+    return result;
+}
+`,
+  },
+  {
+    id: 'cpp-count-even',
+    title: 'Count the even numbers',
+    topic: 'Arrays',
+    language: 'cpp',
+    level: 3,
+    brief: 'Write a function countEven(numbers, size) that returns how many of the first size numbers in the array are even.',
+    starter: `${CPP_HEAD}int countEven(int numbers[], int size) {
+    int count = 0;
+    // look at each number in the array
+    return count;
+}
+`,
+    hint: 'for (int i = 0; i < size; i++) visits each position. numbers[i] is the number at position i, and numbers[i] % 2 == 0 is true for an even one.',
+    tests: [
+      { before: 'int data[5] = {3, 8, 5, 10, 2};', expr: 'countEven(data, 5)', expected: '3' },
+      { before: 'int data[3] = {1, 3, 5};', expr: 'countEven(data, 3)', expected: '0' },
+      { before: 'int data[2] = {4, 7};', expr: 'countEven(data, 2)', expected: '1' },
+    ],
+    solution: `${CPP_HEAD}int countEven(int numbers[], int size) {
+    int count = 0;
+    for (int i = 0; i < size; i++) {
+        if (numbers[i] % 2 == 0) {
+            count = count + 1;
+        }
+    }
+    return count;
+}
+`,
+  },
+  {
+    id: 'cpp-power',
+    title: 'Powers',
+    topic: 'Iteration',
+    language: 'cpp',
+    level: 3,
+    brief: 'Write a function power(base, exponent) that returns base multiplied by itself exponent times, without using pow(). Any number to the power 0 is 1.',
+    starter: `${CPP_HEAD}int power(int base, int exponent) {
+    int result = 1;
+    // multiply result by base, exponent times
+    return result;
+}
+`,
+    hint: 'Start result at 1 and use a loop that runs exponent times, multiplying result by base each time.',
+    tests: [
+      { expr: 'power(2, 3)', expected: '8' },
+      { expr: 'power(5, 0)', expected: '1' },
+      { expr: 'power(3, 4)', expected: '81' },
+      { expr: 'power(7, 1)', expected: '7' },
+    ],
+    solution: `${CPP_HEAD}int power(int base, int exponent) {
+    int result = 1;
+    for (int i = 0; i < exponent; i++) {
+        result = result * base;
+    }
+    return result;
+}
+`,
+  },
+
+  // ------------------------------------------------------------ SQL
+  {
+    id: 'sql-all',
+    title: 'Show everything',
+    topic: 'SELECT',
+    language: 'sql',
+    level: 1,
+    brief: 'Show every column of every row in the students table.',
+    setup: CLASS_LIST,
+    starter: SQL_STARTER,
+    hint: 'SELECT * FROM table_name; shows every column. The star means "all of them".',
+    tests: [
+      { expected: '1|Amina|A|78\n2|Joe|B|45\n3|Mercy|A|91\n4|Paul|B|62\n5|Grace|C|38', label: 'the class list' },
+      { setup: OTHER_CLASS_LIST, expected: '1|Ben|A|55\n2|Chi|B|72\n3|Dina|A|40\n4|Eli|C|88', label: 'another class list' },
+    ],
+    solution: 'SELECT * FROM students;\n',
+  },
+  {
+    id: 'sql-names',
+    title: 'Just the names',
+    topic: 'SELECT',
+    language: 'sql',
+    level: 1,
+    brief: 'Show only the name column of the students table.',
+    setup: CLASS_LIST,
+    starter: SQL_STARTER,
+    hint: 'Put the column name after SELECT instead of the star: SELECT column FROM table;',
+    tests: [
+      { expected: 'Amina\nJoe\nMercy\nPaul\nGrace', label: 'the class list' },
+      { setup: OTHER_CLASS_LIST, expected: 'Ben\nChi\nDina\nEli', label: 'another class list' },
+    ],
+    solution: 'SELECT name FROM students;\n',
+  },
+  {
+    id: 'sql-pass',
+    title: 'Who passed?',
+    topic: 'WHERE',
+    language: 'sql',
+    level: 2,
+    brief: 'Show the names of the students who scored 50 or more.',
+    setup: CLASS_LIST,
+    starter: SQL_STARTER,
+    hint: 'WHERE comes after the table name and keeps only the rows that match: WHERE mark >= 50.',
+    tests: [
+      { expected: 'Amina\nMercy\nPaul', label: 'the class list' },
+      { setup: OTHER_CLASS_LIST, expected: 'Ben\nChi\nEli', label: 'another class list' },
+    ],
+    solution: 'SELECT name FROM students WHERE mark >= 50;\n',
+  },
+  {
+    id: 'sql-order',
+    title: 'Best first',
+    topic: 'ORDER BY',
+    language: 'sql',
+    level: 2,
+    brief: 'Show each name and mark, with the highest mark first.',
+    setup: CLASS_LIST,
+    starter: SQL_STARTER,
+    hint: 'ORDER BY mark DESC puts the biggest marks at the top. DESC means descending.',
+    tests: [
+      { expected: 'Mercy|91\nAmina|78\nPaul|62\nJoe|45\nGrace|38', label: 'the class list', ordered: true },
+      { setup: OTHER_CLASS_LIST, expected: 'Eli|88\nChi|72\nBen|55\nDina|40', label: 'another class list', ordered: true },
+    ],
+    solution: 'SELECT name, mark FROM students ORDER BY mark DESC;\n',
+  },
+  {
+    id: 'sql-count',
+    title: 'How many failed?',
+    topic: 'COUNT',
+    language: 'sql',
+    level: 2,
+    brief: 'Count how many students scored below 50.',
+    setup: CLASS_LIST,
+    starter: SQL_STARTER,
+    hint: 'COUNT(*) counts rows. Put a WHERE after the table name so only the low marks are counted.',
+    tests: [
+      { expected: '2', label: 'the class list' },
+      { setup: OTHER_CLASS_LIST, expected: '1', label: 'another class list' },
+    ],
+    solution: 'SELECT COUNT(*) FROM students WHERE mark < 50;\n',
+  },
+  {
+    id: 'sql-average',
+    title: 'The class average',
+    topic: 'AVG',
+    language: 'sql',
+    level: 2,
+    brief: 'Show the average mark of all the students, rounded to 1 decimal place.',
+    setup: CLASS_LIST,
+    starter: SQL_STARTER,
+    hint: 'AVG(mark) gives the average. Wrap it in ROUND(..., 1) to keep one decimal place.',
+    tests: [
+      { expected: '62.8', label: 'the class list' },
+      { setup: OTHER_CLASS_LIST, expected: '63.8', label: 'another class list' },
+    ],
+    solution: 'SELECT ROUND(AVG(mark), 1) FROM students;\n',
+  },
+  {
+    id: 'sql-group',
+    title: 'Students in each class',
+    topic: 'GROUP BY',
+    language: 'sql',
+    level: 3,
+    brief: 'Show each class and how many students are in it.',
+    setup: CLASS_LIST,
+    starter: SQL_STARTER,
+    hint: 'GROUP BY class makes one row for each class, and COUNT(*) counts the students inside each group. Select the class column too.',
+    tests: [
+      { expected: 'A|2\nB|2\nC|1', label: 'the class list' },
+      { setup: OTHER_CLASS_LIST, expected: 'A|2\nB|1\nC|1', label: 'another class list' },
+    ],
+    solution: 'SELECT class, COUNT(*) FROM students GROUP BY class;\n',
+  },
+  {
+    id: 'sql-join',
+    title: 'Student and teacher',
+    topic: 'JOIN',
+    language: 'sql',
+    level: 3,
+    brief: 'Show each student\'s name with the name of their class teacher. The classes table links a class code to its teacher.',
+    setup: `${CLASS_LIST}${WITH_TEACHERS}`,
+    starter: SQL_STARTER,
+    hint: 'JOIN classes ON students.class = classes.code lines up each student with the class row that has the same code.',
+    tests: [
+      { expected: 'Amina|Mr Fon\nJoe|Mrs Ngu\nMercy|Mr Fon\nPaul|Mrs Ngu\nGrace|Mr Tabi', label: 'the class list' },
+      { setup: `${OTHER_CLASS_LIST}${OTHER_TEACHERS}`, expected: 'Ben|Ms Eko\nChi|Mr Ade\nDina|Ms Eko\nEli|Mrs Bih', label: 'another class list' },
+    ],
+    solution: 'SELECT students.name, classes.teacher FROM students JOIN classes ON students.class = classes.code;\n',
+  },
+];
+
+/** Every built-in challenge. */
+export const CHALLENGES: readonly Challenge[] = [...PYTHON_AND_JAVASCRIPT, ...CPP_AND_SQL];
+
 export const getChallenge = (id: string | undefined): Challenge | undefined => CHALLENGES.find((c) => c.id === id);
 
 /** The challenges for one language (or all of them), easiest first, keeping the written order inside a level. */
-export function challengesFor(language: ChallengeLanguage | 'all'): Challenge[] {
-  return CHALLENGES.filter((c) => language === 'all' || c.language === language).sort((a, b) => a.level - b.level);
+export function challengesFor(language: ChallengeLanguage | 'all', extra: readonly Challenge[] = []): Challenge[] {
+  return [...CHALLENGES, ...extra].filter((c) => language === 'all' || c.language === language).sort((a, b) => a.level - b.level);
 }
 
+/** A built-in challenge, or one the student asked the AI for (`extra`). */
+export const findChallenge = (id: string | undefined, extra: readonly Challenge[] = []): Challenge | undefined => extra.find((c) => c.id === id) ?? getChallenge(id);
+
 /** The challenge to offer after `id`: the next unsolved one in its language, easiest first, or undefined when all are solved. */
-export function nextChallenge(id: string, solved: Record<string, number>): Challenge | undefined {
-  const current = getChallenge(id);
+export function nextChallenge(id: string, solved: Record<string, number>, extra: readonly Challenge[] = []): Challenge | undefined {
+  const current = findChallenge(id, extra);
   if (!current) return undefined;
-  const pool = challengesFor(current.language);
+  const pool = challengesFor(current.language, extra);
   const at = pool.findIndex((c) => c.id === id);
   const after = [...pool.slice(at + 1), ...pool.slice(0, at)];
   return after.find((c) => solved[c.id] === undefined);

@@ -1,5 +1,6 @@
 import type { Challenge, ChallengeTest } from './challenges';
-import { describeError, hintFor, type RunError, type RunResult } from './runner';
+import { prepareCpp } from './cppCheck';
+import { describeError, hintFor, type RunError, type RunResult, type TableResult } from './runner';
 
 /** What one test found, in words a student can act on. */
 export interface TestOutcome {
@@ -34,10 +35,29 @@ export const normalizeOutput = (text: string): string =>
 
 export const testLabel = (t: ChallengeTest): string => t.expr ?? t.label ?? 'a run';
 
-/** The program to run for one test: the student's code, then a line that prints the expression. */
+/** A result table as plain text: one row a line, columns joined by `|`, NULL for a missing value. */
+export const formatTable = (table: TableResult): string => table.rows.map((r) => r.map((v) => (v === null || v === undefined ? 'NULL' : String(v))).join('|')).join('\n');
+
+/** The text a test compares: what was printed, or for SQL the rows of the last table the query returned. */
+function outputOf(challenge: Challenge, test: ChallengeTest, result: RunResult): string {
+  if (challenge.language === 'sql') {
+    const table = (result.tables ?? []).slice(-1)[0];
+    const text = table ? formatTable(table) : '';
+    // Rows in any order unless the task asks for an order.
+    return test.ordered ? text : text.split('\n').sort().join('\n');
+  }
+  return result.lines.filter((l) => l.stream !== 'err').map((l) => l.text).join('\n');
+}
+
+/** The program to run for one test: the student's code, then what prints the answer (or, for SQL, the data goes first). */
 export function programFor(challenge: Challenge, test: ChallengeTest, code: string): { code: string; stdin: string } {
   const text = code.replace(/\s+$/, '');
+  if (challenge.language === 'sql') return { code: `${test.setup ?? challenge.setup ?? ''}\n${text}\n`, stdin: '' };
   if (test.expr === undefined) return { code: text, stdin: test.stdin ?? '' };
+  if (challenge.language === 'cpp') {
+    const before = test.before ? `    ${test.before}\n` : '';
+    return { code: `${text}\n\nint main() {\n${before}    cout << (${test.expr}) << endl;\n    return 0;\n}\n`, stdin: test.stdin ?? '' };
+  }
   const call = challenge.language === 'python' ? `print(${test.expr})` : `console.log(${test.expr})`;
   return { code: `${text}\n${call}\n`, stdin: test.stdin ?? '' };
 }
@@ -70,10 +90,21 @@ export async function checkChallenge(
   const codeLines = code.replace(/\s+$/, '').split('\n').length;
   for (const [i, test] of challenge.tests.entries()) {
     onProgress?.(i, challenge.tests.length);
-    const result = await run(programFor(challenge, test, code));
-    const got = result.lines.filter((l) => l.stream !== 'err').map((l) => l.text).join('\n');
+    let program = programFor(challenge, test, code);
+    if (challenge.language === 'cpp') {
+      // The same translation the editor applies (new / delete / nullptr), and the same plain-words refusal for what it cannot run.
+      const prepared = prepareCpp(program.code);
+      if (prepared.problem) {
+        outcomes.push({ label: testLabel(test), expected: test.expected, got: '', passed: false, problem: prepared.problem.message });
+        continue;
+      }
+      program = { ...program, code: prepared.code };
+    }
+    const result = await run(program);
+    const got = outputOf(challenge, test, result);
+    const expected = challenge.language === 'sql' && !test.ordered ? test.expected.split('\n').sort().join('\n') : test.expected;
     if (result.ok) {
-      outcomes.push({ label: testLabel(test), expected: test.expected, got: normalizeOutput(got), passed: normalizeOutput(got) === normalizeOutput(test.expected) });
+      outcomes.push({ label: testLabel(test), expected: test.expected, got: normalizeOutput(got), passed: normalizeOutput(got) === normalizeOutput(expected) });
     } else {
       // A line number past the end of the student's code belongs to the line that prints the test, which they never see.
       const error = result.error && { ...result.error, line: result.error.line && result.error.line <= codeLines ? result.error.line : undefined };

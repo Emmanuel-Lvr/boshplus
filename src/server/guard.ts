@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'speak' | 'sync' | 'forum' | 'forumWrite';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -25,6 +25,8 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   practice: { perMinute: 4, perDay: 30 },
   // A bank of questions for a lesson or a topic: written and checked in the background, a couple per lesson studied.
   bank: { perMinute: 6, perDay: 80 },
+  // One coding challenge: a student asks for one at a time, and the app discards a few that fail its own checks.
+  challenge: { perMinute: 6, perDay: 40 },
   // An answer is read aloud a few sentences at a time, so one answer is several requests.
   speak: { perMinute: 24, perDay: 400 },
   // Saving is debounced in the app, a few documents at a time; a phone that has been offline pushes several at once.

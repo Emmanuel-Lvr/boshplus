@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import CodeSandbox, { type SandboxJob } from './CodeSandbox';
+import CodeSandbox, { type RuntimeChunk, type SandboxJob } from './CodeSandbox';
+import { ensurePack, packReady, readRuntime } from '@/studytools/code/runtimeCache';
+import { packBytes, RUNTIME_PACKS } from '@/studytools/code/runtimes';
 
 import {
   cppRunnerPage,
@@ -24,6 +26,11 @@ import {
 } from '@/studytools/code/runner';
 
 export type RunnerKind = 'python' | 'javascript' | 'cpp' | 'sql';
+
+/** Handed to the web side as a native action (it must be async, and the same function every render). */
+const readRuntimeAction = async (engine: string, name: string, offset: number, length: number): Promise<RuntimeChunk | null> => readRuntime(engine, name, offset, length);
+
+const megabytes = (bytes: number): string => (bytes / 1048576 < 1 ? '0.7' : String(Math.round(bytes / 1048576)));
 export type RunnerStatus = 'starting' | 'ready' | 'running' | 'failed';
 
 export interface RunJob {
@@ -79,14 +86,37 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
   const [attempt, setAttempt] = useState(0);
   const aliveRef = useRef(false);
   const [status, setStatus] = useState<RunnerStatus>('starting');
-  const [message, setMessage] = useState(startingText(kind));
+  const [message, setMessage] = useState(() => (kind !== 'javascript' && !packReady(kind) ? `Downloading ${RUNTIME_PACKS[kind].label} (about ${megabytes(packBytes(kind))} MB, first run only)...` : startingText(kind)));
   const [version, setVersion] = useState<string | undefined>();
   const pending = useRef<Pending | null>(null);
   const nextId = useRef(1);
   const readyRef = useRef(false);
   const waiters = useRef<((ok: boolean) => void)[]>([]);
 
-  const page = useMemo(() => (kind === 'python' ? pythonRunnerPage(session) : kind === 'cpp' ? cppRunnerPage(session) : kind === 'sql' ? sqlRunnerPage(session) : javascriptRunnerPage(session)), [kind, session]);
+  // Where the runtime comes from: the copy kept on the phone once it is there, else (first run) it is fetched and kept, and if that
+  // cannot be done the page falls back to the network as it always did. JavaScript has no runtime to fetch.
+  const [source, setSource] = useState<'checking' | 'phone' | 'network'>(() => (kind === 'javascript' ? 'network' : packReady(kind) ? 'phone' : 'checking'));
+  useEffect(() => {
+    if (!enabled || kind === 'javascript' || source !== 'checking') return undefined;
+    let cancelled = false;
+    const name = RUNTIME_PACKS[kind].label;
+    void ensurePack(kind, (p) => {
+      if (!cancelled) setMessage(`Downloading ${name}... ${Math.round((p.done / p.total) * 100)}%`);
+    }).then((ok) => {
+      if (cancelled) return;
+      setMessage(startingText(kind));
+      setSource(ok ? 'phone' : 'network');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, kind, source]);
+
+  const packed = source === 'phone';
+  const page = useMemo(
+    () => (kind === 'python' ? pythonRunnerPage(session, packed) : kind === 'cpp' ? cppRunnerPage(session, packed) : kind === 'sql' ? sqlRunnerPage(session, packed) : javascriptRunnerPage(session)),
+    [kind, session, packed],
+  );
 
   const settleWaiters = useCallback((ok: boolean) => {
     const list = waiters.current;
@@ -105,7 +135,7 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
 
   // Each new web view (the first, one after a stop, one after silence) gets a liveness check and a start-up deadline.
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || source === 'checking') return undefined;
     aliveRef.current = false;
     const live = setTimeout(() => {
       if (aliveRef.current || readyRef.current) return;
@@ -122,7 +152,7 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
       clearTimeout(live);
       clearTimeout(startup);
     };
-  }, [generation, attempt, kind, enabled, settleWaiters]);
+  }, [generation, attempt, kind, enabled, source, settleWaiters]);
 
   // Leaving the screen ends whatever was running.
   useEffect(
@@ -238,11 +268,11 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
     [kind, restart],
   );
 
-  const host = enabled ? (
+  const host = enabled && source !== 'checking' ? (
     // Kept small but real: a web view that is 1 pixel wide and fully transparent is treated as hidden, and iOS suspends it at
     // random (the runtime then never reports in). It sits under everything and cannot be touched.
     <View pointerEvents="none" style={{ position: 'absolute', width: 48, height: 48, opacity: 0.02, left: 0, top: 0, zIndex: -1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <CodeSandbox key={`${kind}-${attempt}`} html={page} reload={generation} session={session} job={job} onMessage={onMessage} dom={{ style: { width: 48, height: 48 }, scrollEnabled: false }}
+      <CodeSandbox key={`${kind}-${attempt}-${packed ? 'p' : 'n'}`} html={page} reload={generation} session={session} job={job} onMessage={onMessage} readRuntime={readRuntimeAction} dom={{ style: { width: 48, height: 48 }, scrollEnabled: false }}
       />
     </View>
   ) : null;

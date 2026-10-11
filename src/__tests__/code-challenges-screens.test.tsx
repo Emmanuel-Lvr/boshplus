@@ -4,6 +4,7 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 
 import CodeChallengeRoute from '@/app/study-tools/code-challenge';
 import CodeChallengesScreen from '@/app/study-tools/code-challenges';
+import NewChallengeScreen from '@/app/study-tools/code-challenge-new';
 import CodePlaygroundHome from '@/app/study-tools/code';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
 import { CHALLENGES, getChallenge } from '@/studytools/code/challenges';
@@ -27,6 +28,9 @@ const mockOpenTutor = jest.fn();
 jest.mock('@/lib/tutor-handoff', () => ({ openTutorWith: (text: string) => mockOpenTutor(text) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/hooks/use-keyboard-height', () => ({ useKeyboardHeight: () => 0 }));
+jest.mock('@/lib/consent', () => ({ ensureAiConsent: jest.fn(async () => true) }));
+const mockFetchChallenge = jest.fn<(req: unknown) => Promise<unknown>>();
+jest.mock('@/lib/challenge', () => ({ fetchChallenge: (req: unknown) => mockFetchChallenge(req) }));
 
 // The runtime is replaced by a scripted one: it prints what the test below says the student's code prints.
 let mockRun: (job: { code: string; stdin: string }) => Promise<RunResult>;
@@ -85,7 +89,7 @@ beforeEach(() => {
 afterEach(() => {
   expect(iconWarnings).toEqual([]);
   mounted.splice(0).forEach((r) => act(() => r.unmount()));
-  [mockPush, mockReplace, mockOpenTutor].forEach((m) => m.mockClear());
+  [mockPush, mockReplace, mockOpenTutor, mockFetchChallenge].forEach((m) => m.mockClear());
   jest.restoreAllMocks();
 });
 
@@ -113,6 +117,126 @@ describe('the challenge list', () => {
 
     pressLabel(r, 'Fizz Buzz');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/code-challenge', params: { id: 'js-fizzbuzz' } });
+  });
+});
+
+describe('SQL and C++ challenges', () => {
+  const open = (id: string) => {
+    mockParams = { id };
+    return render(<CodeChallengeRoute />);
+  };
+
+  it('lists all four languages and filters to SQL', () => {
+    const r = render(<CodeChallengesScreen />);
+    const chip = r.root.findAll((n) => n.props.accessibilityLabel === 'SQL' && typeof n.props.onPress === 'function')[0];
+    act(() => {
+      chip.props.onPress();
+    });
+    expect(screenText(r)).toContain('Student and teacher');
+    expect(screenText(r)).not.toContain('Fizz Buzz');
+  });
+
+  it('shows a SQL challenge with its data and the rows you should get', () => {
+    const text = screenText(open('sql-names'));
+    expect(text).toContain('The data');
+    expect(text).toContain('CREATE TABLE students');
+    expect(text).toContain('You should get');
+    expect(text).toContain('Amina');
+  });
+
+  it('checks a SQL challenge by its result table, in the words of a query', async () => {
+    mockRun = async (job) => ({
+      ok: true,
+      lines: [],
+      ms: 2,
+      tables: [{ columns: ['name'], rows: job.code.includes("'Ben'") ? [['Ben'], ['Chi'], ['Dina'], ['Eli']] : [['Amina'], ['Joe'], ['Mercy'], ['Paul'], ['Grace']], truncated: false, total: 5 }],
+    });
+    const r = open('sql-names');
+    await pressText(r, 'Check my code');
+    expect(screenText(r)).toContain('Solved!');
+
+    mockRun = async () => ({ ok: true, lines: [], ms: 2, tables: [{ columns: ['name'], rows: [['Amina']], truncated: false, total: 1 }] });
+    const r2 = open('sql-names');
+    await pressText(r2, 'Check my code');
+    expect(screenText(r2)).toContain('your query returned');
+  });
+
+  it('shows a C++ challenge and runs it as the editor does', async () => {
+    mockRun = async (job) => ({ ok: true, lines: [{ stream: 'out', text: job.code.includes('doubleIt(4)') ? '8' : job.code.includes('doubleIt(0)') ? '0' : '-6' }], ms: 2 });
+    const r = open('cpp-double');
+    expect(screenText(r)).toContain('doubleIt(4)  →  8');
+    await pressText(r, 'Check my code');
+    // The starter returns 0, so only the answer to a test that expects 0 is right: here the runner is scripted to print the answers.
+    expect(screenText(r)).toContain('Solved!');
+  });
+});
+
+describe('a challenge written for the student', () => {
+  const written = {
+    title: 'Triple it',
+    topic: 'arithmetic',
+    topicName: 'Variables and arithmetic',
+    brief: 'Write a function triple(n) that returns n multiplied by 3.',
+    starter: 'def triple(n):\n    pass\n',
+    hint: 'Multiply by 3.',
+    solution: 'def triple(n):\n    return n * 3\n',
+    tests: [
+      { expr: 'triple(2)', expected: '6' },
+      { expr: 'triple(0)', expected: '0' },
+      { expr: 'triple(-1)', expected: '-3' },
+    ],
+  };
+
+  it('offers to ask for a new one from the list, and shows the ones already made', () => {
+    const r = render(<CodeChallengesScreen />);
+    pressLabel(r, 'Ask Ollie for a new challenge');
+    expect(mockPush).toHaveBeenCalledWith('/study-tools/code-challenge-new');
+
+    useChallengeStore.getState().addGenerated({ ...written, id: 'ai-1', language: 'python', level: 1, generated: true } as never);
+    const again = render(<CodeChallengesScreen />);
+    expect(screenText(again)).toContain('Made for you');
+    expect(screenText(again)).toContain('Triple it');
+  });
+
+  it('writes it, checks its own answer in the runner, keeps it and opens it', async () => {
+    mockFetchChallenge.mockResolvedValue(written);
+    // The scripted runner answers like real Python would: the worked answer prints the right numbers, the starter prints None.
+    mockRun = async (job) => {
+      const last = job.code.trim().split('\n').slice(-1)[0];
+      const answers: Record<string, string> = { 'triple(2)': '6', 'triple(0)': '0', 'triple(-1)': '-3' };
+      const key = Object.keys(answers).find((k) => last.includes(k));
+      return { ok: true, lines: [{ stream: 'out', text: job.code.includes('return n * 3') && key ? answers[key] : 'None' }], ms: 1 };
+    };
+    const r = render(<NewChallengeScreen />);
+    await pressText(r, 'Write me a challenge');
+    expect(mockFetchChallenge).toHaveBeenCalledWith(expect.objectContaining({ language: 'python', level: 1, topic: 'arithmetic' }));
+    const kept = useChallengeStore.getState().generated;
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ title: 'Triple it', generated: true, language: 'python' });
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/study-tools/code-challenge', params: { id: kept[0].id } });
+  });
+
+  it('says so, and keeps nothing, when the writer cannot be reached', async () => {
+    mockFetchChallenge.mockRejectedValue(new Error("I can't reach my books. Check your internet connection and try again."));
+    const r = render(<NewChallengeScreen />);
+    await pressText(r, 'Write me a challenge');
+    expect(screenText(r)).toContain("I can't reach my books");
+    expect(useChallengeStore.getState().generated).toHaveLength(0);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('pays the first solve of a written challenge like any other, and opens it by id', async () => {
+    useChallengeStore.getState().addGenerated({ ...written, id: 'ai-xyz', language: 'python', level: 1, generated: true } as never);
+    mockParams = { id: 'ai-xyz' };
+    mockRun = async (job) => {
+      const last = job.code.trim().split('\n').slice(-1)[0];
+      return { ok: true, lines: [{ stream: 'out', text: last.includes('triple(2)') ? '6' : last.includes('triple(0)') ? '0' : '-3' }], ms: 1 };
+    };
+    const r = render(<CodeChallengeRoute />);
+    expect(screenText(r)).toContain('Made for you');
+    await pressText(r, 'Check my code');
+    expect(screenText(r)).toContain('Solved!');
+    expect(useChallengeStore.getState().solved['ai-xyz']).toBeDefined();
   });
 });
 

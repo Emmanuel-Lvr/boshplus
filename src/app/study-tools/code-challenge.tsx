@@ -17,7 +17,7 @@ import { haptic } from '@/lib/haptics';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { checkChallenge, testLabel, type CheckReport } from '@/studytools/code/challengeCheck';
 import { MISSES_FOR_ANSWER, useChallengeStore } from '@/studytools/code/challengeStore';
-import { getChallenge, LEVEL_NAME, nextChallenge, type Challenge } from '@/studytools/code/challenges';
+import { findChallenge, LANGUAGE_NAME, LEVEL_NAME, nextChallenge, type Challenge } from '@/studytools/code/challenges';
 import { symbolKeys } from '@/studytools/code/edit';
 import { grammarFor } from '@/studytools/code/languages';
 import { challengePrompt } from '@/studytools/code/ollie';
@@ -33,7 +33,8 @@ const GOOD_BG = 'rgba(34,197,94,0.14)';
 export default function ChallengeRoute() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const challenge = getChallenge(id);
+  const generated = useChallengeStore((s) => s.generated);
+  const challenge = findChallenge(id, generated);
   if (!challenge) {
     return (
       <View className="flex-1 justify-center bg-surface p-gutter">
@@ -54,9 +55,13 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const editor = useRef<CodeEditorHandle>(null);
+  const scroller = useRef<ScrollView>(null);
+  const wantScroll = useRef(false);
   const language = challenge.language;
-  const languageName = language === 'python' ? 'Python' : 'JavaScript';
-  const grammar = grammarFor(language, language === 'python' ? 'main.py' : 'main.js');
+  const languageName = LANGUAGE_NAME[language];
+  const fileName = language === 'python' ? 'main.py' : language === 'javascript' ? 'main.js' : language === 'cpp' ? 'main.cpp' : 'query.sql';
+  const grammar = grammarFor(language, fileName);
+  const isSql = language === 'sql';
   const keys = useMemo(() => symbolKeys(language, grammar), [language, grammar]);
 
   const textSize = useCodeStore((s) => s.textSize);
@@ -141,7 +146,8 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
 
   const showReport = report !== null && reportFor === code;
   const solved = solvedAt !== undefined || (showReport && report.solved);
-  const next = nextChallenge(challenge.id, solvedMap);
+  const generatedList = useChallengeStore((s) => s.generated);
+  const next = nextChallenge(challenge.id, solvedMap, generatedList);
   const failing = showReport ? report.outcomes.filter((o) => !o.passed) : [];
 
   const confirmPython = (then: () => void) => {
@@ -177,6 +183,8 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       setReport(result);
       setReportFor(text);
+      // The result is below the task and the editor: bring it into view once it has been laid out.
+      wantScroll.current = true;
       if (result.solved) {
         haptic.success();
         const store = useChallengeStore.getState();
@@ -187,6 +195,8 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
           const after = useLabStore.getState().lastGain;
           setGain(after && after.id !== before ? after.xp : 0);
         } else {
+          // Solved before, so no XP, but it still counts as a challenge solved today (for the daily quest).
+          recordLab('redo', challenge.id);
           setGain(0);
         }
       } else {
@@ -251,6 +261,7 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
         <View className="min-w-0 flex-1">
           <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary" numberOfLines={1}>
             Level {challenge.level} · {LEVEL_NAME[challenge.level]}
+            {challenge.generated ? ' · Made for you' : ''}
           </Text>
           <Text variant="headline-sm" numberOfLines={1} accessibilityRole="header">
             {challenge.title}
@@ -262,7 +273,15 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
         </Pressable>
       </View>
 
-      <ScrollView className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
+      <ScrollView
+        ref={scroller}
+        className="flex-1"
+        onContentSizeChange={() => {
+          if (!wantScroll.current) return;
+          wantScroll.current = false;
+          scroller.current?.scrollToEnd({ animated: true });
+        }}
+        keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
         {/* The task */}
         <View className="gap-2 rounded-3xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
           <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
@@ -273,18 +292,35 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
           </Text>
           {!typing ? (
             <>
-              <View className="gap-1 rounded-xl p-2.5" style={{ backgroundColor: colors['surface-container-low'] }}>
-                <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-                  Examples
-                </Text>
-                {examples.map((t) => (
-                  <RNText key={testLabel(t)} style={{ fontFamily: MONO, fontSize: 13, color: colors['on-surface'] }}>
-                    {t.expr ?? `${t.label}: ${t.stdin}`}
-                    {'  →  '}
-                    {t.expected}
-                  </RNText>
-                ))}
-              </View>
+              {isSql ? (
+                <View className="gap-2">
+                  <View className="gap-1 rounded-xl p-2.5" style={{ backgroundColor: '#11131c' }}>
+                    <Text variant="label-sm" weight="800" className="uppercase tracking-wider" style={{ color: '#94a3b8' }}>
+                      The data
+                    </Text>
+                    <RNText style={{ fontFamily: MONO, fontSize: 12, lineHeight: 17, color: '#e2e8f0' }}>{(challenge.setup ?? '').replace(/\s+$/, '')}</RNText>
+                  </View>
+                  <View className="gap-1 rounded-xl p-2.5" style={{ backgroundColor: colors['surface-container-low'] }}>
+                    <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
+                      You should get
+                    </Text>
+                    <RNText style={{ fontFamily: MONO, fontSize: 13, color: colors['on-surface'] }}>{challenge.tests[0].expected}</RNText>
+                  </View>
+                </View>
+              ) : (
+                <View className="gap-1 rounded-xl p-2.5" style={{ backgroundColor: colors['surface-container-low'] }}>
+                  <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
+                    Examples
+                  </Text>
+                  {examples.map((t) => (
+                    <RNText key={testLabel(t)} style={{ fontFamily: MONO, fontSize: 13, color: colors['on-surface'] }}>
+                      {[t.before, t.expr ?? `${t.label}: ${t.stdin}`].filter(Boolean).join('  ')}
+                      {'  →  '}
+                      {t.expected}
+                    </RNText>
+                  ))}
+                </View>
+              )}
               <Pressable accessibilityRole="button" accessibilityState={{ expanded: hintOpen }} onPress={() => setHintOpen((v) => !v)} className="min-h-[40px] flex-row items-center gap-1.5">
                 <Icon name="lightbulb" size={18} color={colors.tertiary} />
                 <Text variant="label-lg" weight="800" style={{ color: colors.tertiary }}>
@@ -357,7 +393,7 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
                           </Text>
                         ) : (
                           <Text variant="body-sm" className="text-on-surface-variant">
-                            Expected <RNText style={{ fontFamily: MONO, fontWeight: '700' }}>{o.expected}</RNText>, but your code printed <RNText style={{ fontFamily: MONO, fontWeight: '700' }}>{o.got === '' ? 'nothing' : o.got}</RNText>
+                            Expected <RNText style={{ fontFamily: MONO, fontWeight: '700' }}>{o.expected.replace(/\n/g, ' ; ')}</RNText>, but your {isSql ? 'query returned' : 'code printed'} <RNText style={{ fontFamily: MONO, fontWeight: '700' }}>{o.got === '' ? 'nothing' : o.got.replace(/\n/g, ' ; ')}</RNText>
                           </Text>
                         )}
                         {o.tip ? (
