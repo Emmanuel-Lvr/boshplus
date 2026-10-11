@@ -238,7 +238,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
           </>
         ) : null}
 
-        {feed.status === 'error' && feed.error ? <ForumProblem message={feed.error.message} onRetry={feed.error.retryable ? feed.reload : undefined} /> : null}
+        {feed.status === 'error' && feed.error ? <ForumProblem offline={feed.error.status === 0} message={feed.error.message} onRetry={feed.error.retryable ? feed.reload : undefined} /> : null}
 
         {feed.status === 'ready'
           ? feed.posts.map((p, i) => (

@@ -111,8 +111,8 @@ export default function StudyRoomLobby() {
   return (
     <ToolScreen title="Study Room" subtitle="Focus together" tool="room" fallback="/study-tools">
       <View className="gap-space-lg px-gutter pb-space-xl">
-        <View className="flex-row items-center gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}>
-          <View className="min-w-0 flex-1 gap-1">
+        <View className="gap-space-xs rounded-3xl p-space-md" style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}>
+          <View className="gap-1">
             <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.8)' }}>
               Study together
             </Text>
@@ -123,7 +123,7 @@ export default function StudyRoomLobby() {
               {blocks > 0 ? `${blocks} focus ${blocks === 1 ? 'block' : 'blocks'} finished so far.` : 'Start a room, share the code, and everyone sees the same timer.'}
             </Text>
           </View>
-          <Image source={images.reading} contentFit="contain" style={{ width: 72, height: 86 }} accessibilityLabel="Ollie reading" />
+          <Image source={images.friends} contentFit="contain" style={{ width: '100%', height: 175 }} accessibilityLabel="Ollie studying with friends" />
         </View>
 
         {invitedCode && code === invitedCode ? (

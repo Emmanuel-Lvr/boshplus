@@ -210,11 +210,11 @@ export default function CodePlaygroundHome() {
                 </View>
               </View>
               <Image
-                source={images.tutor}
+                source={images.coding}
                 contentFit="contain"
                 pointerEvents="none"
-                style={{ position: 'absolute', top: 8, right: 10, width: 72, height: 86 }}
-                accessibilityLabel="Professor Ollie"
+                style={{ position: 'absolute', top: 8, right: 10, width: 92, height: 86 }}
+                accessibilityLabel="Ollie coding"
               />
             </Pressable>
           </Reveal>
@@ -228,7 +228,7 @@ export default function CodePlaygroundHome() {
                 Pick a language to start. Your work is saved on this phone.
               </Text>
             </View>
-            <Image source={images.tutor} contentFit="contain" style={{ width: 84, height: 100 }} accessibilityLabel="Professor Ollie" />
+            <Image source={images.coding} contentFit="contain" style={{ width: 108, height: 100 }} accessibilityLabel="Ollie coding" />
           </View>
         )}
 

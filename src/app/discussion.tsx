@@ -332,7 +332,7 @@ export default function DiscussionScreen() {
         ) : null}
 
         {state === 'gone' ? <ForumProblem message={t('discussion.gone')} onRetry={goBack} /> : null}
-        {state === 'error' ? <ForumProblem message={error?.message ?? t('discussion.openFailed')} onRetry={error?.retryable === false ? undefined : () => load(true)} /> : null}
+        {state === 'error' ? <ForumProblem offline={error?.status === 0} message={error?.message ?? t('discussion.openFailed')} onRetry={error?.retryable === false ? undefined : () => load(true)} /> : null}
 
         {state === 'ready' && post && data ? (
           <>

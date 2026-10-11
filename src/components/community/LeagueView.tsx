@@ -351,7 +351,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
           </View>
         ) : null}
 
-        {status === 'error' && error ? <ForumProblem message={error.message} onRetry={error.retryable ? reload : undefined} /> : null}
+        {status === 'error' && error ? <ForumProblem offline={error.status === 0} message={error.message} onRetry={error.retryable ? reload : undefined} /> : null}
 
         {status === 'ready' && board && rows.length === 0 ? (
           <View className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">

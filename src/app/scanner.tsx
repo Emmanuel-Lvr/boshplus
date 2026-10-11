@@ -229,9 +229,7 @@ export default function ScannerScreen() {
       >
         {image ? (
           <Image source={{ uri: image }} contentFit="contain" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityLabel="The photo being scanned" />
-        ) : (
-          <Image source={images.scannerBg} contentFit="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.85 }} />
-        )}
+        ) : null}
         <LinearGradient
           colors={['rgba(46,46,70,0.4)', 'transparent', 'rgba(46,46,70,0.6)']}
           pointerEvents="none"
@@ -258,7 +256,7 @@ export default function ScannerScreen() {
           {busy ? <Laser travel={frameHeight} /> : null}
           {!image ? (
             <View className="w-full items-center gap-1.5 rounded-xl p-space-md" style={{ backgroundColor: glass(0.9), boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-              <Icon name="document_scanner" size={28} color={colors.primary} />
+              <Image source={images.scan} contentFit="contain" style={{ width: 118, height: 110 }} accessibilityLabel="Ollie scanning a page" />
               <Text variant="label-lg" weight="800" className="text-center">
                 {t('scan.heroTitle')}
               </Text>

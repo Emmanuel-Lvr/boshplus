@@ -1,9 +1,11 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import Animated from 'react-native-reanimated';
 
+import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { Pulse, PopIn, usePop } from '@/components/ui/motion';
 import { useT } from '@/i18n';
@@ -111,11 +113,15 @@ export function PostSkeleton() {
 }
 
 /** What to show when the forum cannot be reached or is not set up, with a way to try again. */
-export function ForumProblem({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ForumProblem({ message, onRetry, offline = false }: { message: string; onRetry?: () => void; offline?: boolean }) {
   const t = useT();
   return (
     <View className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">
-      <Icon name="cloud_off" size={32} color={colors.outline} />
+      {offline ? (
+        <Image source={images.offline} contentFit="contain" style={{ width: 130, height: 124 }} accessibilityLabel="Ollie, with no connection" />
+      ) : (
+        <Icon name="cloud_off" size={32} color={colors.outline} />
+      )}
       <Text variant="body-md" className="text-center text-on-surface-variant">
         {message}
       </Text>

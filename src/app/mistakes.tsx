@@ -103,7 +103,7 @@ export default function MistakesScreen() {
         {all.length === 0 ? (
           <Surface className="items-center gap-3 rounded-2xl bg-surface-container-lowest p-space-lg">
             <PopIn>
-              <Image source={images.celebrate} contentFit="contain" style={{ width: 150, height: 144 }} accessibilityLabel="Celebrating owl" />
+              <Image source={images.done} contentFit="contain" style={{ width: 154, height: 144 }} accessibilityLabel="Ollie with a finished checklist" />
             </PopIn>
             <Text variant="headline-md" className="text-center">
               No mistakes to fix!

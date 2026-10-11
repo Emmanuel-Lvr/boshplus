@@ -206,9 +206,14 @@ export default function LabScreen() {
               className="flex-row items-center gap-space-sm rounded-2xl p-space-sm"
               style={{ backgroundColor: allDone && !opened ? 'rgba(255,201,60,0.3)' : opened ? 'rgba(34,197,94,0.12)' : colors['surface-container'] }}
             >
-              <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: allDone && !opened ? game.yellow : opened ? game.mint : colors['surface-container-lowest'] }}>
-                <Icon name={opened ? 'check' : allDone ? 'redeem' : 'lock'} size={24} color={allDone || opened ? game.ink : colors.outline} />
-              </View>
+              {allDone && !opened ? (
+                // The chest is ready: Ollie beside it, in place of the plain badge.
+                <Image source={images.chest} contentFit="contain" style={{ width: 56, height: 52 }} accessibilityLabel="Ollie beside an open treasure chest" />
+              ) : (
+                <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: opened ? game.mint : colors['surface-container-lowest'] }}>
+                  <Icon name={opened ? 'check' : 'lock'} size={24} color={opened ? game.ink : colors.outline} />
+                </View>
+              )}
               <View className="min-w-0 flex-1">
                 <Text variant="label-md" weight="900">
                   {opened ? 'Chest opened' : allDone ? 'Your chest is ready!' : 'Quest chest'}

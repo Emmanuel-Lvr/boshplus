@@ -70,6 +70,7 @@ export default function ModerationScreen() {
           ) : null}
           {state?.error ? (
             <ForumProblem
+              offline={state.error.status === 0}
               message={state.error.status === 403 ? 'Only the owner can open this page.' : state.error.message}
               onRetry={state.error.retryable ? () => (setState(null), setRound((n) => n + 1)) : undefined}
             />

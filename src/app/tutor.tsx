@@ -336,7 +336,7 @@ export default function TutorScreen() {
             <View className="items-center gap-1 pt-space-sm">
               <Animated.View entering={ZoomIn.springify().damping(12).stiffness(140).delay(120)}>
                 <Float amplitude={5} tilt={1.5} duration={3000}>
-                  <Image source={images.tutor} contentFit="contain" style={{ width: 96, height: 115 }} accessibilityLabel="Professor Ollie, your AI tutor" />
+                  <Image source={images.voice} contentFit="contain" style={{ width: 100, height: 115 }} accessibilityLabel="Professor Ollie, your AI tutor" />
                 </Float>
               </Animated.View>
               <Animated.View entering={FadeIn.delay(260).duration(300)}>

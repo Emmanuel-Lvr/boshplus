@@ -57,7 +57,7 @@ export default function JourneyIntroScreen() {
           <FloatChip icon="star" tint={colors['secondary-fixed']} fg={colors['on-secondary-fixed-variant']} size={18} pad={6} style={{ top: 32, left: -12 }} delay={300} tilt={-3} />
           <FloatChip icon="menu_book" tint={colors['tertiary-fixed']} fg={colors['on-tertiary-fixed']} size={18} style={{ bottom: 20, right: -12 }} delay={600} />
           <FloatChip icon="trophy" tint={colors['secondary-container']} fg={colors['on-secondary-container']} size={18} style={{ bottom: 16, left: -8 }} delay={900} tilt={-2} />
-          <Image source={images.mascot} contentFit="contain" style={{ width: 176, height: 176 }} accessibilityLabel="Professor Ollie" />
+          <Image source={images.wave} contentFit="contain" style={{ width: 182, height: 176 }} accessibilityLabel="Professor Ollie waving hello" />
           <View
             className="absolute left-3 top-[-12px] flex-row items-center gap-1.5 rounded-xl bg-surface-container-lowest px-3.5 py-1.5"
             style={{ transform: [{ rotate: '-3deg' }], boxShadow: '0 4px 12px rgba(25,25,48,0.08)' }}
