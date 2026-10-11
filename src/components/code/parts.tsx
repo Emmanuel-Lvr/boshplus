@@ -1,11 +1,13 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text as RNText, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { languageLogos } from '@/assets';
 import { haptic } from '@/lib/haptics';
 import type { SymbolKey } from '@/studytools/code/edit';
-import type { LanguageInfo } from '@/studytools/code/languages';
+import type { LanguageId, LanguageInfo } from '@/studytools/code/languages';
 import { colors, game } from '@/theme';
 
 import { MONO } from './CodeEditor';
@@ -26,14 +28,19 @@ export function languageColors(accent: LanguageInfo['accent']): { bg: string; fg
   }
 }
 
-/** A square tile with a language's short mark ("Py", "JS"), the stand-in for the Stitch logos. */
-export function LanguageTile({ language, size = 44 }: { language: LanguageInfo; size?: number }) {
-  const { bg, fg } = languageColors(language.accent);
+/**
+ * A language's logo on a white tile. The tile is white in both themes: the logos are drawn for a light background (the JS
+ * letters and the SQL cylinder disappear on a dark one).
+ */
+export function LanguageLogo({ language, size = 44 }: { language: LanguageId; size?: number }) {
+  const wide = language === 'sql';
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: size, height: size, borderRadius: 12, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Text variant="label-md" weight="900" style={{ color: fg, fontSize: language.mark.length > 2 ? 13 : 16 }}>
-        {language.mark}
-      </Text>
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(15,18,32,0.08)' }}
+    >
+      <Image source={languageLogos[language]} contentFit="contain" style={{ width: Math.round(size * (wide ? 0.82 : 0.66)), height: Math.round(size * (wide ? 0.82 : 0.66)) }} />
     </View>
   );
 }

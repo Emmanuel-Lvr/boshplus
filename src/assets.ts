@@ -33,3 +33,13 @@ export const images = {
   scannerBg: require('../assets/images/stitch/scanner-bg.jpg'),
   progressStudent: require('../assets/images/stitch/progress-student.jpg'),
 } as const;
+
+/** The logo of each language the Code Playground runs, as supplied by the product owner (trimmed PNGs, 256 px). */
+export const languageLogos = {
+  python: require('../assets/images/languages/python.png'),
+  javascript: require('../assets/images/languages/javascript.png'),
+  web: require('../assets/images/languages/web.png'),
+  c: require('../assets/images/languages/c.png'),
+  cpp: require('../assets/images/languages/cpp.png'),
+  sql: require('../assets/images/languages/sql.png'),
+} as const;

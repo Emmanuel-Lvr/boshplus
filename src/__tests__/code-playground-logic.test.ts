@@ -14,6 +14,17 @@ import { composeWebPage, cppRunnerPage, describeError, hintFor, javascriptRunner
 const join = (code: string, g: Parameters<typeof tokenize>[1]) => tokenize(code, g).map((t) => t.text).join('');
 const kinds = (code: string, g: Parameters<typeof tokenize>[1]) => tokenize(code, g).filter((t) => t.kind !== 'plain').map((t) => `${t.kind}:${t.text}`);
 
+describe('page sessions', () => {
+  it('stamps every page with the session of the screen it was built for, and only letters and digits', () => {
+    const pages = [pythonRunnerPage('ab12'), javascriptRunnerPage('ab12'), cppRunnerPage('ab12'), sqlRunnerPage('ab12'), composeWebPage([{ name: 'index.html', content: '<h1>Hi</h1>' }], 'ab12').html];
+    for (const html of pages) {
+      expect(html).toContain("m.s = 'ab12'");
+      expect(html).not.toContain('__BOSH_SESSION__');
+    }
+    expect(javascriptRunnerPage("x';alert(1);//")).toContain("m.s = 'xalert1'");
+  });
+});
+
 describe('languages and examples', () => {
   it('offers exactly the things that run, each with files and an example', () => {
     expect(LANGUAGES.map((l) => l.id)).toEqual(['python', 'javascript', 'web', 'c', 'cpp', 'sql']);
@@ -254,6 +265,7 @@ describe('runner messages and pages', () => {
     expect(parseMessage('{"type":"console","level":"warn","text":"x"}')).toEqual({ type: 'console', level: 'warn', text: 'x' });
     expect(parseMessage('{"type":"out","id":"x","text":"hi"}')).toBeNull();
     expect(parseMessage('{"type":"nope"}')).toBeNull();
+    expect(parseMessage('{"type":"out","id":3,"text":"hi","s":"abc9"}')).toEqual({ type: 'out', id: 3, text: 'hi', session: 'abc9' });
     expect(parseMessage('not json')).toBeNull();
   });
 

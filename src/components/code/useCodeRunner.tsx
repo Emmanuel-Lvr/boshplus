@@ -86,7 +86,7 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
   const readyRef = useRef(false);
   const waiters = useRef<((ok: boolean) => void)[]>([]);
 
-  const page = useMemo(() => (kind === 'python' ? pythonRunnerPage() : kind === 'cpp' ? cppRunnerPage() : kind === 'sql' ? sqlRunnerPage() : javascriptRunnerPage()), [kind]);
+  const page = useMemo(() => (kind === 'python' ? pythonRunnerPage(session) : kind === 'cpp' ? cppRunnerPage(session) : kind === 'sql' ? sqlRunnerPage(session) : javascriptRunnerPage(session)), [kind, session]);
 
   const settleWaiters = useCallback((ok: boolean) => {
     const list = waiters.current;
@@ -142,6 +142,8 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
     async (data: string) => {
       const m = parseMessage(data);
       if (!m) return;
+      // A page left over from an earlier screen (iOS recycles the web view) is not ours.
+      if ((m.session ?? '') !== session.replace(/[^A-Za-z0-9]/g, '')) return;
       aliveRef.current = true;
       if (m.type === 'ready') {
         readyRef.current = true;
@@ -174,7 +176,7 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
         finish({ ok: !error, lines: p.lines, tables: p.tables, error, ms: m.ms, truncated: p.truncated });
       }
     },
-    [finish, kind, settleWaiters],
+    [finish, kind, session, settleWaiters],
   );
 
   const restart = useCallback(() => {

@@ -83,8 +83,24 @@ export type RunnerMessage =
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
 
+/** A message with the session of the screen whose page sent it (`''` when the page was not stamped). */
+export type ParsedMessage = RunnerMessage & { session?: string };
+
 /** Reads one message from a page, or null when it is not one of ours (a page can send anything). */
-export function parseMessage(raw: string): RunnerMessage | null {
+export function parseMessage(raw: string): ParsedMessage | null {
+  const message = parseBody(raw);
+  if (!message) return null;
+  let session: string | undefined;
+  try {
+    const o = JSON.parse(raw) as { s?: unknown };
+    if (typeof o.s === 'string') session = o.s;
+  } catch {
+    session = undefined;
+  }
+  return session === undefined ? message : { ...message, session };
+}
+
+function parseBody(raw: string): RunnerMessage | null {
   let m: unknown;
   try {
     m = JSON.parse(raw);
@@ -225,10 +241,17 @@ export function hintFor(error: RunError | undefined, language: 'python' | 'javas
 
 /* ------------------------------------------------------------------ runner pages */
 
+/**
+ * Every page is built for one mount of a screen and stamps its messages with that mount's session. iOS recycles the web view,
+ * so a page left over from the screen before can still speak to the new one: the screen ignores any other session.
+ */
+const stamp = (page: string, session: string): string => page.replace(/__BOSH_SESSION__/g, session.replace(/[^A-Za-z0-9]/g, ''));
+
 const bridge = `
 // The page runs in a sandboxed frame: it talks to the app through its parent, and gets jobs the same way. (It does not use
 // window.ReactNativeWebView: the host web view may define its own, with a different meaning, in every frame.)
 var post = function (m) {
+  m.s = '__BOSH_SESSION__';
   var text = JSON.stringify(m);
   try {
     if (window.parent && window.parent !== window) window.parent.postMessage(text, '*');
@@ -267,8 +290,13 @@ const STORAGE_SHIM = `<script>
 })();
 </script>`;
 
+export const javascriptRunnerPage = (session = ''): string => stamp(javascriptPage(), session);
+export const cppRunnerPage = (session = ''): string => stamp(cppPage(), session);
+export const sqlRunnerPage = (session = ''): string => stamp(sqlPage(), session);
+export const pythonRunnerPage = (session = ''): string => stamp(pythonPage(), session);
+
 /** The page that runs JavaScript. `window.__run({id, code, stdin})` runs a program and reports with messages. */
-export function javascriptRunnerPage(): string {
+function javascriptPage(): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body><script>
 (function () {
 ${bridge}
@@ -320,7 +348,7 @@ post({ type: 'ready', version: 'ES2023' });
 }
 
 /** The page that runs C and C++ with the interpreter. It loads the script (checked against its hash), then reports `ready`. */
-export function cppRunnerPage(): string {
+function cppPage(): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
 <script src="${JSCPP_URL}"></script>
 <script>
@@ -364,7 +392,7 @@ post({ type: 'ready', version: 'JSCPP 2.0.9' });
 }
 
 /** The page that runs SQL with SQLite (sql.js). Every run is a new, empty in-memory database. */
-export function sqlRunnerPage(): string {
+function sqlPage(): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
 <script src="${SQLJS_BASE}sql-wasm.js"></script>
 <script>
@@ -424,7 +452,7 @@ window.__run = function (job) {
 }
 
 /** The page that runs Python with Pyodide. It downloads the runtime first, then reports `ready`. */
-export function pythonRunnerPage(): string {
+function pythonPage(): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STORAGE_SHIM}</head><body>
 <script src="${PYODIDE_BASE}pyodide.js"></script>
 <script>
@@ -556,7 +584,7 @@ document.addEventListener('click', function (e) {
  * Builds the page a web project shows: `index.html` with its stylesheet and script written in where it links them (as a real
  * browser would load them), plus the bootstrap above.
  */
-export function composeWebPage(files: CodeFile[]): WebPage {
+export function composeWebPage(files: CodeFile[], session = ''): WebPage {
   const warnings: string[] = [];
   const html = files.find((f) => /\.html?$/i.test(f.name)) ?? files[0];
   if (!html) return { html: '<!DOCTYPE html><html><body></body></html>', warnings: ['This project has no HTML file.'] };
@@ -586,5 +614,5 @@ export function composeWebPage(files: CodeFile[]): WebPage {
   if (/<head[^>]*>/i.test(page)) page = page.replace(/<head[^>]*>/i, (h) => `${h}${injected}`);
   else if (/<html[^>]*>/i.test(page)) page = page.replace(/<html[^>]*>/i, (h) => `${h}<head>${injected}</head>`);
   else page = `${injected}${page}`;
-  return { html: page, warnings };
+  return { html: stamp(page, session), warnings };
 }

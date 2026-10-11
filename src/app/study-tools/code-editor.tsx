@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CodeEditor, MONO, type CodeEditorHandle } from '@/components/code/CodeEditor';
 import CodeSandbox from '@/components/code/CodeSandbox';
-import { ActionMenu, SymbolBar, TextPrompt, type MenuItem } from '@/components/code/parts';
+import { ActionMenu, LanguageLogo, SymbolBar, TextPrompt, type MenuItem } from '@/components/code/parts';
 import { InputBox, OutputBody, ResultPanel, type Phase } from '@/components/code/ResultPanel';
 import { useAutosave } from '@/components/code/useAutosave';
 import { useCodeRunner } from '@/components/code/useCodeRunner';
@@ -95,10 +95,11 @@ function Editor({ program }: { program: Program }) {
   const [menu, setMenu] = useState<'main' | 'examples' | 'size' | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [area, setArea] = useState(0);
-  // Web page: what the frame shows, what it logged, and which text it was built from.
-  const [page, setPage] = useState(() => composeWebPage(program.files.map((f) => ({ name: f.name, content: files.drafts[f.name] ?? f.content }))));
-  const [pageKey, setPageKey] = useState(0);
+  // Web page: what the frame shows, what it logged, and which text it was built from. The session stamps the page so a page
+  // left over from an earlier screen (iOS recycles the web view) is ignored.
   const [pageSession] = useState(() => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
+  const [page, setPage] = useState(() => composeWebPage(program.files.map((f) => ({ name: f.name, content: files.drafts[f.name] ?? f.content })), pageSession));
+  const [pageKey, setPageKey] = useState(0);
   const [lines, setLines] = useState<ConsoleLine[]>([]);
   const [builtFrom, setBuiltFrom] = useState(() => program.files.map((f) => files.drafts[f.name] ?? f.content).join('\u0000'));
   const ranRef = useRef(false);
@@ -133,7 +134,7 @@ function Editor({ program }: { program: Program }) {
   };
 
   const refreshPage = () => {
-    const built = composeWebPage(program.files.map((f) => ({ name: f.name, content: files.drafts[f.name] ?? f.content })));
+    const built = composeWebPage(program.files.map((f) => ({ name: f.name, content: files.drafts[f.name] ?? f.content })), pageSession);
     setPage(built);
     setBuiltFrom(draftSignature);
     setLines([]);
@@ -183,6 +184,8 @@ function Editor({ program }: { program: Program }) {
   const onPageMessage = useCallback(async (data: string) => {
     const m = parseMessage(data);
     if (!m) return;
+    // A page left over from an earlier screen (iOS recycles the web view) is not ours.
+    if ((m.session ?? '') !== pageSession.replace(/[^A-Za-z0-9]/g, '')) return;
     if (m.type === 'console') setLines((l) => (l.length >= 200 ? l : [...l, { level: m.level, text: m.text }]));
     else if (m.type === 'pageerror') setLines((l) => [...l, { level: 'error', text: m.message }]);
     else if (m.type === 'loaded' && ranRef.current) {
@@ -190,7 +193,7 @@ function Editor({ program }: { program: Program }) {
       recordLab('run', 'web');
     }
     // setLines is a state setter (stable): listed because the compiler infers it.
-  }, [setLines]);
+  }, [setLines, pageSession]);
 
   const allFilesText = () => program.files.map((f) => `/* ${f.name} */\n${files.drafts[f.name] ?? f.content}`).join('\n\n');
   const ask = () => {
@@ -209,7 +212,7 @@ function Editor({ program }: { program: Program }) {
           files.load(example.files, example.input);
           setActive(example.files[0].name);
           setResult(null);
-          if (isWeb) setPage(composeWebPage(example.files));
+          if (isWeb) setPage(composeWebPage(example.files, pageSession));
         },
       },
     ]);
@@ -305,6 +308,7 @@ function Editor({ program }: { program: Program }) {
         >
           <Icon name="arrow_back_ios_new" size={20} color={colors['on-surface']} />
         </Pressable>
+        <LanguageLogo language={program.language} size={34} />
         <Pressable accessibilityRole="button" accessibilityLabel={`${program.name}. Rename`} onPress={() => setRenaming(true)} className="min-w-0 flex-1">
           <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary" numberOfLines={1}>
             {language.name}

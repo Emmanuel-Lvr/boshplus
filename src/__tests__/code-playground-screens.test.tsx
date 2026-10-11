@@ -329,10 +329,23 @@ describe('editor: text languages', () => {
 });
 
 describe('editor: web page', () => {
-  const message = (m: object) =>
+  // The page speaks with the session it was built for: the test reads it back out of the page, as the real page does.
+  const sessionOfPage = () => /m\.s = '([A-Za-z0-9]*)'/.exec(mockSandbox.html ?? '')?.[1] ?? '';
+  const message = (m: object, session: string = sessionOfPage()) =>
     act(() => {
-      void mockSandbox.onMessage?.(JSON.stringify(m));
+      void mockSandbox.onMessage?.(JSON.stringify({ ...m, s: session }));
     });
+
+  it('ignores messages from a page left over from another screen', () => {
+    mockParams = { program: newProgram('web-counter') };
+    const r = render(<CodeEditorRoute />);
+    expect(sessionOfPage()).not.toBe('');
+    message({ type: 'console', level: 'log', text: 'from an old page' }, 'someoneelse');
+    message({ type: 'console', level: 'log', text: 'from this page' });
+    const text = screenText(r);
+    expect(text).toContain('from this page');
+    expect(text).not.toContain('from an old page');
+  });
 
   it('shows the three files by name and builds the page with style and script written in', () => {
     mockParams = { program: newProgram('web-counter') };

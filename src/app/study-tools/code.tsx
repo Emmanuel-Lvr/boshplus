@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text as RNText, View } from 'react-native';
 
 import { MONO } from '@/components/code/CodeEditor';
-import { languageColors, Pill } from '@/components/code/parts';
+import { LanguageLogo, languageColors } from '@/components/code/parts';
 import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { Icon } from '@/components/ui/Icon';
 import { PressScale, Reveal } from '@/components/ui/motion';
@@ -128,9 +128,12 @@ export default function CodePlaygroundHome() {
                   {ago(latest.updatedAt)}
                 </Text>
               </View>
-              <Text variant="headline-md" weight="900" numberOfLines={1} style={{ color: colors['on-primary'] }}>
-                {latest.name}
-              </Text>
+              <View className="flex-row items-center gap-space-sm">
+                <LanguageLogo language={latest.language} size={44} />
+                <Text variant="headline-md" weight="900" numberOfLines={1} className="min-w-0 flex-1" style={{ color: colors['on-primary'] }}>
+                  {latest.name}
+                </Text>
+              </View>
               {peek(latest) !== '' ? (
                 <View className="rounded-xl px-3 py-2" style={{ backgroundColor: 'rgba(11,13,22,0.35)' }}>
                   <RNText numberOfLines={1} style={{ color: '#e2e8f0', fontFamily: MONO, fontSize: 13 }}>
@@ -179,22 +182,14 @@ export default function CodePlaygroundHome() {
                       >
                         {compact ? (
                           <View className="flex-1 flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-2 py-2" style={{ minHeight: 56, boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
-                            <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: bg }}>
-                              <Text variant="label-md" weight="900" style={{ color: fg, fontSize: l.mark.length > 2 ? 12 : 14 }}>
-                                {l.mark}
-                              </Text>
-                            </View>
+                            <LanguageLogo language={l.id} size={36} />
                             <Text variant="label-lg" weight="800" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="min-w-0 flex-1">
                               {l.id === 'web' ? 'Web' : l.name}
                             </Text>
                           </View>
                         ) : (
                           <View className="flex-1 items-center gap-2 rounded-2xl bg-surface-container-lowest px-2 py-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-                            <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: bg }}>
-                              <Text variant="headline-sm" weight="900" style={{ color: fg, fontSize: l.mark.length > 2 ? 16 : 20 }}>
-                                {l.mark}
-                              </Text>
-                            </View>
+                            <LanguageLogo language={l.id} size={60} />
                             <Text variant="body-lg" weight="900" numberOfLines={1} style={{ textAlign: 'center' }}>
                               {l.name}
                             </Text>
@@ -228,7 +223,6 @@ export default function CodePlaygroundHome() {
             </Text>
             {visibleOthers.map((p) => {
               const l = getLanguage(p.language);
-              const { bg, fg } = languageColors(l?.accent ?? 'primary');
               return (
                 <View key={p.id} className="flex-row items-center rounded-2xl bg-surface-container-lowest" style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
                   <Pressable
@@ -237,11 +231,7 @@ export default function CodePlaygroundHome() {
                     onPress={() => open(p.id)}
                     className="min-w-0 flex-1 flex-row items-center gap-space-sm p-space-sm"
                   >
-                    <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: bg }}>
-                      <Text variant="label-md" weight="900" style={{ color: fg }}>
-                        {l?.mark}
-                      </Text>
-                    </View>
+                    <LanguageLogo language={p.language} size={44} />
                     <View className="min-w-0 flex-1">
                       <Text variant="body-lg" weight="800" numberOfLines={1}>
                         {p.name}
@@ -276,7 +266,6 @@ export default function CodePlaygroundHome() {
           <Chips options={filterOptions} value={filter} onChange={setFilter} label="Example language" />
           {examples.map((e) => {
             const l = getLanguage(e.language);
-            const { bg, fg } = languageColors(l?.accent ?? 'primary');
             return (
               <Pressable
                 key={e.id}
@@ -294,7 +283,7 @@ export default function CodePlaygroundHome() {
                     {e.about}
                   </Text>
                 </View>
-                {filter === 'all' ? <Pill label={l?.mark ?? ''} bg={bg} fg={fg} /> : null}
+                {filter === 'all' ? <LanguageLogo language={e.language} size={32} /> : null}
                 <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
               </Pressable>
             );
