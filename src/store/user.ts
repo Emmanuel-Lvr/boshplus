@@ -61,6 +61,8 @@ interface SessionInput {
 
 interface UserState {
   name: string;
+  /** The profile picture the student chose (an `AvatarId`), or null for the default. */
+  avatar: string | null;
   /** Email of the account created on this device. The password is never stored. */
   email: string | null;
   totalXp: number;
@@ -88,6 +90,7 @@ interface UserState {
   /** Adds XP outside a study session (for example onboarding): no streak, no daily log. */
   grantXp: (xp: number) => void;
   setName: (name: string) => void;
+  setAvatar: (id: string | null) => void;
   setEmail: (email: string) => void;
   /** Keeps the better of the old and new result for a lesson or unit quiz. */
   recordScore: (key: string, correct: number, total: number) => void;
@@ -168,6 +171,7 @@ export const useUserStore = create<UserState>()(
   persist(
     (set, get) => ({
       name: 'Student',
+      avatar: null,
       email: null,
       totalXp: 0,
       xpLedger: {},
@@ -195,6 +199,7 @@ export const useUserStore = create<UserState>()(
       clearReward: () => set({ lastReward: null }),
       grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp, xpLedger: earnedLedger(s.xpLedger, s.deviceId, xp) })),
       setName: (name) => set({ name }),
+      setAvatar: (avatar) => set({ avatar }),
       setEmail: (email) => set({ email }),
       recordScore: (key, correct, total) =>
         set((s) => {
@@ -235,7 +240,7 @@ export const useUserStore = create<UserState>()(
         return next as never;
       },
       storage: createJSONStorage(() => appStorage),
-      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, ...rest }) => rest,
+      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setAvatar: _h, ...rest }) => rest,
     },
   ),
 );

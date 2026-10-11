@@ -15,7 +15,9 @@ import { Text } from '@/components/ui/Text';
 import { getSpecialization, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
 import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
+import { AvatarPicker } from '@/components/profile/AvatarPicker';
 import { MasteryRowView } from '@/components/profile/MasteryRowView';
+import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { useT } from '@/i18n';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
@@ -23,7 +25,7 @@ import { usePapersStore } from '@/store/papers';
 import { useActivity } from '@/community/activity';
 import { GrowBar, PressScale, Pulse, Reveal } from '@/components/ui/motion';
 import { usePremium } from '@/premium/store';
-import { useProgress, type Progress } from '@/store/user';
+import { useProgress, useUserStore, type Progress } from '@/store/user';
 import { colors } from '@/theme';
 
 const CHART_MAX = 112;
@@ -105,6 +107,8 @@ export default function ProfileScreen() {
   const router = useRouter();
   const t = useT();
   const progress = useProgress();
+  const avatar = useUserStore((s) => s.avatar);
+  const [pickingAvatar, setPickingAvatar] = useState(false);
   const premium = usePremium();
   const news = useActivity();
   const { name, streak, level, xp, xpForNextLevel, totalXp } = progress;
@@ -130,17 +134,16 @@ export default function ProfileScreen() {
         <Surface className="gap-space-sm overflow-hidden rounded-xl bg-surface-container-lowest p-space-md">
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-space-sm">
-              <View>
-                <View className="h-12 w-12 overflow-hidden rounded-full bg-primary-fixed">
-                  <Image source={images.progressStudent} contentFit="cover" style={{ width: '100%', height: '100%' }} />
-                </View>
+              {/* The student's own picture: tapping it opens the picker. */}
+              <Pressable accessibilityRole="button" accessibilityLabel={t('avatar.change')} onPress={() => setPickingAvatar(true)} hitSlop={6}>
+                <StudentAvatar id={avatar} size={52} />
                 <View
-                  className="absolute bottom-0 right-0 h-3.5 w-3.5 items-center justify-center rounded-full bg-secondary-container"
+                  className="absolute bottom-0 right-0 h-5 w-5 items-center justify-center rounded-full bg-primary"
                   style={{ boxShadow: `0 0 0 2px ${colors['surface-container-lowest']}` }}
                 >
-                  <Icon name="bolt" size={10} color={colors['on-secondary-container']} />
+                  <Icon name="edit" size={12} color={colors['on-primary']} />
                 </View>
-              </View>
+              </Pressable>
               <View>
                 <View className="flex-row items-center gap-1.5">
                   <Text variant="headline-sm">{name}</Text>
@@ -373,6 +376,16 @@ export default function ProfileScreen() {
           </Surface>
         </Pressable>
       </View>
+
+      <AvatarPicker
+        visible={pickingAvatar}
+        selected={avatar}
+        onClose={() => setPickingAvatar(false)}
+        onPick={(id) => {
+          useUserStore.getState().setAvatar(id);
+          setPickingAvatar(false);
+        }}
+      />
     </Screen>
   );
 }

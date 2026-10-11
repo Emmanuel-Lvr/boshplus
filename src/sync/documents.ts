@@ -15,6 +15,7 @@ import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { useSeenStore } from '@/community/activity';
 import { usePremiumStore } from '@/premium/store';
+import { isAvatarId } from '@/avatars';
 import { useSettingsStore } from '@/store/settings';
 import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
@@ -79,10 +80,12 @@ const progressAdapter: Adapter = {
 
 const profileAdapter: Adapter = {
   key: 'profile',
-  read: () => ({ name: useUserStore.getState().name, academic: useAcademicStore.getState().profile }),
+  read: () => ({ name: useUserStore.getState().name, avatar: useUserStore.getState().avatar, academic: useAcademicStore.getState().profile }),
   apply: (doc) => {
     const name = text(doc.name, 60)?.trim();
     if (name && name !== useUserStore.getState().name) useUserStore.setState({ name });
+    // Only a picture this build knows is taken: a newer app's avatar is ignored rather than shown as a broken image.
+    if (isAvatarId(doc.avatar) && doc.avatar !== useUserStore.getState().avatar) useUserStore.setState({ avatar: doc.avatar });
     const academic = doc.academic;
     // An account that has no profile yet never removes this phone's one, and a malformed profile is ignored.
     if (isObj(academic) && isAcademicPath(academic.path) && !same(academic, useAcademicStore.getState().profile)) {
@@ -223,7 +226,7 @@ export function hasUnsyncedChanges(base: Partial<Record<Adapter['key'], Doc>>): 
  * preferences (language, voice, sounds) stay. Only call this once the data is safely in the account, or the student has agreed.
  */
 export function wipeLocalAccountData(): void {
-  useUserStore.setState({ name: 'Student', email: null, totalXp: 0, xpLedger: {}, streak: 0, longestStreak: 0, lastActive: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
+  useUserStore.setState({ name: 'Student', avatar: null, email: null, totalXp: 0, xpLedger: {}, streak: 0, longestStreak: 0, lastActive: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
   usePapersStore.setState({ best: {}, last: null, sessions: {}, saved: [], downloads: {} });
   useMistakesStore.setState({ items: {}, lastReview: null });
   // Saved AI-written questions are made for this student's lessons and mistakes, so they go too.

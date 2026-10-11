@@ -48,7 +48,6 @@ export const images = {
   oops: require('../assets/images/mascot/mascot-oops.png'),
   /** "Level 19 unlocked" art for the level-up card (the level number is baked into the image). */
   levelBadge: require('../assets/images/mascot/level-badge.png'),
-  progressStudent: require('../assets/images/stitch/progress-student.jpg'),
 } as const;
 
 /** The logo of each language BoshPlus Codes runs, as supplied by the product owner (trimmed PNGs, 256 px). */
