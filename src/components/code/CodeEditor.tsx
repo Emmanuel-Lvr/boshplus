@@ -8,10 +8,10 @@ import type { Grammar } from '@/studytools/code/languages';
 /** The editor stays dark in both themes, like the Stitch design: code is easier to read light-on-dark and the colours match. */
 export const EDITOR_BG = '#11131c';
 const GUTTER_TEXT = '#566074';
-const PLAIN = '#e2e8f0';
+export const PLAIN = '#e2e8f0';
 const BAND = 'rgba(148,163,184,0.14)';
 
-const TOKEN_STYLE: Record<TokenKind, { color: string; fontStyle?: 'italic'; fontWeight?: '700' | '600' }> = {
+export const TOKEN_STYLE: Record<TokenKind, { color: string; fontStyle?: 'italic'; fontWeight?: '700' | '600' }> = {
   plain: { color: PLAIN },
   keyword: { color: '#a78bfa', fontWeight: '700' },
   flow: { color: '#22d3ee', fontWeight: '700' },

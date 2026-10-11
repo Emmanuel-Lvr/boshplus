@@ -14,7 +14,7 @@ import { seeded, shuffled } from './random';
 /* ------------------------------------------------------------------ constants */
 
 /** What a student can do in a tool that the Lab notices. */
-export type LabAction = 'calc' | 'convert' | 'element' | 'formula' | 'balance' | 'molar' | 'plot' | 'run' | 'solve' | 'redo' | 'trial';
+export type LabAction = 'calc' | 'convert' | 'element' | 'formula' | 'balance' | 'molar' | 'plot' | 'run' | 'solve' | 'redo' | 'arrange' | 'predict' | 'trial';
 
 export const TRIAL_LENGTH = 5;
 export const TRIAL_XP_PER_CORRECT = 5;
@@ -28,7 +28,7 @@ export const MAX_TRIAL_XP = TRIAL_LENGTH * TRIAL_XP_PER_CORRECT + TRIAL_PERFECT_
  * pays more. All of it together stops at `DAILY_ACTION_XP_CAP` a day, so mashing the calculator cannot out-earn a lesson.
  */
 export const DAILY_ACTION_XP_CAP = 30;
-export const ACTION_XP: Record<Exclude<LabAction, 'trial'>, number> = { calc: 2, convert: 2, balance: 5, molar: 5, plot: 5, run: 5, solve: 10, redo: 0, element: 0, formula: 0 };
+export const ACTION_XP: Record<Exclude<LabAction, 'trial'>, number> = { calc: 2, convert: 2, balance: 5, molar: 5, plot: 5, run: 5, solve: 10, redo: 0, arrange: 5, predict: 3, element: 0, formula: 0 };
 export const DISCOVERY_XP = 10;
 
 /** XP for a trial's score. Only the first trial of a day pays out (see `finishTrial`). */
@@ -78,7 +78,7 @@ const MAX_ACTIVE_DAYS = 120;
 
 export const emptyDay = (key: string): LabDay => ({ key, counts: {}, items: [], trialDone: false, trialScore: 0, chestOpened: false, xp: 0 });
 
-export const emptyTotals = (): Record<LabAction, number> => ({ calc: 0, convert: 0, element: 0, formula: 0, balance: 0, molar: 0, plot: 0, run: 0, solve: 0, redo: 0, trial: 0 });
+export const emptyTotals = (): Record<LabAction, number> => ({ calc: 0, convert: 0, element: 0, formula: 0, balance: 0, molar: 0, plot: 0, run: 0, solve: 0, redo: 0, arrange: 0, predict: 0, trial: 0 });
 
 export const initialLabState = (today: string): LabState => ({
   toolsOpened: [],

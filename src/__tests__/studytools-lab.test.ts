@@ -243,7 +243,7 @@ describe('ranks, badges and collections', () => {
       seenElements: ELEMENTS.map((e) => e.number),
       seenFormulas: FORMULAS.map((f) => f.id),
       convertedCategories: Array.from({ length: getCategoryCount() }, (_, i) => String(i)),
-      totals: { calc: 99, convert: 99, element: 99, formula: 99, balance: 99, molar: 99, plot: 99, run: 99, solve: 99, redo: 99, trial: 9 },
+      totals: { calc: 99, convert: 99, element: 99, formula: 99, balance: 99, molar: 99, plot: 99, run: 99, solve: 99, redo: 99, arrange: 99, predict: 99, trial: 9 },
       chests: 9,
       perfectTrials: 9,
       activeDays: Array.from({ length: 9 }, (_, i) => `2026-09-0${i + 1}`),
