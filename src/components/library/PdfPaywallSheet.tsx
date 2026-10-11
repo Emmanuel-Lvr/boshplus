@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
@@ -22,11 +24,10 @@ export function PdfPaywallSheet({ visible, onClose, onUpgrade }: { visible: bool
         >
           <View className="mb-4 h-1.5 w-10 rounded-full bg-outline-variant" />
 
-          <View className="h-20 w-20 items-center justify-center rounded-3xl bg-secondary-fixed" style={{ boxShadow: `0 4px 0 0 ${colors['secondary-fixed-dim']}` }}>
-            <Icon name="workspace_premium" size={44} color={colors.secondary} />
-          </View>
+          {/* The same Ollie-with-a-padlock as the main paywall, so a locked thing looks the same wherever it is met. */}
+          <Image source={images.locked} contentFit="contain" style={{ width: 96, height: 108 }} accessibilityLabel="Ollie holding a padlock" />
 
-          <Text variant="headline-md" className="mt-4 text-center">
+          <Text variant="headline-md" className="mt-2 text-center">
             Download & Study Offline
           </Text>
           <Text variant="body-md" className="mt-1 text-center text-on-surface-variant">

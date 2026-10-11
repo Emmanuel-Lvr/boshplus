@@ -18,11 +18,13 @@ export default function PaywallScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  // Opened from a link there may be nothing behind it to go back to: then it closes to the home tab.
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
     <View style={{ flex: 1, backgroundColor: 'rgba(25,25,48,0.4)' }}>
       {/* The dimmed page: a tap anywhere outside the sheet closes it. */}
-      <Pressable accessibilityRole="button" accessibilityLabel={t('paywall.dismiss')} onPress={() => router.back()} style={StyleSheet.absoluteFill} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t('paywall.dismiss')} onPress={close} style={StyleSheet.absoluteFill} />
       {/* The sheet is docked to the bottom edge of the screen itself (not laid out beside the backdrop), so nothing of the page shows under it. */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }}>
         <SlideUp style={{ width: '100%', maxWidth: 512 }}>
@@ -37,7 +39,7 @@ export default function PaywallScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('premium.close')}
                 hitSlop={6}
-                onPress={() => router.back()}
+                onPress={close}
                 className="absolute h-9 w-9 items-center justify-center rounded-full bg-surface-container"
                 style={{ right: 16, top: 8 }}
               >
@@ -83,7 +85,7 @@ export default function PaywallScreen() {
             {/* The actions sit in the sheet's own footer: the home-indicator space is part of the sheet, kept modest so the buttons are not stranded in white. */}
             <View className="gap-1 px-space-md pt-space-sm" style={{ paddingBottom: Math.max(insets.bottom - 8, 16), boxShadow: '0 -8px 16px -8px rgba(0,0,0,0.06)' }}>
               <TactileButton label={t('paywall.see')} tone="pill" radius={16} edgeColor={colors['on-primary-fixed-variant']} trailingIcon="arrow_forward" onPress={() => router.replace('/premium')} />
-              <Pressable accessibilityRole="button" onPress={() => router.back()} className="h-11 items-center justify-center rounded-2xl">
+              <Pressable accessibilityRole="button" onPress={close} className="h-11 items-center justify-center rounded-2xl">
                 <Text variant="label-md" className="text-on-surface-variant">
                   {t('paywall.later')}
                 </Text>
