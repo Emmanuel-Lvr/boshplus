@@ -32,7 +32,7 @@ export default function LevelStatusScreen() {
         </View>
         <View className="min-w-0 flex-1">
           <Text variant="label-md" weight="800" numberOfLines={1}>
-            Hey there! 👋
+            Hey there!
           </Text>
           <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
             Let&apos;s dial in your personalized track

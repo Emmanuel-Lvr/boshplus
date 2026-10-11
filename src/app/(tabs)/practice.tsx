@@ -177,7 +177,6 @@ export default function PracticeScreen() {
             tileFg={colors['on-primary']}
             tileEdge={colors.primary}
             title="Scan Question"
-            emoji="📷"
             badge={<ModeBadge label="Instant" bg={colors['surface-container']} fg={colors.primary} />}
             description="Snap printed exam questions"
             onPress={() => router.push('/scanner')}
@@ -202,7 +201,6 @@ export default function PracticeScreen() {
             tileFg={colors['on-tertiary']}
             tileEdge={colors['on-tertiary-fixed']}
             title="Prof. Ollie"
-            emoji="🤖"
             badge={<ModeBadge label="24/7 AI" bg={colors['surface-container-high']} fg={colors.tertiary} />}
             description="Socratic explanations & analogies"
             onPress={() => router.push('/tutor')}

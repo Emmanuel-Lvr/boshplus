@@ -44,7 +44,7 @@ const theme = () => {
     icon: 'check_circle',
     iconColor: dark ? '#4ade80' : '#16a34a',
     titleColor: dark ? '#bbf7d0' : '#14532d',
-    title: "Awesome! That's correct! 🎉",
+    title: "Awesome! That's correct!",
     noteBg: dark ? '#10281a' : '#f0fdf4',
   },
   incorrect: {
@@ -53,7 +53,7 @@ const theme = () => {
     icon: 'cancel',
     iconColor: dark ? '#ff8fa3' : '#d92546',
     titleColor: dark ? '#fecdd3' : '#881337',
-    title: 'Not quite — you’ve got this! 💪',
+    title: 'Not quite — you’ve got this!',
     noteBg: dark ? '#2a1219' : '#fff1f2',
   },
   };

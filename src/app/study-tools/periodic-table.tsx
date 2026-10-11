@@ -226,7 +226,7 @@ function Spotlight({ element, onOpen }: { element: ChemicalElement; onOpen: (e: 
       </View>
 
       <View className="pt-space-xs">
-        <TactileButton label={`Open ${e.name} Deep Dive 🔬`} leadingIcon="science" tone="tertiary" onPress={() => onOpen(e)} />
+        <TactileButton label={`Open ${e.name} Deep Dive`} leadingIcon="science" tone="tertiary" onPress={() => onOpen(e)} />
       </View>
     </View>
   );

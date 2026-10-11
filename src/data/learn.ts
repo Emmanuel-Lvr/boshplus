@@ -10,11 +10,11 @@ const DX = [0, 56, -56, 40, -48, 52];
  */
 export function doneCaption(score: Score | undefined, xp: number): string {
   const pct = scorePct(score);
-  if (pct === null) return `+${xp} XP claimed ✨`;
-  if (pct === 100) return 'Perfect 💯';
-  if (pct >= 90) return 'Mastered 🎯';
-  if (pct >= 60) return 'Solid work 👍';
-  return 'Passed ✅';
+  if (pct === null) return `+${xp} XP claimed`;
+  if (pct === 100) return 'Perfect';
+  if (pct >= 90) return 'Mastered';
+  if (pct >= 60) return 'Solid work';
+  return 'Passed';
 }
 
 /** How much of one unit is finished, 0 to 100. */
@@ -66,7 +66,7 @@ export function buildPath(course: Course, unitId: string, doneIds: string[], sco
         });
       } else {
         items.push({
-          node: { kind: 'locked', title: lesson.title, dx, note: position > 0 ? `🔒 Finish Lesson ${position} first` : undefined, opacity: 0.85 },
+          node: { kind: 'locked', title: lesson.title, dx, note: position > 0 ? `Finish Lesson ${position} first` : undefined, opacity: 0.85 },
           action: { type: 'locked', message: prev ? `Finish "${prev.title}" first to unlock this lesson.` : 'Locked' },
         });
       }

@@ -30,7 +30,7 @@ export function weekActivity(daily: Record<string, DayLog>, now: Date = new Date
     const xp = xps[i];
     const pct = Math.max(6, Math.round((xp / max) * 100));
     return i === todayIdx
-      ? { key, pct, today: true, tip: `${key} (Today): ${xp} XP${xp ? ' 🔥' : ''}` }
+      ? { key, pct, today: true, tip: `${key} (Today): ${xp} XP` }
       : { key, pct, tip: `${key}: ${xp} XP` };
   });
 

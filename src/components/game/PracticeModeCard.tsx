@@ -14,8 +14,6 @@ export interface PracticeModeCardProps {
   /** Colour of the 2px bottom edge on the icon tile. */
   tileEdge: string;
   title: string;
-  /** Emoji shown after the title (copy, not chrome). */
-  emoji?: string;
   badge: ReactNode;
   description: string;
   footer?: ReactNode;
@@ -25,7 +23,7 @@ export interface PracticeModeCardProps {
 }
 
 /** One box in the "Practice Modes" grid: icon tile and badge on top, title and blurb, a ruled footer. */
-export function PracticeModeCard({ icon, tileBg, tileFg, tileEdge, title, emoji, badge, description, footer, onPress, index = 0 }: PracticeModeCardProps) {
+export function PracticeModeCard({ icon, tileBg, tileFg, tileEdge, title, badge, description, footer, onPress, index = 0 }: PracticeModeCardProps) {
   return (
     <Reveal index={index} style={{ width: '48.5%' }}>
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} onPressIn={() => onPress && haptic.tap()}>
@@ -51,7 +49,6 @@ export function PracticeModeCard({ icon, tileBg, tileFg, tileEdge, title, emoji,
               <Text variant="headline-sm" numberOfLines={1} className="shrink" style={{ fontSize: 16, lineHeight: 20 }}>
                 {title}
               </Text>
-              {emoji ? <Text style={{ fontSize: 14 }}>{emoji}</Text> : null}
             </View>
             <Text variant="body-sm" numberOfLines={2} className="mt-1 text-on-surface-variant" style={{ fontSize: 12, lineHeight: 16 }}>
               {description}

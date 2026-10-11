@@ -238,7 +238,7 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
 
         {view.incoming ? (
           <View className="flex-row items-center gap-2 rounded-2xl p-space-md" style={{ backgroundColor: colors['secondary-fixed'] }}>
-            <Text style={{ fontSize: 24 }}>{CHEER_INFO[view.incoming.cheer].emoji}</Text>
+            <Icon name={CHEER_INFO[view.incoming.cheer].icon} size={26} color={colors['on-secondary-fixed']} />
             <Text variant="body-md" weight="800" style={{ color: colors['on-secondary-fixed'] }}>
               {view.incoming.name}: {CHEER_INFO[view.incoming.cheer].label}
             </Text>
@@ -391,7 +391,7 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
                   className="flex-1 items-center justify-center rounded-2xl bg-surface-container-lowest"
                   style={{ height: 52, boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
                 >
-                  <Text style={{ fontSize: 24 }}>{CHEER_INFO[kind].emoji}</Text>
+                  <Icon name={CHEER_INFO[kind].icon} size={26} color={colors.primary} />
                 </Pressable>
               ))}
             </View>

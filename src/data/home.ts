@@ -45,7 +45,7 @@ export function missionTasks(today: DayLog | undefined, activeToday: boolean, ha
           id: 'lesson',
           icon: 'menu_book',
           title: 'Complete 1 lesson',
-          detail: lessonDone ? 'Lesson complete! ✨' : lessonDetail,
+          detail: lessonDone ? 'Lesson complete!' : lessonDetail,
           status: lessonDone ? { kind: 'done', statusLabel: 'Done' } : { kind: 'progress', current: 0, total: 1 },
         },
       ]
@@ -56,14 +56,14 @@ export function missionTasks(today: DayLog | undefined, activeToday: boolean, ha
       id: 'questions',
       icon: 'rocket_launch',
       title: `Answer ${goal} practice questions`,
-      detail: left === 0 ? 'All answered! ⚡' : questions === 0 ? 'Mixed practice from your subjects' : questions >= goal / 2 ? `Almost there! Only ${left} left ⚡` : `${left} to go ⚡`,
+      detail: left === 0 ? 'All answered!' : questions === 0 ? 'Mixed practice from your subjects' : questions >= goal / 2 ? `Almost there! Only ${left} left` : `${left} to go`,
       status: left === 0 ? { kind: 'done', statusLabel: 'Done' } : { kind: 'progress', current: questions, total: goal },
     },
     {
       id: 'streak',
       icon: 'shield',
       title: streak > 0 ? `Protect ${streak}-day flame` : 'Start a streak',
-      detail: activeToday ? 'Flame protected today! 🔥' : 'Any lesson or question counts',
+      detail: activeToday ? 'Flame protected today!' : 'Any lesson or question counts',
       flame: true,
       status: activeToday ? { kind: 'done', statusLabel: 'Locked in' } : { kind: 'progress', current: 0, total: 1 },
     },
@@ -107,26 +107,26 @@ export function heroFor(input: { streak: number; longestStreak: number; activeTo
 }
 
 /** The title that goes with a level: a little rank to climb, shown on the level card and the rank tile. */
-const LEVEL_TITLES: readonly { from: number; title: string; emoji: string }[] = [
-  { from: 1, title: 'Rookie', emoji: '🌱' },
-  { from: 3, title: 'Learner', emoji: '📘' },
-  { from: 5, title: 'Scholar', emoji: '🎓' },
-  { from: 8, title: 'Knight', emoji: '🛡️' },
-  { from: 12, title: 'Champion', emoji: '🏆' },
-  { from: 18, title: 'Master', emoji: '👑' },
-  { from: 25, title: 'Legend', emoji: '🌟' },
+const LEVEL_TITLES: readonly { from: number; title: string; icon: string }[] = [
+  { from: 1, title: 'Rookie', icon: 'eco' },
+  { from: 3, title: 'Learner', icon: 'menu_book' },
+  { from: 5, title: 'Scholar', icon: 'school' },
+  { from: 8, title: 'Knight', icon: 'shield' },
+  { from: 12, title: 'Champion', icon: 'trophy' },
+  { from: 18, title: 'Master', icon: 'crown' },
+  { from: 25, title: 'Legend', icon: 'stars' },
 ];
 
-export function levelTitle(level: number): { title: string; emoji: string } {
+export function levelTitle(level: number): { title: string; icon: string } {
   const tier = [...LEVEL_TITLES].reverse().find((t) => level >= t.from) ?? LEVEL_TITLES[0];
-  return { title: tier.title, emoji: tier.emoji };
+  return { title: tier.title, icon: tier.icon };
 }
 
 /** The line under the streak count: it says what the streak needs, not just how long it is. */
 export function streakNote(streak: number, activeToday: boolean): string {
   if (streak === 0) return 'Start today';
   if (!activeToday) return 'Keep it alive';
-  return streak >= 3 ? 'Blazing! 🔥' : 'Nice start!';
+  return streak >= 3 ? 'Blazing!' : 'Nice start!';
 }
 
 /** Hours and minutes until the daily quests reset, for example "4h 32m". */

@@ -93,7 +93,9 @@ function Podium({ rows, school }: { rows: LeagueRow[]; school: string }) {
         <Reveal index={5} step={110} className="min-w-0 flex-1 items-center" style={{ marginTop: -20, opacity: first ? 1 : 0.45 }}>
           <View className="mb-2 items-center">
             <Bounce>
-              <Text style={{ fontSize: 24, marginBottom: -4 }}>👑</Text>
+              <View style={{ marginBottom: -4 }}>
+                <Icon name="crown" size={26} color={colors.secondary} />
+              </View>
             </Bounce>
             <LinearGradient
               colors={[colors['secondary-container'], colors['secondary-fixed'], colors['secondary-container']]}

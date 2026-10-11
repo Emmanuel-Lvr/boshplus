@@ -37,7 +37,7 @@ export default function LogInScreen() {
   if (account.step === 'restoring') {
     return (
       <AuthScreen label="Sign In">
-        <AuthHero title="Welcome back 👋" subtitle="Getting everything ready for you" />
+        <AuthHero title="Welcome back" subtitle="Getting everything ready for you" />
         <RestoringStep failed={account.restoreFailed} onRetry={account.retryRestore} />
       </AuthScreen>
     );
@@ -93,7 +93,7 @@ export default function LogInScreen() {
 
   return (
     <AuthScreen label="Sign In">
-      <AuthHero title="Welcome back 👋" subtitle="Ready to continue your study streak?" />
+      <AuthHero title="Welcome back" subtitle="Ready to continue your study streak?" />
 
       <View className="gap-4">
         <AuthField

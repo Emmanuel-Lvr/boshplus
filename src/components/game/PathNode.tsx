@@ -137,7 +137,8 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
             </Text>
           </Backing>
           {node.note ? (
-            <View className="mt-1 rounded-full bg-surface-container px-2.5 py-1">
+            <View className="mt-1 flex-row items-center gap-1 rounded-full bg-surface-container px-2.5 py-1">
+              <Icon name="lock" size={11} color={colors.outline} />
               <Text variant="label-sm" weight="700" className="text-center text-outline" style={{ fontSize: 10, letterSpacing: 0 }}>
                 {node.note}
               </Text>
@@ -171,7 +172,7 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
           <View className="flex-row items-center gap-1 rounded-full px-2.5 py-1" style={{ backgroundColor: '#fdc73a', boxShadow: '0 2px 0 0 #cca025' }}>
             <Icon name="crown" size={13} color="#3a2b00" />
             <Text variant="label-sm" weight="900" numberOfLines={1} className="uppercase" style={{ fontSize: 10, color: '#3a2b00' }}>
-              Boss stage 👾
+              Boss stage
             </Text>
           </View>
         </View>
@@ -207,8 +208,9 @@ function CurrentNode({ node, theme, onPress }: { node: Extract<PathNodeData, { k
           className="flex-row items-center gap-1.5 rounded-2xl bg-surface-container-lowest px-3 py-1.5"
           style={{ maxWidth: bubbleMax, borderWidth: 1.5, borderColor: `${theme.accent}66`, boxShadow: '0 2px 6px rgba(0,0,0,0.08)' }}
         >
+          <Icon name="owl" size={18} color={colors.primary} />
           <Text variant="label-md" weight="900" className="text-primary">
-            🦉 Ollie:
+            Ollie:
           </Text>
           <Text variant="label-md" weight="800" numberOfLines={2} className="shrink">
             {`“${node.bubble}”`}

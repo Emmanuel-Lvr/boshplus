@@ -31,6 +31,14 @@ import { colors } from '@/theme';
 /** Bottom padding a screen should add so its last content scrolls clear of the floating mascot. */
 export const MR_OLI_CLEARANCE = 100;
 
+/** A tip's icon, so its kind reads at a glance (what an emoji at the start of the sentence used to do). */
+const NUDGE_ICON: Record<Nudge['id'], string> = {
+  welcome: 'waving_hand',
+  streak: 'local_fire_department',
+  mistakes: 'target',
+  lesson: 'menu_book',
+};
+
 /** The mascot art is 641 × 768. */
 const ASPECT = 641 / 768;
 
@@ -99,9 +107,10 @@ const SpeechBubble = memo(function SpeechBubble({ maxWidth, onNudge }: { maxWidt
             setNudge(null);
             onNudge(nudge);
           }}
-          className="shrink py-2 pl-3 pr-1"
+          className="shrink flex-row items-center gap-1.5 py-2 pl-3 pr-1"
         >
-          <Text variant="label-md" weight="800" numberOfLines={4}>
+          <Icon name={NUDGE_ICON[nudge.id]} size={18} color={colors.primary} />
+          <Text variant="label-md" weight="800" numberOfLines={4} className="shrink">
             {text}
           </Text>
         </Pressable>

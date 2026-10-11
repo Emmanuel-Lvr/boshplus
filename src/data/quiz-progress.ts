@@ -26,9 +26,9 @@ export function runOfCorrect(results: readonly boolean[]): number {
 
 /** What the feedback sheet says for a right answer, growing with the run. */
 export function comboTitle(run: number): string {
-  if (run >= 5) return `On fire! ${run} in a row 🔥`;
-  if (run === 4) return 'Four in a row! 🔥';
-  if (run === 3) return 'Three in a row! 🎉';
+  if (run >= 5) return `On fire! ${run} in a row`;
+  if (run === 4) return 'Four in a row!';
+  if (run === 3) return 'Three in a row!';
   if (run === 2) return 'Two in a row! Nice!';
-  return "Awesome! That's correct! 🎉";
+  return "Awesome! That's correct!";
 }

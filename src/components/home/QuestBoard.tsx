@@ -47,7 +47,7 @@ export function QuestBoard({ tasks, xpToday, complete, ctaLabel, onCta, onTask }
           </View>
           <View className="min-w-0 shrink">
             <Text variant="headline-sm" weight="800" numberOfLines={1}>
-              {complete ? 'Quests Complete! 🎉' : 'Daily Quest Board 🎯'}
+              {complete ? 'Quests Complete!' : 'Daily Quest Board'}
             </Text>
             <ResetsIn />
           </View>

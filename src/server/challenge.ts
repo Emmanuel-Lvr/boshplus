@@ -107,7 +107,7 @@ export function challengePrompts(req: ChallengeRequest): { system: string; user:
     'The challenge must be fully self-contained and unambiguous, with exactly one correct behaviour for every test. Use everyday school contexts (marks, classes, prices, names). Never ask for anything random, time-dependent, or that needs input from a keyboard unless the format below says so.',
     LEVEL_TEXT[req.level],
     'Write the "solution" first, work out every "expected" value by hand from that solution, and make sure each one is exactly what the solution prints. A single wrong expected value ruins the challenge.',
-    '"brief": two or three plain sentences saying exactly what to write, naming the function and its parameters. "hint": one sentence that nudges without giving the answer away.',
+    '"brief": two or three plain sentences saying exactly what to write, naming the function and its parameters. "hint": one sentence that nudges without giving the answer away. Never use emoji.',
   ];
   let format: string;
   if (req.language === 'sql') {

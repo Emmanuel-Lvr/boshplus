@@ -111,7 +111,15 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
 }
 
 /** Little scenery along the trail, one on alternate nodes, on the side the path has swung away from. */
-const DECOR = ['☁️', '💎', '⭐', '✨', '☁️', '🏆', '⭐'];
+const DECOR = [
+  { icon: 'cloud', color: '#aebcff' },
+  { icon: 'diamond', color: '#38bdf8' },
+  { icon: 'star', color: '#f5b700' },
+  { icon: 'auto_awesome', color: '#a78bfa' },
+  { icon: 'cloud', color: '#aebcff' },
+  { icon: 'trophy', color: '#f5b700' },
+  { icon: 'star', color: '#f5b700' },
+] as const;
 
 /** The winding path: nodes are measured, then a smooth trail is drawn through their centres. */
 function LearnPath({ course, items, onItem }: { course: Course; items: PathItem[]; onItem: (item: PathItem) => void }) {
@@ -159,9 +167,9 @@ function LearnPath({ course, items, onItem }: { course: Course; items: PathItem[
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             {items.map(({ node }, i) =>
               i % 2 === 1 && tops[i] !== undefined ? (
-                <Text key={`decor-${i}`} variant="headline-md" accessibilityElementsHidden importantForAccessibility="no" style={{ position: 'absolute', top: tops[i] + 8, left: nodeOffsetX(node) > 0 ? 4 : undefined, right: nodeOffsetX(node) > 0 ? undefined : 4, fontSize: 22, opacity: 0.9 }}>
-                  {DECOR[(i >> 1) % DECOR.length]}
-                </Text>
+                <View key={`decor-${i}`} accessibilityElementsHidden importantForAccessibility="no" style={{ position: 'absolute', top: tops[i] + 8, left: nodeOffsetX(node) > 0 ? 4 : undefined, right: nodeOffsetX(node) > 0 ? undefined : 4, opacity: 0.9 }}>
+                  <Icon name={DECOR[(i >> 1) % DECOR.length].icon} size={26} color={DECOR[(i >> 1) % DECOR.length].color} />
+                </View>
               ) : null,
             )}
           </View>

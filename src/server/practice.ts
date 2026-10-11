@@ -144,7 +144,7 @@ function writerPrompt(req: PracticeRequest, subjectName: string, want: number): 
     '- Mix the difficulty: some easy, some medium, one or two hard. Make sure the correct option is correct: work every answer out before you write it.',
     req.material ? '- Lesson material is given below. Every question must test something that material teaches, and must be answerable by a student who understood it. Do not ask about anything it does not cover, and never contradict it.' : '',
     req.spread ? '- The topic line lists several topics. Spread the questions evenly across them, and do not put two questions on the same point.' : '',
-    '- Write maths in plain Unicode (x², √, π, ≤, dy/dx, a/b). NEVER use LaTeX or dollar signs.',
+    '- Write maths in plain Unicode (x², √, π, ≤, dy/dx, a/b). NEVER use LaTeX or dollar signs. Never use emoji.',
     '- "explanation": one to three short sentences that show the working or the reason.',
     '- "hint": one short sentence that nudges the student toward the idea or the method WITHOUT giving the answer or naming the correct option.',
     `- Write everything in ${lang}.`,

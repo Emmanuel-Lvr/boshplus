@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, Text as RNText, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
@@ -62,7 +62,7 @@ export default function JourneyIntroScreen() {
             className="absolute left-3 top-[-12px] flex-row items-center gap-1.5 rounded-xl bg-surface-container-lowest px-3.5 py-1.5"
             style={{ transform: [{ rotate: '-3deg' }], boxShadow: '0 4px 12px rgba(25,25,48,0.08)' }}
           >
-            <RNText style={{ fontSize: 16 }}>👋</RNText>
+            <Icon name="waving_hand" size={18} color={colors.secondary} />
             <Text variant="label-md" weight="700">
               Hi, I&apos;m Ollie!
             </Text>

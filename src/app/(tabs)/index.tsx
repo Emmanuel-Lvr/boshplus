@@ -123,7 +123,7 @@ export default function HomeScreen() {
         {/* 3. The lesson (or paper) the student is up to */}
         {resume ? (
           <Reveal index={2} step={60} className="gap-space-sm">
-            <SectionHeader title="Next Story Quest 🗺️" actionLabel={course ? 'All Chapters' : 'All Papers'} onActionPress={() => router.push(course ? '/learn' : '/past-questions')} />
+            <SectionHeader title="Next Story Quest" icon="map" actionLabel={course ? 'All Chapters' : 'All Papers'} onActionPress={() => router.push(course ? '/learn' : '/past-questions')} />
             <StoryQuestCard resume={resume} ctaLabel={course && resume.cta === 'Continue' ? 'Continue Quest' : resume.cta} onPress={() => router.push(resume.href)} />
           </Reveal>
         ) : null}
@@ -137,7 +137,8 @@ export default function HomeScreen() {
         {powerUps.length > 0 ? (
           <Reveal index={4} step={60} className="gap-space-sm">
             <SectionHeader
-              title="Quick Power-Ups ⚡"
+              title="Quick Power-Ups"
+              icon="bolt"
               badge={
                 powerUps.some((r) => r.weak) ? (
                   <View className="rounded-full bg-secondary-container px-2.5 py-1">

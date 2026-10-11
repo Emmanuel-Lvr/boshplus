@@ -19,7 +19,7 @@ export function rewardCopy(r: Reward, name: string) {
     return {
       leveledUp,
       tag: 'Rank Ascent Unlocked',
-      title: `LEVEL ${r.toLevel} UNLOCKED! 🎓`,
+      title: `LEVEL ${r.toLevel} UNLOCKED!`,
       body: `Outstanding work, ${name}! You earned +${r.xp} XP${score ? ` with ${score}` : ''}.`,
     };
   }
@@ -41,7 +41,7 @@ export function streakCopy(streak: number, extended: boolean) {
   const pct = next === start ? 100 : Math.round(((streak - start) / (next - start)) * 100);
   return {
     title: `${streak}-Day Study Streak!`,
-    subtitle: streak >= 7 ? 'Unstoppable Habit 🔥' : extended ? 'Streak Extended 🔥' : 'Already Counted Today 🔥',
+    subtitle: streak >= 7 ? 'Unstoppable Habit' : extended ? 'Streak Extended' : 'Already Counted Today',
     detail: extended ? 'Come back tomorrow to keep the fire burning.' : "You've already studied today. See you tomorrow!",
     reached,
     next,

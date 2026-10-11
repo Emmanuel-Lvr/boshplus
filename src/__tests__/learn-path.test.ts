@@ -8,15 +8,15 @@ const [first, second, third] = courseLessons(course);
 
 describe('doneCaption', () => {
   it('says how the quiz went, from perfect down to a pass', () => {
-    expect(doneCaption({ correct: 6, total: 6 }, 40)).toBe('Perfect 💯');
-    expect(doneCaption({ correct: 9, total: 10 }, 40)).toBe('Mastered 🎯');
-    expect(doneCaption({ correct: 5, total: 6 }, 40)).toBe('Solid work 👍');
-    expect(doneCaption({ correct: 3, total: 6 }, 40)).toBe('Passed ✅');
+    expect(doneCaption({ correct: 6, total: 6 }, 40)).toBe('Perfect');
+    expect(doneCaption({ correct: 9, total: 10 }, 40)).toBe('Mastered');
+    expect(doneCaption({ correct: 5, total: 6 }, 40)).toBe('Solid work');
+    expect(doneCaption({ correct: 3, total: 6 }, 40)).toBe('Passed');
   });
 
   it('says the lesson XP was claimed when there is no quiz score yet', () => {
-    expect(doneCaption(undefined, 40)).toBe('+40 XP claimed ✨');
-    expect(doneCaption({ correct: 0, total: 0 }, 50)).toBe('+50 XP claimed ✨');
+    expect(doneCaption(undefined, 40)).toBe('+40 XP claimed');
+    expect(doneCaption({ correct: 0, total: 0 }, 50)).toBe('+50 XP claimed');
   });
 });
 
@@ -43,7 +43,7 @@ describe('buildPath', () => {
 
   it('gives a finished lesson a caption from its score, the current lesson Ollie, and a locked lesson the lesson before it', () => {
     const items = buildPath(course, unitId, [first.id], { [lessonScoreKey(first.id)]: { correct: 6, total: 6 } });
-    expect(items[0].node).toMatchObject({ kind: 'done', caption: 'Perfect 💯', stars: 3 });
+    expect(items[0].node).toMatchObject({ kind: 'done', caption: 'Perfect', stars: 3 });
     expect(items[1].node).toMatchObject({
       kind: 'current',
       title: second.title,
@@ -51,7 +51,7 @@ describe('buildPath', () => {
       bubble: `Let's tackle ${second.title} today!`,
     });
     expect((items[1].node as { questLabel: string }).questLabel).toMatch(/^Current quest · \d+%$/);
-    expect(items[2].node).toMatchObject({ kind: 'locked', title: third.title, note: '🔒 Finish Lesson 2 first' });
+    expect(items[2].node).toMatchObject({ kind: 'locked', title: third.title, note: 'Finish Lesson 2 first' });
     expect(items[2].action.type).toBe('locked');
   });
 

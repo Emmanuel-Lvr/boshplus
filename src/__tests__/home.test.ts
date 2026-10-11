@@ -37,21 +37,21 @@ describe('missionTasks', () => {
 
   it("follows the student's daily goal: the title, the count and the half-way cheer all use it", () => {
     const tasks = missionTasks({ xp: 0, questions: 14, lessons: 0 }, true, false, { goal: 30 });
-    expect(tasks[0]).toMatchObject({ title: 'Answer 30 practice questions', detail: '16 to go ⚡', status: { kind: 'progress', current: 14, total: 30 } });
-    expect(missionTasks({ xp: 0, questions: 16, lessons: 0 }, true, false, { goal: 30 })[0].detail).toBe('Almost there! Only 14 left ⚡');
+    expect(tasks[0]).toMatchObject({ title: 'Answer 30 practice questions', detail: '16 to go', status: { kind: 'progress', current: 14, total: 30 } });
+    expect(missionTasks({ xp: 0, questions: 16, lessons: 0 }, true, false, { goal: 30 })[0].detail).toBe('Almost there! Only 14 left');
     expect(missionTasks({ xp: 0, questions: 45, lessons: 0 }, true, false, { goal: 30 })[0].status).toEqual({ kind: 'done', statusLabel: 'Done' });
   });
 
   it('says how many questions are left, and cheers once the student is past half way', () => {
     expect(missionTasks({ xp: 0, questions: 0, lessons: 0 }, false, false)[0].detail).toContain('Mixed practice');
-    expect(missionTasks({ xp: 10, questions: 3, lessons: 0 }, true, false)[0].detail).toBe('7 to go ⚡');
-    expect(missionTasks({ xp: 10, questions: 7, lessons: 0 }, true, false)[0].detail).toBe('Almost there! Only 3 left ⚡');
+    expect(missionTasks({ xp: 10, questions: 3, lessons: 0 }, true, false)[0].detail).toBe('7 to go');
+    expect(missionTasks({ xp: 10, questions: 7, lessons: 0 }, true, false)[0].detail).toBe('Almost there! Only 3 left');
   });
 
   it('names the streak the last quest protects, and says so once it is protected', () => {
     expect(missionTasks(undefined, false, true, { streak: 12 }).at(-1)).toMatchObject({ title: 'Protect 12-day flame', status: { kind: 'progress' } });
     expect(missionTasks(undefined, false, true, { streak: 0 }).at(-1)?.title).toBe('Start a streak');
-    expect(allDone.at(-1)).toMatchObject({ detail: 'Flame protected today! 🔥', status: { kind: 'done', statusLabel: 'Locked in' } });
+    expect(allDone.at(-1)).toMatchObject({ detail: 'Flame protected today!', status: { kind: 'done', statusLabel: 'Locked in' } });
   });
 });
 
@@ -116,7 +116,7 @@ describe('streakNote', () => {
     expect(streakNote(0, false)).toBe('Start today');
     expect(streakNote(6, false)).toBe('Keep it alive');
     expect(streakNote(1, true)).toBe('Nice start!');
-    expect(streakNote(12, true)).toBe('Blazing! 🔥');
+    expect(streakNote(12, true)).toBe('Blazing!');
   });
 });
 

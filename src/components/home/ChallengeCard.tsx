@@ -38,7 +38,7 @@ export function ChallengeCard({ title, description, xp, onAccept }: ChallengeCar
         <Pill
           icon="psychology"
           iconColor={colors['on-tertiary-fixed']}
-          label="Daily Boss Quiz 👾"
+          label="Daily Boss Quiz"
           weight="900"
           uppercase
           className="gap-1.5 rounded-full bg-tertiary-fixed px-2.5 py-1.5"
@@ -66,7 +66,7 @@ export function ChallengeCard({ title, description, xp, onAccept }: ChallengeCar
           </Text>
         </View>
       </View>
-      <TactileButton label="Take on the Boss ⚔️" tone="tertiary" onPress={onAccept} />
+      <TactileButton label="Take on the Boss" leadingIcon="swords" tone="tertiary" onPress={onAccept} />
     </Card>
   );
 }

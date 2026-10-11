@@ -324,9 +324,12 @@ export default function CalculatorScreen() {
                   </Text>
                 </View>
               </View>
-              <Text variant="body-sm" numberOfLines={1} style={{ fontSize: 11, color: colors['on-surface-variant'] }}>
-                “{quote}” ✨
-              </Text>
+              <View className="flex-row items-center gap-1">
+                <Text variant="body-sm" numberOfLines={1} className="shrink" style={{ fontSize: 11, color: colors['on-surface-variant'] }}>
+                  “{quote}”
+                </Text>
+                <Icon name="auto_awesome" size={12} color={colors.secondary} />
+              </View>
             </View>
           </View>
         </View>

@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
 import { levelTitle } from '@/data/home';
+import { Icon } from '@/components/ui/Icon';
 import { colors } from '@/theme';
 
 export interface LevelCardProps {
@@ -15,7 +16,7 @@ export interface LevelCardProps {
 
 /** The student's level, its title, and how far they are from the next one. */
 export function LevelCard({ level, xp, xpForNextLevel }: LevelCardProps) {
-  const { title, emoji } = levelTitle(level);
+  const { title, icon } = levelTitle(level);
   const toNext = Math.max(0, xpForNextLevel - xp);
   return (
     <Card
@@ -32,13 +33,15 @@ export function LevelCard({ level, xp, xpForNextLevel }: LevelCardProps) {
               </Text>
             </View>
             <Text variant="headline-sm" weight="800" numberOfLines={1} className="shrink">
-              {`${title} ${emoji}`}
+              {title}
             </Text>
+            <Icon name={icon} size={20} color={colors.secondary} />
           </View>
-          <View className="rounded-full bg-primary-fixed px-2.5 py-1.5">
+          <View className="flex-row items-center gap-1 rounded-full bg-primary-fixed px-2.5 py-1.5">
             <Text variant="label-md" weight="800" className="text-primary">
-              {`+${toNext.toLocaleString('en-US')} XP to Lvl ${level + 1} 🚀`}
+              {`+${toNext.toLocaleString('en-US')} XP to Lvl ${level + 1}`}
             </Text>
+            <Icon name="rocket_launch" size={14} color={colors.primary} />
           </View>
         </View>
         <ProgressBar value={(xp / xpForNextLevel) * 100} height={14} inset={2} gloss gradient={[colors['primary-container'], colors.primary, colors.tertiary]} />

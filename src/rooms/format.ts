@@ -1,11 +1,11 @@
 import type { Cheer } from './constants';
 
-export const CHEER_INFO: Record<Cheer, { emoji: string; label: string }> = {
-  clap: { emoji: '👏', label: 'Well done' },
-  fire: { emoji: '🔥', label: 'On fire' },
-  strong: { emoji: '💪', label: 'Keep going' },
-  coffee: { emoji: '☕', label: 'Break time' },
-  star: { emoji: '⭐', label: 'Star' },
+export const CHEER_INFO: Record<Cheer, { icon: string; label: string }> = {
+  clap: { icon: 'thumb_up', label: 'Well done' },
+  fire: { icon: 'local_fire_department', label: 'On fire' },
+  strong: { icon: 'fitness_center', label: 'Keep going' },
+  coffee: { icon: 'coffee', label: 'Break time' },
+  star: { icon: 'star', label: 'Star' },
 };
 
 export const CHEER_ORDER: Cheer[] = ['clap', 'fire', 'strong', 'coffee', 'star'];
