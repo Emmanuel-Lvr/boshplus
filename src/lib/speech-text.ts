@@ -76,3 +76,35 @@ export function questionForSpeech(prompt: string, options: readonly string[]): s
 export function explanationForSpeech(segments: readonly { text: string }[]): string {
   return segments.map((s) => s.text).join('').replace(/\s+/g, ' ').trim();
 }
+
+interface SpeakableLesson {
+  title: string;
+  blocks: readonly (
+    | { type: 'text'; text: string }
+    | { type: 'definition'; term: string; text: string }
+    | { type: 'formula'; title: string; lines: string[] }
+    | { type: 'example'; title: string; question: string; steps: string[]; answer: string }
+    | { type: 'takeaway'; text: string }
+    | { type: 'check'; prompt: string }
+  )[];
+}
+
+/**
+ * A lesson as it should sound read aloud: the title, then every block in order, each as sentences of its own so the voice
+ * pauses between them. The quick-check questions are left out (they are for answering on the screen, not for listening).
+ */
+export function lessonForSpeech(lesson: SpeakableLesson): string {
+  const end = (text: string) => {
+    const t = text.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+    return !t ? '' : /[.!?…:]$/.test(t) ? t : `${t}.`;
+  };
+  const parts: string[] = [end(lesson.title)];
+  for (const b of lesson.blocks) {
+    if (b.type === 'text') parts.push(end(b.text));
+    else if (b.type === 'definition') parts.push(end(`${b.term}: ${b.text}`));
+    else if (b.type === 'formula') parts.push(end(b.title), ...b.lines.map(end));
+    else if (b.type === 'example') parts.push(end(`Example. ${b.title}`), end(b.question), ...b.steps.map(end), end(`So the answer is ${b.answer}`));
+    else if (b.type === 'takeaway') parts.push(end(`Key takeaway: ${b.text}`));
+  }
+  return parts.filter(Boolean).join(' ');
+}

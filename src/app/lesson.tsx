@@ -8,6 +8,7 @@ import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
+import { ListenButton } from '@/components/game/ListenButton';
 import { Block } from '@/components/lesson/LessonBlocks';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn, Reveal } from '@/components/ui/motion';
@@ -16,7 +17,9 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { findLesson } from '@/content';
 import { lessonHelpPrompt } from '@/data/tutor-handoff';
+import { useListen } from '@/hooks/use-listen';
 import { useT } from '@/i18n';
+import { lessonForSpeech } from '@/lib/speech-text';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { useSettingsStore } from '@/store/settings';
 import { useAcademicPath } from '@/store/academic';
@@ -33,8 +36,8 @@ export default function LessonScreen() {
   const path = useAcademicPath();
   // A lesson id from another academic path is simply not found.
   const ref = findLesson(path, id);
-  const [audioOn, setAudioOn] = useState(false);
-  const [bookmarked, setBookmarked] = useState(false);
+  // Reads the lesson aloud with the student's chosen voice, and stops by itself when the screen is left.
+  const listen = useListen('lesson');
   const [completion, setCompletion] = useState<Completion>('idle');
   const completeLesson = useUserStore((s) => s.completeLesson);
   // Read once on entry: a lesson pays out the first time only.
@@ -50,6 +53,8 @@ export default function LessonScreen() {
 
   const onComplete = () => {
     if (completion !== 'idle') return;
+    // The lesson is done: the voice stops rather than talking on over the reward.
+    listen.stop();
     completeLesson(lesson.id, lesson.xp, path);
     haptic.success();
     playSound('complete');
@@ -85,30 +90,7 @@ export default function LessonScreen() {
               <SegmentedProgress total={inUnit} filled={numberInUnit} />
             </View>
             <View className="flex-row items-center gap-space-xs">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Audio read-aloud"
-                onPress={() => {
-                  haptic.select();
-                  setAudioOn((v) => !v);
-                }}
-                className="h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: audioOn ? colors.primary : colors['surface-container'] }}
-              >
-                <Icon name={audioOn ? 'pause_circle' : 'volume_up'} size={20} color={audioOn ? colors['on-primary'] : colors.primary} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Bookmark lesson"
-                onPress={() => {
-                  haptic.tap();
-                  setBookmarked((v) => !v);
-                }}
-                className="h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: bookmarked ? colors['tertiary-fixed'] : colors['surface-container'] }}
-              >
-                <Icon name="bookmark" size={20} color={bookmarked ? colors.tertiary : colors['on-surface-variant']} />
-              </Pressable>
+              <ListenButton state={listen.state} size={40} onPress={() => listen.toggle(lessonForSpeech(lesson))} />
             </View>
           </View>
         </View>
