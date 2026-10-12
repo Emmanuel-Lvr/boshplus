@@ -17,7 +17,7 @@ const FILES: Record<string, string> = {
 describe('rank emblems', () => {
   it('has one picture on disk for each of the seven rank titles, in the order of the ladder', () => {
     expect(Object.keys(RANK_ART)).toEqual(['Rookie', 'Learner', 'Scholar', 'Knight', 'Champion', 'Master', 'Legend']);
-    for (const file of Object.values(FILES)) expect(existsSync(`assets/images/ranks/${file}.png`)).toBe(true);
+    for (const file of Object.values(FILES)) expect(existsSync(`assets/images/ranks/${file}.webp`)).toBe(true);
   });
 
   it('gives every level the emblem of its own rank, including levels far past the top', () => {

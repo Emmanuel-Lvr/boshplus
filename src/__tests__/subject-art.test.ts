@@ -11,7 +11,7 @@ describe('subject art', () => {
   it('has a picture on disk for each of the sixteen kinds', () => {
     const keys = Object.keys(SUBJECT_ART);
     expect(keys).toHaveLength(16);
-    for (const key of keys) expect(existsSync(`assets/images/subjects/subject-${key}.png`)).toBe(true);
+    for (const key of keys) expect(existsSync(`assets/images/subjects/subject-${key}.webp`)).toBe(true);
   });
 
   it('covers every subject in the catalogue, so no picker tile falls back to a plain icon', () => {

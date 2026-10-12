@@ -9,7 +9,7 @@ const FILES = ['labrank-1-lab-rookie', 'labrank-2-tinkerer', 'labrank-3-explorer
 describe('Study Lab rank emblems', () => {
   it('has one picture on disk for each of the seven Lab ranks, in ladder order', () => {
     expect(Object.keys(LAB_RANK_ART)).toEqual(RANKS.map((r) => r.name));
-    for (const file of FILES) expect(existsSync(`assets/images/lab-ranks/${file}.png`)).toBe(true);
+    for (const file of FILES) expect(existsSync(`assets/images/lab-ranks/${file}.webp`)).toBe(true);
   });
 
   it('has an emblem for every rank the Lab can show, and none for a made-up name', () => {
