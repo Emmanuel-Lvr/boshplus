@@ -3,12 +3,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
-import { levelTitle } from '@/data/home';
 import { rankArt } from '@/ranks';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
@@ -17,7 +16,10 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { rewardCopy, streakCopy } from '@/data/feedback';
 import { xpAtLevel, xpToNext } from '@/lib/progress';
-import { useUserStore, type Reward } from '@/store/user';
+import { getActiveCourse } from '@/content';
+import { levelTitle, resumeFor } from '@/data/home';
+import { useAcademicProfile } from '@/store/academic';
+import { useProgress, useUserStore, type Reward } from '@/store/user';
 import { colors, shadowMd, shadowSm } from '@/theme';
 
 const SHADOW_XL = '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)';
@@ -192,6 +194,30 @@ function StreakCard({ streak, extended, onContinue }: { streak: number; extended
   );
 }
 
+
+/** After a lesson or practice session the reward screen should lead somewhere: the next lesson, one tap away. */
+function UpNextCard({ title, subtitle, minutes, onStart }: { title: string; subtitle: string; minutes: number; onStart: () => void }) {
+  return (
+    <View className="gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: shadowSm, borderWidth: 2, borderColor: colors['primary-fixed'] }}>
+      <View className="flex-row items-center gap-1.5">
+        <Icon name="swords" size={16} color={colors.primary} />
+        <Text variant="label-sm" weight="900" className="uppercase tracking-wider text-primary">
+          Up next
+        </Text>
+      </View>
+      <View className="gap-0.5">
+        <Text variant="headline-sm" weight="800">
+          {title}
+        </Text>
+        <Text variant="body-sm" className="text-on-surface-variant">
+          {minutes > 0 ? `${subtitle} · ~${minutes} mins` : subtitle}
+        </Text>
+      </View>
+      <TactileButton label="Start next lesson" size="md" radius={12} labelWeight="800" trailingIcon="arrow_forward" onPress={onStart} />
+    </View>
+  );
+}
+
 export default function FeedbackScreen() {
   const router = useRouter();
   const { to } = useLocalSearchParams<{ to?: string }>();
@@ -199,6 +225,16 @@ export default function FeedbackScreen() {
   const name = useUserStore((st) => st.name);
   const clearReward = useUserStore((st) => st.clearReward);
   const hasReward = !!reward;
+  const profile = useAcademicProfile();
+  const { lessonIds } = useProgress();
+  // The lesson the student is up to, when this reward is going back to the learning tabs (not to the Lab or another tool).
+  const next = useMemo(() => {
+    if (!profile || (to && to !== '/(tabs)' && to !== '/(tabs)/learn')) return null;
+    const course = getActiveCourse(profile.path, profile.subjects);
+    if (!course) return null;
+    const r = resumeFor(course, lessonIds);
+    return r.cta === 'Continue' ? r : null;
+  }, [profile, to, lessonIds]);
 
   const leveledUp = !!reward && reward.toLevel > reward.fromLevel;
 
@@ -220,6 +256,12 @@ export default function FeedbackScreen() {
   const done = () => {
     clearReward();
     router.replace((to ?? '/(tabs)') as never);
+  };
+  // Straight into the next lesson: the tabs stay underneath, so back still lands on them.
+  const startNext = () => {
+    if (!next) return done();
+    clearReward();
+    router.replace(next.href as never);
   };
 
   return (
@@ -252,6 +294,7 @@ export default function FeedbackScreen() {
       <View className="mt-2 gap-space-lg px-margin pt-4">
         <LevelUpCard reward={reward} name={name} onContinue={done} />
         <StreakCard streak={reward.streak} extended={reward.streakExtended} onContinue={done} />
+        {next ? <UpNextCard title={next.title} subtitle={next.subtitle} minutes={next.minutesLeft} onStart={startNext} /> : null}
       </View>
     </Screen>
   );
