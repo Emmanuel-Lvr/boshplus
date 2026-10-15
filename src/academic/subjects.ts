@@ -24,6 +24,11 @@ export interface Subject extends PathScoped {
   icon: string;
   /** Text glyph used instead of the icon on the picker tile (maths / computing). */
   glyph?: string;
+  /**
+   * Only for students of these specialties (official ids from `./syllabus`). A specialty that has its own subjects gets
+   * exactly those; every other student of the path gets the path's general subjects (the ones without this field).
+   */
+  specialties?: readonly string[];
 }
 
 type Seed = Omit<Subject, 'academicPath'>;
@@ -74,6 +79,27 @@ const HND = forPath('HND', [
   { id: 'hnd-comm', name: 'Communication Skills', blurb: 'Reports, presentations & writing', key: 'english', icon: 'translate' },
 ]);
 
+/**
+ * HND Computer Engineering, option Software Engineering (SWE): the 12 papers actually set at the national HND exam,
+ * taken from the paper headers of the 2020 to 2025 past papers (services/hnd-bank). Names follow the papers.
+ */
+export const HND_SWE_SPECIALTY = 'hnd-computer-engineering-software-engineering';
+const SWE = [HND_SWE_SPECIALTY];
+const HND_SWE = forPath('HND', [
+  { id: 'hnd-swe-computer-technology', name: 'Computer Technology', blurb: 'Programming, web, databases & networks', key: 'compsci', icon: 'terminal', glyph: '</>', specialties: SWE },
+  { id: 'hnd-swe-information-systems', name: 'Information Systems', blurb: 'System architecture, data & management', key: 'compsci', icon: 'account_tree', specialties: SWE },
+  { id: 'hnd-swe-system-analysis', name: 'System Analysis and Design', blurb: 'Modelling, UML & database design', key: 'compsci', icon: 'schema', specialties: SWE },
+  { id: 'hnd-swe-discrete-math', name: 'Discrete Mathematics', blurb: 'Logic, sets, graphs, calculus & probability', key: 'math', icon: 'functions', glyph: '∑ √', specialties: SWE },
+  { id: 'hnd-swe-digital-electronics', name: 'Digital Electronics', blurb: 'Number systems, logic gates & circuits', key: 'physics', icon: 'memory', specialties: SWE },
+  { id: 'hnd-swe-digital-literacy', name: 'Digital Literacy', blurb: 'Computer basics, office tools & the web', key: 'compsci', icon: 'computer', specialties: SWE },
+  { id: 'hnd-swe-case-study', name: 'Case Study', blurb: 'Algorithms, databases & networking in practice', key: 'compsci', icon: 'work', specialties: SWE },
+  { id: 'hnd-swe-practice', name: 'Practice of Computer', blurb: 'Hands-on programming & projects', key: 'compsci', icon: 'code', glyph: '</>', specialties: SWE },
+  { id: 'hnd-swe-english', name: 'English Language', blurb: 'Comprehension, vocabulary & writing', key: 'english', icon: 'menu_book', specialties: SWE },
+  { id: 'hnd-swe-french', name: 'French Language', blurb: 'Grammaire, compréhension & expression écrite', key: 'english', icon: 'translate', specialties: SWE },
+  { id: 'hnd-swe-entrepreneurship', name: 'Enterprise Creation and Entrepreneurship', blurb: 'Enterprise, economics & company law', key: 'economics', icon: 'storefront', specialties: SWE },
+  { id: 'hnd-swe-law', name: 'Law and Citizenship Education', blurb: 'Law, rights & civic duties', key: 'english', icon: 'gavel', specialties: SWE },
+]);
+
 const BTS = forPath('BTS', [
   { id: 'bts-cs', name: 'Computer Science', blurb: 'Information systems, networks & algorithms', key: 'compsci', icon: 'terminal', glyph: '</>' },
   { id: 'bts-accounting', name: 'Accounting & Finance', blurb: 'Bookkeeping, statements & analysis', key: 'economics', icon: 'calculate' },
@@ -84,7 +110,7 @@ const BTS = forPath('BTS', [
   { id: 'bts-english', name: 'English for Professionals', blurb: 'Workplace communication', key: 'physics', icon: 'translate' },
 ]);
 
-const CATALOGUE: readonly Subject[] = [...GCE_OL, ...GCE_AL, ...HND, ...BTS];
+const CATALOGUE: readonly Subject[] = [...GCE_OL, ...GCE_AL, ...HND, ...HND_SWE, ...BTS];
 
 export interface Specialization {
   id: string;
@@ -106,8 +132,11 @@ export const getSpecialization = (path: AcademicPath, id?: string): Specializati
 };
 
 /** The subjects a student on `path` can choose from. */
-export function getSubjectsForAcademicPath(path: AcademicPath, _specialization?: string): Subject[] {
-  return getContentForAcademicPath(CATALOGUE, path);
+export function getSubjectsForAcademicPath(path: AcademicPath, specialization?: string): Subject[] {
+  const all = getContentForAcademicPath(CATALOGUE, path);
+  const specialty = specialization ? resolveSpecialtyId(path, specialization) : undefined;
+  const own = specialty ? all.filter((s) => s.specialties?.includes(specialty)) : [];
+  return own.length ? own : all.filter((s) => !s.specialties);
 }
 
 /** Looks a subject up by id. Ids are globally unique, and each carries its own `academicPath`. */
