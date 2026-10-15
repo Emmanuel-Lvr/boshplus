@@ -45,7 +45,12 @@ async function caller(request: Request, kind: 'hnd' | 'hndPdf'): Promise<{ userI
 
 function failure(error: unknown): Response {
   if (error instanceof HndPdfError) return json({ error: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) }, error.status);
-  if (error instanceof DbError) return json({ error: error.code, message: error.message }, error.status);
+  if (error instanceof DbError) {
+    // The shared database message talks about saving; these calls only read. Every input is checked before it is sent, so
+    // a refusal means the bank is not set up there yet (supabase/migrations/0008_hnd_bank.sql not run).
+    if (error.code === 'rejected') return json({ error: 'not_configured', message: 'HND past papers are not available yet. Please check back soon.' }, 503);
+    return json({ error: error.code, message: 'HND past papers could not be loaded. Please try again.' }, error.status);
+  }
   console.error('[hnd] unexpected', error instanceof Error ? error.message : error);
   return json({ error: 'server', message: 'Something went wrong. Please try again.' }, 500);
 }

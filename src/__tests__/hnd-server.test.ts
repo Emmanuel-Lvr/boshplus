@@ -177,6 +177,18 @@ describe('GET /api/hnd', () => {
     expect((await get('view=paper&id=..%2F..')).status).toBe(400);
     expect((await get('view=everything')).status).toBe(400);
   });
+
+  it('says plainly when the bank is not set up or not reachable (never "could not save")', async () => {
+    mockFetch.mockImplementation(async (url) => (url.includes('/rpc/') ? Response.json({ code: 'PGRST202' }, { status: 404 }) : new Response('', { status: 500 })));
+    const missing = await get('view=facets');
+    expect(missing).toEqual({ status: 503, body: { error: 'not_configured', message: 'HND past papers are not available yet. Please check back soon.' } });
+    mockFetch.mockImplementation(async () => {
+      throw new Error('down');
+    });
+    const down = await get('view=papers');
+    expect(down.status).toBe(503);
+    expect(down.body.message).toBe('HND past papers could not be loaded. Please try again.');
+  });
 });
 
 describe('POST /api/hnd (PDFs)', () => {
