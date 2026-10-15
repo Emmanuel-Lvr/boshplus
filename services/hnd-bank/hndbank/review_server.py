@@ -180,8 +180,8 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--ink:#16182b;--muted:#5f6378;--line:#e1e4ee;--accent:#3d5afe;--ok:#1b7f3a;--warn:#a26200;--err:#b3261e}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
-header h1{font-size:16px;margin:0;flex:1}button,.btn{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);text-decoration:none}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header h1{font-size:16px;margin:0;flex:1 1 220px}html,body{overflow-x:hidden}img{max-width:100%}button,.btn{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);text-decoration:none}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.danger{color:var(--err)}button:disabled{opacity:.5}
 main{display:grid;grid-template-columns:320px 1fr;min-height:calc(100vh - 50px)}aside{border-right:1px solid var(--line);background:var(--card);overflow:auto;max-height:calc(100vh - 50px);position:sticky;top:50px}
 .doc{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}.doc:hover,.doc.sel{background:#eef1ff}.doc small{color:var(--muted);display:block}
@@ -195,7 +195,7 @@ section{padding:16px}.card{background:var(--card);border:1px solid var(--line);b
 textarea{width:100%;min-height:220px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text]{font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;flex:1;min-width:200px}
 .figs img{max-width:100%;border:1px dashed var(--line)}.muted{color:var(--muted)}table.meta td{padding:2px 8px 2px 0;vertical-align:top}
-@media (max-width:900px){main{grid-template-columns:1fr}.split{grid-template-columns:1fr}aside{position:static;max-height:none}}
+@media (max-width:900px){main{grid-template-columns:1fr}.split{grid-template-columns:1fr}aside{position:static;max-height:40vh}.pages{position:static;max-height:none}header{position:static}}
 </style></head><body>
 <header><h1>HND question bank · review</h1><span class="muted">reviewer: __REVIEWER__</span>
 <label class="btn">Upload PDFs<input id="up" type="file" accept="application/pdf" multiple hidden></label>

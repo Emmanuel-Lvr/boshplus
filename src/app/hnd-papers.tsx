@@ -263,7 +263,7 @@ export default function HndPapersScreen() {
         </Text>
         {facets ? (
           <View className="gap-space-sm">
-            <ChipRow title="Specialty" items={facets.specialties} label={(s) => (s.name.length > 32 && s.codes[0] ? s.codes.join(', ').slice(0, 32) : s.name)} selected={filters.specialty} onSelect={set('specialty')} />
+            {/* No specialty chips: papers print their specialty as long code lists ("SWE-CSN-DBM", "FOT, APT, ..."), which make poor filters. */}
             <ChipRow title="Subject" items={facets.subjects} label={(s) => s.name} selected={filters.subject} onSelect={set('subject')} />
             <ChipRow title="Year" items={facets.years} label={(y) => String(y)} selected={filters.year} onSelect={set('year')} />
           </View>

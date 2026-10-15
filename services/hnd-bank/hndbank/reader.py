@@ -91,14 +91,14 @@ class GeminiReader:
         self.client = client or httpx.Client(timeout=timeout)
         self.name = f"gemini:{self.models[0]}"
 
-    def _call(self, model: str, image_png: bytes, prompt: str) -> str:
+    def _call(self, model: str, image_png: bytes, prompt: str, temperature: float = 0) -> str:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         body = {
             "contents": [{"role": "user", "parts": [
                 {"inline_data": {"mime_type": "image/png", "data": base64.b64encode(image_png).decode()}},
                 {"text": prompt},
             ]}],
-            "generationConfig": {"temperature": 0, "responseMimeType": "application/json", "maxOutputTokens": 32768},
+            "generationConfig": {"temperature": temperature, "responseMimeType": "application/json", "maxOutputTokens": 32768},
         }
         try:
             r = self.client.post(url, json=body, headers={"x-goog-api-key": self.api_key})
@@ -126,7 +126,9 @@ class GeminiReader:
         for model in self.models:
             for attempt in range(2):
                 try:
-                    raw = self._call(model, image_png, prompt)
+                    # Gemini sometimes stops a faithful transcription as "recitation"; a second, warmer try usually passes.
+                    warm = last is not None and "RECITATION" in str(last)
+                    raw = self._call(model, image_png, prompt, temperature=0.4 if warm else 0)
                     return parse_json_reply(raw)
                 except ReaderError as e:
                     last = e
@@ -142,7 +144,12 @@ def parse_json_reply(raw: str) -> dict[str, Any]:
     try:
         value = json.loads(text)
     except json.JSONDecodeError as e:
-        raise ReaderError(f"the model's reply was not valid JSON ({e.msg} at {e.pos})", retryable=True) from e
+        # The usual slip: a LaTeX backslash the model forgot to double ("\int", "\sqrt"). Double every backslash that
+        # does not start a valid JSON escape and try once more; anything else is a real failure (the page is retried).
+        try:
+            value = json.loads(re.sub(r'\\(?![\\"/bfnrt]|u[0-9a-fA-F]{4})', r"\\\\", text))
+        except json.JSONDecodeError:
+            raise ReaderError(f"the model's reply was not valid JSON ({e.msg} at {e.pos})", retryable=True) from e
     if not isinstance(value, dict):
         raise ReaderError("the model's reply was not a JSON object", retryable=True)
     return value

@@ -221,8 +221,11 @@ class Workspace:
         issues = check_bundle(bundle, assets_dir=d, extras=self.extras(doc_id), known_fingerprints=self.published_fingerprints(exclude=doc_id))
         failed_pages = sorted(int(n) for n, p in state["pages"].items() if p["status"] == "failed")
         for n in failed_pages:
+            # The paper the page falls in: the last paper starting before it (a page that failed may hold its questions).
+            before = [e for e in bundle["exams"] if e["source_pages"] and e["source_pages"][0] < n]
+            owner = max(before, key=lambda e: e["source_pages"][0])["id"] if before else None
             issues.append({"level": "error", "code": "page_failed", "message": f"page {n} could not be read: {state['pages'][str(n)]['error']}. Retry the document.",
-                           "exam_id": None, "question_id": None})
+                           "exam_id": owner, "question_id": None})
         page_warnings = []
         for n in range(1, state["document"]["page_count"] + 1):
             c = _read_json(d / "pages" / f"{n}.json")

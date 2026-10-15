@@ -43,6 +43,8 @@ def test_implausible_year_is_dropped():
 
 def test_parse_json_reply():
     assert parse_json_reply('```json\n{"a": 1}\n```') == {"a": 1}
+    assert parse_json_reply('{"t": "$\\int x\\,dx$ and \\sqrt{2}"}') == {"t": "$\\int x\\,dx$ and \\sqrt{2}"}
+    assert parse_json_reply('{"t": "$\\underline{x}$ \\u00e9"}') == {"t": "$\\underline{x}$ é"}
     with pytest.raises(ReaderError):
         parse_json_reply("not json")
     with pytest.raises(ReaderError):
