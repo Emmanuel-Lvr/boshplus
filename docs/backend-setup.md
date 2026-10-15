@@ -136,3 +136,10 @@ select public.entitlement_revoke('user_2abc...');                               
 
 The app notices within moments of opening the Premium screen, or the next time it comes to the front. Premium keeps working offline until
 its end date. Deleting an account deletes its Premium record too. The app cannot grant itself Premium: it only asks `/api/premium`.
+
+## HND past papers (real papers, reviewed)
+
+Run `supabase/migrations/0008_hnd_bank.sql` (it is in `setup-all.sql`). The scanned papers are read, reviewed and published with the
+Python tool in `services/hnd-bank` (see its README); students browse them in the app (Past Questions → "Real HND past papers",
+HND students only) through `/api/hnd`. PDF downloads need the PDF service running (`HND_PDF_SERVICE_URL`, `HND_SERVICE_SECRET`)
+and are Premium-only unless `HND_PDF_REQUIRES_PREMIUM=false`.

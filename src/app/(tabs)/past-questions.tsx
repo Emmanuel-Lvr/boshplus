@@ -13,6 +13,7 @@ import { PdfPaywallSheet } from '@/components/library/PdfPaywallSheet';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
+import { Surface } from '@/components/ui/Surface';
 import { Text } from '@/components/ui/Text';
 import { REVIEW_BATCH, resolveMistakes } from '@/data/mistakes';
 import { pathInfo } from '@/academic';
@@ -303,6 +304,27 @@ export default function PastQuestionsScreen() {
             {sectionSub}
           </Text>
         </View>
+
+        {!searching && profile.path === 'HND' ? (
+          <Reveal index={0}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/hnd-papers')}>
+              <Surface elevation="sm" className="flex-row items-center gap-space-md rounded-2xl bg-surface-container-lowest p-space-md">
+                <View className="h-12 w-12 items-center justify-center rounded-xl bg-primary-container">
+                  <Icon name="history_edu" size={26} color={colors['on-primary-container']} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text variant="body-lg" weight="800">
+                    Real HND past papers
+                  </Text>
+                  <Text variant="body-sm" className="text-on-surface-variant">
+                    Checked against the originals. Download a paper or build a revision PDF.
+                  </Text>
+                </View>
+                <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
+              </Surface>
+            </Pressable>
+          </Reveal>
+        ) : null}
 
         {!searching && newPaperOptions.length ? (
           <Reveal index={0}>

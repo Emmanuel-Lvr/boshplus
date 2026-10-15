@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://boshplus.app/schemas/hnd-bank/1.0.0",
+  "title": "BoshPlus HND question bank bundle",
+  "description": "Interchange format for HND past questions: bulk import, export, backup and review. Normalized: exam metadata lives once on the exam and each question points to it with exam_id (use `hndbank export --flat` for one self-contained record per question). Maths is LaTeX inside $...$ (inline) or $$...$$ (display). Unknown scalars are null; empty collections are []. Questions, subquestions and options are in the original order.",
+  "type": "object",
+  "required": ["schema", "schema_version", "generated_at", "synthetic", "documents", "exams", "questions", "assets"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "boshplus.hnd-bank" },
+    "schema_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "synthetic": { "type": "boolean", "description": "true for made-up test fixtures. Synthetic records must never be published to students." },
+    "documents": { "type": "array", "items": { "$ref": "#/$defs/document" } },
+    "exams": { "type": "array", "items": { "$ref": "#/$defs/exam" } },
+    "questions": { "type": "array", "items": { "$ref": "#/$defs/question" } },
+    "assets": { "type": "array", "items": { "$ref": "#/$defs/asset" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{2,159}$" },
+    "nullableString": { "type": ["string", "null"] },
+    "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "reviewStatus": { "enum": ["needs_review", "verified", "rejected"] },
+    "documentStatus": { "enum": ["pending", "processing", "needs_review", "verified", "failed"] },
+    "marks": { "type": ["number", "null"], "minimum": 0, "maximum": 1000 },
+    "questionType": { "enum": ["mcq", "true_false", "short_answer", "structured", "essay", "calculation", "fill_blank", "matching", "practical", "other"] },
+    "option": {
+      "type": "object",
+      "required": ["label", "text"],
+      "additionalProperties": false,
+      "properties": { "label": { "type": "string" }, "text": { "type": "string" } }
+    },
+    "assetRef": {
+      "type": "object",
+      "required": ["asset_id", "kind", "caption", "source_page"],
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["diagram", "chart", "image", "table_image", "formula_image"] },
+        "caption": { "$ref": "#/$defs/nullableString" },
+        "source_page": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "table": {
+      "type": "object",
+      "required": ["id", "caption", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "caption": { "$ref": "#/$defs/nullableString" },
+        "header_rows": { "type": "integer", "minimum": 0, "default": 1 },
+        "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }
+      }
+    },
+    "unreadable": {
+      "type": "object",
+      "required": ["description", "source_page"],
+      "additionalProperties": false,
+      "properties": { "description": { "type": "string", "minLength": 1 }, "source_page": { "type": ["integer", "null"], "minimum": 1 } }
+    },
+    "content": {
+      "description": "Fields shared by a main question and a subquestion.",
+      "type": "object",
+      "required": ["id", "label", "text", "marks", "marks_text", "question_type", "options", "subquestions", "diagrams", "tables", "formulas", "source_page", "source_pages", "extraction_confidence", "unreadable"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "description": "The numbering exactly as printed, e.g. \"5\", \"b\", \"ii\"." },
+        "text": { "type": "string", "description": "Original wording. May be empty only for a heading whose content is entirely in its subquestions." },
+        "marks": { "$ref": "#/$defs/marks" },
+        "marks_text": { "$ref": "#/$defs/nullableString", "description": "The marks exactly as printed, e.g. \"(5+5+5 = 15 marks)\"." },
+        "question_type": { "$ref": "#/$defs/questionType" },
+        "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
+        "subquestions": { "type": "array", "items": { "$ref": "#/$defs/subquestion" } },
+        "diagrams": { "type": "array", "items": { "$ref": "#/$defs/assetRef" } },
+        "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } },
+        "formulas": { "type": "array", "items": { "type": "string" }, "description": "Every LaTeX expression that appears in text, in order (for search and QA)." },
+        "source_page": { "type": "integer", "minimum": 1, "description": "1-based page of the source PDF where this item starts." },
+        "source_pages": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1 },
+        "extraction_confidence": { "$ref": "#/$defs/confidence" },
+        "unreadable": { "type": "array", "items": { "$ref": "#/$defs/unreadable" } }
+      }
+    },
+    "subquestion": {
+      "allOf": [{ "$ref": "#/$defs/content" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "properties": { "path": { "type": "array", "items": { "type": "string" }, "minItems": 2 } },
+      "required": ["path"]
+    },
+    "question": {
+      "allOf": [{ "$ref": "#/$defs/content" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["exam_id", "position", "section_id", "question_number", "source_filename", "review_status", "review_flags"],
+      "properties": {
+        "exam_id": { "$ref": "#/$defs/id" },
+        "position": { "type": "integer", "minimum": 1, "description": "Order of the question in the paper." },
+        "section_id": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "question_number": { "type": "string", "minLength": 1 },
+        "path": { "type": "array", "items": { "type": "string" }, "maxItems": 1 },
+        "source_filename": { "type": "string", "minLength": 1 },
+        "review_status": { "$ref": "#/$defs/reviewStatus" },
+        "review_flags": { "type": "array", "items": { "type": "string" }, "description": "Why a reviewer should look, e.g. low_confidence, unreadable, numbering_gap." },
+        "review_notes": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "section": {
+      "type": "object",
+      "required": ["id", "label", "title", "instructions", "marks", "position"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "description": "As printed, e.g. \"SECTION A\"." },
+        "title": { "$ref": "#/$defs/nullableString" },
+        "instructions": { "type": "array", "items": { "type": "string" } },
+        "marks": { "$ref": "#/$defs/marks" },
+        "position": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "exam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "document_id", "schema_version", "authority", "qualification", "exam_title", "exam_year", "exam_session", "specialty", "specialty_codes", "subject", "subject_code", "paper_number", "paper_type", "duration", "duration_minutes", "total_marks", "credit", "language", "general_instructions", "sections", "source_filename", "source_pages", "printed_page_count", "question_count", "extraction_confidence", "review_status", "fingerprint"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "document_id": { "$ref": "#/$defs/id" },
+        "schema_version": { "type": "string" },
+        "authority": { "$ref": "#/$defs/nullableString", "description": "e.g. \"National Commission for the Organisation of Higher National Diploma Exam (HND)\"." },
+        "qualification": { "const": "HND" },
+        "exam_title": { "$ref": "#/$defs/nullableString" },
+        "exam_year": { "type": ["integer", "null"], "minimum": 1990, "maximum": 2100 },
+        "exam_session": { "$ref": "#/$defs/nullableString", "description": "e.g. \"May/June\", \"Resit\"; null when only the year is printed." },
+        "specialty": { "$ref": "#/$defs/nullableString", "description": "Specialty/option as printed." },
+        "specialty_codes": { "type": "array", "items": { "type": "string" }, "description": "Specialty codes as printed (a common paper can list many)." },
+        "subject": { "$ref": "#/$defs/nullableString", "description": "Paper/subject name as printed." },
+        "subject_code": { "$ref": "#/$defs/nullableString" },
+        "paper_number": { "$ref": "#/$defs/nullableString" },
+        "paper_type": { "type": ["string", "null"], "description": "e.g. \"theory\", \"practical\", \"mcq\", \"mixed\"." },
+        "duration": { "$ref": "#/$defs/nullableString", "description": "As printed, e.g. \"4hours\"." },
+        "duration_minutes": { "type": ["integer", "null"], "minimum": 1 },
+        "total_marks": { "$ref": "#/$defs/marks" },
+        "credit": { "$ref": "#/$defs/nullableString" },
+        "language": { "enum": ["en", "fr", "mixed", null] },
+        "general_instructions": { "type": "array", "items": { "type": "string" } },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } },
+        "source_filename": { "type": "string", "minLength": 1 },
+        "source_pages": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1 },
+        "printed_page_count": { "type": ["integer", "null"], "minimum": 1, "description": "N from a printed \"Page x of N\" footer." },
+        "question_count": { "type": "integer", "minimum": 0 },
+        "extraction_confidence": { "$ref": "#/$defs/confidence" },
+        "review_status": { "$ref": "#/$defs/reviewStatus" },
+        "review_notes": { "$ref": "#/$defs/nullableString" },
+        "fingerprint": { "type": "string", "description": "Same paper found in another PDF gets the same fingerprint; used to warn, never to delete." },
+        "approved_by": { "$ref": "#/$defs/nullableString" },
+        "approved_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "exam_id", "kind", "caption", "source_page", "bbox", "width", "height", "sha256", "path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "exam_id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["diagram", "chart", "image", "table_image", "formula_image"] },
+        "caption": { "$ref": "#/$defs/nullableString" },
+        "source_page": { "type": "integer", "minimum": 1 },
+        "bbox": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4, "description": "x0, y0, x1, y1 in PDF points on the source page." },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "path": { "type": "string", "description": "Stable storage path, e.g. assets/<exam_id>/<asset_id>.png (same path locally and in the Supabase Storage bucket)." }
+      }
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "filename", "sha256", "page_count", "status", "storage_path"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "filename": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "page_count": { "type": "integer", "minimum": 0 },
+        "status": { "$ref": "#/$defs/documentStatus" },
+        "storage_path": { "type": "string" },
+        "error": { "$ref": "#/$defs/nullableString" }
+      }
+    }
+  }
+}

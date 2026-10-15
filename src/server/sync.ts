@@ -1,6 +1,7 @@
 import { eraseForum } from './community';
 import { eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
+import { eraseHndPdfs } from './hnd';
 import { DbError, rpc, type DbConfig } from './supabase';
 
 /**
@@ -95,6 +96,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] study room membership could not be removed (is supabase/migrations/0007_study_rooms.sql applied?)');
+  }
+  // The list of HND PDFs they asked for. (The PDFs themselves hold only public bank content.)
+  try {
+    await eraseHndPdfs(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] HND PDF requests could not be removed (is supabase/migrations/0008_hnd_bank.sql applied?)');
   }
   // So does their Premium record. (Same tolerance: a database without that migration has nothing to remove.)
   try {

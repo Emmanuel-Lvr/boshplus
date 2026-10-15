@@ -1,0 +1,374 @@
+{
+  "schema": "boshplus.hnd-bank",
+  "schema_version": "1.0.0",
+  "generated_at": "2026-10-15T00:00:00Z",
+  "synthetic": true,
+  "documents": [
+    {
+      "id": "doc_112f5f9b788d3a2c",
+      "filename": "SYNTHETIC HND 2099.pdf",
+      "sha256": "112f5f9b788d3a2c50662ed7f7a16ccbf04b691dacca93df9795fc7ef98d791f",
+      "page_count": 3,
+      "status": "verified",
+      "storage_path": "sources/doc_112f5f9b788d3a2c.pdf",
+      "error": null
+    }
+  ],
+  "exams": [
+    {
+      "id": "hnd_2099_synthetic-algorithms_112f5f9b_01",
+      "document_id": "doc_112f5f9b788d3a2c",
+      "schema_version": "1.0.0",
+      "authority": "SYNTHETIC Commission",
+      "qualification": "HND",
+      "exam_title": "SYNTHETIC HND exam 2099",
+      "exam_year": 2099,
+      "exam_session": null,
+      "specialty": "Test Engineering (TST)",
+      "specialty_codes": [
+        "TST"
+      ],
+      "subject": "Synthetic Algorithms",
+      "subject_code": "TST101",
+      "paper_number": "1",
+      "paper_type": "theory",
+      "duration": "3 hours",
+      "duration_minutes": 180,
+      "total_marks": 30.0,
+      "credit": "4",
+      "language": "en",
+      "general_instructions": [
+        "Answer all questions."
+      ],
+      "sections": [
+        {
+          "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__ssection-a",
+          "label": "SECTION A",
+          "title": "MCQ",
+          "instructions": [
+            "One mark each."
+          ],
+          "marks": 2.0,
+          "position": 1
+        },
+        {
+          "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__ssection-b",
+          "label": "SECTION B",
+          "title": null,
+          "instructions": [],
+          "marks": null,
+          "position": 2
+        }
+      ],
+      "source_filename": "SYNTHETIC HND 2099.pdf",
+      "source_pages": [
+        1,
+        2
+      ],
+      "printed_page_count": 2,
+      "question_count": 3,
+      "extraction_confidence": 0.943,
+      "review_status": "verified",
+      "review_notes": null,
+      "fingerprint": "8e536920f03fb6ddef45",
+      "approved_by": "sample-generator",
+      "approved_at": "2026-10-15T00:00:00Z"
+    },
+    {
+      "id": "hnd_2099_synthetic-networks_112f5f9b_02",
+      "document_id": "doc_112f5f9b788d3a2c",
+      "schema_version": "1.0.0",
+      "authority": null,
+      "qualification": "HND",
+      "exam_title": null,
+      "exam_year": 2099,
+      "exam_session": null,
+      "specialty": "Test Engineering (TST)",
+      "specialty_codes": [],
+      "subject": "Synthetic Networks",
+      "subject_code": null,
+      "paper_number": "2",
+      "paper_type": null,
+      "duration": "2h30",
+      "duration_minutes": 150,
+      "total_marks": null,
+      "credit": null,
+      "language": "fr",
+      "general_instructions": [],
+      "sections": [],
+      "source_filename": "SYNTHETIC HND 2099.pdf",
+      "source_pages": [
+        3
+      ],
+      "printed_page_count": 1,
+      "question_count": 2,
+      "extraction_confidence": 0.97,
+      "review_status": "verified",
+      "review_notes": null,
+      "fingerprint": "470e4ebee6ba2286e802",
+      "approved_by": "sample-generator",
+      "approved_at": "2026-10-15T00:00:00Z"
+    }
+  ],
+  "questions": [
+    {
+      "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__q1",
+      "exam_id": "hnd_2099_synthetic-algorithms_112f5f9b_01",
+      "position": 1,
+      "section_id": "hnd_2099_synthetic-algorithms_112f5f9b_01__ssection-a",
+      "question_number": "1",
+      "label": "1.",
+      "text": "Which number is even?",
+      "marks": 1.0,
+      "marks_text": null,
+      "question_type": "mcq",
+      "options": [
+        {
+          "label": "a",
+          "text": "3"
+        },
+        {
+          "label": "b",
+          "text": "4"
+        }
+      ],
+      "subquestions": [],
+      "diagrams": [],
+      "tables": [],
+      "formulas": [],
+      "source_page": 1,
+      "source_pages": [
+        1
+      ],
+      "extraction_confidence": 0.98,
+      "unreadable": [],
+      "path": [
+        "1"
+      ],
+      "source_filename": "SYNTHETIC HND 2099.pdf",
+      "review_status": "verified",
+      "review_flags": [],
+      "review_notes": null
+    },
+    {
+      "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__q2",
+      "exam_id": "hnd_2099_synthetic-algorithms_112f5f9b_01",
+      "position": 2,
+      "section_id": "hnd_2099_synthetic-algorithms_112f5f9b_01__ssection-a",
+      "question_number": "2",
+      "label": "2.",
+      "text": "Evaluate $\\int_0^1 x\\,dx$.",
+      "marks": 1.0,
+      "marks_text": "(1 mark)",
+      "question_type": "calculation",
+      "options": [],
+      "subquestions": [],
+      "diagrams": [],
+      "tables": [],
+      "formulas": [
+        "\\int_0^1 x\\,dx"
+      ],
+      "source_page": 1,
+      "source_pages": [
+        1
+      ],
+      "extraction_confidence": 0.95,
+      "unreadable": [],
+      "path": [
+        "2"
+      ],
+      "source_filename": "SYNTHETIC HND 2099.pdf",
+      "review_status": "verified",
+      "review_flags": [],
+      "review_notes": null
+    },
+    {
+      "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__q3",
+      "exam_id": "hnd_2099_synthetic-algorithms_112f5f9b_01",
+      "position": 3,
+      "section_id": "hnd_2099_synthetic-algorithms_112f5f9b_01__ssection-b",
+      "question_number": "3",
+      "label": "3)",
+      "text": "Study the table and the diagram.",
+      "marks": 28.0,
+      "marks_text": "(28 marks)",
+      "question_type": "structured",
+      "options": [],
+      "subquestions": [
+        {
+          "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__q3.a",
+          "path": [
+            "3",
+            "a"
+          ],
+          "label": "a)",
+          "text": "Describe the\nalgorithm in your own words.",
+          "marks": 10.0,
+          "marks_text": "(10 marks)",
+          "question_type": "short_answer",
+          "options": [],
+          "subquestions": [],
+          "diagrams": [],
+          "tables": [],
+          "formulas": [],
+          "source_page": 1,
+          "source_pages": [
+            1,
+            2
+          ],
+          "extraction_confidence": 0.85,
+          "unreadable": []
+        },
+        {
+          "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__q3.b",
+          "path": [
+            "3",
+            "b"
+          ],
+          "label": "b)",
+          "text": "Prove that the loop [unreadable] terminates.",
+          "marks": 18.0,
+          "marks_text": "(18 marks)",
+          "question_type": "essay",
+          "options": [],
+          "subquestions": [],
+          "diagrams": [],
+          "tables": [],
+          "formulas": [],
+          "source_page": 2,
+          "source_pages": [
+            2
+          ],
+          "extraction_confidence": 0.6,
+          "unreadable": [
+            {
+              "description": "one word smudged",
+              "source_page": 2
+            }
+          ]
+        }
+      ],
+      "diagrams": [
+        {
+          "asset_id": "hnd_2099_synthetic-algorithms_112f5f9b_01__a652d3589bf",
+          "kind": "diagram",
+          "caption": "Figure 1",
+          "source_page": 1
+        }
+      ],
+      "tables": [
+        {
+          "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__q3__t1",
+          "caption": "Data",
+          "header_rows": 1,
+          "rows": [
+            [
+              "n",
+              "time"
+            ],
+            [
+              "1",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "formulas": [],
+      "source_page": 1,
+      "source_pages": [
+        1
+      ],
+      "extraction_confidence": 0.9,
+      "unreadable": [],
+      "path": [
+        "3"
+      ],
+      "source_filename": "SYNTHETIC HND 2099.pdf",
+      "review_status": "verified",
+      "review_flags": [
+        "low_confidence",
+        "unreadable"
+      ],
+      "review_notes": null
+    },
+    {
+      "id": "hnd_2099_synthetic-networks_112f5f9b_02__q1",
+      "exam_id": "hnd_2099_synthetic-networks_112f5f9b_02",
+      "position": 1,
+      "section_id": null,
+      "question_number": "1",
+      "label": "1.",
+      "text": "Définir un réseau.",
+      "marks": 5.0,
+      "marks_text": "(5 pts)",
+      "question_type": "short_answer",
+      "options": [],
+      "subquestions": [],
+      "diagrams": [],
+      "tables": [],
+      "formulas": [],
+      "source_page": 3,
+      "source_pages": [
+        3
+      ],
+      "extraction_confidence": 0.97,
+      "unreadable": [],
+      "path": [
+        "1"
+      ],
+      "source_filename": "SYNTHETIC HND 2099.pdf",
+      "review_status": "verified",
+      "review_flags": [],
+      "review_notes": null
+    },
+    {
+      "id": "hnd_2099_synthetic-networks_112f5f9b_02__q2",
+      "exam_id": "hnd_2099_synthetic-networks_112f5f9b_02",
+      "position": 2,
+      "section_id": null,
+      "question_number": "2",
+      "label": "2.",
+      "text": "Citer deux topologies.",
+      "marks": 5.0,
+      "marks_text": null,
+      "question_type": "short_answer",
+      "options": [],
+      "subquestions": [],
+      "diagrams": [],
+      "tables": [],
+      "formulas": [],
+      "source_page": 3,
+      "source_pages": [
+        3
+      ],
+      "extraction_confidence": 0.97,
+      "unreadable": [],
+      "path": [
+        "2"
+      ],
+      "source_filename": "SYNTHETIC HND 2099.pdf",
+      "review_status": "verified",
+      "review_flags": [],
+      "review_notes": null
+    }
+  ],
+  "assets": [
+    {
+      "id": "hnd_2099_synthetic-algorithms_112f5f9b_01__a652d3589bf",
+      "exam_id": "hnd_2099_synthetic-algorithms_112f5f9b_01",
+      "kind": "diagram",
+      "caption": "Figure 1",
+      "source_page": 1,
+      "bbox": [
+        53.5,
+        499.1,
+        303.6,
+        679.5
+      ],
+      "path": "assets/hnd_2099_synthetic-algorithms_112f5f9b_01/hnd_2099_synthetic-algorithms_112f5f9b_01__a652d3589bf.png",
+      "width": 765,
+      "height": 552,
+      "sha256": "e5d52d40806d3128e3f5e871088c02da78b23be0bcbb9d444a8383910486fc2d"
+    }
+  ]
+}

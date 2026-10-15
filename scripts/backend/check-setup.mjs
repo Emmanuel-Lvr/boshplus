@@ -16,6 +16,7 @@ export const MIGRATIONS = [
   { file: '0005_forum_followups.sql', what: 'forum moderation and new-reply alerts', fn: 'forum_review_list', args: { p_limit: 1 } },
   { file: '0006_sync_revision.sql', what: 'syncing the review schedule between phones', fn: 'sync_doc_keys', args: {} },
   { file: '0007_study_rooms.sql', what: 'study rooms', fn: 'room_mine', args: { p_user: 'check_setup' } },
+  { file: '0008_hnd_bank.sql', what: 'the HND past-question bank', fn: 'hnd_facets', args: {} },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */
