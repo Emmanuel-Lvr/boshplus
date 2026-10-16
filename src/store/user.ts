@@ -84,9 +84,12 @@ interface UserState {
   daily: Record<string, DayLog>;
   /** Hand-off to the feedback screen; not persisted. */
   lastReward: Reward | null;
+  /** Local day the 5-day streak celebration was last shown, so it pops up once (see `shouldCelebrateStreak`). Kept on this phone only. */
+  streakCelebratedOn: string | null;
   completeSession: (input: SessionInput) => Reward;
   completeLesson: (id: string, xp: number, academicPath: AcademicPath) => Reward;
   clearReward: () => void;
+  markStreakCelebrated: () => void;
   /** Adds XP outside a study session (for example onboarding): no streak, no daily log. */
   grantXp: (xp: number) => void;
   setName: (name: string) => void;
@@ -184,6 +187,7 @@ export const useUserStore = create<UserState>()(
       scores: {},
       daily: {},
       lastReward: null,
+      streakCelebratedOn: null,
       completeSession: (input) => {
         const { reward, patch } = apply(get(), input);
         set(patch);
@@ -197,6 +201,7 @@ export const useUserStore = create<UserState>()(
         return reward;
       },
       clearReward: () => set({ lastReward: null }),
+      markStreakCelebrated: () => set({ streakCelebratedOn: dayKey() }),
       grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp, xpLedger: earnedLedger(s.xpLedger, s.deviceId, xp) })),
       setName: (name) => set({ name }),
       setAvatar: (avatar) => set({ avatar }),
@@ -240,7 +245,7 @@ export const useUserStore = create<UserState>()(
         return next as never;
       },
       storage: createJSONStorage(() => appStorage),
-      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setAvatar: _h, ...rest }) => rest,
+      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setAvatar: _h, markStreakCelebrated: _i, ...rest }) => rest,
     },
   ),
 );

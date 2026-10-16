@@ -81,6 +81,7 @@ function RootStack() {
           <Stack.Screen name="tutor" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="scanner" />
           <Stack.Screen name="feedback" />
+          <Stack.Screen name="streak-celebration" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="paper-results" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="revise" />

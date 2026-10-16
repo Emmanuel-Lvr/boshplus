@@ -3,13 +3,15 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 
 import FeedbackScreen from '@/app/feedback';
 import { useAcademicStore } from '@/store/academic';
+import { dayKey } from '@/lib/progress';
 import { useUserStore, type Reward } from '@/store/user';
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 let mockParams: { to?: string } = {};
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
   Redirect: ({ href }: { href: string }) => `redirect:${href}`,
 }));
@@ -39,9 +41,10 @@ const pressText = (r: ReactTestRenderer, text: string) => {
 
 beforeEach(() => {
   mockReplace.mockClear();
+  mockPush.mockClear();
   mockParams = {};
   useAcademicStore.setState({ profile: { path: 'GCE_AL', subjects: ['al-math'] } });
-  useUserStore.setState({ lastReward: REWARD, lessonsDone: [] });
+  useUserStore.setState({ lastReward: REWARD, lessonsDone: [], streakCelebratedOn: null });
 });
 afterEach(() => mounted.splice(0).forEach((r) => act(() => r.unmount())));
 
@@ -82,5 +85,39 @@ describe('the reward screen leads somewhere', () => {
     const r = render();
     pressText(r, 'Keep Fire Burning');
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/learn');
+  });
+});
+
+describe('the 5-day streak celebration', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  const wait = () => act(() => void jest.advanceTimersByTime(1000));
+
+  it('opens over the reward on the day the streak reaches 5, and only once that day', () => {
+    useUserStore.setState({ lastReward: { ...REWARD, streak: 5, streakExtended: true } });
+    render();
+    wait();
+    expect(mockPush).toHaveBeenCalledWith('/streak-celebration');
+    expect(useUserStore.getState().streakCelebratedOn).toBe(dayKey());
+
+    // A second session the same day still has a 5-day streak, but it has been celebrated already.
+    mockPush.mockClear();
+    render();
+    wait();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('does not open for other streak lengths', () => {
+    for (const streak of [1, 4, 6, 7]) {
+      useUserStore.setState({ lastReward: { ...REWARD, streak, streakExtended: true }, streakCelebratedOn: null });
+      render();
+      wait();
+      mounted.splice(0).forEach((r) => act(() => r.unmount()));
+    }
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

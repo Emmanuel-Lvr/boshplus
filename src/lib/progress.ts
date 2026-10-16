@@ -42,6 +42,17 @@ export function liveStreak(streak: number, lastActive: string | null, today: str
   return lastActive === today || lastActive === addDays(today, -1) ? streak : 0;
 }
 
+/** The streak length that gets its own full-screen celebration. */
+export const STREAK_CELEBRATION_DAYS = 5;
+
+/**
+ * The celebration shows on the day the streak reaches `STREAK_CELEBRATION_DAYS`, once: `celebratedOn` is the day it was last
+ * shown. Keyed by day rather than by "first session of the day", so a lesson whose quiz was abandoned does not swallow it.
+ */
+export function shouldCelebrateStreak(streak: number, celebratedOn: string | null, today: string): boolean {
+  return streak === STREAK_CELEBRATION_DAYS && celebratedOn !== today;
+}
+
 /**
  * The XP ledger: XP is counted per device (each phone adds only to its own entry), so two phones that earn XP while apart both
  * count when they meet. This entry holds XP from before the ledger existed (and from phones that predate it); every phone has

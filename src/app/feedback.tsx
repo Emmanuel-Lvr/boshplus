@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
@@ -15,7 +15,7 @@ import { Glow, Pulse, useCountUp } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { rewardCopy, streakCopy } from '@/data/feedback';
-import { xpAtLevel, xpToNext } from '@/lib/progress';
+import { dayKey, shouldCelebrateStreak, xpAtLevel, xpToNext } from '@/lib/progress';
 import { getActiveCourse } from '@/content';
 import { levelTitle, resumeFor } from '@/data/home';
 import { useAcademicProfile } from '@/store/academic';
@@ -224,6 +224,9 @@ export default function FeedbackScreen() {
   const reward = useUserStore((st) => st.lastReward);
   const name = useUserStore((st) => st.name);
   const clearReward = useUserStore((st) => st.clearReward);
+  const markStreakCelebrated = useUserStore((st) => st.markStreakCelebrated);
+  // Read once on arrival: marking it shown below must not take the celebration back mid-screen.
+  const [celebrate] = useState(() => !!reward && shouldCelebrateStreak(reward.streak, useUserStore.getState().streakCelebratedOn, dayKey()));
   const hasReward = !!reward;
   const profile = useAcademicProfile();
   const { lessonIds } = useProgress();
@@ -245,10 +248,24 @@ export default function FeedbackScreen() {
     haptic.success();
     playSound(leveledUp ? 'levelUp' : 'complete');
     // The first activity of the day keeps the streak going: its own sound follows once the chime has faded.
-    if (!streakKept) return;
+    // On the day of the big streak the celebration screen plays it instead.
+    if (!streakKept || celebrate) return;
     const id = setTimeout(() => playSound('streak'), leveledUp ? 2200 : 1300);
     return () => clearTimeout(id);
-  }, [hasReward, leveledUp, streakKept]);
+  }, [hasReward, leveledUp, streakKept, celebrate]);
+
+  // Reaching the 5-day streak: a full-screen celebration rises over this screen once the reward has had a moment to land.
+  // Marked as shown only when it opens, so leaving at once keeps it for the next session today.
+  const celebrated = useRef(false);
+  useEffect(() => {
+    if (!celebrate || celebrated.current) return;
+    const id = setTimeout(() => {
+      celebrated.current = true;
+      markStreakCelebrated();
+      router.push('/streak-celebration');
+    }, 700);
+    return () => clearTimeout(id);
+  }, [celebrate, markStreakCelebrated, router]);
 
   // Opened without finishing anything (for example from a stale link): nothing to celebrate.
   if (!reward) return <Redirect href="/(tabs)" />;
