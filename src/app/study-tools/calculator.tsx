@@ -299,7 +299,7 @@ export default function CalculatorScreen() {
       arcade
       title="Scientific Calculator"
       right={
-        <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push('/(tabs)/profile')} hitSlop={6}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.dismissTo('/(tabs)/profile')} hitSlop={6}>
           <View className="h-8 w-8 items-center justify-center rounded-full" style={{ backgroundColor: colors.primary }}>
             <Icon name="person" size={18} color={colors['on-primary']} />
           </View>

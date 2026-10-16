@@ -8,10 +8,31 @@ const mockFiles = new Map<string, number>();
 const mockPost = jest.fn<(path: string, body: { text: string }) => Promise<unknown>>();
 
 jest.mock('expo-file-system', () => {
+  // Clips are kept in a folder of their own and found by listing it (see src/lib/speech.ts), so the fake has folders too.
+  const join = (parts: (string | { uri: string })[]) => parts.map((p) => (typeof p === 'string' ? p : p.uri)).join('/');
+  const folders = new Set<string>();
+  class Directory {
+    uri: string;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = join(parts);
+    }
+    get exists() {
+      return folders.has(this.uri);
+    }
+    create() {
+      folders.add(this.uri);
+    }
+    list() {
+      return [...mockFiles.keys()].filter((uri) => uri.slice(0, uri.lastIndexOf('/')) === this.uri).map((uri) => new File(uri));
+    }
+  }
   class File {
     uri: string;
-    constructor(_dir: unknown, name: string) {
-      this.uri = `file:///cache/${name}`;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = join(parts);
+    }
+    get name() {
+      return this.uri.split('/').pop() as string;
     }
     get exists() {
       return mockFiles.has(this.uri);
@@ -29,7 +50,7 @@ jest.mock('expo-file-system', () => {
       mockFiles.delete(this.uri);
     }
   }
-  return { File, Paths: { cache: 'cache' } };
+  return { Directory, File, Paths: { cache: new Directory('file:///cache') } };
 });
 
 jest.mock('expo-audio', () => ({

@@ -79,7 +79,7 @@ export default function PaperResultsScreen() {
       bottomPad={32}
       header={
         <>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close results" onPress={() => router.replace('/(tabs)/practice')} className="h-11 w-11 items-center justify-center rounded-full">
+          <Pressable accessibilityRole="button" accessibilityLabel="Close results" onPress={() => router.replace('/past-questions')} className="h-11 w-11 items-center justify-center rounded-full">
             <Icon name="close" size={24} color={colors['on-surface-variant']} />
           </Pressable>
           <Text variant="headline-sm">Paper Results</Text>

@@ -78,7 +78,7 @@ export default function GceLevelScreen() {
       <View className="mt-space-lg flex-row items-center justify-center gap-1.5 px-space-sm">
         <Icon name="tune" size={18} color={colors.outline} />
         <Text variant="body-sm" className="flex-shrink text-center text-on-surface-variant">
-          You can change or add levels anytime in your settings.
+          You can switch level anytime from your Profile.
         </Text>
       </View>
     </OnboardingScreen>

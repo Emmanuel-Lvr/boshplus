@@ -94,8 +94,10 @@ describe('the route structure', () => {
     expect(tabs).not.toMatch(/study-tools|studytools/i);
     const nav = read('src/components/layout/AnimatedPillNavigation.tsx');
     expect(nav).not.toMatch(/study-tools|studytools|Tools/);
-    const names = [...tabs.matchAll(/name="([a-z-]+)"/g)].map((m) => m[1]);
-    expect(names.sort()).toEqual(['community', 'index', 'learn', 'past-questions', 'practice', 'profile'].sort());
+    const screens = [...tabs.matchAll(/<Tabs\.Screen name="([a-z-]+)"([^/]*)\/>/g)].map((m) => ({ name: m[1], hidden: m[2].includes('href: null') }));
+    // Screens without a tab of their own (href: null) do not change the bar.
+    expect(screens.filter((s) => !s.hidden).map((s) => s.name).sort()).toEqual(['index', 'learn', 'past-questions', 'practice', 'profile'].sort());
+    expect(screens.filter((s) => s.hidden).map((s) => s.name).sort()).toEqual(['community', 'hnd-paper', 'hnd-papers']);
   });
 
   it('registers the toolbox once, behind the same sign-in guard as the rest of the app', () => {

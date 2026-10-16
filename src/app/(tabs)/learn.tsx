@@ -18,7 +18,7 @@ import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { subjectArt } from '@/academic/subject-art';
 import { courseStats, currentLesson, findLesson, getActiveCourse, type Course } from '@/content';
-import { buildPath, currentUnitId, type PathItem } from '@/data/learn';
+import { buildPath, currentUnitId, lockedPrompt, type PathItem } from '@/data/learn';
 import { useAcademicProfile } from '@/store/academic';
 import { useProgress } from '@/store/user';
 import { colors, glass, inkOnSurface, isDark } from '@/theme';
@@ -234,7 +234,12 @@ export default function LearnScreen() {
     else haptic.tap();
     if (action.type === 'lesson') router.push({ pathname: '/lesson', params: { id: action.lessonId } });
     else if (action.type === 'unit-test') router.push({ pathname: '/quiz', params: { unit: action.unitId } });
-    else Alert.alert('Not unlocked yet', action.message);
+    else {
+      // A locked step explains itself and, instead of leaving the student to scroll and find where they are, offers the lesson they are up to.
+      const prompt = lockedPrompt(action.message, ref ? { id: ref.lesson.id, number: ref.number } : null);
+      const goTo = prompt.goTo;
+      Alert.alert(prompt.title, prompt.message, goTo ? [{ text: 'Not now', style: 'cancel' }, { text: goTo.label, onPress: () => router.push({ pathname: '/lesson', params: { id: goTo.lessonId } }) }] : undefined);
+    }
   };
 
   return (

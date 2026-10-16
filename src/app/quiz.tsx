@@ -15,6 +15,7 @@ import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn, SwapIn, Reveal } from '@/components/ui/motion';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { QuizPreparing, SourceChip } from '@/components/game/QuizPreparing';
@@ -24,7 +25,9 @@ import { MAX_SEGMENTS, runOfCorrect } from '@/data/quiz-progress';
 import { reviewBatch, snapshotOf } from '@/data/mistakes';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { quizSession, type QuizQuestion } from '@/data/quiz';
+import type { EnsureStatus } from '@/questions/service';
 import { useStudySet } from '@/questions/useStudySet';
+import { ensureAiConsent } from '@/lib/consent';
 import { useQuestionBank } from '@/store/question-bank';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
@@ -146,8 +149,20 @@ export default function QuizScreen() {
 
   // Nothing to review (for example, opened from a stale link): go back to the bank.
   if (reviewMode && questions.length === 0) return <Redirect href="/mistakes" />;
-  // A paper, lesson or unit that is not part of this academic path (stale link) or has no questions.
-  if (!reviewMode && questions.length === 0) return <Redirect href="/(tabs)/practice" />;
+  // No questions to ask: a paper that is not part of this academic path (stale link), or a quiz whose questions could not be
+  // written (offline, AI not allowed, server busy). Say why and offer a way on, instead of silently dropping the student on Practice.
+  if (!reviewMode && questions.length === 0) {
+    const retry = () => router.replace({ pathname: '/quiz', params: { ...(lessonParam ? { lesson: lessonParam } : {}), ...(unitParam ? { unit: unitParam } : {}) } });
+    return (
+      <QuizUnavailable
+        title={session.title}
+        reason={paperId ? 'missing-paper' : (study?.status ?? 'failed')}
+        onRetry={paperId ? undefined : retry}
+        onAllow={() => void ensureAiConsent().then((ok) => ok && retry())}
+        onLeave={() => router.replace(paperId ? '/past-questions' : '/(tabs)/practice')}
+      />
+    );
+  }
 
   const question = questions[index];
   const isLast = index === questions.length - 1;
@@ -371,6 +386,42 @@ export default function QuizScreen() {
           ))}
         </View>
       </SwapIn>
+    </Screen>
+  );
+}
+
+const UNAVAILABLE: Record<'missing-paper' | EnsureStatus, { title: string; body: string; image: 'thinking' | 'offline' }> = {
+  'missing-paper': { title: 'This paper is not available', body: 'It may have been removed, or it belongs to a different exam path. Pick another paper from Papers.', image: 'thinking' },
+  offline: { title: 'You are offline', body: 'Questions for this quiz are written online, and none are saved on this phone yet. Connect to the internet and try again.', image: 'offline' },
+  'no-consent': { title: 'Ollie needs your OK', body: 'Practice questions are written by AI. Allow it and Ollie will write this quiz for you. You can change this any time in Settings.', image: 'thinking' },
+  failed: { title: 'No questions just yet', body: 'Ollie could not write good questions for this right now. Please try again in a moment.', image: 'thinking' },
+  partial: { title: 'No questions just yet', body: 'Ollie could not write good questions for this right now. Please try again in a moment.', image: 'thinking' },
+  ready: { title: 'No questions just yet', body: 'There is nothing to ask here yet. Please try again in a moment.', image: 'thinking' },
+  filled: { title: 'No questions just yet', body: 'There is nothing to ask here yet. Please try again in a moment.', image: 'thinking' },
+};
+
+/** Shown in place of the quiz when there are no questions to ask, with the reason and a way on. */
+function QuizUnavailable({ title, reason, onRetry, onAllow, onLeave }: { title: string; reason: 'missing-paper' | EnsureStatus; onRetry?: () => void; onAllow: () => void; onLeave: () => void }) {
+  const copy = UNAVAILABLE[reason];
+  return (
+    <Screen tabBar={false} headerPadding={8} header={<FlowHeader title={title} />} bottomPad={24}>
+      <View className="w-full max-w-xl items-center gap-space-md self-center px-margin pt-space-xl">
+        <Image source={images[copy.image]} contentFit="contain" style={{ width: 140, height: 140 }} accessibilityLabel="Professor Ollie" />
+        <Text variant="headline-sm" className="text-center" accessibilityRole="header">
+          {copy.title}
+        </Text>
+        <Text variant="body-md" className="text-center text-on-surface-variant">
+          {copy.body}
+        </Text>
+        <View className="mt-space-sm w-full gap-space-sm">
+          {reason === 'no-consent' ? (
+            <TactileButton label="Allow and try again" leadingIcon="check" radius={12} labelWeight="800" onPress={onAllow} />
+          ) : onRetry ? (
+            <TactileButton label="Try again" leadingIcon="refresh" radius={12} labelWeight="800" onPress={onRetry} />
+          ) : null}
+          <TactileButton label={reason === 'missing-paper' ? 'Go to Papers' : 'Back to Practice'} tone="soft" size="md" labelWeight="700" onPress={onLeave} />
+        </View>
+      </View>
     </Screen>
   );
 }

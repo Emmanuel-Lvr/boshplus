@@ -1,5 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 import { AppState } from 'react-native';
 
@@ -25,6 +25,13 @@ let releasePlayback: (() => void) | null = null;
 /** The first piece must come quickly or the phone's own voice takes over; later pieces are made while the first plays. */
 const FIRST_PIECE_TIMEOUT_MS = 9_000;
 const LATER_PIECE_TIMEOUT_MS = 30_000;
+/** The one retry of a later piece is made while the piece before it plays, so it does not need to wait as long. */
+const RETRY_TIMEOUT_MS = 15_000;
+/** Said by the phone's voice when it takes over part way through an answer, so the change is explained and not just heard. */
+const SWITCH_NOTICE: Record<Language, string> = {
+  en: "Switching to your phone's voice.",
+  fr: 'Je passe à la voix de ton téléphone.',
+};
 /**
  * When the natural voice fails, it is not tried again for a while: on the free tier the daily allowance runs out after a
  * few answers, and asking again would only make the student wait before the phone's own voice starts.
@@ -85,7 +92,84 @@ async function speakWithSystemVoice(
 
 /* ------------------------------------------------------------------ the natural (neural) voice */
 
-const cached = (key: string, i: number) => new File(Paths.cache, `voice-${key}-${i}.wav`);
+/**
+ * Who made a clip. Two models sound different even when asked for the same voice, and so does the same model on another
+ * server setting, so every clip of one reading must have the same maker or the voice seems to change half way through.
+ */
+interface ClipIdentity {
+  model: string;
+  voice: string;
+}
+
+interface Clip extends ClipIdentity {
+  uri: string;
+}
+
+/**
+ * Clips live in a folder of their own, and each file name says who made it: `<text>-<piece>@<model>@<voice>.wav`. A clip
+ * made by one model is therefore never found when the reading is being made by another.
+ */
+const CLIP_FOLDER = 'voice-clips';
+const SEPARATOR = '@';
+/** What the server calls a maker it did not name (an older server): everything from it counts as one maker. */
+const UNNAMED = 'unnamed';
+
+const clipName = (key: string, i: number, who: ClipIdentity) => `${key}-${i}${SEPARATOR}${encodeURIComponent(who.model)}${SEPARATOR}${encodeURIComponent(who.voice)}.wav`;
+
+let folderReady = false;
+function clipFolder(): Directory {
+  const folder = new Directory(Paths.cache, CLIP_FOLDER);
+  if (!folderReady) {
+    try {
+      if (!folder.exists) {
+        folder.create();
+        // Clips made before the folder existed carry no maker, so they can never be matched: they are cleared out, once.
+        for (const entry of new Directory(Paths.cache).list()) {
+          if (entry instanceof File && /^voice-.*\.wav$/.test(entry.name)) entry.delete();
+        }
+      }
+    } catch {
+      // The cache is only a speed-up: carry on without it.
+    }
+    folderReady = true;
+  }
+  return folder;
+}
+
+/** A clip already on the phone. With `who`, only one by that maker; without, any (the first piece starts a reading, so it decides the maker). */
+function findClip(key: string, i: number, who?: ClipIdentity): Clip | undefined {
+  try {
+    const folder = clipFolder();
+    if (who) {
+      const file = new File(folder, clipName(key, i, who));
+      return file.exists && file.size > 1000 ? { ...who, uri: file.uri } : undefined;
+    }
+    const prefix = `${key}-${i}${SEPARATOR}`;
+    const names = folder
+      .list()
+      .filter((entry): entry is File => entry instanceof File && entry.name.startsWith(prefix) && entry.name.endsWith('.wav') && entry.size > 1000)
+      .sort((x, y) => (x.name < y.name ? -1 : 1));
+    for (const file of names) {
+      const [model, voice] = file.name.slice(prefix.length, -4).split(SEPARATOR).map(decodeURIComponent);
+      if (model && voice) return { model, voice, uri: file.uri };
+    }
+  } catch {
+    // Treated as not cached.
+  }
+  return undefined;
+}
+
+/** Forgets the saved first piece of a reading, so the next reading makes it afresh instead of meeting a maker that no longer matches. */
+function forgetFirstClip(key: string): void {
+  try {
+    const prefix = `${key}-0${SEPARATOR}`;
+    for (const entry of clipFolder().list()) {
+      if (entry instanceof File && entry.name.startsWith(prefix)) entry.delete();
+    }
+  } catch {
+    // Nothing to forget.
+  }
+}
 
 function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -94,38 +178,70 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-/** Pieces being made right now, so a Listen tap that arrives while the same piece is being made ahead of time waits for it instead of asking again. */
-const making = new Map<string, Promise<string>>();
+/** Why a clip could not be made, and whether asking again could help. */
+class ClipError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+    /** The server answered with a different maker than the reading is using. */
+    readonly mismatch = false,
+  ) {
+    super(message);
+  }
+}
 
-/** Makes one piece of speech (or finds it already made) and returns the audio file. Rejects when the server cannot. */
-function makePiece(piece: string, key: string, i: number): Promise<string> {
-  const file = cached(key, i);
-  if (file.exists && file.size > 1000) return Promise.resolve(file.uri);
-  const id = `${key}-${i}`;
+/** Pieces being made right now, so a Listen tap that arrives while the same piece is being made ahead of time waits for it instead of asking again. */
+const making = new Map<string, Promise<Clip>>();
+
+/** Makes one piece of speech (or finds it already made). `who` is the maker the rest of the reading uses; the first piece has none yet. Rejects when the server cannot. */
+function makePiece(piece: string, key: string, i: number, who?: ClipIdentity): Promise<Clip> {
+  const hit = findClip(key, i, who);
+  if (hit) return Promise.resolve(hit);
+  const id = `${key}-${i}-${who ? `${who.model}-${who.voice}` : ''}`;
   const running = making.get(id);
   if (running) return running;
-  const job = requestPiece(piece, key, i).finally(() => making.delete(id));
+  const job = produceClip(piece, key, i, who).finally(() => making.delete(id));
   making.set(id, job);
   return job;
 }
 
-async function requestPiece(piece: string, key: string, i: number): Promise<string> {
-  const timeout = i === 0 ? FIRST_PIECE_TIMEOUT_MS : LATER_PIECE_TIMEOUT_MS;
-  const file = cached(key, i);
+async function produceClip(piece: string, key: string, i: number, who?: ClipIdentity): Promise<Clip> {
+  try {
+    return await requestClip(piece, key, i, who, i === 0 ? FIRST_PIECE_TIMEOUT_MS : LATER_PIECE_TIMEOUT_MS);
+  } catch (error) {
+    // A later piece gets one more try with the same maker. This runs while the piece before it is still playing, so it costs
+    // the student nothing, and it is far better than the voice changing in the middle of the answer.
+    if (i > 0 && who && error instanceof ClipError && error.retryable) return requestClip(piece, key, i, who, RETRY_TIMEOUT_MS);
+    throw error;
+  }
+}
+
+async function requestClip(piece: string, key: string, i: number, who: ClipIdentity | undefined, timeout: number): Promise<Clip> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const response = await Promise.race([
-    postJson('/api/speak', { text: piece }),
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('timeout')), timeout);
-    }),
-  ]).finally(() => clearTimeout(timer));
-  const data = (await response.json()) as { audio?: string };
+  let response: Response;
+  try {
+    response = await Promise.race([
+      postJson('/api/speak', { text: piece, ...(who && who.model !== UNNAMED ? { model: who.model } : {}) }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), timeout);
+      }),
+    ]);
+  } catch {
+    // No connection, or it took too long: worth another go.
+    throw new ClipError('no answer', true);
+  } finally {
+    clearTimeout(timer);
+  }
+  const data = (await response.json().catch(() => ({}))) as { audio?: string; model?: string; voice?: string };
   if (response.status === 429) block(30 * 60_000);
-  if (!response.ok || !data.audio) throw new Error('no audio');
+  if (!response.ok || !data.audio) throw new ClipError('no audio', response.status === 502 || response.status === 504);
+  const made: ClipIdentity = { model: data.model || UNNAMED, voice: data.voice || UNNAMED };
+  if (who && (made.model !== who.model || made.voice !== who.voice)) throw new ClipError('another voice', false, true);
+  const file = new File(clipFolder(), clipName(key, i, made));
   if (file.exists) file.delete();
   file.create();
   file.write(base64ToBytes(data.audio));
-  return file.uri;
+  return { ...made, uri: file.uri };
 }
 
 /**
@@ -188,10 +304,12 @@ async function speakNaturally(
   const pieces = piecesForSpeech(text);
   if (!pieces.length) return false;
   const keys = pieces.map((p) => `${language}-${speechKey(p)}`);
-  const jobs = new Map<number, Promise<string>>();
+  const jobs = new Map<number, Promise<Clip>>();
+  // Who made the first piece decides who makes the rest, so the whole answer is in one voice.
+  let maker: ClipIdentity | undefined;
   const start = (i: number) => {
-    if (i < pieces.length && !jobs.has(i)) {
-      const job = makePiece(pieces[i], keys[i], i);
+    if (i < pieces.length && !jobs.has(i) && (i === 0 || maker)) {
+      const job = makePiece(pieces[i], keys[i], i, maker);
       job.catch(() => {}); // Handled when it is awaited.
       jobs.set(i, job);
     }
@@ -202,20 +320,24 @@ async function speakNaturally(
   for (let i = 0; i < pieces.length; i++) {
     if (id !== session) return true;
     onState('loading');
-    let uri: string;
+    let clip: Clip;
     try {
-      uri = await jobs.get(i)!;
-    } catch {
-      block(2 * 60_000);
+      clip = await jobs.get(i)!;
+    } catch (error) {
+      // Not trying the natural voice again for a short while keeps a failing service from making every answer wait.
+      if (!(error instanceof ClipError && error.mismatch)) block(2 * 60_000);
       if (i === 0) return false;
-      // A later piece could not be made: carry on from here with the phone's own voice.
-      await speakWithSystemVoice(pieces.slice(i).join(' '), language, id, onState, onPhoneVoice);
+      // The server has changed who makes the voice since this answer's first piece was saved: forget that piece, so the next reading is whole.
+      if (error instanceof ClipError && error.mismatch) forgetFirstClip(keys[0]);
+      // A later piece could not be made, even after a second try: the rest is read by the phone's own voice, and it says so first.
+      await speakWithSystemVoice(`${SWITCH_NOTICE[language]} ${pieces.slice(i).join(' ')}`, language, id, onState, onPhoneVoice);
       return true;
     }
     if (id !== session) return true;
-    for (let k = 1; k <= AHEAD; k++) start(i + k);
+    if (i === 0) maker = { model: clip.model, voice: clip.voice };
+    for (let k = 0; k <= AHEAD; k++) start(i + k);
     onState('playing');
-    await playFile(uri, id);
+    await playFile(clip.uri, id);
   }
   if (id === session) onState('idle');
   return true;

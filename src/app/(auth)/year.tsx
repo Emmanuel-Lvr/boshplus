@@ -123,7 +123,7 @@ export default function YearScreen() {
             Dynamic Syllabus Mapping
           </Text>
           <Text variant="body-sm" className="text-on-surface-variant" style={{ lineHeight: 17 }}>
-            Your question bank and timed mock exams will automatically match this syllabus year. You can change this at any time in settings.
+            Your question bank and timed mock exams will automatically match this syllabus year.
           </Text>
         </View>
       </View>

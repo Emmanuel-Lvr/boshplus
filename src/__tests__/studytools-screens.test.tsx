@@ -18,13 +18,14 @@ import { useStudyToolsStore } from '@/studytools/store';
 import { filterTools } from '@/studytools/tools';
 
 const mockPush = jest.fn();
+const mockDismissTo = jest.fn();
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
 let mockParams: Record<string, string> = {};
 const mockCopy = jest.fn(async (_text: string) => true);
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, dismissTo: mockDismissTo, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }));
 // The scaffold pulls in the floating navigation; what matters here is its header and its content.
@@ -575,7 +576,8 @@ describe('Periodic Table', () => {
     const r = render(<PeriodicTableScreen />);
     await flush();
     press(r, 'Open your profile');
-    expect(mockPush).toHaveBeenCalledWith('/(tabs)/profile');
+    // Back down to the tabs already underneath, rather than stacking a second copy of them on top of the toolbox.
+    expect(mockDismissTo).toHaveBeenCalledWith('/(tabs)/profile');
   });
 });
 

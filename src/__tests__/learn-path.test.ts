@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { courseLessons, getActiveCourse, lessonScoreKey, unitScoreKey } from '@/content';
-import { buildPath, doneCaption, unitPercent, unitTestXp } from '@/data/learn';
+import { buildPath, doneCaption, lockedPrompt, unitPercent, unitTestXp } from '@/data/learn';
 
 const course = getActiveCourse('GCE_AL', ['al-math'])!;
 const [first, second, third] = courseLessons(course);
@@ -64,5 +64,19 @@ describe('buildPath', () => {
     expect(boss(all).node).toMatchObject({ state: 'open' });
     expect(boss(all).action).toEqual({ type: 'unit-test', unitId: unit.id });
     expect(boss(all, { [unitScoreKey(unit.id)]: { correct: 5, total: 9 } }).node).toMatchObject({ state: 'passed' });
+  });
+});
+
+describe('lockedPrompt', () => {
+  it('explains why, and offers the lesson the student is up to', () => {
+    const p = lockedPrompt('Finish "Surds" first to unlock this lesson.', { id: 'maths-al-1-2', number: 2 });
+    expect(p.title).toBe('Not unlocked yet');
+    expect(p.message).toBe('Finish "Surds" first to unlock this lesson.');
+    expect(p.goTo).toEqual({ label: 'Go to Lesson 2', lessonId: 'maths-al-1-2' });
+  });
+
+  it('only explains when there is no lesson to go to (a finished course)', () => {
+    expect(lockedPrompt('Locked', null).goTo).toBeNull();
+    expect(lockedPrompt('Locked', undefined).goTo).toBeNull();
   });
 });

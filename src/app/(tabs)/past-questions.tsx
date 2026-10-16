@@ -298,13 +298,6 @@ export default function PastQuestionsScreen() {
           </View>
         ) : null}
 
-        <View>
-          <Text variant="headline-sm">{sectionTitle}</Text>
-          <Text variant="body-sm" className="text-on-surface-variant">
-            {sectionSub}
-          </Text>
-        </View>
-
         {!searching && profile.path === 'HND' ? (
           <Reveal index={0}>
             <Pressable accessibilityRole="button" onPress={() => router.push('/hnd-papers')}>
@@ -325,6 +318,13 @@ export default function PastQuestionsScreen() {
             </Pressable>
           </Reveal>
         ) : null}
+
+        <View>
+          <Text variant="headline-sm">{sectionTitle}</Text>
+          <Text variant="body-sm" className="text-on-surface-variant">
+            {sectionSub}
+          </Text>
+        </View>
 
         {!searching && newPaperOptions.length ? (
           <Reveal index={0}>

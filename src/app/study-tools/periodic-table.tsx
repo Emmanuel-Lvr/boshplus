@@ -281,7 +281,7 @@ export default function PeriodicTableScreen() {
       right={
         <>
           <IconButton icon="search" label="Open search" active={searchOpen} onPress={() => setSearchOpen((v) => !v)} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push('/(tabs)/profile')} hitSlop={6}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.dismissTo('/(tabs)/profile')} hitSlop={6}>
             <Image source={images.mascotAvatar} contentFit="cover" style={{ width: 32, height: 32, borderRadius: 16 }} />
             <View className="absolute -bottom-1 -right-1 h-3.5 w-3.5 items-center justify-center rounded-full" style={{ backgroundColor: colors.secondary }}>
               <Icon name="bolt" size={9} color={colors['on-secondary']} />

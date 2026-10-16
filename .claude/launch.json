@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hnd-review",
+      "runtimeExecutable": "/Users/hugo/learning app/services/hnd-bank/.venv/bin/python",
+      "runtimeArgs": ["-W", "ignore", "-m", "hndbank", "--work", "/Users/hugo/learning app/services/hnd-bank/work", "review", "--port", "8765"],
+      "cwd": "/Users/hugo/learning app/services/hnd-bank",
+      "port": 8765
+    }
+  ]
+}

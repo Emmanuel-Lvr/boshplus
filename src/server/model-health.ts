@@ -53,6 +53,11 @@ export function noteSuccess(model: string): void {
   strikes.delete(model);
 }
 
+/** True while a model's quota refusal is still in force: asking it again would only cost a wait. */
+export function isQuotaBlocked(model: string): boolean {
+  return (quotaUntil.get(model) ?? 0) > Date.now();
+}
+
 /** The models that may be tried now, in their original order. */
 export function usableModels(models: string[]): string[] {
   const now = Date.now();

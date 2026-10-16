@@ -296,7 +296,7 @@ export default function ExamTargetScreen() {
         <View className="flex-row items-center justify-center gap-1.5 px-4">
           <Icon name="info" size={16} color={colors.outline} />
           <Text variant="body-sm" className="text-outline">
-            You can adjust your exam target anytime in Settings.
+            You can adjust your exam target anytime in your Profile.
           </Text>
         </View>
       </View>

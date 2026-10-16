@@ -1,6 +1,6 @@
 import { ApiError, GoogleGenAI } from '@google/genai';
 
-import { isQuotaError, noteFailure, noteSuccess, retryDelayMs, timeoutBlockMs, usableModels, watchForLateRefusal } from './model-health';
+import { isQuotaBlocked, isQuotaError, noteFailure, noteSuccess, retryDelayMs, timeoutBlockMs, usableModels, watchForLateRefusal } from './model-health';
 import { TutorServerError } from './tutor-providers';
 
 // Re-exported for the tests that cover them.
@@ -40,11 +40,26 @@ function findAudio(response: unknown): string | undefined {
   return undefined;
 }
 
-/** Turns one short piece of text into natural speech. Throws `TutorServerError` with wording that is safe to show. */
-export async function generateSpeech(text: string): Promise<string> {
+/** One made clip, and who made it: the app keeps every clip of one reading to a single model and voice. */
+export interface SpeechClip {
+  audio: string;
+  model: string;
+  voice: string;
+}
+
+/**
+ * Turns one short piece of text into natural speech. Throws `TutorServerError` with wording that is safe to show.
+ *
+ * `pinned` is the model that made the earlier clips of the same reading. Two models sound different even when they are
+ * asked for the same voice, so a pinned request is only ever made by that model: it is never handed to the other one.
+ * It is tried even if it was recently slow (the student is half way through an answer), but not if its quota is gone.
+ * A model name this server does not use is ignored, and the caller can see from the reply which model answered.
+ */
+export async function generateSpeech(text: string, pinned?: string): Promise<SpeechClip> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY, httpOptions: { timeout: TIMEOUT_MS, retryOptions: { attempts: 1 } } });
   let last: unknown;
-  const available = usableModels(MODELS);
+  const pin = pinned && MODELS.includes(pinned) ? pinned : undefined;
+  const available = pin ? (isQuotaBlocked(pin) ? [] : [pin]) : usableModels(MODELS);
   if (!available.length) throw new TutorServerError('rate_limited', 'The natural voice has reached its limit for now.', 429);
   for (const model of available) {
     try {
@@ -61,7 +76,7 @@ export async function generateSpeech(text: string): Promise<string> {
       const audio = findAudio(response);
       if (audio) {
         noteSuccess(model);
-        return audio;
+        return { audio, model, voice: VOICE };
       }
       last = new Error('no audio in the response');
     } catch (error) {
@@ -71,7 +86,7 @@ export async function generateSpeech(text: string): Promise<string> {
       const message = error instanceof Error ? error.message : String(error);
       const retryable = isQuotaError(error) || (error instanceof ApiError ? error.status >= 500 : /timed? ?out|abort|fetch|network|5\d\d/i.test(message));
       if (!retryable) break;
-      console.warn(`[speak] ${model} unavailable, trying the next model`);
+      if (available.length > 1) console.warn(`[speak] ${model} unavailable, trying the next model`);
     }
   }
   if (isQuotaError(last)) throw new TutorServerError('rate_limited', 'The natural voice has reached its limit for now.', 429);

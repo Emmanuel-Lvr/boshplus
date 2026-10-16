@@ -1,5 +1,5 @@
 import { entitlementOf } from './entitlement';
-import { rpc, type DbConfig } from './supabase';
+import { dbConfigFromEnv, rpc, type DbConfig } from './supabase';
 
 /**
  * HND past questions, server side: browsing the approved bank (supabase/migrations/0008_hnd_bank.sql) and asking the PDF
@@ -120,6 +120,8 @@ export interface HndPart {
   options: { label: string; text: string }[];
   tables: { caption: string | null; rows: string[][] }[];
   figures: number;
+  /** The figures themselves, as short-lived signed image links (only on a whole paper; empty when they could not be signed). */
+  figureImages: { url: string; caption: string | null }[];
   parts: HndPart[];
 }
 
@@ -156,7 +158,7 @@ export function shapeSummary(raw: any): PaperSummary {
 }
 
 /** A part (or question) from the database's nested JSON, whichever spelling it uses, without storage paths. */
-export function shapePart(raw: any): HndPart {
+export function shapePart(raw: any, figureUrls?: ReadonlyMap<string, string>): HndPart {
   return {
     id: String(raw?.id ?? ''),
     label: str(raw?.label) ?? '',
@@ -167,13 +169,16 @@ export function shapePart(raw: any): HndPart {
     options: arr(raw?.options).map((o) => ({ label: str(o?.label) ?? '', text: str(o?.text) ?? '' })),
     tables: arr(raw?.tables).map((t) => ({ caption: str(t?.caption), rows: arr(t?.rows).map((r) => arr(r).map((c) => String(c ?? ''))) })),
     figures: arr(raw?.diagrams).length,
-    parts: arr(raw?.subquestions).map(shapePart),
+    figureImages: arr(raw?.diagrams)
+      .map((d) => ({ url: figureUrls?.get(String(d?.asset_id)) ?? '', caption: str(d?.caption) }))
+      .filter((f) => f.url),
+    parts: arr(raw?.subquestions).map((p) => shapePart(p, figureUrls)),
   };
 }
 
-export function shapeQuestion(raw: any, paper?: any): HndQuestion {
+export function shapeQuestion(raw: any, paper?: any, figureUrls?: ReadonlyMap<string, string>): HndQuestion {
   return {
-    ...shapePart(raw),
+    ...shapePart(raw, figureUrls),
     examId: String(raw?.examId ?? raw?.exam_id ?? ''),
     number: str(raw?.number ?? raw?.question_number) ?? '',
     position: num(raw?.position) ?? 0,
@@ -209,6 +214,7 @@ export async function getPaper(id: string, config?: DbConfig | null) {
   const raw = await rpc<any>('hnd_get_exam', { p_id: id }, config);
   if (!raw?.exam) return null;
   const e = raw.exam;
+  const figureUrls = await signFigures(arr(raw.assets).map((a) => ({ id: String(a?.id), path: String(a?.path) })), config === undefined ? dbConfigFromEnv() : config);
   return {
     paper: {
       ...shapeSummary(e),
@@ -219,8 +225,41 @@ export async function getPaper(id: string, config?: DbConfig | null) {
       sections: arr(e.sections).map((s) => ({ id: String(s.id), label: String(s.label), title: str(s.title), marks: num(s.marks), instructions: arr(s.instructions).map(String) })),
       source: { filename: str(e.source_filename), pages: arr(e.source_pages).map(Number) },
     },
-    questions: arr(raw.questions).map((q) => shapeQuestion(q)),
+    questions: arr(raw.questions).map((q) => shapeQuestion(q, undefined, figureUrls)),
   };
+}
+
+const FIGURE_LINK_SECONDS = 3600;
+const BUCKET = process.env.HND_BUCKET?.trim() || 'hnd';
+
+/**
+ * Signed links (one hour) for a paper's figure crops in the private storage bucket, by asset id. A figure that cannot be
+ * signed is simply left out: the app then says the figure is in the PDF. Paths come from our own database, never the app.
+ */
+export async function signFigures(assets: { id: string; path: string }[], config: DbConfig | null = dbConfigFromEnv()): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const wanted = assets.filter((a) => typeof a.path === 'string' && /^assets\/[a-z0-9_.-]+\/[a-z0-9_.-]+\.png$/.test(a.path));
+  if (!config || !wanted.length) return out;
+  const headers: Record<string, string> = { 'content-type': 'application/json', apikey: config.key };
+  if (config.key.startsWith('eyJ')) headers.authorization = `Bearer ${config.key}`;
+  try {
+    const response = await fetch(`${config.url}/storage/v1/object/sign/${BUCKET}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ expiresIn: FIGURE_LINK_SECONDS, paths: wanted.map((a) => a.path) }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return out;
+    const rows = (await response.json()) as { path?: string; signedURL?: string | null; error?: string | null }[];
+    const byPath = new Map(wanted.map((a) => [a.path, a.id]));
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const id = row.path ? byPath.get(row.path) : undefined;
+      if (id && row.signedURL && !row.error) out.set(id, row.signedURL.startsWith('/') ? `${config.url}/storage/v1${row.signedURL}` : row.signedURL);
+    }
+  } catch {
+    // No figures this time; the questions still load.
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------------------------------------ PDFs */

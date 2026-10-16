@@ -90,3 +90,19 @@ export function currentUnitId(course: Course, doneIds: string[]): string {
 }
 
 export { scorePct };
+
+/** What tapping a locked step says: why it is locked and, when the student has a lesson they are up to, a button that goes to it. */
+export interface LockedPrompt {
+  title: string;
+  message: string;
+  /** The lesson to offer ("Go to Lesson 6"), or null when there is none to go to. */
+  goTo: { label: string; lessonId: string } | null;
+}
+
+export function lockedPrompt(message: string, current: { id: string; number: number } | null | undefined): LockedPrompt {
+  return {
+    title: 'Not unlocked yet',
+    message,
+    goTo: current ? { label: `Go to Lesson ${current.number}`, lessonId: current.id } : null,
+  };
+}

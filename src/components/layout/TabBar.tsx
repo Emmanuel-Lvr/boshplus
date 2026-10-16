@@ -26,9 +26,9 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   // The app canvas colour (`surface`), fading in from nothing so content dissolves behind the pill.
   const fade = scheme === 'dark' ? '18,18,31' : '252,248,255';
   const items = TABS.map((tab) => ({ ...tab, label: t(`tab.${tab.key}` as 'tab.home') }));
-  // Community has no tab: Profile stays selected there, since that is where it is opened from.
+  // Community has no tab: Profile stays selected there, since that is where it is opened from. HND past papers keep Papers selected.
   const current = state.routes[state.index]?.name;
-  const selected = current === 'community' ? 'profile' : current;
+  const selected = current === 'community' ? 'profile' : current === 'hnd-papers' || current === 'hnd-paper' ? 'past-questions' : current;
   const currentIndex = Math.max(0, TABS.findIndex((t) => t.route === selected));
 
   const onItemSelected = (index: number) => {

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "primary-container": "#3d5afe", "surface-container-highest": "#e2dfff", "background": "#fcf8ff", "on-secondary-fixed": "#251a00", "surface-container-high": "#e8e5ff", "tertiary-fixed-dim": "#cdbdff", "surface-bright": "#fcf8ff", "on-secondary-container": "#6f5400", "tertiary-fixed": "#e8deff", "surface-dim": "#d9d7f7", "surface-container-lowest": "#ffffff", "on-primary-fixed-variant": "#002ccd", "on-error": "#ffffff", "surface-container-low": "#f5f2ff", "surface-variant": "#e2dfff", "outline-variant": "#c5c5d9", "on-background": "#191930", "secondary-fixed-dim": "#f4bf32", "error-container": "#ffdad6", "error": "#ba1a1a", "on-secondary-fixed-variant": "#5a4300", "primary": "#183ce6", "on-surface-variant": "#444656", "surface-tint": "#2848ee", "inverse-primary": "#bbc3ff", "on-error-container": "#93000a", "on-surface": "#191930", "surface": "#fcf8ff", "on-primary-fixed": "#000f5d", "outline": "#757688", "primary-fixed-dim": "#bbc3ff", "secondary-fixed": "#ffdf9a", "on-secondary": "#ffffff", "primary-fixed": "#dee0ff", "secondary": "#775a00", "tertiary-container": "#7748fa", "on-primary-container": "#f1f0ff", "on-tertiary-fixed": "#20005f", "on-tertiary": "#ffffff", "on-tertiary-container": "#f5eeff", "on-tertiary-fixed-variant": "#4f00d0", "inverse-surface": "#2e2e46", "secondary-container": "#fdc73a", "on-primary": "#ffffff", "inverse-on-surface": "#f2efff", "surface-container": "#efecff", "tertiary": "#5e25e1" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-md": "1rem", "space-xl": "2rem", "margin": "1rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "gutter": "1rem", "space-lg": "1.5rem" }, "fontFamily": { "stats-counter": ["Nunito Sans"], "headline-md": ["Nunito Sans"], "body-sm": ["Nunito Sans"], "headline-lg": ["Nunito Sans"], "label-lg": ["Nunito Sans"], "body-lg": ["Nunito Sans"], "display-hero": ["Nunito Sans"], "label-sm": ["Nunito Sans"], "label-md": ["Nunito Sans"], "headline-lg-mobile": ["Nunito Sans"], "headline-sm": ["Nunito Sans"], "body-md": ["Nunito Sans"] }, "fontSize": { "stats-counter": ["20px", {"lineHeight": "24px", "fontWeight": "900"}], "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "800"}], "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "500"}], "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.25px", "fontWeight": "800"}], "label-lg": ["16px", {"lineHeight": "20px", "letterSpacing": "0.4px", "fontWeight": "800"}], "body-lg": ["17px", {"lineHeight": "26px", "fontWeight": "600"}], "display-hero": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.5px", "fontWeight": "900"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.6px", "fontWeight": "800"}], "label-md": ["13px", {"lineHeight": "16px", "letterSpacing": "0.3px", "fontWeight": "700"}], "headline-lg-mobile": ["26px", {"lineHeight": "34px", "letterSpacing": "-0.2px", "fontWeight": "800"}], "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "700"}], "body-md": ["15px", {"lineHeight": "22px", "fontWeight": "500"}] } } } }</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-[0_3px_0_0_#002ccd]"><span class="material-symbols-outlined text-[22px]">local_library</span></div><div class="flex flex-col"><span class="font-label-sm text-primary tracking-widest uppercase">BOSHPLUS</span><h1 class="font-headline-sm text-on-surface">Pdf Compilation Builder</h1></div></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-1 bg-surface-container-high px-space-sm py-1 rounded-full"><span class="material-symbols-outlined text-secondary text-[18px]">local_fire_department</span><span class="font-label-sm text-on-surface">4d</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-20 bg-surface"><div class="flex flex-col w-full relative">
+<!-- Dimmed & Soft-Blurred Underlying Question Paper Context -->
+<div class="px-gutter pt-space-sm pb-space-xl opacity-40 blur-[1.5px] pointer-events-none select-none flex flex-col gap-space-md">
+<!-- Paper Header Context -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-primary uppercase tracking-wider">HND National Exams • 2025</span>
+<span class="bg-primary/10 text-primary px-space-sm py-0.5 rounded-full font-label-sm">In Progress</span>
+</div>
+<h2 class="font-headline-sm text-on-surface">Digital Electronics &amp; Logic Systems</h2>
+<p class="font-body-sm text-on-surface-variant">Paper 2 · Section B: Advanced Combinational Circuits</p>
+</div>
+<!-- Questions Listing Preview (Items Checked) -->
+<div class="flex flex-col gap-space-sm">
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-start gap-space-sm">
+<div class="w-6 h-6 rounded-lg bg-primary flex items-center justify-center text-on-primary mt-0.5">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1">
+<span class="font-label-md text-primary">Question 13</span>
+<p class="font-body-sm text-on-surface">The BCD number for decimal 16 is representationally given by...</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-start gap-space-sm">
+<div class="w-6 h-6 rounded-lg bg-primary flex items-center justify-center text-on-primary mt-0.5">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1">
+<span class="font-label-md text-primary">Question 14</span>
+<p class="font-body-sm text-on-surface">The circuit of the given figure realizes which logic gate logic...</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-start gap-space-sm">
+<div class="w-6 h-6 rounded-lg bg-primary flex items-center justify-center text-on-primary mt-0.5">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1">
+<span class="font-label-md text-primary">Question 15</span>
+<p class="font-body-sm text-on-surface">Determine the fan-out capability when operating at 5V standard TTL logic...</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Dim Backdrop Scrim -->
+<div class="fixed inset-0 bg-on-surface/40 backdrop-blur-[2px] z-30 transition-opacity"></div>
+<!-- Active Revision PDF Builder Bottom Sheet -->
+<div class="relative z-40 bg-surface-container-lowest rounded-t-[28px] shadow-[0_-12px_40px_rgba(25,25,48,0.18)] flex flex-col -mt-48 pb-safe overflow-hidden">
+<!-- Tactile Drag Pill -->
+<div class="w-full flex justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing">
+<div class="w-12 h-1.5 rounded-full bg-surface-container-highest"></div>
+</div>
+<!-- Sheet Header -->
+<div class="px-gutter pt-space-xs pb-space-sm flex flex-col">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<div class="w-7 h-7 rounded-lg bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[18px]">auto_stories</span>
+</div>
+<h2 class="font-headline-md text-on-surface">Your revision PDF</h2>
+</div>
+<button aria-label="Close sheet" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<p class="font-body-sm text-on-surface-variant mt-1">Compile selected questions into a printable study document</p>
+</div>
+<div class="px-gutter flex flex-col gap-space-md overflow-y-auto max-h-[636px]">
+<!-- Optional Title Input -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-on-surface flex items-center gap-1" for="pdf-doc-title">
+<span>Title</span>
+<span class="text-on-surface-variant font-body-sm text-[12px] font-normal">(optional)</span>
+</label>
+<div class="relative flex items-center">
+<input class="w-full h-12 bg-surface-container-low text-on-surface font-body-md rounded-xl px-space-md pr-10 focus:outline-none focus:bg-surface-container-lowest shadow-[inset_0_2px_4px_rgba(0,0,0,0.03)]" id="pdf-doc-title" placeholder="e.g. Digital Electronics mock &amp; algorithms" type="text" value="Digital Electronics mock &amp; algorithms"/>
+<span class="material-symbols-outlined absolute right-3 text-on-surface-variant text-[20px] pointer-events-none">edit_note</span>
+</div>
+</div>
+<!-- Organization Mode Selection -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-md text-on-surface">Organization style</span>
+<div class="grid grid-cols-1 gap-space-sm" id="organization-group">
+<!-- Option 1: Selected (Grouped by paper) -->
+<div class="cursor-pointer bg-primary-fixed/20 p-space-md rounded-xl shadow-[0_3px_0_0_#dee0ff] flex items-start gap-space-sm transition-all relative" id="card-mode-paper" onclick="selectMode('paper')">
+<div class="mt-0.5">
+<div class="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-on-primary"></div>
+</div>
+</div>
+<div class="flex flex-col flex-1 pr-1">
+<span class="font-label-lg text-primary">Revision compilation</span>
+<p class="font-body-sm text-on-surface-variant mt-0.5">
+                Grouped by paper. Every question clearly indicates its origin exam (e.g. HND 2024 · Digital Electronics · Question 14).
+              </p>
+</div>
+</div>
+<!-- Option 2: Custom Order -->
+<div class="cursor-pointer bg-surface-container-lowest p-space-md rounded-xl shadow-[0_3px_0_0_#e8e5ff] flex items-start gap-space-sm transition-all relative" id="card-mode-custom" onclick="selectMode('custom')">
+<div class="mt-0.5">
+<div class="w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-transparent"></div>
+</div>
+</div>
+<div class="flex flex-col flex-1 pr-1">
+<span class="font-label-lg text-on-surface">Selected questions</span>
+<p class="font-body-sm text-on-surface-variant mt-0.5">
+                In the exact custom order you picked them, with origin tags.
+              </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Academic Honesty Disclaimer Strip -->
+<div class="bg-secondary-fixed/30 p-space-sm rounded-xl flex items-start gap-space-sm">
+<div class="w-6 h-6 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]">info</span>
+</div>
+<p class="font-body-sm text-on-secondary-container">
+<strong class="font-bold">Not an official exam paper:</strong> questions compiled from past HND assessments for study &amp; practice. Solutions or marking keys are intentionally excluded.
+        </p>
+</div>
+<!-- Selected Questions List -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface">Selected Questions</span>
+<span class="font-label-sm text-primary uppercase font-bold tracking-wider">Drag to reorder</span>
+</div>
+<div class="flex flex-col gap-2" id="questions-basket">
+<!-- Question Item 1 -->
+<div class="bg-surface-container-lowest p-3 rounded-xl shadow-[0_3px_0_0_#efecff] flex items-center justify-between gap-space-xs active:scale-[0.99] transition-transform">
+<div class="flex items-center gap- space-sm min-w-0">
+<button aria-label="Reorder question" class="text-on-surface-variant hover:text-on-surface cursor-grab p-1 touch-manipulation min-w-[32px] min-h-[44px] flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[20px]">drag_indicator</span>
+</button>
+<div class="flex flex-col min-w-0 pr-1">
+<span class="font-label-md text-on-surface truncate">Q13 · The BCD number for decimal 16 is...</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-surface-container-high text-on-surface-variant text-[11px] font-label-sm px-2 py-0.5 rounded-full truncate">Digital Electronics 2025</span>
+</div>
+</div>
+</div>
+<button aria-label="Remove Question 13" class="w-10 h-10 rounded-xl bg-surface-container-low hover:bg-error-container text-on-surface-variant hover:text-on-error-container flex items-center justify-center transition-colors shrink-0" onclick="removeItem(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Question Item 2 -->
+<div class="bg-surface-container-lowest p-3 rounded-xl shadow-[0_3px_0_0_#efecff] flex items-center justify-between gap-space-xs active:scale-[0.99] transition-transform">
+<div class="flex items-center gap- space-sm min-w-0">
+<button aria-label="Reorder question" class="text-on-surface-variant hover:text-on-surface cursor-grab p-1 touch-manipulation min-w-[32px] min-h-[44px] flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[20px]">drag_indicator</span>
+</button>
+<div class="flex flex-col min-w-0 pr-1">
+<span class="font-label-md text-on-surface truncate">Q14 · The circuit of the given figure realizes...</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-surface-container-high text-on-surface-variant text-[11px] font-label-sm px-2 py-0.5 rounded-full truncate">Digital Electronics 2025</span>
+</div>
+</div>
+</div>
+<button aria-label="Remove Question 14" class="w-10 h-10 rounded-xl bg-surface-container-low hover:bg-error-container text-on-surface-variant hover:text-on-error-container flex items-center justify-center transition-colors shrink-0" onclick="removeItem(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Question Item 3 -->
+<div class="bg-surface-container-lowest p-3 rounded-xl shadow-[0_3px_0_0_#efecff] flex items-center justify-between gap-space-xs min-w-0 active:scale-[0.99] transition-transform">
+<div class="flex items-center gap- space-sm min-w-0">
+<button aria-label="Reorder question" class="text-on-surface-variant hover:text-on-surface cursor-grab p-1 touch-manipulation min-w-[32px] min-h-[44px] flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[20px]">drag_indicator</span>
+</button>
+<div class="flex flex-col min-w-0 pr-1">
+<span class="font-label-md text-on-surface truncate">Q3(i) · Evaluate ∫ cos x / (1 + sin²x) dx...</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-surface-container-high text-on-surface-variant text-[11px] font-label-sm px-2 py-0.5 rounded-full truncate">Engineering Maths 2023</span>
+</div>
+</div>
+</div>
+<button aria-label="Remove Question 3" class="w-10 h-10 rounded-xl bg-surface-container-low hover:bg-error-container text-on-surface-variant hover:text-on-error-container flex items-center justify-center transition-colors shrink-0" onclick="removeItem(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Question Item 4 -->
+<div class="bg-surface-container-lowest p-3 rounded-xl shadow-[0_3px_0_0_#efecff] flex items-center justify-between gap-space-xs min-w-0 active:scale-[0.99] transition-transform">
+<div class="flex items-center gap- space-sm min-w-0">
+<button aria-label="Reorder question" class="text-on-surface-variant hover:text-on-surface cursor-grab p-1 touch-manipulation min-w-[32px] min-h-[44px] flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[20px]">drag_indicator</span>
+</button>
+<div class="flex flex-col min-w-0 pr-1">
+<span class="font-label-md text-on-surface truncate">Q1 · Synchronous Sequential Counters...</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-surface-container-high text-on-surface-variant text-[11px] font-label-sm px-2 py-0.5 rounded-full truncate">Digital Electronics 2025</span>
+</div>
+</div>
+</div>
+<button aria-label="Remove Question 1" class="w-10 h-10 rounded-xl bg-surface-container-low hover:bg-error-container text-on-surface-variant hover:text-on-error-container flex items-center justify-center transition-colors shrink-0" onclick="removeItem(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<p class="font-body-sm text-on-surface-variant text-center mt-1">
+<span class="font-bold text-on-surface" id="question-count-text">5</span> of 100 questions chosen (Maximum 100 questions per revision PDF).
+        </p>
+</div>
+</div>
+<!-- Sticky Bottom Sheet Actions (Tactile Extrusions) -->
+<div class="p-gutter bg-surface-container-lowest shadow-[0_-4px_16px_rgba(25,25,48,0.06)] flex flex-col gap-space-xs mt-space-sm">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary font-label-lg shadow-[0_4px_0_0_#002ccd] active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-space-xs" id="btn-generate-pdf" onclick="triggerGenerate()" type="button">
+<span class="material-symbols-outlined text-[20px]">bolt</span>
+<span>Make my PDF ⚡</span>
+</button>
+<button class="w-full h-11 rounded-xl text-primary font-label-md hover:bg-surface-container-low transition-colors flex items-center justify-center" type="button">
+        Keep choosing questions
+      </button>
+</div>
+</div>
+<!-- Underlying Sticky Selection HUD (for context underneath builder) -->
+<div class="fixed bottom-16 inset-x-0 z-20 px-gutter pb-space-sm opacity-20 pointer-events-none">
+<div class="bg-surface-container-lowest p-space-sm rounded-xl shadow-lg flex items-center justify-between">
+<span class="font-label-md text-on-surface">5 questions chosen from 2 papers</span>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-error">Clear</span>
+<div class="px-space-md py-2 bg-primary text-on-primary rounded-xl font-label-md">Make PDF</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function selectMode(mode) {
+    const paperCard = document.getElementById('card-mode-paper');
+    const customCard = document.getElementById('card-mode-custom');
+    
+    if (mode === 'paper') {
+      paperCard.className = "cursor-pointer bg-primary-fixed/20 p-space-md rounded-xl shadow-[0_3px_0_0_#dee0ff] flex items-start gap-space-sm transition-all relative";
+      paperCard.querySelector('.rounded-full.bg-primary, .rounded-full.bg-surface-container-highest').className = "w-5 h-5 rounded-full bg-primary flex items-center justify-center";
+      paperCard.querySelector('.rounded-full > div').className = "w-2 h-2 rounded-full bg-on-primary";
+      paperCard.querySelector('span.font-label-lg').className = "font-label-lg text-primary";
+
+      customCard.className = "cursor-pointer bg-surface-container-lowest p-space-md rounded-xl shadow-[0_3px_0_0_#e8e5ff] flex items-start gap-space-sm transition-all relative";
+      customCard.querySelector('.rounded-full.bg-primary, .rounded-full.bg-surface-container-highest').className = "w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center";
+      customCard.querySelector('.rounded-full > div').className = "w-2 h-2 rounded-full bg-transparent";
+      customCard.querySelector('span.font-label-lg').className = "font-label-lg text-on-surface";
+    } else {
+      customCard.className = "cursor-pointer bg-primary-fixed/20 p-space-md rounded-xl shadow-[0_3px_0_0_#dee0ff] flex items-start gap-space-sm transition-all relative";
+      customCard.querySelector('.rounded-full.bg-primary, .rounded-full.bg-surface-container-highest').className = "w-5 h-5 rounded-full bg-primary flex items-center justify-center";
+      customCard.querySelector('.rounded-full > div').className = "w-2 h-2 rounded-full bg-on-primary";
+      customCard.querySelector('span.font-label-lg').className = "font-label-lg text-primary";
+
+      paperCard.className = "cursor-pointer bg-surface-container-lowest p-space-md rounded-xl shadow-[0_3px_0_0_#e8e5ff] flex items-start gap-space-sm transition-all relative";
+      paperCard.querySelector('.rounded-full.bg-primary, .rounded-full.bg-surface-container-highest').className = "w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center";
+      paperCard.querySelector('.rounded-full > div').className = "w-2 h-2 rounded-full bg-transparent";
+      paperCard.querySelector('span.font-label-lg').className = "font-label-lg text-on-surface";
+    }
+  }
+
+  function removeItem(btn) {
+    const item = btn.closest('.flex.items-center.justify-between');
+    if (item) {
+      item.style.opacity = '0';
+      item.style.transform = 'translateX(20px)';
+      item.style.transition = 'all 0.2s ease-out';
+      setTimeout(() => {
+        item.remove();
+        const countSpan = document.getElementById('question-count-text');
+        if (countSpan) {
+          let count = parseInt(countSpan.textContent, 10);
+          if (count > 0) countSpan.textContent = (count - 1).toString();
+        }
+      }, 200);
+    }
+  }
+
+  function triggerGenerate() {
+    const btn = document.getElementById('btn-generate-pdf');
+    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[20px]">sync</span><span>Compiling Paper...</span>';
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">download_done</span><span>PDF Ready in Vault!</span>';
+      btn.classList.remove('bg-primary-container', 'shadow-[0_4px_0_0_#002ccd]');
+      btn.classList.add('bg-tertiary', 'shadow-[0_4px_0_0_#4f00d0]');
+    }, 1200);
+  }
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-16 px-gutter"><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="past-papers-hub" href="#"><span class="material-symbols-outlined text-[24px]">folder_special</span><span class="font-label-sm text-center">Papers</span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] transition-colors text-primary font-bold" data-path="pdf-compilation-builder" href="#"><span class="material-symbols-outlined text-[24px]">auto_stories</span><span class="font-label-sm text-center">Builder</span></a><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="saved-revisions" href="#"><span class="material-symbols-outlined text-[24px]">download_done</span><span class="font-label-sm text-center">Vault</span></a><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="student-profile" href="#"><span class="material-symbols-outlined text-[24px]">person</span><span class="font-label-sm text-center">Account</span></a></div></nav></body></html>
