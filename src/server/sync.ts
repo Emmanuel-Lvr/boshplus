@@ -1,5 +1,6 @@
 import { eraseForum } from './community';
 import { eraseNotifications } from './notifications';
+import { erasePush } from './push';
 import { eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
 import { eraseHndPdfs } from './hnd';
@@ -97,6 +98,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] notifications could not be removed (is supabase/migrations/0009_notifications.sql applied?)');
+  }
+  // Their phones and any alert waiting for them. (A database without 0011 has nothing to remove.)
+  try {
+    await erasePush(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] phone alerts could not be removed (is supabase/migrations/0011_push.sql applied?)');
   }
   // They leave their study room (it passes to someone else, or is removed when they were the only one).
   try {

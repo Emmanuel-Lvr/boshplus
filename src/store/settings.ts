@@ -39,6 +39,9 @@ interface SettingsState {
   /** Short sound effects for answers and finished lessons (see src/lib/sounds.ts). */
   soundEffects: boolean;
   setSoundEffects: (on: boolean) => void;
+  /** Phone alerts when someone replies to the student's question or chooses their answer. On unless the student switches it off (see src/push). */
+  pushAlerts: boolean;
+  setPushAlerts: (on: boolean) => void;
   /** A notification every day at `reminderMinutes` telling the student it is time to study. Off until they switch it on (see src/reminders). */
   reminders: boolean;
   setReminders: (on: boolean) => void;
@@ -77,6 +80,8 @@ export const useSettingsStore = create<SettingsState>()(
       setOllieTips: (ollieTips) => set({ ollieTips }),
       soundEffects: true,
       setSoundEffects: (soundEffects) => set({ soundEffects }),
+      pushAlerts: true,
+      setPushAlerts: (pushAlerts) => set({ pushAlerts }),
       reminders: false,
       setReminders: (reminders) => set({ reminders }),
       reminderMinutes: 18 * 60,

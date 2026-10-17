@@ -17,6 +17,7 @@ import { startWidgets } from '@/widgets';
 import { useAcademicStore } from '@/store/academic';
 import { useOnboardingStore } from '@/store/onboarding';
 import { useSessionStore } from '@/store/session';
+import { startPush } from '@/push';
 import { useUserStore } from '@/store/user';
 import { colors, FONT_ASSETS } from '@/theme';
 
@@ -73,6 +74,9 @@ function RootStack() {
     const sub = AppState.addEventListener('change', (state) => state === 'active' && cover());
     return () => sub.remove();
   }, [hydrated, ready]);
+
+  // Phone alerts about the student's questions: registered while signed in, tapping one opens its discussion.
+  useEffect(() => (ready ? startPush() : undefined), [ready]);
 
   // Study reminders keep themselves matching the student's settings for as long as the app is running.
   useEffect(() => startReminders(), []);

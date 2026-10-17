@@ -13,6 +13,7 @@ import { topicChoices } from '@/community/topics';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useT, type StringKey } from '@/i18n';
 import { ensureAiConsent } from '@/lib/consent';
+import { offerPushAfterAsking } from '@/push';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { useUserStore } from '@/store/user';
 import { colors, glass } from '@/theme';
@@ -56,6 +57,8 @@ export default function AskScreen() {
     try {
       const post = await communityApi.ask({ path, topic, title: title.trim(), body: body.trim(), name });
       bump();
+      // They are waiting for an answer: now is the moment to offer phone alerts (shown once, and never when alerts are off).
+      void offerPushAfterAsking();
       router.replace({ pathname: '/discussion', params: { id: post.id } });
     } catch (e) {
       setProblem({ message: messageOf(e), blocked: !!(e as { blocked?: boolean } | null)?.blocked });

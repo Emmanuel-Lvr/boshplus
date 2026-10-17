@@ -21,6 +21,7 @@ import {
 } from '@/server/community';
 import { SafetyUnavailable, moderate } from '@/server/community-safety';
 import { guard, type AiKind } from '@/server/guard';
+import { flushPush } from '@/server/push';
 import { DbError, dbConfigFromEnv } from '@/server/supabase';
 
 /**
@@ -134,7 +135,10 @@ export async function POST(request: Request) {
         const stopped = await checkText(reply);
         if (stopped) return stopped;
         const created = await createReply(who.userId, await authorLevel(who.userId), reply);
-        return isRefusal(created) ? refuse(created) : json({ reply: created.reply }, 201);
+        if (isRefusal(created)) return refuse(created);
+        // The database has queued a phone alert for whoever asked: send it now, without making the reply wait on it for long.
+        await flushPush();
+        return json({ reply: created.reply }, 201);
       }
       case 'like': {
         const target = parseTarget(body);
@@ -145,7 +149,9 @@ export async function POST(request: Request) {
       case 'solve': {
         if (!isId(body.post) || (body.reply !== null && !isId(body.reply))) return bad('That could not be found.');
         const result = await markSolved(who.userId, body.post, body.reply);
-        return isRefusal(result) ? refuse(result) : json({ solvedReplyId: result.solvedReplyId });
+        if (isRefusal(result)) return refuse(result);
+        await flushPush();
+        return json({ solvedReplyId: result.solvedReplyId });
       }
       case 'report': {
         const target = parseTarget(body);

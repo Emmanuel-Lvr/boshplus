@@ -267,6 +267,28 @@ describe('asking a question', () => {
   });
 });
 
+describe('phone alerts after a reply or a chosen answer', () => {
+  it('sends what the database queued once a reply is saved, and an answer chosen', async () => {
+    dbAnswers.push_take = () => [];
+    const who = newUser();
+    await post(who, { action: 'reply', post: ID, body: 'Gravity never stops.', name: 'Ben' });
+    expect(dbCalls.map((c) => c.fn)).toContain('push_take');
+    dbCalls.length = 0;
+    await post(who, { action: 'solve', post: ID, reply: ID2 });
+    expect(dbCalls.map((c) => c.fn)).toContain('push_take');
+  });
+  it('does not send for a like, and a failed alert never fails the reply', async () => {
+    const who = newUser();
+    await post(who, { action: 'like', kind: 'post', id: ID });
+    expect(dbCalls.map((c) => c.fn)).not.toContain('push_take');
+    delete dbAnswers.push_take; // the database has no such function (migration 0011 not run): the reply still succeeds
+    const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const r = await post(who, { action: 'reply', post: ID, body: 'Gravity never stops.', name: 'Ben' });
+    log.mockRestore();
+    expect(r.status).toBe(201);
+  });
+});
+
 describe('replying', () => {
   it('saves the reply for the token\'s student', async () => {
     const who = newUser();

@@ -7,6 +7,7 @@ import { accountsEnabled } from '@/auth/config';
 import { BackHeader } from '@/components/layout/BackHeader';
 import { AccountCard } from '@/components/profile/AccountCard';
 import { PhoneVoiceInfo } from '@/components/settings/PhoneVoiceInfo';
+import { PushAlertsRow } from '@/components/settings/PushAlertsRow';
 import { RemindersRows } from '@/components/settings/RemindersRows';
 import { LinkRow, SettingsSection, SwitchRow } from '@/components/settings/SettingsParts';
 import { Icon } from '@/components/ui/Icon';
@@ -151,6 +152,7 @@ export default function SettingsScreen() {
             <SwitchRow title={t('settings.tutorHints')} help={t('settings.tutorHintsHelp')} value={tutorMode === 'guided'} onChange={(on) => setTutorMode(on ? 'guided' : 'direct')} />
             <SwitchRow title={t('settings.ollieTips')} help={t('settings.ollieTipsHelp')} value={ollieTips} onChange={setOllieTips} />
             <RemindersRows />
+            <PushAlertsRow />
           </SettingsSection>
 
           <SettingsSection icon="info" title={t('settings.sectionAbout')} index={5}>

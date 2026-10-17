@@ -7,6 +7,8 @@
  * The sign-in provider registers how to sign out here (see AccountsRoot); the Profile screen calls `signOutStudent`.
  */
 
+import { stopPushForThisPhone } from '@/push';
+
 let signOutFn: (() => Promise<void>) | null = null;
 let wipeAfterSignOut = false;
 
@@ -25,6 +27,8 @@ export function consumeWipeAfterSignOut(): boolean {
 export async function signOutStudent({ wipe }: { wipe: boolean }): Promise<void> {
   if (!signOutFn) throw new Error('Accounts are not set up.');
   wipeAfterSignOut = wipe;
+  // This phone stops getting the student's alerts while they can still prove who they are (best effort; it never blocks signing out).
+  await Promise.race([stopPushForThisPhone(), new Promise<void>((done) => setTimeout(done, 3000))]).catch(() => undefined);
   try {
     await signOutFn();
   } catch (error) {
