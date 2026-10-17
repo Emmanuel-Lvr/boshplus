@@ -38,47 +38,51 @@ const renderProfile = () => {
 };
 
 describe('Study Tools inside Profile', () => {
-  it('shows a Study Tools entry', () => {
+  it('shows a Study Tools entry with its subtitle', () => {
     const text = textOf(renderProfile().root);
     expect(text).toContain('Study Tools');
+    expect(text).toContain('Calculator, Periodic Table, Formulas & more.');
   });
 
   it('opens the toolbox when it is tapped, and leaves the other Profile entries working', () => {
     const r = renderProfile();
-    const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Study Tools') && typeof n.props.onPress === 'function')[0];
+    const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Study Tools.') && typeof n.props.onPress === 'function')[0];
     act(() => {
       row.props.onPress();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/study-tools');
 
-    const academic = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Academic profile') && typeof n.props.onPress === 'function')[0];
+    const academic = r.root.findAll((n) => n.props.accessibilityLabel === 'Open academic profile' && typeof n.props.onPress === 'function')[0];
     act(() => {
       academic.props.onPress();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/academic-profile');
-    const community = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Community') && typeof n.props.onPress === 'function')[0];
+    const community = r.root.findAll((n) => n.props.accessibilityLabel === 'Open community' && typeof n.props.onPress === 'function')[0];
     act(() => {
       community.props.onPress();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/community');
-    const settings = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Settings') && typeof n.props.onPress === 'function')[0];
+    const settings = r.root.findAll((n) => n.props.accessibilityLabel === 'Settings' && typeof n.props.onPress === 'function')[0];
     act(() => {
       settings.props.onPress();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/settings');
   });
 
-  it('sits in the list of places to go, after Community and before Settings', () => {
+  it('sits between the Community card and the weekly chart (below the profile, above the rest)', () => {
     const text = textOf(renderProfile().root);
     const at = (s: string) => text.indexOf(s);
-    expect(at('Academic profile')).toBeLessThan(at('Study Tools'));
+    expect(at('Academic Profile')).toBeLessThan(at('Study Tools'));
     expect(at('Community')).toBeLessThan(at('Study Tools'));
+    expect(at('Study Tools')).toBeLessThan(at('Weekly Study Activity'));
+    expect(at('Study Tools')).toBeLessThan(at('Badges'));
   });
 
   it('is in French for a student who chose French', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(renderProfile().root);
     expect(text).toContain("Outils d'étude");
+    expect(text).toContain('Calculatrice, tableau périodique, formules et plus.');
   });
 });
 

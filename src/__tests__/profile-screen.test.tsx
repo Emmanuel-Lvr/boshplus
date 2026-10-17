@@ -61,7 +61,7 @@ afterEach(() => {
   );
 });
 
-describe('the Profile page', () => {
+describe('the Profile identity card', () => {
   it('opens with an identity card: name, rank and path, the level ring and three facts', () => {
     const r = render();
     const text = textOf(r.root);
@@ -82,78 +82,11 @@ describe('the Profile page', () => {
     expect(text).toContain('1h 25m studied this week');
   });
 
-  it('shows the badges in a row, earned ones with their name and the others with their progress', () => {
-    const text = textOf(render().root);
-    for (const label of ['7-Day Streak', '100 Solved', 'First Lesson', 'Quiz Master']) expect(text).toContain(label);
-    expect(text).toContain('0/100');
-  });
-
-  it('shows the four numbers as big cards', () => {
-    const text = textOf(render().root);
-    for (const label of ['Questions', 'Lessons Done', 'Best Streak', 'Accuracy']) expect(text).toContain(label);
-  });
-
-  it('has none of what was taken out: no streak line, no "Generate AI Study Plan", no weekly chart, no tall link cards', () => {
-    const text = textOf(render().root);
-    for (const gone of ['Generate AI Study Plan', 'Study Streak', 'Weekly Study Activity', 'Student forum and weekly league', 'Calculator, Periodic Table']) expect(text).not.toContain(gone);
-  });
-
-  it('lists the places to go, each opening its screen', () => {
-    const r = render();
-    const cases: [string, string][] = [
-      ['Academic profile', '/academic-profile'],
-      ['Study time', '/study-time'],
-      ['Community', '/community'],
-      ['Study Tools', '/study-tools'],
-      ['Premium', '/premium'],
-      ['Settings', '/settings'],
-    ];
-    for (const [label, path] of cases) {
-      mockPush.mockClear();
-      press(r, row(label));
-      expect(mockPush).toHaveBeenCalledWith(path);
-    }
-  });
-
-  it('points Study plan at the plan once an exam date is set, and at the exam date until then', () => {
-    const r = render();
-    expect(textOf(r.root)).toContain('Set your exam date');
-    press(r, row('Study plan'));
-    expect(mockPush).toHaveBeenLastCalledWith('/academic-profile');
-    act(() => {
-      useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: addDays(dayKey(), 40) });
-    });
-    expect(textOf(r.root)).toContain('40 days to your exam');
-    press(r, row('Study plan'));
-    expect(mockPush).toHaveBeenLastCalledWith('/study-plan');
-  });
-
-  it('shows a badge on Community when there are new replies', () => {
-    mockNews = { total: 3, items: [] };
-    expect(textOf(render().root)).toContain('3 new');
-  });
-
   it('lets the student change their picture from the pencil on the card', () => {
     const r = render();
     press(r, (n) => n.props.accessibilityLabel === 'Change your picture');
     expect(textOf(r.root)).toContain('PICKER');
     press(r, (n) => textOf(n) === 'PICKER');
     expect(useUserStore.getState().avatar).toBe('scientist');
-  });
-
-  it('asks for a first quiz when there are no subject scores yet, and goes to the papers', () => {
-    const r = render();
-    expect(textOf(r.root)).toContain('your subjects will show up here');
-    press(r, (n) => textOf(n).trim() === 'Start');
-    expect(mockPush).toHaveBeenCalledWith('/past-questions');
-  });
-
-  it('is written in French where it has words of its own', () => {
-    useSettingsStore.setState({ language: 'fr' });
-    const text = textOf(render().root);
-    expect(text).toContain('Profil scolaire');
-    expect(text).toContain('Communauté');
-    expect(text).toContain("Temps d'étude");
-    expect(text).toContain('étudiées cette semaine');
   });
 });
