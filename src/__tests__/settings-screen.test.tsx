@@ -2,15 +2,25 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { Alert, Linking } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
-import SettingsScreen from '@/app/settings';
+import AboutSettings from '@/app/settings/about';
+import AccountSettings from '@/app/settings/account';
+import AiPrivacySettings from '@/app/settings/ai-privacy';
+import AlertsSettings from '@/app/settings/alerts';
+import LanguageSettings from '@/app/settings/language';
+import SettingsHub from '@/app/settings';
+import StudySettings from '@/app/settings/study';
+import VoiceSettings from '@/app/settings/voice';
 import { LEGAL } from '@/legal/documents';
+import { useAcademicStore } from '@/store/academic';
 import { useScanStore } from '@/store/scan';
 import { useSessionStore } from '@/store/session';
 import { useSettingsStore } from '@/store/settings';
+import { useUserStore } from '@/store/user';
 
 const mockPush = jest.fn();
 const mockPlaySound = jest.fn();
 let mockAccounts = false;
+let mockOwner = false;
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -20,14 +30,26 @@ jest.mock('@/auth/config', () => ({
     return mockAccounts;
   },
 }));
+jest.mock('@/moderation/useIsAdmin', () => ({ useIsAdmin: () => mockOwner }));
 // The account card talks to Clerk; its own behaviour is tested elsewhere (account-actions.test.ts).
 jest.mock('@/components/profile/AccountCard', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return { AccountCard: () => <Text>ACCOUNT CARD</Text> };
 });
-jest.mock('@/components/settings/PhoneVoiceInfo', () => ({ PhoneVoiceInfo: () => null }));
+jest.mock('@/components/settings/PhoneVoiceInfo', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { PhoneVoiceInfo: () => <Text>PHONE VOICE</Text> };
+});
 // The reminder controls have their own tests (reminders-settings.test.tsx) and would reach for the notifications library.
-jest.mock('@/components/settings/RemindersRows', () => ({ RemindersRows: () => null }));
+jest.mock('@/components/settings/RemindersRows', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { RemindersRows: () => <Text>REMINDERS</Text> };
+});
+jest.mock('@/components/settings/PushAlertsRow', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { PushAlertsRow: () => <Text>PUSH ROW</Text> };
+});
+jest.mock('@/reminders', () => ({ remindersSupported: true }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn() } }));
 jest.mock('@/lib/sounds', () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
@@ -37,10 +59,10 @@ const run = (action: () => unknown) =>
   act(() => {
     action();
   });
-const render = () => {
+const render = (element: React.ReactElement) => {
   let renderer!: ReactTestRenderer;
   act(() => {
-    renderer = create(<SettingsScreen />);
+    renderer = create(element);
   });
   mounted.push(renderer);
   return renderer;
@@ -56,100 +78,202 @@ const pressableWith = (r: ReactTestRenderer, text: string) => {
 };
 const switchLabelled = (r: ReactTestRenderer, label: string) => r.root.findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onValueChange === 'function')[0];
 
-describe('the Settings screen', () => {
-  beforeEach(() => {
-    mockAccounts = false;
-    useSettingsStore.setState({ language: 'en', aiConsent: false, analytics: false, naturalVoice: true, soundEffects: true, ollieTips: true, tutorMode: 'guided' });
-  });
-  afterEach(() => {
-    mounted.splice(0).forEach((r) => act(() => r.unmount()));
-    jest.restoreAllMocks();
-    mockPush.mockClear();
-    mockPlaySound.mockClear();
+beforeEach(() => {
+  mockAccounts = false;
+  mockOwner = false;
+  useSettingsStore.setState({ language: 'en', aiConsent: false, analytics: false, naturalVoice: true, soundEffects: true, ollieTips: true, tutorMode: 'guided', reminders: false, streakAlert: false, pushAlerts: false });
+  useUserStore.setState({ name: 'Ada', email: null, avatar: null, totalXp: 1250 });
+  useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'] });
+});
+afterEach(() => {
+  mounted.splice(0).forEach((r) =>
+    act(() => {
+      r.unmount();
+    }),
+  );
+  jest.restoreAllMocks();
+  mockPush.mockClear();
+  mockPlaySound.mockClear();
+});
+
+describe('the Settings hub', () => {
+  it('shows who the student is, then one row for each kind of choice, with what is chosen now', () => {
+    const text = screenText(render(<SettingsHub />));
+    for (const heading of ['Settings', 'Ada', 'Level', 'Account & backup', 'Academic profile', 'Alerts & reminders', 'Study & tutor', 'Voice & sounds', 'Language', 'AI & privacy', 'About BoshPlus', 'Contact us']) expect(text).toContain(heading);
+    expect(text).toContain('English');
+    expect(text).toContain('Hints first');
+    expect(text).toContain('Version 9.9.9');
+    expect(text).not.toContain('Moderation');
   });
 
-  it('groups everything under clear headings, with the version at the bottom', () => {
-    const text = screenText(render());
-    for (const heading of ['Settings', 'Your account', 'Language', 'AI & privacy', 'Voice & sounds', 'Study', 'About', 'Version 9.9.9']) expect(text).toContain(heading);
-    expect(text).toContain('Professor Ollie');
+  it('says on or off for alerts, voice and AI as they are now', () => {
+    const r = render(<SettingsHub />);
+    expect(screenText(r)).toMatch(/Alerts & reminders.*Off/s);
+    act(() => {
+      useSettingsStore.setState({ reminders: true, aiConsent: true, tutorMode: 'direct' });
+    });
+    expect(screenText(r)).toContain('Direct answers');
+    expect(screenText(r)).toMatch(/Alerts & reminders.*On/s);
+  });
+
+  it('opens the right screen from each row', () => {
+    const r = render(<SettingsHub />);
+    const cases: [string, string][] = [
+      ['Account & backup', '/settings/account'],
+      ['Alerts & reminders', '/settings/alerts'],
+      ['Study & tutor', '/settings/study'],
+      ['Voice & sounds', '/settings/voice'],
+      ['Language', '/settings/language'],
+      ['AI & privacy', '/settings/ai-privacy'],
+      ['About BoshPlus', '/settings/about'],
+      ['Academic profile', '/academic-profile'],
+    ];
+    for (const [text, path] of cases) {
+      mockPush.mockClear();
+      run(() => pressableWith(r, text).props.onPress());
+      expect(mockPush).toHaveBeenCalledWith(path);
+    }
+  });
+
+  it('opens the account from the student\'s own card at the top', () => {
+    const r = render(<SettingsHub />);
+    run(() => pressableWith(r, 'Ada').props.onPress());
+    expect(mockPush).toHaveBeenCalledWith('/settings/account');
+  });
+
+  it('shows the email when there is one', () => {
+    useUserStore.setState({ email: 'ada@example.com' });
+    expect(screenText(render(<SettingsHub />))).toContain('ada@example.com');
+  });
+
+  it('opens the mail app for "Contact us", or shows the address when none can be opened', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(true);
+    const r = render(<SettingsHub />);
+    run(() => pressableWith(r, 'Contact us').props.onPress());
+    expect(open).toHaveBeenCalledWith(`mailto:${LEGAL.contactEmail}`);
+    open.mockRejectedValueOnce(new Error('no mail app'));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await act(async () => pressableWith(r, 'Contact us').props.onPress());
+    expect(alert).toHaveBeenCalledWith('Contact us', LEGAL.contactEmail);
+  });
+
+  it('shows Moderation to the owner only', () => {
+    mockOwner = true;
+    const r = render(<SettingsHub />);
+    expect(screenText(r)).toContain('Moderation');
+    run(() => pressableWith(r, 'Moderation').props.onPress());
+    expect(mockPush).toHaveBeenCalledWith('/moderation');
   });
 
   it('is written in French when the student chose French', () => {
     useSettingsStore.setState({ language: 'fr' });
-    const text = screenText(render());
-    for (const heading of ['Paramètres', 'IA et confidentialité', 'Voix et sons', 'Études', 'À propos', 'Nous contacter']) expect(text).toContain(heading);
+    const text = screenText(render(<SettingsHub />));
+    for (const heading of ['Paramètres', 'Compte et sauvegarde', 'Alertes et rappels', 'Voix et sons', 'IA et confidentialité', 'À propos de BoshPlus', 'Nous contacter']) expect(text).toContain(heading);
     expect(text).not.toContain('Voice & sounds');
   });
+});
 
-  it('changes the language when a language is chosen', () => {
-    const r = render();
+describe('Language', () => {
+  it('lists each language in itself, ticks the chosen one and changes it at once', () => {
+    const r = render(<LanguageSettings />);
+    expect(r.root.findAll((n) => n.props.accessibilityRole === 'radio' && n.props.accessibilityState?.selected === true)).not.toHaveLength(0);
     run(() => pressableWith(r, 'Français').props.onPress());
     expect(useSettingsStore.getState().language).toBe('fr');
-    expect(screenText(r)).toContain('Paramètres');
+    expect(screenText(r)).toContain('Langue');
   });
+});
 
-  it('turns the choices on and off, and plays a sound when sound effects are switched on', () => {
-    const r = render();
-    run(() => switchLabelled(r, 'AI features').props.onValueChange(true));
-    run(() => switchLabelled(r, 'Share anonymous usage statistics').props.onValueChange(true));
+describe('Study & tutor', () => {
+  it('turns hints and Ollie\'s tips on and off', () => {
+    const r = render(<StudySettings />);
     run(() => switchLabelled(r, 'Hints first').props.onValueChange(false));
     run(() => switchLabelled(r, "Ollie's tips").props.onValueChange(false));
-    expect(useSettingsStore.getState()).toMatchObject({ aiConsent: true, analytics: true, tutorMode: 'direct', ollieTips: false });
+    expect(useSettingsStore.getState()).toMatchObject({ tutorMode: 'direct', ollieTips: false });
+  });
+  it('can be switched by pressing the whole row', () => {
+    const r = render(<StudySettings />);
+    run(() => pressableWith(r, "Ollie's tips").props.onPress());
+    expect(useSettingsStore.getState().ollieTips).toBe(false);
+  });
+});
 
+describe('Voice & sounds', () => {
+  it('shows the phone voice, and plays a sound only when sound effects are switched on', () => {
+    const r = render(<VoiceSettings />);
+    expect(screenText(r)).toContain('PHONE VOICE');
     run(() => switchLabelled(r, 'Sound effects').props.onValueChange(false));
     expect(mockPlaySound).not.toHaveBeenCalled();
     run(() => switchLabelled(r, 'Sound effects').props.onValueChange(true));
     expect(mockPlaySound).toHaveBeenCalledWith('correct');
     expect(useSettingsStore.getState().soundEffects).toBe(true);
+    run(() => switchLabelled(r, 'Natural voice').props.onValueChange(false));
+    expect(useSettingsStore.getState().naturalVoice).toBe(false);
   });
+});
 
-  it('opens the Privacy Policy and the Terms, and the mail app for "Contact us"', () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    const r = render();
-    run(() => pressableWith(r, 'Privacy Policy').props.onPress());
-    run(() => pressableWith(r, 'Terms of Service').props.onPress());
-    expect(mockPush.mock.calls).toEqual([['/privacy'], ['/terms']]);
-    run(() => pressableWith(r, 'Contact us').props.onPress());
-    expect(open).toHaveBeenCalledWith(`mailto:${LEGAL.contactEmail}`);
+describe('AI & privacy', () => {
+  it('turns AI features and usage statistics on and off', () => {
+    const r = render(<AiPrivacySettings />);
+    run(() => switchLabelled(r, 'AI features').props.onValueChange(true));
+    run(() => switchLabelled(r, 'Share anonymous usage statistics').props.onValueChange(true));
+    expect(useSettingsStore.getState()).toMatchObject({ aiConsent: true, analytics: true });
   });
-
-  it('shows the address instead when no mail app can be opened', async () => {
-    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no mail app'));
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    const r = render();
-    await act(async () => pressableWith(r, 'Contact us').props.onPress());
-    expect(alert).toHaveBeenCalledWith('Contact us', LEGAL.contactEmail);
-  });
-
   it('asks before deleting AI chats and scans, and clears the scans only when confirmed', () => {
     useScanStore.setState({ history: [{ id: 's1', text: 'x + 1 = 2', topic: 'Algebra', at: 1 }] });
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    const r = render();
+    const r = render(<AiPrivacySettings />);
     run(() => pressableWith(r, 'Delete my AI chats and scans').props.onPress());
     expect(useScanStore.getState().history).toHaveLength(1);
     const buttons = alert.mock.calls[0]?.[2] ?? [];
     run(() => buttons.find((b) => b.style === 'destructive')?.onPress?.());
     expect(useScanStore.getState().history).toHaveLength(0);
   });
+  it('opens the Privacy Policy', () => {
+    const r = render(<AiPrivacySettings />);
+    run(() => pressableWith(r, 'Privacy Policy').props.onPress());
+    expect(mockPush).toHaveBeenCalledWith('/privacy');
+  });
+});
 
-  describe('the account section', () => {
-    it('shows the real account card when accounts are switched on', () => {
-      mockAccounts = true;
-      const text = screenText(render());
-      expect(text).toContain('ACCOUNT CARD');
-      expect(text).not.toContain('Log back in with the same email');
-    });
+describe('Alerts & reminders', () => {
+  it('has the reminders and the community alerts', () => {
+    const text = screenText(render(<AlertsSettings />));
+    expect(text).toContain('REMINDERS');
+    expect(text).toContain('PUSH ROW');
+    expect(text).toContain('Community');
+  });
+});
 
-    it('without accounts, offers the old log out, which asks first and then signs out', () => {
-      useSessionStore.setState({ signedIn: true });
-      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-      const r = render();
-      expect(screenText(r)).not.toContain('ACCOUNT CARD');
-      run(() => pressableWith(r, 'Log out').props.onPress());
-      expect(useSessionStore.getState().signedIn).toBe(true);
-      const buttons = alert.mock.calls[0]?.[2] ?? [];
-      run(() => buttons.find((b) => b.style === 'destructive')?.onPress?.());
-      expect(useSessionStore.getState().signedIn).toBe(false);
-    });
+describe('About', () => {
+  it('shows the version and opens the legal pages and the mail app', () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const r = render(<AboutSettings />);
+    expect(screenText(r)).toContain('9.9.9');
+    run(() => pressableWith(r, 'Privacy Policy').props.onPress());
+    run(() => pressableWith(r, 'Terms of Service').props.onPress());
+    expect(mockPush.mock.calls).toEqual([['/privacy'], ['/terms']]);
+    run(() => pressableWith(r, 'Contact us').props.onPress());
+    expect(open).toHaveBeenCalledWith(`mailto:${LEGAL.contactEmail}`);
+  });
+});
+
+describe('Account & backup', () => {
+  it('shows the real account card when accounts are switched on', () => {
+    mockAccounts = true;
+    const text = screenText(render(<AccountSettings />));
+    expect(text).toContain('ACCOUNT CARD');
+    expect(text).not.toContain('Log back in with the same email');
+  });
+
+  it('without accounts, offers the old log out, which asks first and then signs out', () => {
+    useSessionStore.setState({ signedIn: true });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const r = render(<AccountSettings />);
+    expect(screenText(r)).not.toContain('ACCOUNT CARD');
+    run(() => pressableWith(r, 'Log out').props.onPress());
+    expect(useSessionStore.getState().signedIn).toBe(true);
+    const buttons = alert.mock.calls[0]?.[2] ?? [];
+    run(() => buttons.find((b) => b.style === 'destructive')?.onPress?.());
+    expect(useSessionStore.getState().signedIn).toBe(false);
   });
 });

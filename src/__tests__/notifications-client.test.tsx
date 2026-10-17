@@ -213,7 +213,7 @@ describe('the notifications screen', () => {
     const r = await render();
     expect(textOf(r.root)).toContain('Get study reminders');
     press(r, (n) => /Get study reminders/.test(textOf(n)) && n.props.accessibilityRole === 'button');
-    expect(mockPush).toHaveBeenCalledWith('/settings');
+    expect(mockPush).toHaveBeenCalledWith('/settings/alerts');
     act(() => r.unmount());
     useSettingsStore.setState({ reminders: true });
     expect(textOf((await render()).root)).not.toContain('Get study reminders');

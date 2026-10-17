@@ -48,7 +48,7 @@ export default function NotificationsScreen() {
         {remindersSupported && noAlerts ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/settings')}
+            onPress={() => router.push('/settings/alerts' as never)}
             className="flex-row items-center gap-3 rounded-xl bg-secondary-fixed p-space-sm"
             style={{ boxShadow: shadowSm }}
           >

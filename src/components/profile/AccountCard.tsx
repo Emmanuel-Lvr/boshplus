@@ -1,16 +1,13 @@
 import { useUser } from '@clerk/expo';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
+import { Alert } from 'react-native';
 
 import { deleteAccount, logOut } from '@/auth/accountActions';
-import { Icon } from '@/components/ui/Icon';
-import { Surface } from '@/components/ui/Surface';
-import { Text } from '@/components/ui/Text';
+import { ActionRow, Group, InfoRow, ToggleRow } from '@/components/settings/SettingsParts';
 import { haptic } from '@/lib/haptics';
 import { useSettingsStore } from '@/store/settings';
 import { useTutorStore } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
-import { colors } from '@/theme';
 import { syncNow } from '@/sync';
 import { describeBackup } from '@/sync/describe';
 import { useSyncStore } from '@/sync/state';
@@ -96,71 +93,36 @@ export function AccountCard() {
   };
 
   return (
-    <Surface className="gap-space-md rounded-xl bg-surface-container-lowest p-space-md">
-      <View className="flex-row items-center gap-space-xs">
-        <Icon name="account_circle" size={22} color={colors.primary} />
-        <View className="min-w-0 flex-1">
-          <Text variant="headline-sm">Your account</Text>
-          {email ? (
-            <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-              {email}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-
-      <View className="flex-row items-center gap-space-sm">
-        <Icon name={problem ? 'cloud_off' : working ? 'cloud_sync' : 'cloud_done'} size={20} color={problem ? colors.error : colors.primary} />
-        <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant" accessibilityLiveRegion="polite">
-          {describeBackup(status, lastSyncedAt, now)}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back up now"
+    <>
+      <Group label="Backup" note="Your progress is saved to your account, so it comes with you to a new phone." index={0}>
+        {email ? <InfoRow title="Signed in as" value={email} /> : null}
+        <ActionRow
+          icon={problem ? 'cloud_off' : working ? 'cloud_sync' : 'cloud_done'}
+          title="Back up now"
+          detail={describeBackup(status, lastSyncedAt, now)}
           disabled={working}
           onPress={() => {
             haptic.tap();
             syncNow();
           }}
-          hitSlop={8}
-        >
-          <Text variant="label-md" className={working ? 'text-outline' : 'text-primary'}>
-            Back up now
-          </Text>
-        </Pressable>
-      </View>
-
-      <View className="flex-row items-center gap-space-sm">
-        <View className="min-w-0 flex-1">
-          <Text variant="label-lg" weight="700">
-            Back up my chats
-          </Text>
-          <Text variant="body-sm" className="text-on-surface-variant">
-            Keeps your Professor Ollie chats in your account so they come with you to a new phone. Chats can hold personal details, so this stays off unless you turn it on.
-          </Text>
-        </View>
-        <Switch
-          accessibilityLabel="Back up my chats"
-          value={syncChats}
-          onValueChange={(value) => useSettingsStore.getState().setSyncChats(value)}
-          trackColor={{ true: colors.primary, false: colors['surface-container-highest'] }}
         />
-      </View>
+        <ToggleRow
+          icon="chat"
+          tone="tertiary"
+          title="Back up my chats"
+          help="Keeps your Professor Ollie chats in your account so they come with you to a new phone. Chats can hold personal details, so this stays off unless you turn it on."
+          value={syncChats}
+          onChange={(value) => useSettingsStore.getState().setSyncChats(value)}
+        />
+      </Group>
 
-      <View className="gap-1">
-        <Pressable accessibilityRole="button" disabled={busy} onPress={confirmLogOut} className="h-12 flex-row items-center justify-center gap-2 rounded-xl bg-surface-container-high">
-          <Icon name="logout" size={20} color={colors['on-surface-variant']} />
-          <Text variant="label-lg" className="text-on-surface-variant">
-            {busy ? 'Please wait...' : 'Log out'}
-          </Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" disabled={busy} onPress={confirmDelete} className="h-11 flex-row items-center justify-center gap-2">
-          <Icon name="delete_forever" size={18} color={colors.error} />
-          <Text variant="label-md" style={{ color: colors.error }}>
-            Delete my account
-          </Text>
-        </Pressable>
-      </View>
-    </Surface>
+      <Group label="Session" index={1}>
+        <ActionRow icon="logout" title={busy ? 'Please wait...' : 'Log out'} disabled={busy} onPress={confirmLogOut} />
+      </Group>
+
+      <Group label="Danger zone" note="Deleting removes your account and everything saved in it, from our servers and from this phone. This cannot be undone." index={2}>
+        <ActionRow icon="delete_forever" title="Delete my account" danger disabled={busy} onPress={confirmDelete} />
+      </Group>
+    </>
   );
 }

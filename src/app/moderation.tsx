@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Alert, View } from 'react-native';
 
-import { BackHeader } from '@/components/layout/BackHeader';
+import { SettingsPage } from '@/components/settings/SettingsParts';
 import { ForumProblem } from '@/components/community/parts';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -19,7 +18,6 @@ const messageOf = (e: unknown) => (e instanceof CommunityError ? e.message : 'So
 
 /** The owner's queue: everything students reported or that was hidden after reports. Only reachable from Settings for the owner. */
 export default function ModerationScreen() {
-  const insets = useSafeAreaInsets();
   const [state, setState] = useState<{ items?: ReviewItem[]; error?: CommunityError } | null>(null);
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -59,10 +57,7 @@ export default function ModerationScreen() {
   }
 
   return (
-    <View className="flex-1 bg-surface">
-      <BackHeader title="Moderation" />
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16) + 32 }} showsVerticalScrollIndicator={false}>
-        <View className="w-full max-w-md gap-space-md self-center">
+    <SettingsPage title="Moderation">
           {!state ? (
             <View className="items-center py-space-xl">
               <ActivityIndicator color={colors.primary} />
@@ -87,7 +82,7 @@ export default function ModerationScreen() {
             </View>
           ) : null}
           {state?.items?.map((item) => (
-            <Surface key={item.id} className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
+            <Surface key={item.id} className="gap-space-sm rounded-2xl bg-surface-container-lowest p-4" elevation="sm">
               <View className="flex-row flex-wrap items-center gap-1.5">
                 <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: item.status === 'hidden' ? colors['error-container'] : colors['secondary-fixed'] }}>
                   <Text variant="label-sm" style={{ color: item.status === 'hidden' ? colors['on-error-container'] : colors['on-secondary-fixed'] }}>
@@ -133,8 +128,6 @@ export default function ModerationScreen() {
               </View>
             </Surface>
           ))}
-        </View>
-      </ScrollView>
-    </View>
+    </SettingsPage>
   );
 }

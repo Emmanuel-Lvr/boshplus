@@ -5,7 +5,7 @@ import { enablePushAlerts, stopPushForThisPhone } from '@/push';
 import { remindersSupported } from '@/reminders';
 import { useSettingsStore } from '@/store/settings';
 
-import { SwitchRow } from './SettingsParts';
+import { ToggleRow } from './SettingsParts';
 
 /**
  * "Alerts about your questions": the phone buzzes when someone replies or chooses the student's answer. Switching it on asks the
@@ -32,5 +32,5 @@ export function PushAlertsRow() {
     ]);
   };
 
-  return <SwitchRow title={t('settings.pushAlerts')} help={t('settings.pushAlertsHelp')} value={on} onChange={(v) => void change(v)} />;
+  return <ToggleRow icon="forum" tone="primary" title={t('settings.pushAlerts')} help={t('settings.pushAlertsHelp')} value={on} onChange={(v) => void change(v)} />;
 }

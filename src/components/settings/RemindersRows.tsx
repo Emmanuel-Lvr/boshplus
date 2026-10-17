@@ -10,7 +10,7 @@ import { reminderPlatform, type ReminderPermission, type ReminderPlatform } from
 import { useSettingsStore } from '@/store/settings';
 import { colors } from '@/theme';
 
-import { SwitchRow } from './SettingsParts';
+import { Block, Group, ToggleRow } from './SettingsParts';
 
 /**
  * The study reminder, its time, and the streak alert, for the Study card in Settings. Turning either one on asks the phone
@@ -63,10 +63,10 @@ export function RemindersRows({ platform = reminderPlatform }: { platform?: Remi
   const { setReminders, setReminderMinutes, setStreakAlert } = useSettingsStore.getState();
 
   return (
-    <>
-      <SwitchRow title={t('settings.reminder')} help={t('settings.reminderHelp')} value={reminders} onChange={(on) => (on ? void turnOn(() => setReminders(true)) : setReminders(false))} />
+    <Group label={t('settings.alertsGroup')} note={t('settings.alertsNote')} index={0}>
+      <ToggleRow icon="alarm" tone="secondary" title={t('settings.reminder')} help={t('settings.reminderHelp')} value={reminders} onChange={(on) => (on ? void turnOn(() => setReminders(true)) : setReminders(false))} />
       {reminders ? (
-        <View className="gap-1.5">
+        <Block>
           <Text variant="label-md" weight="700">
             {t('settings.reminderTime')}
           </Text>
@@ -94,11 +94,11 @@ export function RemindersRows({ platform = reminderPlatform }: { platform?: Remi
               );
             })}
           </View>
-        </View>
+        </Block>
       ) : null}
-      <SwitchRow title={t('settings.streakAlert')} help={t('settings.streakAlertHelp')} value={streakAlert} onChange={(on) => (on ? void turnOn(() => setStreakAlert(true)) : setStreakAlert(false))} />
+      <ToggleRow icon="local_fire_department" tone="secondary" title={t('settings.streakAlert')} help={t('settings.streakAlertHelp')} value={streakAlert} onChange={(on) => (on ? void turnOn(() => setStreakAlert(true)) : setStreakAlert(false))} />
       {wanted && phoneBlocks ? (
-        <Pressable accessibilityRole="link" onPress={openPhoneSettings} className="gap-1 rounded-xl bg-error-container p-3">
+        <Pressable accessibilityRole="link" onPress={openPhoneSettings} className="gap-1 bg-error-container px-4 py-3">
           <Text variant="body-sm" className="text-on-error-container">
             {t('settings.notifBlockedHint')}
           </Text>
@@ -107,6 +107,6 @@ export function RemindersRows({ platform = reminderPlatform }: { platform?: Remi
           </Text>
         </Pressable>
       ) : null}
-    </>
+    </Group>
   );
 }
