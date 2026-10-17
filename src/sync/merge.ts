@@ -265,6 +265,52 @@ export function mergeRevision(a: Json, b: Json): Json {
   return { cards: Object.fromEntries(keep.map((id) => [id, merged[id]])) };
 }
 
+/* ------------------------------------------------------------------ the study log */
+
+/** Days of study time kept in the account (the same limit as on the phone). */
+export const MAX_STUDY_DAYS = 400;
+
+/** The later of two `[value, at]` pairs; on the same instant the one that sorts higher, so both phones pick alike. */
+const later = <T extends { at: number }>(a: T, b: T): T => (a.at !== b.at ? (a.at > b.at ? a : b) : tieBreak(a, b));
+
+/**
+ * Study time is kept per phone and day as `[seconds, savedAt]`, so two phones that studied on the same day add up. Between two
+ * copies of the SAME phone's entry the later save wins (that is what lets a cleared day stay cleared); notes and the weekly goal
+ * are whole values where the later change wins. Nothing here ever invents or loses a phone's time.
+ */
+export function mergeStudyLog(a: Json, b: Json): Json {
+  const left = obj<Json>(a.days);
+  const right = obj<Json>(b.days);
+  const days: Dict<Json> = {};
+  for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) {
+    const x = left[key];
+    const y = right[key];
+    if (!x || !y) {
+      days[key] = (x ?? y) as Json;
+      continue;
+    }
+    const byX = obj<[number, number]>(x.by);
+    const byY = obj<[number, number]>(y.by);
+    const by: Dict<[number, number]> = {};
+    for (const id of new Set([...Object.keys(byX), ...Object.keys(byY)])) {
+      const p = byX[id];
+      const q = byY[id];
+      by[id] = p && q ? (p[1] !== q[1] ? (p[1] > q[1] ? p : q) : tieBreak(p, q)) : (p ?? q);
+    }
+    const noteX = { note: typeof x.note === 'string' ? x.note : undefined, at: num(x.noteAt) };
+    const noteY = { note: typeof y.note === 'string' ? y.note : undefined, at: num(y.noteAt) };
+    const note = noteX.note === undefined ? noteY : noteY.note === undefined ? noteX : later(noteX, noteY);
+    days[key] = { by, ...(note.note === undefined ? {} : { note: note.note, noteAt: note.at }) };
+  }
+  const keys = Object.keys(days).sort();
+  const kept = keys.length <= MAX_STUDY_DAYS ? days : Object.fromEntries(keys.slice(-MAX_STUDY_DAYS).map((k) => [k, days[k]]));
+  const goalA = { goal: num(a.weeklyGoal), at: num(a.goalAt) };
+  const goalB = { goal: num(b.weeklyGoal), at: num(b.goalAt) };
+  // A copy that never set a goal (at 0) only gives way; two copies that did take the later one.
+  const goal = goalA.at === 0 && goalB.at === 0 ? tieBreak(goalA, goalB) : later(goalA, goalB);
+  return { days: kept, weeklyGoal: goal.goal, goalAt: goal.at };
+}
+
 /* ------------------------------------------------------------------ plain values: whoever changed it wins */
 
 /**

@@ -13,6 +13,7 @@ export function finishSignUp({ name, email }: { name: string; email: string }): 
   user.setName(name.trim().split(/\s+/)[0] || 'Student');
   user.setEmail(email.trim().toLowerCase());
   const onboarding = useOnboardingStore.getState();
+  if (onboarding.avatar) user.setAvatar(onboarding.avatar);
   if (!onboarding.granted) {
     user.grantXp(onboarding.earnedSteps.length * SETUP_STEP_XP);
     onboarding.markGranted();

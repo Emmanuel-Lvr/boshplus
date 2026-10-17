@@ -33,6 +33,7 @@ import { useSettingsStore } from '@/store/settings';
 import { FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, threadOf, useTutorStore, type Chat } from '@/store/tutor';
 import { usePremium } from '@/premium/store';
 import { colors, glass, shadowSm } from '@/theme';
+import { useStudyTimer } from '@/lib/useStudyTimer';
 
 const BUBBLE_RADIUS = 16;
 const NO_CHATS: Chat[] = [];
@@ -67,6 +68,8 @@ function UserText({ text }: { text: string }) {
 }
 
 export default function TutorScreen() {
+  // Time spent here counts towards the student's study time.
+  useStudyTimer();
   const router = useRouter();
   const keyboard = useKeyboardHeight();
   const t = useT();

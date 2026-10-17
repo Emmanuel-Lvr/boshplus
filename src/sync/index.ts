@@ -4,6 +4,7 @@ import { useAcademicStore } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useSettingsStore } from '@/store/settings';
+import { useStudyLog } from '@/store/studyLog';
 import { useTutorStore } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
 
@@ -71,7 +72,7 @@ export function startSync(deps: SyncDeps = defaults): () => void {
   activeScheduler = scheduler;
   const changed = () => scheduler.changed();
 
-  const unsubscribe = [useUserStore.subscribe(changed), usePapersStore.subscribe(changed), useMistakesStore.subscribe(changed), useTutorStore.subscribe(changed), useAcademicStore.subscribe(changed)];
+  const unsubscribe = [useUserStore.subscribe(changed), usePapersStore.subscribe(changed), useMistakesStore.subscribe(changed), useTutorStore.subscribe(changed), useAcademicStore.subscribe(changed), useStudyLog.subscribe(changed)];
 
   // Settings: a change is a change; turning the chat backup off also removes the chats from the account.
   let chatsBackedUp = useSettingsStore.getState().syncChats;

@@ -8,6 +8,8 @@ export type GceLevel = 'o' | 'a';
 export type { LevelStatus };
 export type ExamHorizon = 'this-year' | 'next-year' | 'undecided';
 export type JourneyStep = 'path' | 'level' | 'status' | 'target' | 'year' | 'specialty' | 'subjects';
+/** Every screen with the journey header: the personalisation steps, then picking an avatar, then account creation as the last one. */
+export type JourneyScreen = JourneyStep | 'avatar' | 'account';
 
 /** XP awarded the first time each setup screen is answered. */
 export const SETUP_STEP_XP = 10;
@@ -132,7 +134,10 @@ export const JOURNEY_ROUTE: Record<JourneyStep, string> = {
   subjects: '/(auth)/subjects',
 };
 
-/** Account creation is the last screen of onboarding, after personalisation. */
+/** Choosing a profile picture comes after personalisation and before account creation. */
+export const AVATAR_ROUTE = '/(auth)/avatar';
+
+/** Account creation is the last screen of onboarding, after the avatar. */
 export const ACCOUNT_ROUTE = '/(auth)/sign-up';
 
 /** Where to go after `step`, given the answers so far. */
@@ -157,10 +162,27 @@ function longestJourney(a: JourneyAnswers): number {
  * Progress shown in the header, with a share left for account creation. Measured against the longest path the student
  * could still take, so answering a question never makes the bar go backwards (it only jumps ahead when a branch is shorter).
  */
-export function journeyPercent(step: JourneyStep, a: JourneyAnswers): number {
+export function journeyPercent(step: JourneyScreen, a: JourneyAnswers): number {
+  if (step === 'account') return 100;
+  // The avatar screen sits halfway between the last personalisation step and the full bar.
+  if (step === 'avatar') return Math.round((journeyPercent('subjects', a) + 100) / 2);
   const steps = journeySteps(a);
   const i = Math.max(0, steps.indexOf(step));
   return Math.round(((i + 1) / (longestJourney(a) + 1)) * 100);
+}
+
+/**
+ * The screens to open, in order, so a student who left part-way through is back on the screen they last saw (`at`),
+ * with the earlier steps behind it for the back arrow. Empty when there is nothing to come back to.
+ */
+export function resumeRoutes(a: JourneyAnswers, at: JourneyScreen | null): string[] {
+  if (!at || a.family === null) return [];
+  const steps = journeySteps(a).map((s) => JOURNEY_ROUTE[s]);
+  if (at === 'avatar') return [...steps, AVATAR_ROUTE];
+  if (at === 'account') return [...steps, AVATAR_ROUTE, ACCOUNT_ROUTE];
+  // A step the answers no longer lead through (the student went back and changed branch) resumes at the first one.
+  const i = journeySteps(a).indexOf(at);
+  return steps.slice(0, Math.max(i, 0) + 1);
 }
 
 /* ---------- Exam target ---------- */

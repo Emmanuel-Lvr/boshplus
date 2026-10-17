@@ -270,12 +270,30 @@ export default function ProfileScreen() {
         </PressScale>
         </Reveal>
 
+        {/* Study time: heat map, calendar and weekly goal */}
         <Reveal index={4}>
+        <PressScale accessibilityRole="button" accessibilityLabel={`${t('profile.studyTimeTitle')}. ${t('profile.studyTimeBody')}`} onPress={() => router.push('/study-time')} scaleTo={0.98}>
+          <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
+            <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-fixed">
+              <Icon name="timer" size={24} color={colors.primary} />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text variant="headline-sm">{t('profile.studyTimeTitle')}</Text>
+              <Text variant="body-sm" className="text-on-surface-variant">
+                {t('profile.studyTimeBody')}
+              </Text>
+            </View>
+            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
+          </Surface>
+        </PressScale>
+        </Reveal>
+
+        <Reveal index={5}>
           <WeeklyChart progress={progress} />
         </Reveal>
 
         {/* Stats grid */}
-        <Reveal index={5} className="flex-row flex-wrap gap-space-sm">
+        <Reveal index={6} className="flex-row flex-wrap gap-space-sm">
           {stats.map((s) => (
             <View key={s.label} style={{ width: '48.5%' }}>
               <Surface className="justify-between rounded-xl bg-surface-container-lowest p-space-md" style={{ minHeight: 138 }}>
@@ -299,7 +317,7 @@ export default function ProfileScreen() {
         </Reveal>
 
         {/* Subject mastery */}
-        <Reveal index={6}>
+        <Reveal index={7}>
         <Surface className="gap-space-md rounded-xl bg-surface-container-lowest p-space-md">
           <View>
             <Text variant="headline-sm">Subject Mastery & Performance</Text>
@@ -329,7 +347,7 @@ export default function ProfileScreen() {
         </Reveal>
 
         {/* Badges */}
-        <Reveal index={7}>
+        <Reveal index={8}>
         <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
           <Text variant="headline-sm">Badges</Text>
           <View className="flex-row gap-2 pt-1">

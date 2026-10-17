@@ -39,7 +39,8 @@ export function TaskRow({ icon, title, status, detail, flame, onPress }: TaskRow
   const total = status.kind === 'progress' ? status.total : 0;
   const open = !done && !!onPress;
 
-  const chip = done ? status.statusLabel : total > 1 ? `${current} / ${total}` : 'To do';
+  // An untouched quest should say what tapping it will do. Once it has progress, the count is more useful.
+  const chip = done ? status.statusLabel : current === 0 ? 'Start' : total > 1 ? `${current} / ${total}` : 'Continue';
   const label = `${title}. ${done ? status.statusLabel : total > 1 ? `${current} of ${total} done` : 'Not done yet'}.${detail ? ` ${detail}` : ''}`;
 
   const body = (

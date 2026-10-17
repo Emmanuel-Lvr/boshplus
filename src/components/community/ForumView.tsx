@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 
+import { isLoginExpired } from '@/auth/reauth';
 import { haptic } from '@/lib/haptics';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
@@ -17,44 +18,11 @@ import { useDebounced, useFeed } from '@/community/useFeed';
 import { useT } from '@/i18n';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { useProgress } from '@/store/user';
-import { colors, glass, shadowMd, shadowSm } from '@/theme';
-import { Avatar, ForumProblem, LevelBadge, LikeButton, PostSkeleton, StatusBadge, TopicTag } from './parts';
+import { colors, shadowMd, shadowSm } from '@/theme';
+import { CommunityBar, type CommunityTab } from './CommunitySwitch';
+import { Avatar, ForumProblem, LevelBadge, LikeButton, PostSkeleton, StatusBadge, TopicTag, useReauth } from './parts';
 
 const SHADOW_XL = '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)';
-
-export function CommunitySwitch({ active, onChange }: { active: 'league' | 'forum'; onChange: (v: 'league' | 'forum') => void }) {
-  const t = useT();
-  return (
-    <View className="flex-row gap-1 rounded-full bg-surface-container p-1">
-      {(
-        [
-          ['league', 'trophy', t('community.league')],
-          ['forum', 'forum', t('community.forum')],
-        ] as const
-      ).map(([id, icon, label]) => {
-        const on = active === id;
-        return (
-          <Pressable
-            key={id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => {
-              if (!on) haptic.select();
-              onChange(id);
-            }}
-            className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full py-2"
-            style={{ backgroundColor: on ? colors['surface-container-lowest'] : 'transparent', boxShadow: on ? shadowSm : undefined }}
-          >
-            <Icon name={icon} size={18} color={on ? colors.primary : colors['on-surface-variant']} />
-            <Text variant="label-md" numberOfLines={1} style={{ color: on ? colors.primary : colors['on-surface-variant'] }}>
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 function PostCard({ post, onOpen, onLike }: { post: ForumPost; onOpen: () => void; onLike: () => void }) {
   const t = useT();
@@ -103,7 +71,7 @@ function PostCard({ post, onOpen, onLike }: { post: ForumPost; onOpen: () => voi
   );
 }
 
-export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => void }) {
+export function ForumView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }) {
   const router = useRouter();
   const t = useT();
   const { streak, level } = useProgress();
@@ -116,6 +84,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
   const feed = useFeed(path, topic, searchText);
   const news = useActivity();
   const filtered = topic !== 'all' || searchText !== '';
+  const reauth = useReauth();
 
   async function like(post: ForumPost) {
     haptic.select();
@@ -135,8 +104,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
       header={<AppHeader streak={streak} level={level} />}
       bottomPad={96}
       belowHeader={
-        <View className="gap-space-sm px-gutter pb-space-sm pt-space-xs" style={{ backgroundColor: glass(0.95), boxShadow: shadowSm }}>
-          <CommunitySwitch active="forum" onChange={onSwitch} />
+        <CommunityBar active="forum" onChange={onSwitch}>
 
           <View className="justify-center">
             <View pointerEvents="none" className="absolute left-3.5 z-10">
@@ -187,9 +155,11 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
               );
             })}
           </ScrollView>
-        </View>
+        </CommunityBar>
       }
       overlay={
+        // Asking needs the forum: while it cannot load, the error card's own actions are the way forward.
+        feed.status === 'error' ? undefined : (
         <PopIn delay={350} pointerEvents="box-none" style={{ alignItems: 'flex-end', paddingHorizontal: 16, paddingBottom: 16 }}>
           <Pressable
             accessibilityRole="button"
@@ -204,6 +174,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
             </Text>
           </Pressable>
         </PopIn>
+        )
       }
     >
       <View className="gap-space-md px-gutter pb-space-xl pt-space-sm">
@@ -238,7 +209,9 @@ export function ForumView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => v
           </>
         ) : null}
 
-        {feed.status === 'error' && feed.error ? <ForumProblem offline={feed.error.status === 0} message={feed.error.message} onRetry={feed.error.retryable ? feed.reload : undefined} /> : null}
+        {feed.status === 'error' && feed.error ? (
+          <ForumProblem offline={feed.error.status === 0} message={feed.error.message} onRetry={feed.reload} onSignIn={isLoginExpired(feed.error) ? reauth : undefined} />
+        ) : null}
 
         {feed.status === 'ready'
           ? feed.posts.map((p, i) => (

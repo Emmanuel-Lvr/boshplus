@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import Animated from 'react-native-reanimated';
 
 import { images } from '@/assets';
+import { signInAgain } from '@/auth/reauth';
 import { Icon } from '@/components/ui/Icon';
 import { Pulse, PopIn, usePop } from '@/components/ui/motion';
 import { useT } from '@/i18n';
@@ -112,28 +113,57 @@ export function PostSkeleton() {
   );
 }
 
-/** What to show when the forum cannot be reached or is not set up, with a way to try again. */
-export function ForumProblem({ message, onRetry, offline = false }: { message: string; onRetry?: () => void; offline?: boolean }) {
+/**
+ * What to show when the forum cannot be reached or is not set up, with a way to try again. When the login has expired
+ * (`onSignIn`), signing in again is offered next to it, since retrying alone would fail the same way.
+ */
+export function ForumProblem({ message, onRetry, onSignIn, offline = false }: { message: string; onRetry?: () => void; onSignIn?: () => void; offline?: boolean }) {
   const t = useT();
   return (
     <View className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">
       {offline ? (
         <Image source={images.offline} contentFit="contain" style={{ width: 130, height: 124 }} accessibilityLabel="Ollie, with no connection" />
       ) : (
-        <Icon name="cloud_off" size={32} color={colors.outline} />
+        <Icon name={onSignIn ? 'lock_clock' : 'cloud_off'} size={32} color={colors.outline} />
       )}
       <Text variant="body-md" className="text-center text-on-surface-variant">
         {message}
       </Text>
-      {onRetry ? (
-        <Pressable accessibilityRole="button" onPress={onRetry} className="mt-1 h-10 items-center justify-center rounded-full bg-primary px-5">
-          <Text variant="label-md" className="text-on-primary">
-            {t('community.tryAgain')}
-          </Text>
-        </Pressable>
+      {onRetry || onSignIn ? (
+        <View className="mt-1 flex-row flex-wrap items-center justify-center gap-2">
+          {onSignIn ? (
+            <Pressable accessibilityRole="button" onPress={onSignIn} className="h-10 flex-row items-center justify-center gap-1.5 rounded-full bg-primary px-5">
+              <Icon name="login" size={18} color={colors['on-primary']} />
+              <Text variant="label-md" className="text-on-primary">
+                {t('community.signInAgain')}
+              </Text>
+            </Pressable>
+          ) : null}
+          {onRetry ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onRetry}
+              className={`h-10 flex-row items-center justify-center gap-1.5 rounded-full px-5 ${onSignIn ? 'bg-surface-container' : 'bg-primary'}`}
+            >
+              <Icon name="refresh" size={18} color={onSignIn ? colors.primary : colors['on-primary']} />
+              <Text variant="label-md" className={onSignIn ? 'text-primary' : 'text-on-primary'}>
+                {t('community.tryAgain')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
+}
+
+/** Signs in again after the login expired; says so if even that fails (no connection). */
+export function useReauth() {
+  const t = useT();
+  return () =>
+    void signInAgain().catch(() => {
+      Alert.alert(t('community.signInAgain'), t('community.signInFailed'));
+    });
 }
 
 /** The content of a `Screen` header on a page opened from the forum: a back arrow, the title, and optional buttons at the right. */

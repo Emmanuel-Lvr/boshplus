@@ -1,4 +1,5 @@
 import { eraseForum } from './community';
+import { eraseNotifications } from './notifications';
 import { eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
 import { eraseHndPdfs } from './hnd';
@@ -10,7 +11,7 @@ import { DbError, rpc, type DbConfig } from './supabase';
  * is asking, keep students apart, refuse stale saves, and keep documents a sensible size.
  */
 
-export const DOC_KEYS = ['profile', 'progress', 'mistakes', 'chats', 'settings', 'revision'] as const;
+export const DOC_KEYS = ['profile', 'progress', 'mistakes', 'chats', 'settings', 'revision', 'studylog'] as const;
 export type DocKey = (typeof DOC_KEYS)[number];
 
 export const isDocKey = (value: unknown): value is DocKey => typeof value === 'string' && (DOC_KEYS as readonly string[]).includes(value);
@@ -53,7 +54,7 @@ export async function listDocs(userId: string, config?: DbConfig | null): Promis
  * Documents added after the first release. A database that has not had their migration yet refuses them; for these the app is
  * told "not supported yet" (and carries on) instead of getting a server error.
  */
-export const OPTIONAL_DOC_KEYS: readonly DocKey[] = ['revision'];
+export const OPTIONAL_DOC_KEYS: readonly DocKey[] = ['revision', 'studylog'];
 
 /** Saves a document if it was based on the version stored; otherwise says so and returns the stored one to merge with. */
 export async function saveDoc(userId: string, request: PutRequest, config?: DbConfig | null): Promise<PutResult> {
@@ -89,6 +90,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] forum content could not be removed (is supabase/migrations/0002_community.sql applied?)');
+  }
+  // Their notifications inbox goes too. (A database without 0009 has nothing to remove.)
+  try {
+    await eraseNotifications(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] notifications could not be removed (is supabase/migrations/0009_notifications.sql applied?)');
   }
   // They leave their study room (it passes to someone else, or is removed when they were the only one).
   try {

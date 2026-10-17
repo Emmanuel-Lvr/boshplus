@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { betterRatio, canonical, MAX_REVISION_CARDS, mergeCardState, mergeChat, mergeChats, mergeCollection, mergeFields, mergeMistake, mergeMistakes, mergeProgress, mergeRevision, mergeXp, same, type CardStateLike, type ChatLike, type MistakeLike } from '@/sync/merge';
+import { betterRatio, canonical, MAX_REVISION_CARDS, mergeCardState, mergeChat, mergeChats, mergeCollection, mergeFields, mergeMistake, mergeMistakes, mergeProgress, mergeRevision, mergeStudyLog, mergeXp, same, type CardStateLike, type ChatLike, type MistakeLike } from '@/sync/merge';
 
 /** A small seeded random generator, so the "random" tests give the same documents every run. */
 function rng(seed: number) {
@@ -414,5 +414,73 @@ describe('an older app version saving over the account', () => {
     // Nothing a phone had earned is below what it knew.
     expect(b.xpLedger).toMatchObject({ dA: 100, dB: 80 });
     expect(canonical(mergeProgress(a, b))).toBe(canonical(mergeProgress(b, a)));
+  });
+});
+
+describe('the study log', () => {
+  type Day = { by: Record<string, [number, number]>; note?: string; noteAt?: number };
+  const log = (days: Record<string, Day>, weeklyGoal = 150, goalAt = 0) => ({ days, weeklyGoal, goalAt });
+  const D = '2026-07-19';
+
+  it('adds up two phones that studied on the same day', () => {
+    const merged = mergeStudyLog(log({ [D]: { by: { a: [600, 10] } } }), log({ [D]: { by: { b: [900, 20] } } })) as { days: Record<string, Day> };
+    expect(merged.days[D].by).toEqual({ a: [600, 10], b: [900, 20] });
+  });
+
+  it('keeps days only one phone has', () => {
+    const merged = mergeStudyLog(log({ '2026-07-18': { by: { a: [60, 1] } } }), log({ [D]: { by: { b: [60, 2] } } })) as { days: Record<string, Day> };
+    expect(Object.keys(merged.days).sort()).toEqual(['2026-07-18', D]);
+  });
+
+  it('takes the later save of the same phone\'s day, so a cleared day stays cleared', () => {
+    const before = log({ [D]: { by: { a: [1800, 100] } } });
+    const cleared = log({ [D]: { by: { a: [0, 200] } } });
+    expect((mergeStudyLog(before, cleared) as { days: Record<string, Day> }).days[D].by.a).toEqual([0, 200]);
+    expect((mergeStudyLog(cleared, before) as { days: Record<string, Day> }).days[D].by.a).toEqual([0, 200]);
+  });
+
+  it('takes the later note (an emptied one included) and the later goal', () => {
+    const x = log({ [D]: { by: {}, note: 'old', noteAt: 1 } }, 120, 5);
+    const y = log({ [D]: { by: {}, note: '', noteAt: 2 } }, 180, 9);
+    const m = mergeStudyLog(x, y) as { days: Record<string, Day>; weeklyGoal: number; goalAt: number };
+    expect(m.days[D].note).toBe('');
+    expect(m).toMatchObject({ weeklyGoal: 180, goalAt: 9 });
+    expect(mergeStudyLog(y, x)).toEqual(m);
+  });
+
+  it('lets a phone that never set a goal give way to one that did', () => {
+    expect(mergeStudyLog(log({}, 150, 0), log({}, 90, 4))).toMatchObject({ weeklyGoal: 90, goalAt: 4 });
+    expect(mergeStudyLog(log({}, 150, 0), log({}, 150, 0))).toMatchObject({ weeklyGoal: 150, goalAt: 0 });
+  });
+
+  it('gives the same result whichever phone merges, and again when merged twice', () => {
+    const r = rng(7);
+    for (let i = 0; i < 40; i += 1) {
+      const make = () =>
+        log(
+          Object.fromEntries(
+            DAYS.slice(0, 1 + r.int(4)).map((d) => [d, { by: Object.fromEntries(['a', 'b', 'c'].slice(0, 1 + r.int(3)).map((id) => [id, [r.int(3600), r.int(5)] as [number, number]])), ...(r.int(2) ? { note: r.pick(['x', 'y', '']), noteAt: r.int(5) } : {}) }]),
+          ),
+          r.pick([90, 120, 150]),
+          r.int(4),
+        );
+      const a = make();
+      const b = make();
+      const ab = mergeStudyLog(a, b);
+      expect(same(ab, mergeStudyLog(b, a))).toBe(true);
+      expect(same(mergeStudyLog(ab, ab), ab)).toBe(true);
+      expect(same(mergeStudyLog(ab, a), ab)).toBe(true);
+    }
+  });
+
+  it('keeps only the newest 400 days', () => {
+    const many = Object.fromEntries(Array.from({ length: 450 }, (_, i) => [`2025-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`, { by: { a: [60, 1] as [number, number] } }]));
+    const merged = mergeStudyLog(log(many), log({})) as { days: Record<string, Day> };
+    expect(Object.keys(merged.days)).toHaveLength(400);
+    expect(Object.keys(merged.days).sort()[0] > Object.keys(many).sort()[0]).toBe(true);
+  });
+
+  it('copes with a document of the wrong shape', () => {
+    expect(mergeStudyLog({ days: 'oops' }, log({ [D]: { by: { a: [60, 1] } } }))).toMatchObject({ days: { [D]: { by: { a: [60, 1] } } } });
   });
 });

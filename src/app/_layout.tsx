@@ -5,14 +5,17 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountsRoot, useAccountsStatus } from '@/auth/AccountsRoot';
+import { SplashHandoff } from '@/components/ui/SplashHandoff';
+import { markTouch } from '@/lib/activity';
 import { warmSounds } from '@/lib/sounds';
 import { startReminders } from '@/reminders';
 import { startWidgets } from '@/widgets';
 import { useAcademicStore } from '@/store/academic';
+import { useOnboardingStore } from '@/store/onboarding';
 import { useSessionStore } from '@/store/session';
 import { colors, FONT_ASSETS } from '@/theme';
 
@@ -35,6 +38,7 @@ function RootStack() {
   const scheme = useColorScheme();
   const sessionHydrated = useSessionStore((s) => s.hydrated);
   const academicHydrated = useAcademicStore((s) => s.hydrated);
+  const onboardingHydrated = useOnboardingStore((s) => s.hydrated);
   const signedIn = useSessionStore((s) => s.signedIn);
   const hasProfile = useAcademicStore((s) => s.profile !== null);
   // With accounts, wait until the login service knows who is signed in (or has had its few seconds), so the app never
@@ -42,7 +46,7 @@ function RootStack() {
   const accountsLoaded = useAccountsStatus((s) => s.loaded);
   const [accountsWaitOver, setAccountsWaitOver] = useState(false);
   const accountsSettled = accountsLoaded || accountsWaitOver;
-  const hydrated = sessionHydrated && academicHydrated && accountsSettled;
+  const hydrated = sessionHydrated && academicHydrated && onboardingHydrated && accountsSettled;
   // The app proper needs a signed-in student AND an academic profile: without one there is no path to show.
   const ready = signedIn && hasProfile;
 
@@ -71,6 +75,8 @@ function RootStack() {
     // Keyed on the theme: when the system switches between light and dark, the tree remounts so every inline
     // colour (read from `colors` while rendering) is recomputed. Persisted data and the session are untouched.
     <SafeAreaProvider key={scheme}>
+      {/* Every touch is noted (it only stores the time), so the study timer can tell a student who is studying from a phone left open. */}
+      <View style={{ flex: 1 }} onTouchStart={() => markTouch()}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.surface } }}>
         <Stack.Protected guard={ready}>
@@ -93,6 +99,8 @@ function RootStack() {
           <Stack.Screen name="study-tools" />
           <Stack.Screen name="change-path" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="study-time" />
           <Stack.Screen name="discussion" />
           <Stack.Screen name="moderation" />
           <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
@@ -102,6 +110,8 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      <SplashHandoff />
+      </View>
     </SafeAreaProvider>
   );
 }

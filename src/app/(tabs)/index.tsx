@@ -88,7 +88,7 @@ export default function HomeScreen() {
   const rank = levelTitle(level);
 
   return (
-    <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={MR_OLI_CLEARANCE} overlay={<FloatingMrOli />}>
+    <Screen header={<AppHeader streak={streak} level={level} showStats={false} showBell />} bottomPad={MR_OLI_CLEARANCE} overlay={<FloatingMrOli />}>
       <View className="gap-space-lg px-gutter pt-space-md">
         {/* 1. Ollie, the student's stats and level */}
         <Reveal index={0} step={60} className="gap-space-md">

@@ -18,6 +18,8 @@ interface SessionState {
   /** True once onboarding + sign-up has been completed. Placeholder until Clerk is wired. */
   signedIn: boolean;
   hydrated: boolean;
+  /** Set when the student chose "Sign in again": the intro opens Log In straight away. Not saved. */
+  logInNext: boolean;
   signIn: () => void;
   signOut: () => void;
 }
@@ -27,6 +29,7 @@ export const useSessionStore = create<SessionState>()(
     (set) => ({
       signedIn: false,
       hydrated: false,
+      logInNext: false,
       signIn: () => set({ signedIn: true }),
       signOut: () => set({ signedIn: false }),
     }),

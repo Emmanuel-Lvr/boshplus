@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,8 +9,9 @@ import { Icon } from '@/components/ui/Icon';
 import { Float, Pulse } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { JOURNEY_ROUTE } from '@/data/onboarding';
+import { JOURNEY_ROUTE, resumeRoutes } from '@/data/onboarding';
 import { useOnboardingStore } from '@/store/onboarding';
+import { useSessionStore } from '@/store/session';
 import { colors } from '@/theme';
 
 function FloatChip({ icon, tint, fg, size = 20, pad = 8, style, delay = 0, tilt = 2 }: { icon: string; tint: string; fg: string; size?: number; pad?: number; style: object; delay?: number; tilt?: number }) {
@@ -32,6 +34,28 @@ const BENEFITS = [
 export default function JourneyIntroScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const family = useOnboardingStore((s) => s.family);
+  const level = useOnboardingStore((s) => s.level);
+  const status = useOnboardingStore((s) => s.status);
+  const at = useOnboardingStore((s) => s.at);
+  // A student who left part-way through (or whose app restarted) picks up where they were, with their answers.
+  const resume = resumeRoutes({ family, level, status }, at);
+  const logInNext = useSessionStore((s) => s.logInNext);
+
+  // Arrived here from "Sign in again": go straight on to Log In (back still returns to this intro).
+  useEffect(() => {
+    if (!logInNext) return;
+    useSessionStore.setState({ logInNext: false });
+    router.push('/(auth)/log-in');
+  }, [logInNext, router]);
+
+  const start = () => {
+    // Starting the journey afresh always starts from a clean slate.
+    useOnboardingStore.getState().reset();
+    router.push(JOURNEY_ROUTE.path as never);
+  };
+  // Opens each earlier step in turn, so the back arrow still walks back through them.
+  const pickUp = () => resume.forEach((route) => router.push(route as never));
 
   return (
     <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
@@ -98,14 +122,23 @@ export default function JourneyIntroScreen() {
       </View>
 
       <View className="w-full max-w-md items-center gap-2.5 self-center px-margin" style={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
-        <TactileButton label="LET'S BUILD IT" trailingIcon="arrow_forward" labelWeight="800" radius={12} onPress={() => {
-            // Starting the journey always starts from a clean slate.
-            useOnboardingStore.getState().reset();
-            router.push(JOURNEY_ROUTE.path as never);
-          }} />
-        <Text variant="label-sm" className="max-w-xs text-center text-on-surface-variant" style={{ letterSpacing: 0.2 }}>
-          Your answers shape your lessons, challenges, and tailored study plan.
-        </Text>
+        {resume.length > 0 ? (
+          <>
+            <TactileButton label="PICK UP WHERE YOU LEFT OFF" trailingIcon="arrow_forward" labelWeight="800" radius={12} onPress={pickUp} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Start over and clear my answers" onPress={start} className="min-h-[36px] items-center justify-center">
+              <Text variant="label-md" weight="800" className="text-primary">
+                Start over
+              </Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <TactileButton label="LET'S BUILD IT" trailingIcon="arrow_forward" labelWeight="800" radius={12} onPress={start} />
+            <Text variant="label-sm" className="max-w-xs text-center text-on-surface-variant" style={{ letterSpacing: 0.2 }}>
+              Your answers shape your lessons, challenges, and tailored study plan.
+            </Text>
+          </>
+        )}
         <Pressable accessibilityRole="link" onPress={() => router.push('/(auth)/log-in')} className="min-h-[36px] items-center justify-center">
           <Text variant="label-md" weight="700" className="text-on-surface-variant">
             Already have an account?{' '}

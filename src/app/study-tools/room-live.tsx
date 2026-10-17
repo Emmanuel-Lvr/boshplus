@@ -18,6 +18,7 @@ import { cancelRoomAlerts, useRoomAlerts } from '@/rooms/useRoomAlerts';
 import { useRemoteRoom, useSoloRoom, type RoomView } from '@/rooms/useRoom';
 import { BREAK_MINUTES, FOCUS_MINUTES, MAX_ROUNDS } from '@/rooms/constants';
 import { colors } from '@/theme';
+import { useStudyTimer } from '@/lib/useStudyTimer';
 
 const GOOD = '#16a34a';
 const BREAK_COLOR = '#0ea5e9';
@@ -29,6 +30,8 @@ const pick = <T extends number>(list: readonly T[], v: string | undefined, fallb
 
 /** The route: a room kept on the server (`id`), or one for a student on their own (`solo`). */
 export default function RoomLiveRoute() {
+  // The time in a study room counts towards the student's study time.
+  useStudyTimer();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string; solo?: string; f?: string; b?: string; r?: string; s?: string }>();
   if (params.solo === '1') {

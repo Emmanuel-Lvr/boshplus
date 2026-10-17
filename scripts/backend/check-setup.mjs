@@ -17,6 +17,8 @@ export const MIGRATIONS = [
   { file: '0006_sync_revision.sql', what: 'syncing the review schedule between phones', fn: 'sync_doc_keys', args: {} },
   { file: '0007_study_rooms.sql', what: 'study rooms', fn: 'room_mine', args: { p_user: 'check_setup' } },
   { file: '0008_hnd_bank.sql', what: 'the HND past-question bank', fn: 'hnd_facets', args: {} },
+  { file: '0009_notifications.sql', what: 'the notifications inbox', fn: 'notif_unread', args: { p_user: 'check_setup' } },
+  { file: '0010_sync_study_log.sql', what: 'syncing study time between phones', fn: 'sync_study_log_ready', args: {} },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */

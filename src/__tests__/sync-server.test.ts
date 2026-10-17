@@ -117,6 +117,7 @@ describe('parsePut', () => {
 
   it('accepts the review schedule as a document', () => {
     expect(parsePut({ key: 'revision', baseVersion: 0, data: { cards: {} } })).toEqual({ key: 'revision', baseVersion: 0, data: { cards: {} } });
+    expect(parsePut({ key: 'studylog', baseVersion: 0, data: { days: {} } })).toEqual({ key: 'studylog', baseVersion: 0, data: { days: {} } });
   });
 
   it('refuses anything else: unknown areas, odd versions, non-objects, and huge documents', () => {
@@ -264,6 +265,18 @@ describe('/api/sync', () => {
     expect(revision.body).toMatchObject({ error: 'unsupported' });
     const progress = await call('POST', 'user_aaaa', { key: 'progress', baseVersion: 0, data: {} });
     expect(progress.status).toBe(400);
+  });
+
+  it('answers 501 for the study log too when the database has not had its migration', async () => {
+    const base = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation(async (url, init) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { p_key?: string };
+      if (url.includes('/rpc/sync_put') && body.p_key === 'studylog') return new Response('{"code":"23514"}', { status: 400 });
+      return base(url, init);
+    });
+    const r = await call('POST', 'user_aaaa', { key: 'studylog', baseVersion: 0, data: { days: {} } });
+    expect(r.status).toBe(501);
+    expect(r.body).toMatchObject({ error: 'unsupported' });
   });
 
   it('turns a database outage into a 503 the app can retry on', async () => {

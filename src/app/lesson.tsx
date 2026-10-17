@@ -25,10 +25,13 @@ import { useSettingsStore } from '@/store/settings';
 import { useAcademicPath } from '@/store/academic';
 import { useUserStore } from '@/store/user';
 import { colors, glass, shadowSm } from '@/theme';
+import { useStudyTimer } from '@/lib/useStudyTimer';
 
 type Completion = 'idle' | 'completing' | 'done';
 
 export default function LessonScreen() {
+  // Time spent here counts towards the student's study time.
+  useStudyTimer();
   const router = useRouter();
   const t = useT();
   const language = useSettingsStore((st) => st.language);

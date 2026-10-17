@@ -30,6 +30,8 @@ jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+// The study-time counter has its own tests (study-time-screen.test.tsx); here it would only add timers.
+jest.mock('@/lib/useStudyTimer', () => ({ useStudyTimer: () => undefined }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/hooks/use-keyboard-height', () => ({ useKeyboardHeight: () => 0 }));
 jest.mock('@/rooms/useAccount', () => ({ useAccountId: () => mockAccount }));

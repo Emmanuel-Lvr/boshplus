@@ -39,6 +39,7 @@ import { useRevisionStore } from '@/store/revision';
 import { useSettingsStore } from '@/store/settings';
 import { useUserStore } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
+import { useStudyTimer } from '@/lib/useStudyTimer';
 
 /** How often a forgotten card is asked again in the same session before it is left for tomorrow. */
 const MAX_REASKS = 2;
@@ -79,6 +80,8 @@ const planFor = (cards: Card[], hasCourse: boolean, today: string): Plan => {
 
 /** Gets today's deck ready (writing questions for finished lessons that have none yet) and then hands it to the session. */
 export default function ReviseScreen() {
+  // Time spent here counts towards the student's study time.
+  useStudyTimer();
   const profile = useAcademicProfile();
   const [plan, setPlan] = useState<Plan | null>(null);
 

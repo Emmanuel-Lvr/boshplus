@@ -10,6 +10,7 @@ import { Bounce, PopIn, Reveal, useCountUp } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
+import { isLoginExpired } from '@/auth/reauth';
 import type { LeagueBoard, LeagueRow } from '@/league/api';
 import { nudgeFor, timeLeft, xpText } from '@/league/format';
 import { useBoard } from '@/league/useBoard';
@@ -19,7 +20,8 @@ import { useAcademicPath } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
 import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
-import { Avatar, ForumProblem, PostSkeleton } from './parts';
+import { CommunityBar, type CommunityTab } from './CommunitySwitch';
+import { Avatar, ForumProblem, PostSkeleton, useReauth } from './parts';
 
 const ordinal = (n: number) => {
   if (useSettingsStore.getState().language === 'fr') return n === 1 ? '1er' : `${n}e`;
@@ -233,7 +235,7 @@ function JoinCard({ busy, onJoin }: { busy: boolean; onJoin: () => void }) {
   );
 }
 
-export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => void }) {
+export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }) {
   const router = useRouter();
   const t = useT();
   const { streak, level, name } = useProgress();
@@ -243,6 +245,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
   const setJoined = useSettingsStore((s) => s.setLeagueJoined);
   const { status, board, error, refresh, reload } = useBoard(path);
   const [busy, setBusy] = useState(false);
+  const reauth = useReauth();
 
   /** Joins or leaves, then waits for the account to hear about it so the board is right when it reloads. */
   async function choose(next: boolean) {
@@ -267,6 +270,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
   return (
     <Screen
       header={<AppHeader streak={streak} level={level} />}
+      belowHeader={<CommunityBar active="league" onChange={onSwitch} />}
       bottomPad={showYou || !joined ? 168 : 112}
       overlay={
         status === 'ready' && board ? (
@@ -303,26 +307,6 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
           ) : null}
         </View>
 
-        <View className="mb-3 flex-row gap-1 rounded-2xl bg-surface-container p-1" style={{ boxShadow: `0 2px 0 0 ${colors['surface-container-highest']}` }}>
-          <Pressable
-            accessibilityRole="tab"
-            accessibilityState={{ selected: true }}
-            className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-primary px-space-sm py-2.5"
-            style={{ boxShadow: `0 3px 0 0 ${colors['on-primary-fixed-variant']}` }}
-          >
-            <Icon name="leaderboard" size={18} color={colors['on-primary']} />
-            <Text variant="label-lg" numberOfLines={1} className="text-on-primary">
-              {t('community.league')}
-            </Text>
-          </Pressable>
-          <Pressable accessibilityRole="tab" onPress={() => onSwitch('forum')} className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-space-sm py-2.5">
-            <Icon name="forum" size={18} color={colors['on-surface-variant']} />
-            <Text variant="label-lg" numberOfLines={1} className="text-on-surface-variant">
-              {t('community.forum')}
-            </Text>
-          </Pressable>
-        </View>
-
         <View className="mb-4 flex-row items-center justify-between gap-space-sm">
           <Text variant="label-sm" className="flex-1 text-on-surface-variant">
             {board ? t(board.total === 1 ? 'league.rankedOne' : 'league.ranked', { n: board.total, course: cohort }) : t('league.rankedIntro', { course: cohort })}
@@ -351,7 +335,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: 'league' | 'forum') => 
           </View>
         ) : null}
 
-        {status === 'error' && error ? <ForumProblem offline={error.status === 0} message={error.message} onRetry={error.retryable ? reload : undefined} /> : null}
+        {status === 'error' && error ? <ForumProblem offline={error.status === 0} message={error.message} onRetry={reload} onSignIn={isLoginExpired(error) ? reauth : undefined} /> : null}
 
         {status === 'ready' && board && rows.length === 0 ? (
           <View className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">

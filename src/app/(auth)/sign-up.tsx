@@ -1,17 +1,15 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AuthField } from '@/components/auth/AuthField';
-import { AuthHero, AuthScreen, OrDivider } from '@/components/auth/AuthScreen';
+import { AuthHero, AuthScreen } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { PasswordField } from '@/components/auth/PasswordField';
-import { AppleMark, GoogleMark } from '@/components/auth/SocialMarks';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { accountsEnabled } from '@/auth/config';
 import { useSignUpController } from '@/auth/useSignUpController';
 import { LEGAL } from '@/legal/documents';
 import { useAcademicStore } from '@/store/academic';
@@ -19,24 +17,6 @@ import { useDraftPath, useSetupXp } from '@/store/onboarding';
 import { colors } from '@/theme';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function SocialButton({ label, mark, dark, onPress }: { label: string; mark: React.ReactNode; dark?: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
-      {({ pressed }) => (
-        <View
-          className={`h-[52px] flex-row items-center justify-center gap-3 rounded-xl ${dark ? 'bg-inverse-surface' : 'bg-surface-container-lowest'}`}
-          style={{ transform: [{ translateY: pressed ? 3 : 0 }], boxShadow: pressed ? '0 0 0 0 transparent' : `0 4px 0 0 ${dark ? '#191930' : colors['surface-container-high']}` }}
-        >
-          {mark}
-          <Text variant="label-lg" className={dark ? 'text-inverse-on-surface' : 'text-on-surface'}>
-            {label}
-          </Text>
-        </View>
-      )}
-    </Pressable>
-  );
-}
 
 /**
  * Account creation is the last step of onboarding. With accounts switched on it makes the real account and confirms the
@@ -66,11 +46,9 @@ export default function SignUpScreen() {
     if (valid && !account.busy) account.submit({ name, email, password });
   };
 
-  const social = (provider: string) => Alert.alert(`${provider} sign-in`, `${provider} sign-in arrives with the account service. For now, create your account with email.`);
-
   if (account.step === 'code') {
     return (
-      <AuthScreen label="Create Account">
+      <AuthScreen journey>
         <AuthHero title="Check your email" subtitle="One last step to confirm it is you" />
         <CodeStep email={account.codeEmail} busy={account.busy} error={account.error} submitLabel="Confirm and continue" onSubmit={account.verify} onResend={account.resend} onBack={account.backToForm} />
       </AuthScreen>
@@ -78,7 +56,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <AuthScreen label="Create Account">
+    <AuthScreen journey>
       <AuthHero title={finishingSetup ? 'Almost there' : 'Create your account'} subtitle={finishingSetup ? `Signed in as ${account.signedInEmail}` : 'Start your journey to better grades'} />
 
       {setupXp > 0 ? (
@@ -148,16 +126,6 @@ export default function SignUpScreen() {
           <TactileButton label={account.busy ? 'Creating account...' : finishingSetup ? 'Finish setup' : 'Create account'} radius={12} labelWeight="800" disabled={!valid || account.busy} onPress={create} />
         </View>
       </View>
-
-      {accountsEnabled ? null : (
-        <>
-          <OrDivider />
-          <View className="gap-3">
-            <SocialButton label="Continue with Google" mark={<GoogleMark />} onPress={() => social('Google')} />
-            <SocialButton label="Continue with Apple" mark={<AppleMark />} dark onPress={() => social('Apple')} />
-          </View>
-        </>
-      )}
 
       {finishingSetup ? null : (
         <View className="mt-8 flex-row items-center justify-center">

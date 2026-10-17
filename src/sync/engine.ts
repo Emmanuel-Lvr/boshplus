@@ -10,7 +10,7 @@ import { same } from './merge';
  * with two simulated phones.
  */
 
-export type DocKey = 'profile' | 'progress' | 'mistakes' | 'chats' | 'settings' | 'revision';
+export type DocKey = 'profile' | 'progress' | 'mistakes' | 'chats' | 'settings' | 'revision' | 'studylog';
 export type Doc = Record<string, unknown>;
 
 export interface RemoteDoc {

@@ -34,12 +34,15 @@ import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useStreak, useUserStore } from '@/store/user';
 import { colors, glass } from '@/theme';
+import { useStudyTimer } from '@/lib/useStudyTimer';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
 const mmss = (total: number) => `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 
 export default function QuizScreen() {
+  // Time spent here counts towards the student's study time.
+  useStudyTimer();
   const router = useRouter();
   const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string }>();
   const profile = useAcademicProfile();

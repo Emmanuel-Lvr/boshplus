@@ -9,6 +9,8 @@ import { usePapersStore } from '@/store/papers';
 import { MAX_INTERVAL, MIN_EASE, type CardState } from '@/srs/schedule';
 import { useRevisionStore } from '@/store/revision';
 import { useRoomStats } from '@/rooms/store';
+import { KEEP_DAYS, MAX_DAY_MINUTES, MAX_NOTE, useStudyLog, type StudyDay } from '@/store/studyLog';
+import { clampGoal } from '@/lib/study-time';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
 import { useCodeStore } from '@/studytools/code/store';
 import { useLabStore } from '@/studytools/game/store';
@@ -22,7 +24,7 @@ import { mergeMilestoneRecords } from '@/lib/streak-milestones';
 import { useUserStore } from '@/store/user';
 
 import type { Adapter, Doc } from './engine';
-import { canonical, mergeChats, mergeFields, mergeMistakes, mergeProgress, mergeRevision, same } from './merge';
+import { canonical, mergeChats, mergeFields, mergeMistakes, mergeProgress, mergeRevision, mergeStudyLog, same } from './merge';
 
 /**
  * The six kinds of data kept in the account, as the app's real stores see them. Anything that arrives from the account
@@ -170,7 +172,7 @@ const settingsAdapter: Adapter = {
  * Every document, in the order they are synced (the newest kind goes last, so it can never hold the others up). Not here on purpose: the AI-consent and analytics choices (a student
  * agrees on each phone), the chat-backup switch itself, and the Premium flag (that will come from the server, not the phone).
  */
-export const storeAdapters = (): Adapter[] => [profileAdapter, progressAdapter, mistakesAdapter, settingsAdapter, chatsAdapter, revisionAdapter];
+export const storeAdapters = (): Adapter[] => [profileAdapter, progressAdapter, mistakesAdapter, settingsAdapter, chatsAdapter, revisionAdapter, studyLogAdapter];
 
 /* ------------------------------------------------------------------ the review schedule */
 
@@ -220,6 +222,75 @@ const revisionAdapter: Adapter = {
   merge: (_base, local, remote) => mergeRevision(local, remote ?? local),
 };
 
+/* ------------------------------------------------------------------ the study log */
+
+/** How long a refused study-log save is left alone before it is tried again (a server that has not had its migration yet). */
+export const STUDYLOG_RETRY_MS = 30 * 60_000;
+let studyLogPausedUntil = 0;
+/** For tests: forget that the account refused the study log. */
+export const resetStudyLogPause = () => {
+  studyLogPausedUntil = 0;
+};
+
+const MAX_DEVICES_PER_DAY = 20;
+
+/** One day of the study log from the account, or undefined when it is not well formed. Numbers are kept inside what a phone can produce. */
+function validStudyDay(raw: unknown): StudyDay | undefined {
+  if (!isObj(raw) || !isObj(raw.by)) return undefined;
+  const entries = Object.entries(raw.by);
+  if (entries.length > MAX_DEVICES_PER_DAY) return undefined;
+  const by: StudyDay['by'] = {};
+  let total = 0;
+  for (const [id, e] of entries) {
+    if (id.length === 0 || id.length > 60 || !Array.isArray(e) || e.length !== 2) return undefined;
+    const seconds = whole(e[0], MAX_DAY_MINUTES * 60);
+    const at = nonNegative(e[1]);
+    if (seconds === undefined || at === undefined) return undefined;
+    by[id] = [seconds, at];
+    total += seconds;
+  }
+  if (total > MAX_DAY_MINUTES * 60) return undefined;
+  const day: StudyDay = { by };
+  if (typeof raw.note === 'string' && raw.note.length <= MAX_NOTE) {
+    day.note = raw.note;
+    day.noteAt = nonNegative(raw.noteAt) ?? 0;
+  }
+  return day;
+}
+
+const studyLogAdapter: Adapter = {
+  key: 'studylog',
+  optional: true,
+  // Not asked again for a while after the account refused it, so a server without the migration is not hit on every change.
+  enabled: () => Date.now() >= studyLogPausedUntil,
+  onSkipped: () => {
+    studyLogPausedUntil = Date.now() + STUDYLOG_RETRY_MS;
+  },
+  read: () => {
+    const s = useStudyLog.getState();
+    return { days: s.days, weeklyGoal: s.weeklyGoal, goalAt: s.goalAt };
+  },
+  apply: (doc) => {
+    const patch: { days?: Record<string, StudyDay>; weeklyGoal?: number; goalAt?: number } = {};
+    if (isObj(doc.days)) {
+      const days: Record<string, StudyDay> = {};
+      for (const [key, raw] of Object.entries(doc.days)) {
+        const day = DAY.test(key) ? validStudyDay(raw) : undefined;
+        if (day) days[key] = day;
+      }
+      const keys = Object.keys(days).sort();
+      patch.days = keys.length <= KEEP_DAYS ? days : Object.fromEntries(keys.slice(-KEEP_DAYS).map((k) => [k, days[k]]));
+    }
+    if (typeof doc.weeklyGoal === 'number' && Number.isFinite(doc.weeklyGoal)) {
+      patch.weeklyGoal = clampGoal(doc.weeklyGoal);
+      patch.goalAt = nonNegative(doc.goalAt) ?? 0;
+    }
+    if (Object.keys(patch).length > 0) useStudyLog.setState(patch);
+  },
+  // Time only adds up (per phone), so it needs no reference copy.
+  merge: (_base, local, remote) => mergeStudyLog(local, remote ?? local),
+};
+
 /** True when this phone has changes the account has not seen: something differs from the last copy both agreed on. */
 export function hasUnsyncedChanges(base: Partial<Record<Adapter['key'], Doc>>): boolean {
   return storeAdapters().some((a) => (!a.enabled || a.enabled()) && (base[a.key] === undefined || canonical(a.read()) !== canonical(base[a.key])));
@@ -252,6 +323,8 @@ export function wipeLocalAccountData(): void {
   // So are their code projects and practice progress.
   useCodeStore.getState().reset();
   useChallengeStore.getState().reset();
+  // The time they studied (heat map, calendar, notes) belongs to them too.
+  useStudyLog.getState().reset();
   // And the minutes they focused in study rooms.
   useRoomStats.getState().reset();
   // Which replies a student has looked at is theirs too.

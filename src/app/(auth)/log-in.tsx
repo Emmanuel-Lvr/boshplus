@@ -1,20 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { accountsEnabled } from '@/auth/config';
 import { useLogInController } from '@/auth/useLogInController';
 import { AuthField } from '@/components/auth/AuthField';
-import { AuthHero, AuthScreen, OrDivider } from '@/components/auth/AuthScreen';
+import { AuthHero, AuthScreen } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { NewPasswordStep, ResetEmailStep, RestoringStep } from '@/components/auth/LogInSteps';
 import { PasswordField } from '@/components/auth/PasswordField';
-import { AppleMark, GoogleMark } from '@/components/auth/SocialMarks';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { useAcademicStore } from '@/store/academic';
-import { useSessionStore } from '@/store/session';
 import { useStreak } from '@/store/user';
 import { colors } from '@/theme';
 
@@ -80,17 +76,6 @@ export default function LogInScreen() {
     );
   }
 
-  // Placeholder sign-in, used only when the app has no account service key: there is nothing real to check against.
-  const social = (provider: string) => Alert.alert(`${provider} sign-in`, `${provider} sign-in arrives with the account service. For now, log in with your email.`);
-  // No Apple credential is checked. Someone who has already set up BoshPlus on this device keeps their exam path; a fresh
-  // device gets GCE Advanced Level (the path with the most content) so they can reach Home straight away.
-  const apple = () => {
-    const academic = useAcademicStore.getState();
-    if (!academic.profile) academic.commit({ path: 'GCE_AL', subjects: [] });
-    useSessionStore.getState().signIn();
-    router.replace('/(tabs)');
-  };
-
   return (
     <AuthScreen label="Sign In">
       <AuthHero title="Welcome back" subtitle="Ready to continue your study streak?" />
@@ -141,32 +126,6 @@ export default function LogInScreen() {
           )}
         </Pressable>
       </View>
-
-      {accountsEnabled ? null : (
-        <>
-          <OrDivider />
-          <View className="gap-3">
-            <Pressable accessibilityRole="button" accessibilityLabel="Continue with Apple" onPress={apple}>
-              {({ pressed }) => (
-                <View className="h-[52px] flex-row items-center justify-center gap-3 rounded-2xl" style={{ backgroundColor: '#191930', transform: [{ translateY: pressed ? 2 : 0 }], boxShadow: pressed ? '0 0 0 0 transparent' : '0 3px 0 0 #0b0b16' }}>
-                  <AppleMark />
-                  <Text variant="label-md" style={{ color: '#ffffff' }}>
-                    Continue with Apple
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" onPress={() => social('Google')}>
-              {({ pressed }) => (
-                <View className="h-[52px] flex-row items-center justify-center gap-3 rounded-2xl bg-surface-container-lowest" style={{ transform: [{ translateY: pressed ? 2 : 0 }], boxShadow: pressed ? '0 0 0 0 transparent' : `0 3px 0 0 ${colors['outline-variant']}` }}>
-                  <GoogleMark />
-                  <Text variant="label-md">Continue with Google</Text>
-                </View>
-              )}
-            </Pressable>
-          </View>
-        </>
-      )}
 
       <View className="mt-6 flex-row items-center gap-3 rounded-2xl bg-surface-container-low p-3">
         <View className="h-9 w-9 items-center justify-center rounded-xl bg-secondary-container">

@@ -4,11 +4,12 @@ import { usePremiumStore } from '@/premium/store';
 import { useAcademicStore } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { useRevisionStore } from '@/store/revision';
+import { secOf, useStudyLog } from '@/store/studyLog';
 import { usePapersStore } from '@/store/papers';
 import { useSettingsStore } from '@/store/settings';
 import { useTutorStore } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
-import { hasUnsyncedChanges, resetRevisionPause, REVISION_RETRY_MS, storeAdapters, wipeLocalAccountData } from '@/sync/documents';
+import { hasUnsyncedChanges, resetRevisionPause, resetStudyLogPause, REVISION_RETRY_MS, storeAdapters, STUDYLOG_RETRY_MS, wipeLocalAccountData } from '@/sync/documents';
 import type { Adapter, DocKey } from '@/sync/engine';
 import { canonical } from '@/sync/merge';
 
@@ -23,7 +24,7 @@ beforeEach(() => {
 
 describe('what is synced', () => {
   it('has every kind of data, and chats only once the student turns the backup on', () => {
-    expect(storeAdapters().map((a) => a.key)).toEqual(['profile', 'progress', 'mistakes', 'settings', 'chats', 'revision']);
+    expect(storeAdapters().map((a) => a.key)).toEqual(['profile', 'progress', 'mistakes', 'settings', 'chats', 'revision', 'studylog']);
     const chats = adapter('chats');
     expect(chats.enabled?.()).toBe(false);
     useSettingsStore.setState({ syncChats: true });
@@ -234,6 +235,73 @@ describe('the revision schedule', () => {
     expect(Object.keys(useRevisionStore.getState().cards)).toHaveLength(1);
     wipeLocalAccountData();
     expect(useRevisionStore.getState().cards).toEqual({});
+  });
+});
+
+describe('the study log', () => {
+  const DAYKEY = '2026-07-19';
+  it('reads what this phone recorded', () => {
+    useStudyLog.getState().setMinutes(DAYKEY, 30);
+    useStudyLog.getState().setWeeklyGoal(210);
+    const doc = adapter('studylog').read() as { days: Record<string, { by: Record<string, [number, number]> }>; weeklyGoal: number; goalAt: number };
+    expect(Object.values(doc.days[DAYKEY].by)[0][0]).toBe(1800);
+    expect(doc.weeklyGoal).toBe(210);
+    expect(doc.goalAt).toBeGreaterThan(0);
+  });
+
+  it('takes a good document from the account, and keeps only the good days of a damaged one', () => {
+    adapter('studylog').apply({
+      days: {
+        [DAYKEY]: { by: { phoneA: [1200, 5], phoneB: [300, 9] }, note: 'Maths', noteAt: 3 },
+        '2026-07-18': { by: { a: [-5, 1] } },
+        '2026-07-17': { by: { a: [999999, 1] } },
+        '2026-07-16': { by: { a: ['x', 1] } },
+        '2026-07-15': 'oops',
+        '2026-07-14': { by: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`d${i}`, [1, 1]])) },
+        'not-a-day': { by: { a: [60, 1] } },
+        '2026-07-13': { by: { [`x`.repeat(80)]: [60, 1] } },
+      },
+      weeklyGoal: 100,
+      goalAt: 7,
+    });
+    const days = useStudyLog.getState().days;
+    expect(Object.keys(days)).toEqual([DAYKEY]);
+    expect(secOf(days[DAYKEY])).toBe(1500);
+    expect(days[DAYKEY].note).toBe('Maths');
+    expect(useStudyLog.getState()).toMatchObject({ weeklyGoal: 90, goalAt: 7 });
+  });
+
+  it('ignores a document that is not an object of days, and a goal that is not a number', () => {
+    useStudyLog.getState().setMinutes(DAYKEY, 10);
+    adapter('studylog').apply({ days: 'oops', weeklyGoal: 'lots' });
+    expect(secOf(useStudyLog.getState().days[DAYKEY])).toBe(600);
+    expect(useStudyLog.getState().weeklyGoal).toBe(150);
+  });
+
+  it('merges two phones without losing either one\'s time', () => {
+    const merged = adapter('studylog').merge(undefined, { days: { [DAYKEY]: { by: { a: [60, 1] } } }, weeklyGoal: 150, goalAt: 0 }, { days: { [DAYKEY]: { by: { b: [120, 2] } } }, weeklyGoal: 150, goalAt: 0 }) as { days: Record<string, { by: object }> };
+    expect(Object.keys(merged.days[DAYKEY].by).sort()).toEqual(['a', 'b']);
+  });
+
+  it('is left alone for a while after the account refused it, and a refusal does not look like unsaved changes', () => {
+    resetStudyLogPause();
+    const a = adapter('studylog');
+    expect(a.optional).toBe(true);
+    expect(a.enabled?.()).toBe(true);
+    a.onSkipped?.(new Error('400'));
+    expect(a.enabled?.()).toBe(false);
+    const base = Object.fromEntries(storeAdapters().filter((x) => x.key !== 'studylog').map((x) => [x.key, x.read()]));
+    expect(hasUnsyncedChanges(base as never)).toBe(false);
+    jest.useFakeTimers().setSystemTime(Date.now() + STUDYLOG_RETRY_MS + 1000);
+    expect(a.enabled?.()).toBe(true);
+    jest.useRealTimers();
+    resetStudyLogPause();
+  });
+
+  it('is cleared when the account is wiped from the phone', () => {
+    useStudyLog.getState().setMinutes(DAYKEY, 10);
+    wipeLocalAccountData();
+    expect(useStudyLog.getState().days).toEqual({});
   });
 });
 
