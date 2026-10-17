@@ -23,6 +23,7 @@ import { getActiveCourse } from '@/content';
 import { dailyChallengeFor, examDaysLeft, heroFor, levelTitle, missionTasks, recommendationsFor, resumeFor, resumeFromPapers, streakNote, todayFor, type MissionTask } from '@/data/home';
 import { resolveMistakes } from '@/data/mistakes';
 import { dayKey } from '@/lib/progress';
+import { useGoalCelebration } from '@/lib/useGoalCelebration';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
@@ -36,6 +37,7 @@ function greeting(now = new Date()) {
 
 export default function HomeScreen() {
   const router = useRouter();
+  useGoalCelebration();
   const progress = useProgress();
   const { name, streak, level, xp, xpForNextLevel } = progress;
   const profile = useAcademicProfile();

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { dayKey } from '@/lib/progress';
+import { claimCelebration, NOTHING_CELEBRATED, type Celebrated, type Celebration } from '@/lib/goal-celebration';
 import { clampGoal, DEFAULT_GOAL, minutesOf, type MinutesByDay } from '@/lib/study-time';
 import { useUserStore } from './user';
 import { appStorage } from './storage';
@@ -27,6 +28,10 @@ interface StudyLogState {
   /** Weekly goal in minutes, and when it was set (the later one wins between phones). */
   weeklyGoal: number;
   goalAt: number;
+  /** Which goal and best-day celebrations were already shown (synced, so a second phone does not show them again). */
+  celebrated: Celebrated;
+  /** Records a celebration as shown. */
+  claim: (c: Celebration) => void;
   /** Adds time spent studying right now (to today, by the phone's clock). */
   addSeconds: (seconds: number, now?: Date) => void;
   /** Sets how much time a day has in total, by hand ("I studied 45 minutes with a friend"); this phone's entry takes up the difference. */
@@ -57,6 +62,8 @@ export const useStudyLog = create<StudyLogState>()(
       days: {},
       weeklyGoal: DEFAULT_GOAL,
       goalAt: 0,
+      celebrated: NOTHING_CELEBRATED,
+      claim: (c) => set((s) => ({ celebrated: claimCelebration(s.celebrated, c) })),
       addSeconds: (seconds, now = new Date()) => {
         const add = Math.floor(seconds);
         if (!(add > 0)) return;
@@ -89,15 +96,15 @@ export const useStudyLog = create<StudyLogState>()(
           return { days: prune({ ...s.days, [key]: { ...rest, note: text, noteAt: Date.now() } }) };
         }),
       setWeeklyGoal: (minutes) => set({ weeklyGoal: clampGoal(minutes), goalAt: Date.now() }),
-      reset: () => set({ days: {}, weeklyGoal: DEFAULT_GOAL, goalAt: 0 }),
+      reset: () => set({ days: {}, weeklyGoal: DEFAULT_GOAL, goalAt: 0, celebrated: NOTHING_CELEBRATED }),
     }),
     {
       name: 'boshplus-study-log',
       version: 2,
       storage: createJSONStorage(() => appStorage),
       // Version 1 (never released) kept one total per day with no phone in it; it cannot be merged, so it is dropped.
-      migrate: () => ({ days: {}, weeklyGoal: DEFAULT_GOAL, goalAt: 0 }),
-      partialize: (s) => ({ days: s.days, weeklyGoal: s.weeklyGoal, goalAt: s.goalAt }),
+      migrate: () => ({ days: {}, weeklyGoal: DEFAULT_GOAL, goalAt: 0, celebrated: NOTHING_CELEBRATED }),
+      partialize: (s) => ({ days: s.days, weeklyGoal: s.weeklyGoal, goalAt: s.goalAt, celebrated: s.celebrated }),
     },
   ),
 );

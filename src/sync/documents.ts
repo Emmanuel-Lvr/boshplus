@@ -10,6 +10,7 @@ import { MAX_INTERVAL, MIN_EASE, type CardState } from '@/srs/schedule';
 import { useRevisionStore } from '@/store/revision';
 import { useRoomStats } from '@/rooms/store';
 import { KEEP_DAYS, MAX_DAY_MINUTES, MAX_NOTE, useStudyLog, type StudyDay } from '@/store/studyLog';
+import { mergeCelebrated, type Celebrated } from '@/lib/goal-celebration';
 import { clampGoal } from '@/lib/study-time';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
 import { useCodeStore } from '@/studytools/code/store';
@@ -275,10 +276,10 @@ const studyLogAdapter: Adapter = {
   },
   read: () => {
     const s = useStudyLog.getState();
-    return { days: s.days, weeklyGoal: s.weeklyGoal, goalAt: s.goalAt };
+    return { days: s.days, weeklyGoal: s.weeklyGoal, goalAt: s.goalAt, celebrated: s.celebrated };
   },
   apply: (doc) => {
-    const patch: { days?: Record<string, StudyDay>; weeklyGoal?: number; goalAt?: number } = {};
+    const patch: { days?: Record<string, StudyDay>; weeklyGoal?: number; goalAt?: number; celebrated?: Celebrated } = {};
     if (isObj(doc.days)) {
       const days: Record<string, StudyDay> = {};
       for (const [key, raw] of Object.entries(doc.days)) {
@@ -292,6 +293,8 @@ const studyLogAdapter: Adapter = {
       patch.weeklyGoal = clampGoal(doc.weeklyGoal);
       patch.goalAt = nonNegative(doc.goalAt) ?? 0;
     }
+    // A record never moves backwards: what this phone already celebrated stays celebrated.
+    if (doc.celebrated !== undefined) patch.celebrated = mergeCelebrated(useStudyLog.getState().celebrated, doc.celebrated);
     if (Object.keys(patch).length > 0) useStudyLog.setState(patch);
   },
   // Time only adds up (per phone), so it needs no reference copy.

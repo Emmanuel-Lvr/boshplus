@@ -14,6 +14,7 @@
  */
 
 import { LEGACY_XP_KEY } from '@/lib/progress';
+import { mergeCelebrated } from '@/lib/goal-celebration';
 import { mergeMilestoneRecords } from '@/lib/streak-milestones';
 
 type Json = Record<string, unknown>;
@@ -311,7 +312,7 @@ export function mergeStudyLog(a: Json, b: Json): Json {
   const goalB = { goal: num(b.weeklyGoal), at: num(b.goalAt) };
   // A copy that never set a goal (at 0) only gives way; two copies that did take the later one.
   const goal = goalA.at === 0 && goalB.at === 0 ? tieBreak(goalA, goalB) : later(goalA, goalB);
-  return { days: kept, weeklyGoal: goal.goal, goalAt: goal.at };
+  return { days: kept, weeklyGoal: goal.goal, goalAt: goal.at, celebrated: mergeCelebrated(a.celebrated, b.celebrated) };
 }
 
 /* ------------------------------------------------------------------ plain values: whoever changed it wins */
