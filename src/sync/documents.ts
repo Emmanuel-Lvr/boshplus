@@ -10,6 +10,7 @@ import { MAX_INTERVAL, MIN_EASE, type CardState } from '@/srs/schedule';
 import { useRevisionStore } from '@/store/revision';
 import { useRoomStats } from '@/rooms/store';
 import { KEEP_DAYS, MAX_DAY_MINUTES, MAX_NOTE, useStudyLog, type StudyDay } from '@/store/studyLog';
+import { useTopicPractice } from '@/store/topicPractice';
 import { mergeCelebrated, type Celebrated } from '@/lib/goal-celebration';
 import { clampGoal } from '@/lib/study-time';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
@@ -335,6 +336,8 @@ export function wipeLocalAccountData(): void {
   useChallengeStore.getState().reset();
   // The time they studied (heat map, calendar, notes) belongs to them too.
   useStudyLog.getState().reset();
+  // What they practised by topic is theirs too (kept on this phone only).
+  useTopicPractice.getState().reset();
   // And the minutes they focused in study rooms.
   useRoomStats.getState().reset();
   // Which replies a student has looked at is theirs too.
