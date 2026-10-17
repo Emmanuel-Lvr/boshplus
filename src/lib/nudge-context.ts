@@ -18,7 +18,7 @@ export function readNudgeContext(): NudgeContext {
   const language = useSettingsStore.getState().language;
   const today = dayKey();
 
-  const ctx: NudgeContext = { streak: liveStreak(user.streak, user.lastActive, today), activeToday: user.lastActive === today, mistakeCount: 0 };
+  const ctx: NudgeContext = { streak: liveStreak(user.streak, user.lastActive, today, user.frozenDays), activeToday: user.lastActive === today, mistakeCount: 0 };
   if (!profile) return ctx;
 
   // Only mistakes from the student's own academic path count, like the My Mistakes screen.

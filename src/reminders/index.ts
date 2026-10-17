@@ -29,12 +29,12 @@ export const remindersSupported = Platform.OS !== 'web';
 /** What the plan is made from, read straight from the stores. */
 export function readReminderInput(now: Date): ReminderInput {
   const { reminders, reminderMinutes, streakAlert, language } = useSettingsStore.getState();
-  const { streak, lastActive } = useUserStore.getState();
+  const { streak, lastActive, frozenDays } = useUserStore.getState();
   return {
     settings: { reminders, reminderMinutes, streakAlert },
     signedIn: useSessionStore.getState().signedIn,
     language,
-    streak: liveStreak(streak, lastActive, dayKey(now)),
+    streak: liveStreak(streak, lastActive, dayKey(now), frozenDays),
     lastActive,
     now,
   };

@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { AcademicPath } from '@/academic';
 import { lessonIdsForPath } from '@/content';
 import { claimMilestone, dueMilestone, isClaimed, type DueMilestone, type MilestoneRecord } from '@/lib/streak-milestones';
+import { dayToFreeze, earnedAfter, withFrozenDay } from '@/lib/streak-freeze';
 import { addDays, advanceStreak, dayKey, earnedLedger, LEGACY_XP_KEY, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 
@@ -77,6 +78,9 @@ interface UserState {
   longestStreak: number;
   /** Local day (`YYYY-MM-DD`) of the last quiz or lesson. */
   lastActive: string | null;
+  /** Streak freezes ever earned, and the days one covered (see src/lib/streak-freeze.ts). Held = earned - covered days. */
+  freezesEarned: number;
+  frozenDays: string[];
   /** Answered / correct counts per academic path. */
   pathStats: Partial<Record<AcademicPath, PathStats>>;
   /** Ids of finished lessons. Lesson ids are unique across paths; reads filter to the active path. */
@@ -94,6 +98,8 @@ interface UserState {
   clearReward: () => void;
   /** Records `due` as shown. Returns false when it was already claimed (here, or by another phone through sync): then it is not shown. */
   claimStreakMilestone: (due: DueMilestone) => boolean;
+  /** Covers yesterday with a freeze when that saves the streak. Returns the day covered, or null. Safe to call whenever the app comes to the front. */
+  applyStreakFreeze: (today?: string) => string | null;
   /** Adds XP outside a study session (for example onboarding): no streak, no daily log. */
   grantXp: (xp: number) => void;
   setName: (name: string) => void;
@@ -110,7 +116,7 @@ const LESSON_QUIZ_WINDOW_MS = 30 * 60 * 1000;
 
 function apply(state: UserState, input: SessionInput, extra: { lessonId?: string } = {}) {
   const today = dayKey();
-  const streak = advanceStreak(state.streak, state.lastActive, today);
+  const streak = advanceStreak(state.streak, state.lastActive, today, state.frozenDays);
   const totalXp = state.totalXp + input.xp;
 
   const prev = state.daily[today] ?? { xp: 0, questions: 0, lessons: 0 };
@@ -167,6 +173,7 @@ function apply(state: UserState, input: SessionInput, extra: { lessonId?: string
       streak,
       longestStreak: Math.max(state.longestStreak, streak),
       lastActive: today,
+      freezesEarned: earnedAfter(state.freezesEarned, state.frozenDays, state.streak, streak),
       pathStats: { ...state.pathStats, [input.academicPath]: { answered: prevStats.answered + input.answered, correct: prevStats.correct + input.correct } },
       lessonsDone: extra.lessonId && !state.lessonsDone.includes(extra.lessonId) ? [...state.lessonsDone, extra.lessonId] : state.lessonsDone,
       daily,
@@ -187,6 +194,8 @@ export const useUserStore = create<UserState>()(
       streak: 0,
       longestStreak: 0,
       lastActive: null,
+      freezesEarned: 0,
+      frozenDays: [],
       pathStats: {},
       lessonsDone: [],
       scores: {},
@@ -212,6 +221,13 @@ export const useUserStore = create<UserState>()(
         set({ streakMilestone: claimMilestone(record, due) });
         return true;
       },
+      applyStreakFreeze: (today = dayKey()) => {
+        const s = get();
+        const day = dayToFreeze({ streak: s.streak, lastActive: s.lastActive, today, earned: s.freezesEarned, frozenDays: s.frozenDays });
+        if (!day) return null;
+        set({ frozenDays: withFrozenDay(s.frozenDays, day) });
+        return day;
+      },
       grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp, xpLedger: earnedLedger(s.xpLedger, s.deviceId, xp) })),
       setName: (name) => set({ name }),
       setAvatar: (avatar) => set({ avatar }),
@@ -225,7 +241,7 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'boshplus-user',
-      version: 5,
+      version: 6,
       migrate: (old, version) => {
         let next = (old ?? {}) as Record<string, unknown>;
         // v1 counted questions across every path, so those totals cannot be assigned to one path: they are dropped.
@@ -257,10 +273,12 @@ export const useUserStore = create<UserState>()(
           const { streakCelebratedOn: _old, ...rest } = next;
           next = { ...rest, streakMilestone: null };
         }
+        // v5 had no streak freezes.
+        if (version < 6) next = { ...next, freezesEarned: 0, frozenDays: [] };
         return next as never;
       },
       storage: createJSONStorage(() => appStorage),
-      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setAvatar: _h, claimStreakMilestone: _i, ...rest }) => rest,
+      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setAvatar: _h, claimStreakMilestone: _i, applyStreakFreeze: _j, ...rest }) => rest,
     },
   ),
 );
@@ -301,7 +319,7 @@ export function useProgress(): Progress {
     level,
     xp: s.totalXp - xpAtLevel(level),
     xpForNextLevel: xpToNext(level),
-    streak: liveStreak(s.streak, s.lastActive, today),
+    streak: liveStreak(s.streak, s.lastActive, today, s.frozenDays),
     longestStreak: s.longestStreak,
     activeToday: s.lastActive === today,
     questionsAnswered: stats.answered,
@@ -315,5 +333,5 @@ export function useProgress(): Progress {
 
 /** Header pill value: cheap selector for components that only need the streak. */
 export function useStreak(): number {
-  return useUserStore((s) => liveStreak(s.streak, s.lastActive, dayKey()));
+  return useUserStore((s) => liveStreak(s.streak, s.lastActive, dayKey(), s.frozenDays));
 }

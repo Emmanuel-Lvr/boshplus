@@ -8,12 +8,14 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { examDaysLeft } from '@/data/home';
 import { useT } from '@/i18n';
-import { dayKey } from '@/lib/progress';
+import { addDays, dayKey } from '@/lib/progress';
+import { heldFreezes } from '@/lib/streak-freeze';
 import { minutesOf } from '@/lib/study-time';
 import { dueCount, hasReport, reportLine, todayPlan, weeklyReport } from '@/lib/today';
 import { useAcademicProfile } from '@/store/academic';
 import { useRevisionStore } from '@/store/revision';
 import { minutesByDay, secOf, useStudyLog } from '@/store/studyLog';
+import { useUserStore } from '@/store/user';
 import { colors } from '@/theme';
 
 /**
@@ -28,6 +30,11 @@ export function TodayCard() {
   const weeklyGoal = useStudyLog((s) => s.weeklyGoal);
   const cards = useRevisionStore((s) => s.cards);
   const today = dayKey();
+  const frozenDays = useUserStore((s) => s.frozenDays);
+  const freezes = useUserStore((s) => heldFreezes(s.freezesEarned, s.frozenDays));
+  const lastActive = useUserStore((s) => s.lastActive);
+  // Shown until the student studies again: a freeze covered yesterday.
+  const savedYesterday = frozenDays.includes(addDays(today, -1)) && lastActive !== today;
 
   const plan = todayPlan({ minutesToday: minutesOf(secOf(days[today])), weeklyGoal, due: dueCount(cards, today), examDays: examDaysLeft(profile.examDate) });
   const report = weeklyReport(today, minutesByDay(days), weeklyGoal);
@@ -61,13 +68,30 @@ export function TodayCard() {
       </View>
       <ProgressBar value={plan.percent} height={10} />
 
-      {plan.due > 0 || plan.examDays !== null ? (
+      {savedYesterday ? (
+        <View className="flex-row items-center gap-2 rounded-lg bg-tertiary-fixed px-3 py-2">
+          <Icon name="ac_unit" size={18} color={colors.tertiary} />
+          <Text variant="label-md" weight="700" className="flex-1" style={{ color: colors.tertiary }}>
+            {t('freeze.saved')}
+          </Text>
+        </View>
+      ) : null}
+
+      {plan.due > 0 || plan.examDays !== null || freezes > 0 ? (
         <View className="flex-row flex-wrap gap-1.5">
           {plan.due > 0 ? (
             <View className="flex-row items-center gap-1 rounded-full bg-primary-fixed px-2.5 py-1">
               <Icon name="style" size={14} color={colors.primary} />
               <Text variant="label-sm" weight="700" className="text-primary">
                 {t('today.due', { n: plan.due })}
+              </Text>
+            </View>
+          ) : null}
+          {freezes > 0 ? (
+            <View accessible accessibilityLabel={`${freezes === 1 ? t('freeze.held', { n: freezes }) : t('freeze.heldMany', { n: freezes })}. ${t('freeze.how')}`} className="flex-row items-center gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1">
+              <Icon name="ac_unit" size={14} color={colors.tertiary} />
+              <Text variant="label-sm" weight="700" style={{ color: colors.tertiary }}>
+                {freezes === 1 ? t('freeze.held', { n: freezes }) : t('freeze.heldMany', { n: freezes })}
               </Text>
             </View>
           ) : null}

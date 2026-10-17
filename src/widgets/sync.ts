@@ -35,7 +35,7 @@ export function readWidgetInput(): WidgetInput {
   const user = useUserStore.getState();
   const profile = useAcademicStore.getState().profile;
   const signedIn = useSessionStore.getState().signedIn;
-  const base = { signedIn, name: user.name, totalXp: user.totalXp, streak: user.streak, longestStreak: user.longestStreak, lastActive: user.lastActive, daily: user.daily };
+  const base = { signedIn, name: user.name, totalXp: user.totalXp, streak: user.streak, longestStreak: user.longestStreak, lastActive: user.lastActive, frozenDays: user.frozenDays, daily: user.daily };
   if (!profile) return { ...base, path: null, track: '', goal: 0, hasLessons: false, resume: null };
 
   const course = getActiveCourse(profile.path, profile.subjects);
@@ -119,7 +119,7 @@ export function startWidgets(deps: WidgetDeps | null = nativeWidgetDeps()): () =
 
   const unsubscribe = [
     useUserStore.subscribe((s, p) => {
-      if (s.streak !== p.streak || s.lastActive !== p.lastActive || s.daily !== p.daily || s.lessonsDone !== p.lessonsDone || s.name !== p.name) soon();
+      if (s.streak !== p.streak || s.lastActive !== p.lastActive || s.frozenDays !== p.frozenDays || s.daily !== p.daily || s.lessonsDone !== p.lessonsDone || s.name !== p.name) soon();
     }),
     useAcademicStore.subscribe((s, p) => {
       if (s.profile !== p.profile) soon();

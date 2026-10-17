@@ -212,6 +212,9 @@ export function mergeProgress(a: Json, b: Json): Json {
     streak,
     longestStreak: Math.max(num(a.longestStreak), num(b.longestStreak)),
     lastActive,
+    // Streak freezes only ever grow: the most earned on either phone, and every day either one covered.
+    freezesEarned: Math.max(num(a.freezesEarned), num(b.freezesEarned)),
+    frozenDays: [...new Set([...list<string>(a.frozenDays), ...list<string>(b.frozenDays)].filter((d) => typeof d === 'string'))].sort().slice(-400),
     // Which streak milestones have been celebrated, so a second phone does not celebrate the same one again.
     streakMilestone: mergeMilestoneRecords(a.streakMilestone, b.streakMilestone),
     pathStats,

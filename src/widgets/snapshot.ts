@@ -113,6 +113,8 @@ export interface WidgetInput {
   streak: number;
   longestStreak: number;
   lastActive: string | null;
+  /** Days a streak freeze covered, so the widget agrees with the app about whether the streak is alive. */
+  frozenDays?: readonly string[];
   daily: Record<string, DayLog>;
   /** The student's daily question goal. */
   goal: number;
@@ -229,7 +231,7 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   if (!input.signedIn || !input.path) return signedOutProps();
 
   const today = dayKey(at);
-  const streak = liveStreak(input.streak, input.lastActive, today);
+  const streak = liveStreak(input.streak, input.lastActive, today, input.frozenDays);
   const activeToday = input.lastActive === today;
   const week = weekDots(input.daily, input.lastActive, today, input.streak);
   const dayLog = todayFor(input.daily[today], input.path);

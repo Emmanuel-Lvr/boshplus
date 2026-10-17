@@ -29,17 +29,25 @@ export function levelFor(totalXp: number): number {
   return level;
 }
 
-/** Streak after being active on `today`, given the previous streak and last active day. */
-export function advanceStreak(streak: number, lastActive: string | null, today: string): number {
+/** True when every day strictly between `from` and `to` is in `frozen` (a streak freeze covered it). With no days between, true. */
+export function gapCovered(from: string, to: string, frozen: readonly string[]): boolean {
+  for (let day = addDays(from, 1); day < to; day = addDays(day, 1)) if (!frozen.includes(day)) return false;
+  return true;
+}
+
+/** Streak after being active on `today`, given the previous streak, last active day and the days a streak freeze covered. */
+export function advanceStreak(streak: number, lastActive: string | null, today: string, frozen: readonly string[] = []): number {
   if (lastActive === today) return streak;
-  if (lastActive === addDays(today, -1)) return streak + 1;
+  if (lastActive && lastActive < today && gapCovered(lastActive, today, frozen)) return streak + 1;
   return 1;
 }
 
-/** A streak only survives until the end of the day after the last activity. */
-export function liveStreak(streak: number, lastActive: string | null, today: string): number {
+/** A streak only survives until the end of the day after the last activity (or later when freezes covered the days missed). */
+export function liveStreak(streak: number, lastActive: string | null, today: string, frozen: readonly string[] = []): number {
   if (!lastActive) return 0;
-  return lastActive === today || lastActive === addDays(today, -1) ? streak : 0;
+  if (lastActive >= today) return streak;
+  // Today is not over, so the days that must be covered are those up to yesterday.
+  return gapCovered(lastActive, today, frozen) ? streak : 0;
 }
 
 /**

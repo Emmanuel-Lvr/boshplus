@@ -20,6 +20,7 @@ import { usePremiumStore } from '@/premium/store';
 import { isAvatarId } from '@/avatars';
 import { useSettingsStore } from '@/store/settings';
 import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
+import { MAX_FROZEN_DAYS } from '@/lib/streak-freeze';
 import { mergeMilestoneRecords } from '@/lib/streak-milestones';
 import { useUserStore } from '@/store/user';
 
@@ -47,6 +48,8 @@ const progressAdapter: Adapter = {
       streak: u.streak,
       longestStreak: u.longestStreak,
       lastActive: u.lastActive,
+      freezesEarned: u.freezesEarned,
+      frozenDays: u.frozenDays,
       streakMilestone: u.streakMilestone,
       pathStats: u.pathStats,
       lessonsDone: u.lessonsDone,
@@ -69,6 +72,10 @@ const progressAdapter: Adapter = {
     const longest = nonNegative(doc.longestStreak);
     if (longest !== undefined) patch.longestStreak = longest;
     if (doc.lastActive === null || (typeof doc.lastActive === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(doc.lastActive))) patch.lastActive = doc.lastActive;
+    // Streak freezes: an older app sends none, so this phone's stay; what arrives is checked like everything from the network.
+    const earned = whole(doc.freezesEarned, 100_000);
+    if (earned !== undefined) patch.freezesEarned = earned;
+    if (Array.isArray(doc.frozenDays)) patch.frozenDays = [...new Set(doc.frozenDays.filter((d): d is string => typeof d === 'string' && DAY.test(d)))].sort().slice(-MAX_FROZEN_DAYS);
     // An older app sends no record: this phone's one stays. A record never moves backwards (see mergeMilestoneRecords).
     if (doc.streakMilestone !== undefined) patch.streakMilestone = mergeMilestoneRecords(useUserStore.getState().streakMilestone, doc.streakMilestone);
     if (isObj(doc.pathStats)) patch.pathStats = doc.pathStats;
@@ -301,7 +308,7 @@ export function hasUnsyncedChanges(base: Partial<Record<Adapter['key'], Doc>>): 
  * preferences (language, voice, sounds) stay. Only call this once the data is safely in the account, or the student has agreed.
  */
 export function wipeLocalAccountData(): void {
-  useUserStore.setState({ name: 'Student', avatar: null, email: null, totalXp: 0, xpLedger: {}, streak: 0, longestStreak: 0, lastActive: null, streakMilestone: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
+  useUserStore.setState({ name: 'Student', avatar: null, email: null, totalXp: 0, xpLedger: {}, streak: 0, longestStreak: 0, lastActive: null, freezesEarned: 0, frozenDays: [], streakMilestone: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
   usePapersStore.setState({ best: {}, last: null, sessions: {}, saved: [], downloads: {} });
   useMistakesStore.setState({ items: {}, lastReview: null });
   // Saved AI-written questions are made for this student's lessons and mistakes, so they go too.

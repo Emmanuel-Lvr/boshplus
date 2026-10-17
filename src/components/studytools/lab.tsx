@@ -45,7 +45,7 @@ export function useLab() {
 
 /** The streak the student has on the Home screen (a trial counts towards it, a calculation does not). */
 export function useStreak(): number {
-  return useUserStore((s) => liveStreak(s.streak, s.lastActive, dayKey()));
+  return useUserStore((s) => liveStreak(s.streak, s.lastActive, dayKey(), s.frozenDays));
 }
 
 /* ------------------------------------------------------------------ toasts */

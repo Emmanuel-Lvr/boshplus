@@ -5,7 +5,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { AppState, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountsRoot, useAccountsStatus } from '@/auth/AccountsRoot';
@@ -17,6 +17,7 @@ import { startWidgets } from '@/widgets';
 import { useAcademicStore } from '@/store/academic';
 import { useOnboardingStore } from '@/store/onboarding';
 import { useSessionStore } from '@/store/session';
+import { useUserStore } from '@/store/user';
 import { colors, FONT_ASSETS } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -62,6 +63,16 @@ function RootStack() {
   useEffect(() => {
     warmSounds();
   }, []);
+
+  // A missed day is covered by a streak freeze when the student has one (see src/lib/streak-freeze.ts): checked once the
+  // student's data is loaded and again each time the app comes back to the front, which is when a new day is noticed.
+  useEffect(() => {
+    if (!hydrated || !ready) return;
+    const cover = () => useUserStore.getState().applyStreakFreeze();
+    cover();
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && cover());
+    return () => sub.remove();
+  }, [hydrated, ready]);
 
   // Study reminders keep themselves matching the student's settings for as long as the app is running.
   useEffect(() => startReminders(), []);
