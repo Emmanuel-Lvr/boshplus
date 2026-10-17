@@ -24,6 +24,7 @@ import {
   weekMinutes,
   type HeatCell,
 } from '@/lib/study-time';
+import { hasReport, weeklyReport } from '@/lib/today';
 import { useSettingsStore } from '@/store/settings';
 import { MAX_DAY_MINUTES, MAX_NOTE, minutesByDay, secOf, useStudyLog } from '@/store/studyLog';
 import { useUserStore } from '@/store/user';
@@ -68,6 +69,7 @@ export default function StudyTimeScreen() {
   const grid = useMemo(() => monthGrid(shown.year, shown.month), [shown]);
   const sum = useMemo(() => totals(byDay), [byDay]);
   const week = weekMinutes(today, byDay);
+  const report = useMemo(() => weeklyReport(today, byDay, weeklyGoal), [today, byDay, weeklyGoal]);
   const streak = studyStreak(today, byDay);
 
   const dayName = (key: string, options: Intl.DateTimeFormatOptions) => parse(key).toLocaleDateString(locale, options);
@@ -131,6 +133,50 @@ export default function StudyTimeScreen() {
             </View>
           </Surface>
         </Reveal>
+
+        {/* Last week: how it went against the goal and the week before */}
+        {hasReport(report) ? (
+          <Reveal index={1}>
+            <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
+              <View className="flex-row items-start justify-between">
+                <View>
+                  <Text variant="headline-sm">{t('studytime.lastWeek')}</Text>
+                  <Text variant="body-sm" className="text-on-surface-variant">
+                    {report.changePercent === null ? t('studytime.noWeekBefore') : report.changePercent === 0 ? t('studytime.sameAsBefore') : t(report.changePercent > 0 ? 'studytime.upBy' : 'studytime.downBy', { n: Math.abs(report.changePercent) })}
+                  </Text>
+                </View>
+                <View className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 ${report.goalMet ? 'bg-tertiary-fixed' : 'bg-surface-container'}`}>
+                  <Icon name={report.goalMet ? 'check_circle' : 'flag'} size={14} color={report.goalMet ? colors.tertiary : colors['on-surface-variant']} />
+                  <Text variant="label-sm" weight="800" style={{ color: report.goalMet ? colors.tertiary : colors['on-surface-variant'] }}>
+                    {report.goalMet ? t('studytime.goalMet') : t('studytime.goalMissed')}
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row items-end justify-between" style={{ height: 64 }}>
+                {report.days.map((m, i) => {
+                  const high = Math.max(...report.days, 1);
+                  return (
+                    <View key={i} className="flex-1 items-center justify-end gap-1">
+                      <View style={{ width: 14, height: Math.max(4, Math.round((m / high) * 44)), borderRadius: 4, backgroundColor: m > 0 ? colors.primary : colors['surface-container-high'] }} />
+                      <Text variant="label-sm" className="text-outline">
+                        {weekdays[i].slice(0, 1).toUpperCase()}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+              <View className="flex-row justify-between">
+                <Text variant="label-md" weight="800">
+                  {formatDuration(report.total)}
+                </Text>
+                <Text variant="label-md" className="text-on-surface-variant">
+                  {t('studytime.daysActive', { n: report.activeDays })}
+                  {report.best ? ` · ${t('studytime.bestOn', { day: dayName(report.best.key, { weekday: 'long' }), time: formatDuration(report.best.minutes) })}` : ''}
+                </Text>
+              </View>
+            </Surface>
+          </Reveal>
+        ) : null}
 
         {/* The heat map: six months, one square a day */}
         <Reveal index={1}>

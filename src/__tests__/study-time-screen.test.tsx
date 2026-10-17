@@ -133,6 +133,27 @@ describe('the study time screen', () => {
     expect(textOf(r.root)).toContain('Studied: 20m');
   });
 
+  it('shows last week\'s report against the week before and the goal', () => {
+    const daysAgo = (n: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() - n);
+      return dayKey(d);
+    };
+    // Same weekday last week and the week before that: always inside the last two full weeks.
+    useStudyLog.getState().setMinutes(daysAgo(7), 180);
+    useStudyLog.getState().setMinutes(daysAgo(14), 90);
+    const text = textOf(render().root);
+    expect(text).toContain('Last week');
+    expect(text).toContain('Up 100% on the week before');
+    expect(text).toContain('Goal met');
+    expect(text).toContain('3h');
+  });
+
+  it('shows no report when there was no study in the last two weeks', () => {
+    expect(textOf(render().root)).not.toContain('Goal missed');
+    expect(textOf(render().root)).not.toContain('on the week before');
+  });
+
   it('is written in French', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(render().root);

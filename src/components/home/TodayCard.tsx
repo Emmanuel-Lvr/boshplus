@@ -1,0 +1,97 @@
+import { useRouter } from 'expo-router';
+import { Pressable, View } from 'react-native';
+
+import { Icon } from '@/components/ui/Icon';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Surface } from '@/components/ui/Surface';
+import { TactileButton } from '@/components/ui/TactileButton';
+import { Text } from '@/components/ui/Text';
+import { examDaysLeft } from '@/data/home';
+import { useT } from '@/i18n';
+import { dayKey } from '@/lib/progress';
+import { minutesOf } from '@/lib/study-time';
+import { dueCount, hasReport, reportLine, todayPlan, weeklyReport } from '@/lib/today';
+import { useAcademicProfile } from '@/store/academic';
+import { useRevisionStore } from '@/store/revision';
+import { minutesByDay, secOf, useStudyLog } from '@/store/studyLog';
+import { colors } from '@/theme';
+
+/**
+ * "Today" at a glance: minutes studied against the day's target (the weekly goal spread over seven days), the review cards
+ * due, the days left to the exam, and one button for the most useful next thing. A line underneath sums up last week.
+ */
+export function TodayCard() {
+  const router = useRouter();
+  const t = useT();
+  const profile = useAcademicProfile();
+  const days = useStudyLog((s) => s.days);
+  const weeklyGoal = useStudyLog((s) => s.weeklyGoal);
+  const cards = useRevisionStore((s) => s.cards);
+  const today = dayKey();
+
+  const plan = todayPlan({ minutesToday: minutesOf(secOf(days[today])), weeklyGoal, due: dueCount(cards, today), examDays: examDaysLeft(profile.examDate) });
+  const report = weeklyReport(today, minutesByDay(days), weeklyGoal);
+  const last = reportLine(report, { up: t('today.up', { n: '{n}' }), down: t('today.down', { n: '{n}' }), same: t('today.same') });
+
+  const go = () => router.push(plan.action === 'revise' ? '/revise' : plan.action === 'learn' ? '/learn' : '/study-time');
+  const label = plan.action === 'revise' ? (plan.due === 1 ? t('today.reviewOne') : t('today.reviewMany', { n: plan.due })) : plan.action === 'learn' ? t('today.learn') : t('today.done');
+
+  return (
+    <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
+      <View className="flex-row items-center justify-between">
+        <Text variant="headline-sm">{t('today.title')}</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/study-time')} hitSlop={8} className="flex-row items-center">
+          <Text variant="label-md" className="text-primary">
+            {t('today.details')}
+          </Text>
+          <Icon name="chevron_right" size={18} color={colors.primary} />
+        </Pressable>
+      </View>
+
+      <View className="flex-row items-baseline gap-1.5">
+        <Text variant="display-hero" weight="900" style={{ fontSize: 30, lineHeight: 36, letterSpacing: 0 }}>
+          {plan.done}
+        </Text>
+        <Text variant="body-md" className="text-on-surface-variant">
+          {t('today.minutesOf', { n: plan.target })}
+        </Text>
+        <Text variant="label-md" weight="700" className="ml-auto text-primary">
+          {plan.left === 0 ? t('today.met') : t('today.left', { n: plan.left })}
+        </Text>
+      </View>
+      <ProgressBar value={plan.percent} height={10} />
+
+      {plan.due > 0 || plan.examDays !== null ? (
+        <View className="flex-row flex-wrap gap-1.5">
+          {plan.due > 0 ? (
+            <View className="flex-row items-center gap-1 rounded-full bg-primary-fixed px-2.5 py-1">
+              <Icon name="style" size={14} color={colors.primary} />
+              <Text variant="label-sm" weight="700" className="text-primary">
+                {t('today.due', { n: plan.due })}
+              </Text>
+            </View>
+          ) : null}
+          {plan.examDays !== null ? (
+            <View className="flex-row items-center gap-1 rounded-full bg-secondary-fixed px-2.5 py-1">
+              <Icon name="event" size={14} color={colors.secondary} />
+              <Text variant="label-sm" weight="700" className="text-on-secondary-fixed">
+                {plan.examDays === 1 ? t('today.examOne') : t('today.exam', { n: plan.examDays })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      <TactileButton label={label} trailingIcon="arrow_forward" radius={12} labelWeight="800" onPress={go} />
+
+      {last && hasReport(report) ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/study-time')} className="flex-row items-center gap-1.5 pt-0.5">
+          <Icon name="insights" size={16} color={colors['on-surface-variant']} />
+          <Text variant="body-sm" className="flex-1 text-on-surface-variant">
+            {t('today.lastWeek', { text: last })}
+          </Text>
+        </Pressable>
+      ) : null}
+    </Surface>
+  );
+}

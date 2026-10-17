@@ -11,6 +11,7 @@ import { LevelCard } from '@/components/home/LevelCard';
 import { OllieGreeting } from '@/components/home/OllieGreeting';
 import { QuestBoard } from '@/components/home/QuestBoard';
 import { StoryQuestCard } from '@/components/home/StoryQuestCard';
+import { TodayCard } from '@/components/home/TodayCard';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Card } from '@/components/ui/Card';
@@ -113,6 +114,7 @@ export default function HomeScreen() {
             />
           </View>
           <LevelCard level={level} xp={xp} xpForNextLevel={xpForNextLevel} />
+          <TodayCard />
         </Reveal>
 
         {/* 2. Daily quests: each open one is a shortcut that starts it */}
