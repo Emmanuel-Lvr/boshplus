@@ -116,6 +116,7 @@ function RootStack() {
           <Stack.Screen name="settings" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="study-time" />
+          <Stack.Screen name="study-plan" />
           <Stack.Screen name="discussion" />
           <Stack.Screen name="moderation" />
           <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />

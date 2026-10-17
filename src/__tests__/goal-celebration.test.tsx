@@ -133,7 +133,9 @@ describe('Home looking for a celebration', () => {
     mockPush.mockClear();
     useStudyLog.getState().reset();
   });
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+  });
 
   it('opens the goal celebration once the week is done, and claims it so it never shows twice', () => {
     useStudyLog.getState().setMinutes(dayKey(), 400);

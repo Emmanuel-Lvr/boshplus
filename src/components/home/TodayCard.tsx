@@ -9,9 +9,12 @@ import { Text } from '@/components/ui/Text';
 import { examDaysLeft } from '@/data/home';
 import { useT } from '@/i18n';
 import { addDays, dayKey } from '@/lib/progress';
+import { nextItem } from '@/lib/exam-plan';
+import { planItemLabel } from '@/lib/plan-labels';
 import { heldFreezes } from '@/lib/streak-freeze';
 import { minutesOf } from '@/lib/study-time';
 import { dueCount, hasReport, reportLine, todayPlan, weeklyReport } from '@/lib/today';
+import { planItemHref, useExamPlan } from '@/lib/useExamPlan';
 import { useAcademicProfile } from '@/store/academic';
 import { useRevisionStore } from '@/store/revision';
 import { minutesByDay, secOf, useStudyLog } from '@/store/studyLog';
@@ -40,16 +43,31 @@ export function TodayCard() {
   const report = weeklyReport(today, minutesByDay(days), weeklyGoal);
   const last = reportLine(report, { up: t('today.up', { n: '{n}' }), down: t('today.down', { n: '{n}' }), same: t('today.same') });
 
-  const go = () => router.push(plan.action === 'revise' ? '/revise' : plan.action === 'learn' ? '/learn' : '/study-time');
-  const label = plan.action === 'revise' ? (plan.due === 1 ? t('today.reviewOne') : t('today.reviewMany', { n: plan.due })) : plan.action === 'learn' ? t('today.learn') : t('today.done');
+  // With an exam date there is a plan: the button starts the next thing on today's list. Without one, review comes first, then more study.
+  const examPlan = useExamPlan();
+  const next = nextItem(examPlan?.today ?? null);
+  const nextHref = next ? planItemHref(next) : null;
+  const planned = !!examPlan?.today && examPlan.today.state === 'today';
+  const go = () => router.push((planned ? (nextHref ?? '/study-plan') : plan.action === 'revise' ? '/revise' : plan.action === 'learn' ? '/learn' : '/study-time') as never);
+  const label = planned
+    ? next
+      ? planItemLabel(next, t)
+      : t('today.done')
+    : plan.action === 'revise'
+      ? plan.due === 1
+        ? t('today.reviewOne')
+        : t('today.reviewMany', { n: plan.due })
+      : plan.action === 'learn'
+        ? t('today.learn')
+        : t('today.done');
 
   return (
     <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
       <View className="flex-row items-center justify-between">
         <Text variant="headline-sm">{t('today.title')}</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/study-time')} hitSlop={8} className="flex-row items-center">
+        <Pressable accessibilityRole="button" onPress={() => router.push((planned ? '/study-plan' : '/study-time') as never)} hitSlop={8} className="flex-row items-center">
           <Text variant="label-md" className="text-primary">
-            {t('today.details')}
+            {planned ? t('plan.link') : t('today.details')}
           </Text>
           <Icon name="chevron_right" size={18} color={colors.primary} />
         </Pressable>
