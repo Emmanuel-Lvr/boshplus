@@ -46,18 +46,18 @@ describe('Study Tools inside Profile', () => {
 
   it('opens the toolbox when it is tapped, and leaves the other Profile entries working', () => {
     const r = renderProfile();
-    const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Study Tools') && typeof n.props.onPress === 'function')[0];
+    const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Study Tools.') && typeof n.props.onPress === 'function')[0];
     act(() => {
       row.props.onPress();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/study-tools');
 
-    const academic = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Academic profile') && typeof n.props.onPress === 'function')[0];
+    const academic = r.root.findAll((n) => n.props.accessibilityLabel === 'Open academic profile' && typeof n.props.onPress === 'function')[0];
     act(() => {
       academic.props.onPress();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/academic-profile');
-    const community = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Community') && typeof n.props.onPress === 'function')[0];
+    const community = r.root.findAll((n) => n.props.accessibilityLabel === 'Open community' && typeof n.props.onPress === 'function')[0];
     act(() => {
       community.props.onPress();
     });
