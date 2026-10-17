@@ -42,6 +42,7 @@ const ART_FOR: Record<string, SubjectArtKey> = {
   'al-chem': 'chemistry',
   'al-bio': 'biology',
   'al-cs': 'computing',
+  'al-ict': 'computing',
   'al-econ': 'economics',
   'al-english': 'literature',
   'al-geo': 'geography',

@@ -25,6 +25,24 @@ CURATED = {
         'Biology syllabus for Lower and Upper Sixth Forms (competency-based programme; the file supplied to the project does not name its publisher)',
         'A0710-biology-digest.txt',
     ),
+    'CSC HS Syllabus 8.pdf': (
+        'A0795',
+        'Computer Science',
+        'High School Computer Science teaching syllabus, Inspectorate of Pedagogy in charge of Computer Science, Ministry of Secondary Education, August 2020 (Lower and Upper Sixth)',
+        'A0795-computer-science-digest.txt',
+    ),
+    'ICT_HS-Syllabus-WSS -Buea.pdf': (
+        'A0796',
+        'Information and Communication Technology',
+        'High School ICT teaching syllabus, Inspectorate of Pedagogy in charge of Computer Science, Ministry of Secondary Education, August 2020 (Lower and Upper Sixth)',
+        'A0796-ict-digest.txt',
+    ),
+    'Computer Science Syllabus F3_4_5.pdf': (
+        'O0595',
+        'Computer Science',
+        'Computer Science teaching syllabus for Forms III, IV and V, Inspectorate of Pedagogy in charge of Computer Science, Ministry of Secondary Education, December 2014 (Ordinary Level)',
+        'O0595-computer-science-digest.txt',
+    ),
 }
 # report file -> (level, year)
 REPORTS = {

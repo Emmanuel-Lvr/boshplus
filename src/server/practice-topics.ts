@@ -86,6 +86,36 @@ const BOARD_TOPICS: Record<string, { title: string; hint: string }[]> = {
     { title: 'Prescribed Texts', hint: 'themes, characters and style in the set texts' },
     { title: 'Creative Writing', hint: 'writing stories, poems and other creative pieces' },
   ],
+  A0795: [
+    { title: 'Computer Applications and Socio-economic Implications (Lower Sixth)', hint: 'computer system and devices, communication tools, general purpose applications, ergonomics, green computing, computer crime, copyright, data protection, BCS, IEEE and ACM codes' },
+    { title: 'Software and Operating Systems (Lower Sixth)', hint: 'system and application software, licences, compilation stages, types of OS, process states, scheduling (FCFS, SJF, round robin), deadlock, memory (paging, segmentation, virtual memory), I/O, file systems' },
+    { title: 'Computer Networks, Data Communication and Security (Lower Sixth)', hint: 'LAN, MAN, WAN, topologies, network devices, transmission media, simplex and duplex, malware, firewall, encryption, parity and checksums, OSI and TCP/IP, internet services' },
+    { title: 'Data Structures and Algorithms (Lower Sixth)', hint: 'data types, arrays, records, linked lists, stacks, queues, binary trees, flowcharts and pseudocode, design strategies, sorting and searching, recursion, Big-Oh' },
+    { title: 'Programming (Lower Sixth)', hint: 'language classification, paradigms, OOP concepts, syntax and semantics, variables, loops, functions and procedures, errors and debugging, sorting and searching code' },
+    { title: 'Software Development I (Lower Sixth)', hint: 'development models (waterfall, RAD, spiral, prototype), requirements, design, verification and validation, testing types, project management activities' },
+    { title: 'Computer Science Project (Lower Sixth)', hint: 'starting an IT business, job planning, spreadsheet functions and formulae, RDBMS and SQL basics, HTML with PHP and MySQL, object-oriented programs' },
+    { title: 'Computer Organization and Architecture (Upper Sixth)', hint: 'computer types, RISC and CISC, Von Neumann and Flynn, CPU and memory hierarchy, fetch-decode-execute, interrupts, assembly language and addressing modes' },
+    { title: 'Binary Arithmetic, Logic Gates and Digital Circuits (Upper Sixth)', hint: 'number bases, one\'s and two\'s complement, BCD, logic gates, truth tables, Boolean algebra, De Morgan, Karnaugh maps, adders and flip-flops' },
+    { title: 'Information Systems (Upper Sixth)', hint: 'components of an IS, TPS, MIS, DSS, EIS, GIS, information flow, management levels, data flow diagrams, development phases' },
+    { title: 'Database Systems (Upper Sixth)', hint: 'database types, keys and relationships, joins, referential integrity, ER diagrams, normalisation to BCNF, dependencies, SQL, PHP and MySQL' },
+    { title: 'Software Development II (Upper Sixth)', hint: 'problem-solving strategies, algorithm complexity, finite state machines and Turing machines, SDLC, data collection, testing and test data, debugging, maintenance, Gantt and PERT, critical path' },
+  ],
+  A0796: [
+    { title: 'Computing Systems and Components (Lower Sixth)', hint: 'generations of computers, memory and storage, RISC and CISC, interrupts, operating systems and commands, file formats and compression, troubleshooting, ergonomics' },
+    { title: 'Impacting Society with Digital Technology (Lower Sixth)', hint: 'information systems (TPS, MIS, DSS, EIS, GIS), monitoring and control, automation, AI, AR and VR, effects of ICT, legislation, digital divide, computer crime' },
+    { title: 'Building ICT Systems (Lower Sixth)', hint: 'SDLC models, relational databases, E-R diagrams, normalisation, SQL, testing, binary arithmetic, logic gates and Boolean algebra, UML, algorithms, programming paradigms' },
+    { title: 'Communication, Resource Sharing and Information Security (Upper Sixth)', hint: 'network types and topologies, devices, transmission modes and media, protocols and OSI, internet services, e-commerce, security, HTML, CSS, JavaScript, PHP' },
+    { title: 'Practical Problem Solving in the Digital World (Upper Sixth)', hint: 'project management, spreadsheet formulae and charts, RDBMS, cloud computing (SaaS, PaaS, IaaS), green computing, object-oriented programming, mini projects' },
+  ],
+  O0595: [
+    { title: 'Operating System and Networks (Form 3)', hint: 'network types and topologies, client-server and peer to peer, IP addressing, network equipment, the Internet, ISPs, search engines, social networks, the role of the operating system' },
+    { title: 'Application Packages and Algorithm Concepts (Form 3)', hint: 'word processing and mail merge, spreadsheets, presentations, databases, algorithm characteristics, dry run' },
+    { title: 'Hardware Systems and System Maintenance (Form 4)', hint: 'input and output devices, memory, processor, machine cycle, motherboard, system and application software, logic gates, viruses and antivirus, maintenance' },
+    { title: 'Number Systems and Software Development Tools (Form 4)', hint: 'data and information, number bases and conversion, binary arithmetic, ASCII, units of measurement, file formats, data types, programming languages and paradigms, control structures' },
+    { title: 'Information Systems and Data Resource Management (Form 5)', hint: 'types of information system, system development life cycle, feasibility study, data capture and validation, implementation methods, documentation, databases' },
+    { title: 'Technology and Society, People and Computer Systems (Form 5)', hint: 'effects of computers on health, work and society, computer crime and malware, privacy, ethics, social networks, project management' },
+    { title: 'Software Development and Projects (Form 5)', hint: 'algorithms and pseudocode, complexity, simple code, JavaScript, multimedia, web publishing, graphics, minor projects and reports' },
+  ],
 };
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();

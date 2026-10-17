@@ -46,6 +46,9 @@ example
 docs/gce-syllabuses/official/*.pdf
 # ...except the Biology syllabus: it cannot be re-downloaded (it was supplied to the project), so git must keep it.
 !docs/gce-syllabuses/official/0710-BIOLOGY-Lower-and-Upper-Sixth-Syllabus.pdf
+!docs/gce-syllabuses/official/CSC HS Syllabus 8.pdf
+!docs/gce-syllabuses/official/ICT_HS-Syllabus-WSS -Buea.pdf
+!docs/gce-syllabuses/official/Computer Science Syllabus F3_4_5.pdf
 
 # Production export (expo export)
 /dist

@@ -58,6 +58,7 @@ const GCE_AL = forPath('GCE_AL', [
   { id: 'al-chem', code: '715', name: 'Chemistry', blurb: 'Organic & physical chemistry', key: 'chemistry', icon: 'science' },
   { id: 'al-bio', code: '710', name: 'Biology', blurb: 'Genetics, ecology & physiology', key: 'biology', icon: 'mood' },
   { id: 'al-cs', code: '795', name: 'Computer Science', blurb: 'Algorithms, data & OOP', key: 'compsci', icon: 'terminal', glyph: '</>' },
+  { id: 'al-ict', code: '796', name: 'Information and Communication Technology', blurb: 'Computers, networks, databases & the web', key: 'compsci', icon: 'computer' },
   { id: 'al-econ', code: '725', name: 'Economics', blurb: 'Micro & macro economics', key: 'economics', icon: 'trending_up' },
   { id: 'al-english', code: '735', name: 'Literature in English', blurb: 'Prose, poetry & drama', key: 'english', icon: 'menu_book' },
   { id: 'al-geo', code: '750', name: 'Geography', blurb: 'Physical, human & regional geography', key: 'biology', icon: 'public' },
