@@ -62,7 +62,7 @@ export default function CodeChallengesScreen() {
     <ToolScreen title="Coding challenges" subtitle="Write it, check it, solve it" tool="code" fallback="/study-tools/code">
       <View className="gap-space-lg px-gutter pb-space-xl">
         {/* Progress, with Professor Ollie */}
-        <View className="flex-row items-center gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}>
+        <View className="flex-row items-center gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors.hero, boxShadow: `0 4px 0 0 ${colors['hero-edge']}` }}>
           <View className="min-w-0 flex-1 gap-1.5">
             <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.8)' }}>
               Your progress

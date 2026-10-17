@@ -17,6 +17,8 @@
   --c-outline: 117 118 136;
   --c-tertiary: 94 37 225;
   --c-primary-container: 61 90 254;
+  --c-hero: 47 58 133;
+  --c-hero-edge: 31 38 96;
   --c-on-secondary: 255 255 255;
   --c-on-error-container: 147 0 10;
   --c-surface-container-lowest: 255 255 255;
@@ -112,6 +114,8 @@
     --c-outline: 139 140 163;
     --c-tertiary: 144 104 255;
     --c-primary-container: 61 90 254;
+    --c-hero: 42 49 112;
+    --c-hero-edge: 26 31 77;
     --c-on-secondary: 255 255 255;
     --c-on-error-container: 255 218 214;
     --c-surface-container-lowest: 26 26 43;

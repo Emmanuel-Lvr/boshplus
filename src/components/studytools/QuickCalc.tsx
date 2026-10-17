@@ -41,6 +41,9 @@ export function QuickCalc() {
           accessibilityLabel="Quick calculation"
           autoCapitalize="none"
           autoCorrect={false}
+          // A sum, never a login: without this iOS can offer a saved or "strong" password here right after sign-up.
+          textContentType="none"
+          autoComplete="off"
           spellCheck={false}
           returnKeyType="go"
           onSubmitEditing={() => trimmed !== '' && open()}

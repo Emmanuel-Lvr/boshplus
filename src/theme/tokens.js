@@ -21,6 +21,9 @@ const colors = {
   outline: '#757688',
   tertiary: '#5e25e1',
   'primary-container': '#3d5afe',
+  /** Big hero cards with white text (Study Room, Codes, Premium): a calmer, deeper indigo than primary-container. */
+  hero: '#2f3a85',
+  'hero-edge': '#1f2660',
   'on-secondary': '#ffffff',
   'on-error-container': '#93000a',
   'surface-container-lowest': '#ffffff',
@@ -75,6 +78,9 @@ const darkColors = {
   outline: '#8b8ca3',
   tertiary: '#9068ff',
   'primary-container': '#3d5afe',
+  /** Big hero cards with white text (Study Room, Codes, Premium): a calmer, deeper indigo than primary-container. */
+  hero: '#2a3170',
+  'hero-edge': '#1a1f4d',
   'on-secondary': '#ffffff',
   'on-error-container': '#ffdad6',
   'surface-container-lowest': '#1a1a2b',

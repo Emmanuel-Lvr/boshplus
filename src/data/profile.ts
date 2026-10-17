@@ -13,6 +13,8 @@ export interface WeekDay {
   key: string;
   /** Bar height as a percentage of the tallest day. */
   pct: number;
+  /** XP earned that day (0 for days still to come). */
+  xp: number;
   tip: string;
   today?: boolean;
   future?: boolean;
@@ -26,12 +28,12 @@ export function weekActivity(daily: Record<string, DayLog>, now: Date = new Date
   const max = Math.max(...xps, 1);
 
   const days: WeekDay[] = DAY_NAMES.map((key, i) => {
-    if (i > todayIdx) return { key, pct: 35, tip: `${key}: upcoming`, future: true };
+    if (i > todayIdx) return { key, pct: 35, xp: 0, tip: `${key}: upcoming`, future: true };
     const xp = xps[i];
     const pct = Math.max(6, Math.round((xp / max) * 100));
     return i === todayIdx
-      ? { key, pct, today: true, tip: `${key} (Today): ${xp} XP` }
-      : { key, pct, tip: `${key}: ${xp} XP` };
+      ? { key, pct, xp, today: true, tip: `${key} (Today): ${xp} XP` }
+      : { key, pct, xp, tip: `${key}: ${xp} XP` };
   });
 
   const total = xps.reduce((a, b) => a + b, 0);

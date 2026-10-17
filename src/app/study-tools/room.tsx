@@ -111,7 +111,7 @@ export default function StudyRoomLobby() {
   return (
     <ToolScreen title="Study Room" subtitle="Focus together" tool="room" fallback="/study-tools">
       <View className="gap-space-lg px-gutter pb-space-xl">
-        <View className="gap-space-xs rounded-3xl p-space-md" style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}>
+        <View className="gap-space-xs rounded-3xl p-space-md" style={{ backgroundColor: colors.hero, boxShadow: `0 4px 0 0 ${colors['hero-edge']}` }}>
           <View className="gap-1">
             <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.8)' }}>
               Study together

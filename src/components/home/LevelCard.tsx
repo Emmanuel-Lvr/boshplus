@@ -49,10 +49,11 @@ export function LevelCard({ level, xp, xpForNextLevel }: LevelCardProps) {
         <ProgressBar value={(xp / xpForNextLevel) * 100} height={14} inset={2} gloss gradient={[colors['primary-container'], colors.primary, colors.tertiary]} />
         <View className="flex-row items-center justify-between">
           <Text variant="label-md" weight="700" className="text-on-surface-variant">
-            {`Current: ${xp.toLocaleString('en-US')} XP`}
+            {/* XP inside this level, not the lifetime total shown beside it on Home. */}
+            {`${xp.toLocaleString('en-US')} / ${xpForNextLevel.toLocaleString('en-US')} XP this level`}
           </Text>
           <Text variant="label-md" weight="800" className="text-tertiary">
-            {`Goal: ${xpForNextLevel.toLocaleString('en-US')} XP`}
+            {`Level ${level + 1} next`}
           </Text>
         </View>
       </View>

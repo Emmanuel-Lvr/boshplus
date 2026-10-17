@@ -63,7 +63,7 @@ export default function PremiumScreen() {
       <View className="gap-space-lg px-margin pb-space-md pt-space-md">
         <Reveal index={0}>
         <View className="overflow-hidden rounded-2xl p-space-lg" style={{ boxShadow: shadowMd }}>
-          <LinearGradient colors={[colors['primary-container'], colors.primary, colors.tertiary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+          <LinearGradient colors={[colors.hero, colors['hero-edge']]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <Glow color="rgba(253,199,58,0.2)" size={120} style={{ position: 'absolute', right: -40, bottom: -40 }} />
           <View className="flex-row items-center justify-between gap-space-md">
             <View className="min-w-0 flex-1">

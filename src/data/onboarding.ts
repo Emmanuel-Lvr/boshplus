@@ -142,11 +142,25 @@ export function nextJourneyRoute(step: JourneyStep, a: JourneyAnswers): string {
   return JOURNEY_ROUTE[steps[Math.min(i + 1, steps.length - 1)]];
 }
 
-/** Progress shown in the header: leaves room for the steps that are not built yet. */
+/** The most steps the student could still have, whatever they answer next (an unanswered question counts its longest branch). */
+function longestJourney(a: JourneyAnswers): number {
+  const lengths = (family: JourneyAnswers['family']) => {
+    if (a.family !== null && a.family !== family) return 0;
+    const levels: JourneyAnswers['level'][] = family === 'gce' ? (a.level ? [a.level] : ['o', 'a']) : [null];
+    const statuses: JourneyAnswers['status'][] = a.status ? [a.status] : ['preparing', null];
+    return Math.max(...levels.flatMap((level) => statuses.map((status) => journeySteps({ family, level, status }).length)));
+  };
+  return Math.max(lengths('gce'), lengths('hnd'), lengths('bts'));
+}
+
+/**
+ * Progress shown in the header, with a share left for account creation. Measured against the longest path the student
+ * could still take, so answering a question never makes the bar go backwards (it only jumps ahead when a branch is shorter).
+ */
 export function journeyPercent(step: JourneyStep, a: JourneyAnswers): number {
   const steps = journeySteps(a);
   const i = Math.max(0, steps.indexOf(step));
-  return Math.round(((i + 1) / (steps.length + 1)) * 100);
+  return Math.round(((i + 1) / (longestJourney(a) + 1)) * 100);
 }
 
 /* ---------- Exam target ---------- */
@@ -154,6 +168,25 @@ export function journeyPercent(step: JourneyStep, a: JourneyAnswers): number {
 /** Months a target session can start in: May to July for the GCE, any month for HND and BTS. */
 export const examMonthsFor = (path: AcademicPath | null): readonly number[] => (path === 'GCE_OL' || path === 'GCE_AL' ? [4, 5, 6] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+const sessionOf = (d: Date) => ({ iso: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`, label: `${MONTH_NAMES[d.getMonth()].slice(0, 3)} ${String(d.getFullYear()).slice(2)}` });
+
+/**
+ * The exam sittings the student can aim for, as `YYYY-MM-01` targets: the same months onboarding offers (May to July for the
+ * GCE, any month for HND and BTS), up to two years ahead. A target saved earlier stays in the list, so it always shows as picked.
+ */
+export function upcomingSessions(path: AcademicPath, saved: string | undefined, now = new Date()) {
+  const months = examMonthsFor(path);
+  const list = Array.from({ length: 24 }, (_, i) => new Date(now.getFullYear(), now.getMonth() + i + 1, 1))
+    .filter((d) => months.includes(d.getMonth()))
+    .slice(0, 12)
+    .map(sessionOf);
+  if (saved && /^\d{4}-\d{2}-01$/.test(saved) && !list.some((s) => s.iso === saved)) {
+    const [y, m] = saved.split('-').map(Number);
+    list.unshift(sessionOf(new Date(y, m - 1, 1)));
+  }
+  return list;
+}
 
 /** The session is counted from the first day of the chosen month. */
 export function daysUntilExam(year: number, month: number, now: Date = new Date()): number {

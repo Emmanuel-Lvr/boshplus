@@ -95,8 +95,9 @@ export default function PracticeScreen() {
               <View className="flex-1">
                 <View className="flex-row flex-wrap items-center gap-1.5">
                   <Text variant="label-lg">{exam.name}</Text>
-                  <View className="rounded-full bg-error-container px-2 py-0.5">
-                    <Text variant="label-sm" className="text-on-error-container">
+                  {/* Red only when the exam is close; months away is calm news, not an alarm. */}
+                  <View className={`rounded-full px-2 py-0.5 ${exam.daysLeft <= 30 ? 'bg-error-container' : 'bg-primary-fixed'}`}>
+                    <Text variant="label-sm" className={exam.daysLeft <= 30 ? 'text-on-error-container' : 'text-on-primary-fixed'}>
                       {exam.daysLeft} {exam.daysLeft === 1 ? 'Day' : 'Days'} Left
                     </Text>
                   </View>
@@ -231,7 +232,8 @@ export default function PracticeScreen() {
           </View>
           <View className="flex-row items-end gap-2 pt-2">
             {week.days.map((d, i) => {
-              const tone = d.today ? 'today' : d.future ? 'empty' : 'primary';
+              // A past day with nothing done gets the same quiet stub as a day still to come, so it never looks done.
+              const tone = d.today ? 'today' : d.future || d.xp === 0 ? 'empty' : 'primary';
               return (
                 <View key={d.key} className="flex-1 items-center gap-1">
                   <GrowBar height={Math.round(8 + (d.future ? 0 : d.pct) * 0.48)} delay={300 + i * 60} style={{ width: '100%', backgroundColor: barColor(tone), borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />

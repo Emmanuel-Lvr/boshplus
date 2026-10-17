@@ -158,7 +158,7 @@ export default function CodePlaygroundHome() {
               accessibilityLabel={`Continue ${latest.name}, ${getLanguage(latest.language)?.name}, ${ago(latest.updatedAt)}`}
               onPress={() => open(latest.id)}
               className="gap-space-md rounded-3xl p-space-md"
-              style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}
+              style={{ backgroundColor: colors.hero, boxShadow: `0 4px 0 0 ${colors['hero-edge']}` }}
             >
               <View className="flex-row">
                 <View className="shrink rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.2)', maxWidth: '68%' }}>

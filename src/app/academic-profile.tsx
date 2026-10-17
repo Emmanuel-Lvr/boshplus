@@ -10,7 +10,7 @@ import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { getActiveCourse } from '@/content';
-import { MONTH_NAMES } from '@/data/onboarding';
+import { upcomingSessions } from '@/data/onboarding';
 import { subjectProgress } from '@/data/profile';
 import { useAcademicProfile, useAcademicStore } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
@@ -18,15 +18,6 @@ import { usePapersStore } from '@/store/papers';
 import { useProgress } from '@/store/user';
 import { colors, shadowSm } from '@/theme';
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-/** The next 12 months, as `YYYY-MM-01` targets. */
-function upcomingSessions(now = new Date()) {
-  return Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() + i + 1, 1);
-    return { iso: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`, label: `${MONTH_NAMES[d.getMonth()].slice(0, 3)} ${String(d.getFullYear()).slice(2)}` };
-  });
-}
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -55,7 +46,7 @@ export default function AcademicProfileScreen() {
   const mistakes = useMistakesStore((s) => s.items);
 
   const daysLeft = profile.examDate ? daysUntil(profile.examDate) : null;
-  const sessions = useMemo(() => upcomingSessions(), []);
+  const sessions = useMemo(() => upcomingSessions(profile.path, profile.examDate), [profile.path, profile.examDate]);
 
   // The plan is rebuilt from the profile and progress every time this screen renders.
   const plan = useMemo(() => {

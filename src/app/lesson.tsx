@@ -50,6 +50,8 @@ export default function LessonScreen() {
   if (!ref) return <Redirect href="/(tabs)/learn" />;
   const { lesson, unit, numberInUnit } = ref;
   const inUnit = unit.lessons.length;
+  // The lessons before this one, plus this one once it is finished: a lesson just opened is not shown as done.
+  const doneInUnit = numberInUnit - 1 + (completion === 'idle' ? 0 : 1);
 
   const onComplete = () => {
     if (completion !== 'idle') return;
@@ -75,19 +77,16 @@ export default function LessonScreen() {
       belowHeader={
         <View className="gap-space-xs px-margin py-space-sm" style={{ backgroundColor: glass(0.95), boxShadow: shadowSm }}>
           <View className="flex-row items-center justify-between gap-space-sm">
-            <Pressable accessibilityRole="button" accessibilityLabel="Exit lesson" onPress={() => router.back()} className="h-12 w-12 items-center justify-center rounded-full bg-surface-container">
-              <Icon name="close" size={24} color={colors['on-surface']} />
-            </Pressable>
             <View className="flex-1 gap-1 px-1">
               <View className="flex-row items-center justify-between">
                 <Text variant="label-sm" weight="700">
                   Lesson {numberInUnit} of {inUnit}
                 </Text>
                 <Text variant="label-sm" weight="800" className="text-outline">
-                  {Math.round((numberInUnit / inUnit) * 100)}%
+                  {Math.round((doneInUnit / inUnit) * 100)}% of unit
                 </Text>
               </View>
-              <SegmentedProgress total={inUnit} filled={numberInUnit} />
+              <SegmentedProgress total={inUnit} filled={doneInUnit} />
             </View>
             <View className="flex-row items-center gap-space-xs">
               <ListenButton state={listen.state} size={40} onPress={() => listen.toggle(lessonForSpeech(lesson))} />
