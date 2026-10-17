@@ -17,6 +17,7 @@ import { badgeList, courseMasteryRow, masteryRows, statTiles, weekActivity } fro
 import { LevelRing } from '@/components/profile/LevelRing';
 import { AvatarPicker } from '@/components/profile/AvatarPicker';
 import { MasteryRowView } from '@/components/profile/MasteryRowView';
+import { Group, NavRow } from '@/components/settings/SettingsParts';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { useT } from '@/i18n';
 import { dayKey } from '@/lib/progress';
@@ -26,11 +27,11 @@ import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useActivity } from '@/community/activity';
-import { GrowBar, PressScale, Pulse, Reveal } from '@/components/ui/motion';
+import { GrowBar, Pulse, Reveal } from '@/components/ui/motion';
 import { useProgress, useUserStore, type Progress } from '@/store/user';
 import { colors } from '@/theme';
 
-const CHART_MAX = 112;
+const CHART_MAX = 72;
 
 function HatchedBar({ height }: { height: number }) {
   return (
@@ -71,7 +72,7 @@ function WeeklyChart({ progress }: { progress: Progress }) {
           {tip}
         </Text>
       </View>
-      <View className="flex-row items-end gap-2 pt-2" style={{ height: 160 }}>
+      <View className="flex-row items-end gap-2 pt-2" style={{ height: 120 }}>
         {week.days.map((d, i) => {
           const h = (d.pct / 100) * CHART_MAX;
           return (
@@ -185,90 +186,13 @@ export default function ProfileScreen() {
           </View>
         </Reveal>
 
-        {/* Academic profile: the one place the student's path is shown and changed */}
-        <Reveal index={1}>
-        <PressScale accessibilityRole="button" accessibilityLabel="Open academic profile" onPress={() => router.push('/academic-profile')} scaleTo={0.98}>
-          <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-            <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-fixed">
-              <Icon name={info.icon} size={24} color={colors.primary} />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text variant="label-sm" className="uppercase tracking-wider text-on-surface-variant">
-                Academic Profile
-              </Text>
-              <Text variant="headline-sm" numberOfLines={1}>
-                {info.label}
-              </Text>
-              {specialization ? (
-                <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-                  {specialization.title}
-                </Text>
-              ) : null}
-            </View>
-            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
-          </Surface>
-        </PressScale>
-        </Reveal>
-
-        <Reveal index={2}>
-        <PressScale accessibilityRole="button" accessibilityLabel="Open community" onPress={() => router.push('/community')} scaleTo={0.98}>
-          <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-            <View className="h-11 w-11 items-center justify-center rounded-xl bg-tertiary-fixed">
-              <Icon name="forum" size={24} color={colors.tertiary} />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text variant="headline-sm">{t('profile.communityTitle')}</Text>
-              <Text variant="body-sm" className="text-on-surface-variant">
-                {t('profile.communityBody')}
-              </Text>
-            </View>
-            {news.total > 0 ? (
-              <View accessibilityLabel={t(news.total === 1 ? 'forum.newOne' : 'forum.newMany', { n: news.total })} className="rounded-full bg-primary px-2 py-0.5">
-                <Text variant="label-sm" className="text-on-primary">
-                  {t('forum.newBadge', { n: news.total })}
-                </Text>
-              </View>
-            ) : null}
-            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
-          </Surface>
-        </PressScale>
-        </Reveal>
-
-        {/* Study Tools: calculator, periodic table, converter, formulas, graphs and the chemistry toolkit */}
-        <Reveal index={3}>
-        <PressScale accessibilityRole="button" accessibilityLabel={`${t('profile.toolsTitle')}. ${t('profile.toolsBody')}`} onPress={() => router.push('/study-tools')} scaleTo={0.98}>
-          <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-            <View className="h-11 w-11 items-center justify-center rounded-xl bg-secondary-fixed">
-              <Icon name="calculate" size={24} color={colors.secondary} />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text variant="headline-sm">{t('profile.toolsTitle')}</Text>
-              <Text variant="body-sm" className="text-on-surface-variant">
-                {t('profile.toolsBody')}
-              </Text>
-            </View>
-            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
-          </Surface>
-        </PressScale>
-        </Reveal>
-
-        {/* Study time: heat map, calendar and weekly goal */}
-        <Reveal index={4}>
-        <PressScale accessibilityRole="button" accessibilityLabel={`${t('profile.studyTimeTitle')}. ${t('profile.studyTimeBody')}`} onPress={() => router.push('/study-time')} scaleTo={0.98}>
-          <Surface className="flex-row items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-            <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary-fixed">
-              <Icon name="timer" size={24} color={colors.primary} />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text variant="headline-sm">{t('profile.studyTimeTitle')}</Text>
-              <Text variant="body-sm" className="text-on-surface-variant">
-                {t('profile.studyTimeBody')}
-              </Text>
-            </View>
-            <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
-          </Surface>
-        </PressScale>
-        </Reveal>
+        {/* The places the student goes from here, in one card instead of four */}
+        <Group index={1}>
+          <NavRow icon={info.icon} tone="primary" title="Academic profile" value={info.short} detail={specialization?.title} onPress={() => router.push('/academic-profile')} />
+          <NavRow icon="timer" tone="primary" title={t('profile.studyTimeTitle')} detail={t('profile.studyTimeBody')} onPress={() => router.push('/study-time')} />
+          <NavRow icon="forum" tone="tertiary" title={t('profile.communityTitle')} detail={t('profile.communityBody')} badge={news.total > 0 ? t('forum.newBadge', { n: news.total }) : undefined} onPress={() => router.push('/community')} />
+          <NavRow icon="calculate" tone="secondary" title={t('profile.toolsTitle')} detail={t('profile.toolsBody')} onPress={() => router.push('/study-tools')} />
+        </Group>
 
         <Reveal index={5}>
           <WeeklyChart progress={progress} />
@@ -278,7 +202,7 @@ export default function ProfileScreen() {
         <Reveal index={6} className="flex-row flex-wrap gap-space-sm">
           {stats.map((s) => (
             <View key={s.label} style={{ width: '48.5%' }}>
-              <Surface className="justify-between rounded-xl bg-surface-container-lowest p-space-md" style={{ minHeight: 138 }}>
+              <Surface className="justify-between rounded-xl bg-surface-container-lowest p-space-md" style={{ minHeight: 120 }}>
                 <View className="mb-2 h-9 w-9 items-center justify-center rounded-lg bg-surface-container">
                   <Icon name={s.icon} size={20} color={s.color} />
                 </View>

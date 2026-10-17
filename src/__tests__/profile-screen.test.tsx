@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import ProfileScreen from '@/app/(tabs)/profile';
-import { addDays, dayKey } from '@/lib/progress';
+import { dayKey } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
 import { useStudyLog } from '@/store/studyLog';
@@ -42,7 +42,6 @@ const press = (r: ReactTestRenderer, match: (n: ReactTestInstance) => boolean) =
     found.props.onPress();
   });
 };
-const row = (label: string) => (n: ReactTestInstance) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(label) && typeof n.props.onPress === 'function';
 
 beforeEach(() => {
   mockPush.mockClear();
