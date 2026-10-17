@@ -81,7 +81,8 @@ function RootStack() {
           <Stack.Screen name="tutor" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="scanner" />
           <Stack.Screen name="feedback" />
-          <Stack.Screen name="streak-celebration" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+          {/* A streak milestone: closed with its own button only, never by a stray swipe. */}
+          <Stack.Screen name="streak-celebration" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="paper-results" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="revise" />

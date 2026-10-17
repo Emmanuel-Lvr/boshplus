@@ -15,7 +15,7 @@ import { Glow, Pulse, useCountUp } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { rewardCopy, streakCopy } from '@/data/feedback';
-import { dayKey, shouldCelebrateStreak, xpAtLevel, xpToNext } from '@/lib/progress';
+import { xpAtLevel, xpToNext } from '@/lib/progress';
 import { getActiveCourse } from '@/content';
 import { levelTitle, resumeFor } from '@/data/home';
 import { useAcademicProfile } from '@/store/academic';
@@ -114,7 +114,8 @@ function LevelUpCard({ reward, name, onContinue }: { reward: Reward; name: strin
   );
 }
 
-function StreakCard({ streak, extended, onContinue }: { streak: number; extended: boolean; onContinue: () => void }) {
+/** The streak, for information only: Continue on the card above is the one way on, so the screen has a single main button. */
+function StreakCard({ streak, extended }: { streak: number; extended: boolean }) {
   const copy = streakCopy(streak, extended);
   return (
     <View className="overflow-hidden rounded-xl p-space-md" style={{ boxShadow: shadowMd }}>
@@ -146,7 +147,7 @@ function StreakCard({ streak, extended, onContinue }: { streak: number; extended
         </View>
       </View>
 
-      <View className="mb-space-md gap-2 rounded-lg bg-surface-container-lowest p-3" style={{ boxShadow: shadowSm }}>
+      <View className="gap-2 rounded-lg bg-surface-container-lowest p-3" style={{ boxShadow: shadowSm }}>
         <View className="flex-row items-start gap-3">
           <Image source={images.streak} contentFit="contain" style={{ width: 66, height: 72 }} accessibilityLabel="Ollie holding a streak flame" />
           <View className="min-w-0 flex-1">
@@ -180,16 +181,6 @@ function StreakCard({ streak, extended, onContinue }: { streak: number; extended
         </View>
       </View>
 
-      <TactileButton
-        label="Keep Fire Burning"
-        size="md"
-        onPress={onContinue}
-        radius={12}
-        bgColor={colors['secondary-fixed-dim']}
-        fgColor={colors['on-secondary-fixed']}
-        edgeColor={colors['on-secondary-container']}
-        trailingIcon="local_fire_department"
-      />
     </View>
   );
 }
@@ -224,9 +215,10 @@ export default function FeedbackScreen() {
   const reward = useUserStore((st) => st.lastReward);
   const name = useUserStore((st) => st.name);
   const clearReward = useUserStore((st) => st.clearReward);
-  const markStreakCelebrated = useUserStore((st) => st.markStreakCelebrated);
-  // Read once on arrival: marking it shown below must not take the celebration back mid-screen.
-  const [celebrate] = useState(() => !!reward && shouldCelebrateStreak(reward.streak, useUserStore.getState().streakCelebratedOn, dayKey()));
+  const claimStreakMilestone = useUserStore((st) => st.claimStreakMilestone);
+  // A streak milestone worked out when the streak was updated (see src/lib/streak-milestones.ts). Read once on arrival.
+  const [milestone] = useState(() => reward?.milestone ?? null);
+  const celebrate = !!milestone;
   const hasReward = !!reward;
   const profile = useAcademicProfile();
   const { lessonIds } = useProgress();
@@ -254,18 +246,18 @@ export default function FeedbackScreen() {
     return () => clearTimeout(id);
   }, [hasReward, leveledUp, streakKept, celebrate]);
 
-  // Reaching the 5-day streak: a full-screen celebration rises over this screen once the reward has had a moment to land.
-  // Marked as shown only when it opens, so leaving at once keeps it for the next session today.
+  // A streak milestone: a full-screen celebration rises over this screen once the reward has had a moment to land. It is
+  // claimed only as it opens (leaving at once keeps it for the next session today), and not opened at all if it was
+  // claimed meanwhile, here or on another phone through sync.
   const celebrated = useRef(false);
   useEffect(() => {
-    if (!celebrate || celebrated.current) return;
+    if (!milestone || celebrated.current) return;
     const id = setTimeout(() => {
       celebrated.current = true;
-      markStreakCelebrated();
-      router.push('/streak-celebration');
+      if (claimStreakMilestone(milestone)) router.push({ pathname: '/streak-celebration', params: { days: String(milestone.days) } });
     }, 700);
     return () => clearTimeout(id);
-  }, [celebrate, markStreakCelebrated, router]);
+  }, [milestone, claimStreakMilestone, router]);
 
   // Opened without finishing anything (for example from a stale link): nothing to celebrate.
   if (!reward) return <Redirect href="/(tabs)" />;
@@ -310,7 +302,7 @@ export default function FeedbackScreen() {
     >
       <View className="mt-2 gap-space-lg px-margin pt-4">
         <LevelUpCard reward={reward} name={name} onContinue={done} />
-        <StreakCard streak={reward.streak} extended={reward.streakExtended} onContinue={done} />
+        <StreakCard streak={reward.streak} extended={reward.streakExtended} />
         {next ? <UpNextCard title={next.title} subtitle={next.subtitle} minutes={next.minutesLeft} onStart={startNext} /> : null}
       </View>
     </Screen>

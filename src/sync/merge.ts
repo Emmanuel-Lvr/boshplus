@@ -14,6 +14,7 @@
  */
 
 import { LEGACY_XP_KEY } from '@/lib/progress';
+import { mergeMilestoneRecords } from '@/lib/streak-milestones';
 
 type Json = Record<string, unknown>;
 type Dict<T> = Record<string, T>;
@@ -211,6 +212,8 @@ export function mergeProgress(a: Json, b: Json): Json {
     streak,
     longestStreak: Math.max(num(a.longestStreak), num(b.longestStreak)),
     lastActive,
+    // Which streak milestones have been celebrated, so a second phone does not celebrate the same one again.
+    streakMilestone: mergeMilestoneRecords(a.streakMilestone, b.streakMilestone),
     pathStats,
     lessonsDone,
     scores: mergeBest(a.scores, b.scores),

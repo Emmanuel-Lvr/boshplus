@@ -3,7 +3,6 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 
 import FeedbackScreen from '@/app/feedback';
 import { useAcademicStore } from '@/store/academic';
-import { dayKey } from '@/lib/progress';
 import { useUserStore, type Reward } from '@/store/user';
 
 const mockReplace = jest.fn();
@@ -19,7 +18,7 @@ jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: 
 jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 
-const REWARD: Reward = { xp: 40, totalXp: 540, fromLevel: 4, toLevel: 4, streak: 4, streakExtended: false, answered: 6, correct: 5, source: 'quiz', at: Date.now() };
+const REWARD: Reward = { xp: 40, totalXp: 540, fromLevel: 4, toLevel: 4, streak: 4, streakExtended: false, milestone: null, answered: 6, correct: 5, source: 'quiz', at: Date.now() };
 
 const mounted: ReactTestRenderer[] = [];
 const render = () => {
@@ -44,7 +43,7 @@ beforeEach(() => {
   mockPush.mockClear();
   mockParams = {};
   useAcademicStore.setState({ profile: { path: 'GCE_AL', subjects: ['al-math'] } });
-  useUserStore.setState({ lastReward: REWARD, lessonsDone: [], streakCelebratedOn: null });
+  useUserStore.setState({ lastReward: REWARD, lessonsDone: [], streakMilestone: null });
 });
 afterEach(() => mounted.splice(0).forEach((r) => act(() => r.unmount())));
 
@@ -80,15 +79,19 @@ describe('the reward screen leads somewhere', () => {
     expect(textOf(render().root)).not.toContain('Start next lesson');
   });
 
+  it('has one way on from the reward: the streak card is information, not a second Continue', () => {
+    expect(textOf(render().root)).not.toContain('Keep Fire Burning');
+  });
+
   it('still closes to where it was going', () => {
     mockParams = { to: '/(tabs)/learn' };
     const r = render();
-    pressText(r, 'Keep Fire Burning');
+    pressText(r, 'Continue');
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/learn');
   });
 });
 
-describe('the 5-day streak celebration', () => {
+describe('streak milestone celebrations', () => {
   beforeEach(() => {
     jest.useFakeTimers();
   });
@@ -96,28 +99,43 @@ describe('the 5-day streak celebration', () => {
     jest.useRealTimers();
   });
   const wait = () => act(() => void jest.advanceTimersByTime(1000));
+  const due = (days: number) => ({ days, runStart: '2026-01-01' });
 
-  it('opens over the reward on the day the streak reaches 5, and only once that day', () => {
-    useUserStore.setState({ lastReward: { ...REWARD, streak: 5, streakExtended: true } });
-    render();
-    wait();
-    expect(mockPush).toHaveBeenCalledWith('/streak-celebration');
-    expect(useUserStore.getState().streakCelebratedOn).toBe(dayKey());
+  for (const days of [5, 10, 15, 25, 30, 50, 100]) {
+    it(`opens the ${days}-day celebration over the reward, once`, () => {
+      useUserStore.setState({ lastReward: { ...REWARD, streak: days, streakExtended: true, milestone: due(days) } });
+      render();
+      wait();
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith({ pathname: '/streak-celebration', params: { days: String(days) } });
+      expect(useUserStore.getState().streakMilestone).toEqual(due(days));
 
-    // A second session the same day still has a 5-day streak, but it has been celebrated already.
-    mockPush.mockClear();
-    render();
-    wait();
-    expect(mockPush).not.toHaveBeenCalled();
-  });
+      // The reward screen shown again (back, a re-render, the app reopened on it) does not celebrate again.
+      mockPush.mockClear();
+      mounted.splice(0).forEach((r) => act(() => r.unmount()));
+      render();
+      wait();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+  }
 
-  it('does not open for other streak lengths', () => {
-    for (const streak of [1, 4, 6, 7]) {
-      useUserStore.setState({ lastReward: { ...REWARD, streak, streakExtended: true }, streakCelebratedOn: null });
+  it('opens nothing when the reward has no milestone', () => {
+    for (const streak of [1, 4, 6, 9]) {
+      useUserStore.setState({ lastReward: { ...REWARD, streak, streakExtended: true, milestone: null } });
       render();
       wait();
       mounted.splice(0).forEach((r) => act(() => r.unmount()));
     }
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('opens nothing when another phone celebrated it first (synced while the reward was showing)', () => {
+    useUserStore.setState({ lastReward: { ...REWARD, streak: 10, streakExtended: true, milestone: due(10) } });
+    render();
+    act(() => {
+      useUserStore.setState({ streakMilestone: due(10) });
+    });
+    wait();
     expect(mockPush).not.toHaveBeenCalled();
   });
 });

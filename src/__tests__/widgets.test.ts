@@ -137,7 +137,7 @@ describe('what the widget says (the states of the Stitch board)', () => {
       ctaIcon: 'bolt.fill',
       url: 'boshplus://practice',
       smallEyebrow: 'STREAK SAFE!',
-      smallTitle: '12 Days secured. 2 more for 14!',
+      smallTitle: '12 Days secured. 3 more for 15!',
       smallCta: 'Daily Hub',
       doneToday: true,
     });
@@ -277,11 +277,13 @@ describe('moments the widget used to miss', () => {
   });
 
   it('cheers a milestone the moment the streak reaches it, not only when the whole goal is done', () => {
-    // Studied a little today: the streak is now 7, a milestone, with the goal still open.
-    const p = widgetPropsAt(input({ streak: 7, longestStreak: 7, lastActive: FRI, daily: { [FRI]: withPath(2, 0) } }), at(2026, 10, 9, 15));
+    // Studied a little today: the streak is now 10, a milestone (every five days, as in the app), with the goal still open.
+    const p = widgetPropsAt(input({ streak: 10, longestStreak: 10, lastActive: FRI, daily: { [FRI]: withPath(2, 0) } }), at(2026, 10, 9, 15));
     expect(p).toMatchObject({ mood: 'inProgress', eyebrow: 'MILESTONE REACHED!', smallEyebrow: 'MILESTONE!' });
-    // Yesterday's 7 is not today's milestone yet.
-    expect(widgetPropsAt(input({ streak: 7, longestStreak: 7, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('GOOD MORNING, AMINA!');
+    // Yesterday's 10 is not today's milestone yet.
+    expect(widgetPropsAt(input({ streak: 10, longestStreak: 10, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('GOOD MORNING, AMINA!');
+    // 7 is no longer a milestone: the widget and the app's celebration agree.
+    expect(widgetPropsAt(input({ streak: 7, longestStreak: 7, lastActive: FRI, daily: { [FRI]: withPath(2, 0) } }), at(2026, 10, 9, 15)).eyebrow).not.toBe('MILESTONE REACHED!');
   });
 
   it('asks for no lesson from a student who has finished every lesson', () => {
@@ -310,10 +312,11 @@ describe('streak logic', () => {
 
   it('celebrates a milestone, and names a nearby one on the small widget', () => {
     const done = (streak: number) => widgetPropsAt(input({ streak, longestStreak: streak, lastActive: FRI, daily: { [FRI]: withPath(10, 1) } }), at(2026, 10, 9));
-    expect(done(14)).toMatchObject({ pose: 'celebrate', eyebrow: 'MILESTONE REACHED!', smallEyebrow: 'MILESTONE!', smallTitle: '14 days in a row. Well done!' });
-    expect(done(12)).toMatchObject({ pose: 'trophy', smallTitle: '12 Days secured. 2 more for 14!' });
-    expect(done(16).smallTitle).toBe('16 Days secured. 5 more for 21!');
-    expect(done(40).smallTitle).toBe('40 Days secured today. Nice work!');
+    expect(done(15)).toMatchObject({ pose: 'celebrate', eyebrow: 'MILESTONE REACHED!', smallEyebrow: 'MILESTONE!', smallTitle: '15 days in a row. Well done!' });
+    expect(done(12)).toMatchObject({ pose: 'trophy', smallTitle: '12 Days secured. 3 more for 15!' });
+    expect(done(16).smallTitle).toBe('16 Days secured. 4 more for 20!');
+    expect(done(40).smallTitle).toBe('40 days in a row. Well done!');
+    expect(done(41).smallTitle).toBe('41 Days secured. 4 more for 45!');
   });
 
   it('greets by the time of day', () => {

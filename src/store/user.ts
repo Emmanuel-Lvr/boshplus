@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { AcademicPath } from '@/academic';
 import { lessonIdsForPath } from '@/content';
+import { claimMilestone, dueMilestone, isClaimed, type DueMilestone, type MilestoneRecord } from '@/lib/streak-milestones';
 import { addDays, advanceStreak, dayKey, earnedLedger, LEGACY_XP_KEY, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 
@@ -43,6 +44,8 @@ export interface Reward {
   streak: number;
   /** True when this was the first activity of the day. */
   streakExtended: boolean;
+  /** A streak milestone (5, 10, 15 … days) reached and not celebrated yet, worked out when the streak was updated. */
+  milestone: DueMilestone | null;
   answered: number;
   correct: number;
   source: 'quiz' | 'paper' | 'review' | 'lesson' | 'trial';
@@ -84,12 +87,13 @@ interface UserState {
   daily: Record<string, DayLog>;
   /** Hand-off to the feedback screen; not persisted. */
   lastReward: Reward | null;
-  /** Local day the 5-day streak celebration was last shown, so it pops up once (see `shouldCelebrateStreak`). Kept on this phone only. */
-  streakCelebratedOn: string | null;
+  /** The streak milestone last celebrated, so none is shown twice (see src/lib/streak-milestones.ts). Synced with the account. */
+  streakMilestone: MilestoneRecord | null;
   completeSession: (input: SessionInput) => Reward;
   completeLesson: (id: string, xp: number, academicPath: AcademicPath) => Reward;
   clearReward: () => void;
-  markStreakCelebrated: () => void;
+  /** Records `due` as shown. Returns false when it was already claimed (here, or by another phone through sync): then it is not shown. */
+  claimStreakMilestone: (due: DueMilestone) => boolean;
   /** Adds XP outside a study session (for example onboarding): no streak, no daily log. */
   grantXp: (xp: number) => void;
   setName: (name: string) => void;
@@ -140,6 +144,7 @@ function apply(state: UserState, input: SessionInput, extra: { lessonId?: string
     toLevel: levelFor(totalXp),
     streak,
     streakExtended: state.lastActive !== today,
+    milestone: dueMilestone(streak, today, state.streakMilestone),
     answered: input.answered,
     correct: input.correct,
     source: input.source,
@@ -187,7 +192,7 @@ export const useUserStore = create<UserState>()(
       scores: {},
       daily: {},
       lastReward: null,
-      streakCelebratedOn: null,
+      streakMilestone: null,
       completeSession: (input) => {
         const { reward, patch } = apply(get(), input);
         set(patch);
@@ -201,7 +206,12 @@ export const useUserStore = create<UserState>()(
         return reward;
       },
       clearReward: () => set({ lastReward: null }),
-      markStreakCelebrated: () => set({ streakCelebratedOn: dayKey() }),
+      claimStreakMilestone: (due) => {
+        const record = get().streakMilestone;
+        if (isClaimed(due, record)) return false;
+        set({ streakMilestone: claimMilestone(record, due) });
+        return true;
+      },
       grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp, xpLedger: earnedLedger(s.xpLedger, s.deviceId, xp) })),
       setName: (name) => set({ name }),
       setAvatar: (avatar) => set({ avatar }),
@@ -215,7 +225,7 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'boshplus-user',
-      version: 4,
+      version: 5,
       migrate: (old, version) => {
         let next = (old ?? {}) as Record<string, unknown>;
         // v1 counted questions across every path, so those totals cannot be assigned to one path: they are dropped.
@@ -242,10 +252,15 @@ export const useUserStore = create<UserState>()(
             ),
           };
         }
+        // v4 had a 5-day-only celebration marked by day; milestones are now recorded per streak run.
+        if (version < 5) {
+          const { streakCelebratedOn: _old, ...rest } = next;
+          next = { ...rest, streakMilestone: null };
+        }
         return next as never;
       },
       storage: createJSONStorage(() => appStorage),
-      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setAvatar: _h, markStreakCelebrated: _i, ...rest }) => rest,
+      partialize: ({ lastReward: _lastReward, completeSession: _a, completeLesson: _b, clearReward: _c, grantXp: _d, setName: _e, setEmail: _f, recordScore: _g, setAvatar: _h, claimStreakMilestone: _i, ...rest }) => rest,
     },
   ),
 );

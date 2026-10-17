@@ -1,4 +1,5 @@
 import { missionTasks, todayFor, type HomeHref } from '@/data/home';
+import { isStreakMilestone, STREAK_MILESTONE_STEP } from '@/lib/streak-milestones';
 import { addDays, dayKey, levelFor, liveStreak, xpAtLevel, xpToNext } from '@/lib/progress';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
@@ -207,9 +208,8 @@ const SIGNED_OUT: OllieWidgetProps = {
 /** What the widget shows when nobody is signed in: nothing about any student. */
 export const signedOutProps = (): OllieWidgetProps => ({ ...SIGNED_OUT });
 
-/** Streak lengths worth a cheer. */
-export const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
-export const nextMilestone = (streak: number) => MILESTONES.find((m) => m > streak);
+/** Streak lengths worth a cheer: every five days, the same as the app's celebration screen (see src/lib/streak-milestones.ts). */
+export const nextMilestone = (streak: number) => (Math.floor(Math.max(streak, 0) / STREAK_MILESTONE_STEP) + 1) * STREAK_MILESTONE_STEP;
 
 /** A time-of-day greeting for the student, with the icon that goes with it. */
 export function greetingFor(hour: number, name: string): { text: string; icon: SFSymbol } {
@@ -273,7 +273,7 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   // Done: the green victory card. A streak length worth a cheer gets the celebrating Ollie, and a nearby one is named.
   if (goalDone) {
     const xp = dayLog?.xp ?? 0;
-    const milestone = MILESTONES.includes(streak);
+    const milestone = isStreakMilestone(streak);
     const next = nextMilestone(streak);
     const toNext = next ? next - streak : undefined;
     return {
@@ -401,7 +401,7 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   const levelUp = lessonLeft && !!lessonXp && lessonXp >= xpToLevel;
   const style: StreakStyle = activeToday ? 'check' : 'flame';
   // A streak that has just reached a milestone is cheered the moment it happens, not only once the whole goal is done.
-  const milestoneNow = activeToday && MILESTONES.includes(streak);
+  const milestoneNow = activeToday && isStreakMilestone(streak);
   return {
     ...base,
     ...questBits,

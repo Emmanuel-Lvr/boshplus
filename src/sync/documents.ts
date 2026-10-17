@@ -18,6 +18,7 @@ import { usePremiumStore } from '@/premium/store';
 import { isAvatarId } from '@/avatars';
 import { useSettingsStore } from '@/store/settings';
 import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
+import { mergeMilestoneRecords } from '@/lib/streak-milestones';
 import { useUserStore } from '@/store/user';
 
 import type { Adapter, Doc } from './engine';
@@ -44,6 +45,7 @@ const progressAdapter: Adapter = {
       streak: u.streak,
       longestStreak: u.longestStreak,
       lastActive: u.lastActive,
+      streakMilestone: u.streakMilestone,
       pathStats: u.pathStats,
       lessonsDone: u.lessonsDone,
       scores: u.scores,
@@ -65,6 +67,8 @@ const progressAdapter: Adapter = {
     const longest = nonNegative(doc.longestStreak);
     if (longest !== undefined) patch.longestStreak = longest;
     if (doc.lastActive === null || (typeof doc.lastActive === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(doc.lastActive))) patch.lastActive = doc.lastActive;
+    // An older app sends no record: this phone's one stays. A record never moves backwards (see mergeMilestoneRecords).
+    if (doc.streakMilestone !== undefined) patch.streakMilestone = mergeMilestoneRecords(useUserStore.getState().streakMilestone, doc.streakMilestone);
     if (isObj(doc.pathStats)) patch.pathStats = doc.pathStats;
     if (Array.isArray(doc.lessonsDone)) patch.lessonsDone = doc.lessonsDone.filter((id): id is string => typeof id === 'string');
     if (isObj(doc.scores)) patch.scores = doc.scores;
@@ -226,7 +230,7 @@ export function hasUnsyncedChanges(base: Partial<Record<Adapter['key'], Doc>>): 
  * preferences (language, voice, sounds) stay. Only call this once the data is safely in the account, or the student has agreed.
  */
 export function wipeLocalAccountData(): void {
-  useUserStore.setState({ name: 'Student', avatar: null, email: null, totalXp: 0, xpLedger: {}, streak: 0, longestStreak: 0, lastActive: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
+  useUserStore.setState({ name: 'Student', avatar: null, email: null, totalXp: 0, xpLedger: {}, streak: 0, longestStreak: 0, lastActive: null, streakMilestone: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
   usePapersStore.setState({ best: {}, last: null, sessions: {}, saved: [], downloads: {} });
   useMistakesStore.setState({ items: {}, lastReview: null });
   // Saved AI-written questions are made for this student's lessons and mistakes, so they go too.

@@ -1,3 +1,4 @@
+import { STREAK_MILESTONE_STEP } from '@/lib/streak-milestones';
 import type { Reward } from '@/store/user';
 
 const SOURCE_TAG: Record<Reward['source'], string> = {
@@ -31,12 +32,10 @@ export function rewardCopy(r: Reward, name: string) {
   };
 }
 
-/** Streak lengths worth celebrating, in order. */
-const MILESTONES = [3, 7, 14, 21, 30, 60, 100, 365];
-
+/** Streak milestones are every five days, the same as the celebration screen (see src/lib/streak-milestones.ts). */
 export function streakCopy(streak: number, extended: boolean) {
-  const reached = [...MILESTONES].reverse().find((m) => streak >= m) ?? 0;
-  const next = MILESTONES.find((m) => m > streak) ?? streak;
+  const reached = Math.floor(Math.max(streak, 0) / STREAK_MILESTONE_STEP) * STREAK_MILESTONE_STEP;
+  const next = reached + STREAK_MILESTONE_STEP;
   const start = reached || 0;
   const pct = next === start ? 100 : Math.round(((streak - start) / (next - start)) * 100);
   return {
