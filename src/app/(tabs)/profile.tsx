@@ -1,32 +1,32 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
+import { images } from '@/assets';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { getSpecialization, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
 import { levelTitle } from '@/data/home';
-import { badgeList, courseMasteryRow, masteryRows, statTiles, weekActivity } from '@/data/profile';
-import { LevelRing } from '@/components/profile/LevelRing';
+import { rankArt } from '@/ranks';
+import { badgeList, courseMasteryRow, masteryRows, statTiles, streakLine, weekActivity } from '@/data/profile';
 import { AvatarPicker } from '@/components/profile/AvatarPicker';
 import { MasteryRowView } from '@/components/profile/MasteryRowView';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { useT } from '@/i18n';
-import { dayKey } from '@/lib/progress';
-import { formatDuration, weekMinutes } from '@/lib/study-time';
-import { minutesByDay, useStudyLog } from '@/store/studyLog';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useActivity } from '@/community/activity';
 import { GrowBar, PressScale, Pulse, Reveal } from '@/components/ui/motion';
+import { usePremium } from '@/premium/store';
 import { useProgress, useUserStore, type Progress } from '@/store/user';
 import { colors } from '@/theme';
 
@@ -105,30 +105,16 @@ function WeeklyChart({ progress }: { progress: Progress }) {
   );
 }
 
-const CARD_BG = ['#1c1b4b', '#2b2478', '#15143a'] as const;
-const ON_CARD = '#ffffff';
-const ON_CARD_SOFT = 'rgba(255,255,255,0.72)';
-
-/** One line of the identity card: a small coloured icon and a sentence. */
-function Fact({ icon, color, text }: { icon: string; color: string; text: string }) {
-  return (
-    <View className="flex-row items-center gap-2">
-      <Icon name={icon} size={16} color={color} />
-      <Text variant="label-md" weight="700" numberOfLines={1} className="shrink" style={{ color: ON_CARD_SOFT }}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
 export default function ProfileScreen() {
   const router = useRouter();
   const t = useT();
   const progress = useProgress();
   const avatar = useUserStore((s) => s.avatar);
   const [pickingAvatar, setPickingAvatar] = useState(false);
+  const premium = usePremium();
   const news = useActivity();
   const { name, streak, level, xp, xpForNextLevel, totalXp } = progress;
+  const levelPct = (xp / xpForNextLevel) * 100;
   const bestScores = usePapersStore((st) => st.best);
   const mistakeItems = useMistakesStore((st) => st.items);
   const profile = useAcademicProfile();
@@ -141,48 +127,80 @@ export default function ProfileScreen() {
     return [...(lessonRow ? [lessonRow] : []), ...masteryRows(profile.path, bestScores, mistakeItems)];
   }, [profile.path, profile.subjects, bestScores, mistakeItems, progress.lessonIds, progress.scores]);
   const badges = badgeList(progress);
-  const rank = levelTitle(level);
-  const days = useStudyLog((st) => st.days);
-  const weekStudy = weekMinutes(dayKey(), minutesByDay(days));
 
   return (
     <Screen header={<AppHeader streak={streak} level={level} onOpenSettings={() => router.push('/settings')} />} bottomPad={24}>
       <View className="gap-space-md px-gutter pb-space-lg">
-        {/* Identity */}
+        {/* Profile card */}
         <Reveal index={0}>
-          <View style={{ borderRadius: 28, overflow: 'hidden', boxShadow: '0 10px 24px rgba(28,27,75,0.28)' }}>
-            <LinearGradient colors={CARD_BG} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20, gap: 18 }}>
-              <View className="flex-row items-center gap-3.5">
-                <StudentAvatar id={avatar} size={68} ring />
-                <View className="min-w-0 flex-1 gap-0.5">
-                  <Text variant="headline-md" weight="800" numberOfLines={1} style={{ color: ON_CARD }}>
-                    {name}
-                  </Text>
-                  <Text variant="body-sm" numberOfLines={2} style={{ color: ON_CARD_SOFT }}>
-                    {specialization ? `${rank.title} · ${info.short} · ${specialization.title}` : `${rank.title} · ${info.label}`}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('avatar.change')}
-                  onPress={() => setPickingAvatar(true)}
-                  hitSlop={8}
-                  className="h-9 w-9 items-center justify-center rounded-full"
-                  style={{ backgroundColor: 'rgba(255,255,255,0.14)', alignSelf: 'flex-start' }}
+        <Surface className="gap-space-sm overflow-hidden rounded-xl bg-surface-container-lowest p-space-md">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-space-sm">
+              {/* The student's own picture: tapping it opens the picker. */}
+              <Pressable accessibilityRole="button" accessibilityLabel={t('avatar.change')} onPress={() => setPickingAvatar(true)} hitSlop={6}>
+                <StudentAvatar id={avatar} size={52} />
+                <View
+                  className="absolute bottom-0 right-0 h-5 w-5 items-center justify-center rounded-full bg-primary"
+                  style={{ boxShadow: `0 0 0 2px ${colors['surface-container-lowest']}` }}
                 >
-                  <Icon name="edit" size={18} color={ON_CARD} />
-                </Pressable>
-              </View>
-              <View className="flex-row items-center gap-4">
-                <LevelRing percent={(xp / xpForNextLevel) * 100} level={level} />
-                <View className="min-w-0 flex-1 gap-1.5">
-                  <Fact icon="local_fire_department" color="#FF9F43" text={streak > 0 ? `${streak}-day streak` : 'No streak yet'} />
-                  <Fact icon="bolt" color="#FFD166" text={`${totalXp.toLocaleString('en-US')} XP · ${Math.max(0, xpForNextLevel - xp)} to Level ${level + 1}`} />
-                  <Fact icon="timer" color="#7DD3FC" text={t('profile.weekTime', { time: formatDuration(weekStudy) })} />
+                  <Icon name="edit" size={12} color={colors['on-primary']} />
                 </View>
+              </Pressable>
+              <View>
+                <View className="flex-row items-center gap-1.5">
+                  <Text variant="headline-sm">{name}</Text>
+                  <Image source={rankArt(level)} contentFit="contain" style={{ width: 24, height: 24 }} accessibilityLabel={`${levelTitle(level).title} rank`} />
+                  <View className="rounded-full bg-surface-container px-2 py-0.5">
+                    <Text variant="label-sm" weight="700" className="text-primary">
+                      Lv {level}
+                    </Text>
+                  </View>
+                </View>
+                <Text variant="body-sm" className="text-on-surface-variant">
+                  {totalXp.toLocaleString('en-US')} Total XP
+                </Text>
               </View>
-            </LinearGradient>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/premium')}
+              className="rounded-full bg-secondary-container px-2.5 py-1"
+              style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
+            >
+              <Text variant="label-sm" weight="900" className="tracking-wide text-on-secondary-container">
+                {premium ? t('profile.premium') : t('profile.freePlan')}
+              </Text>
+            </Pressable>
           </View>
+
+          <View className="flex-row items-center justify-between rounded-lg bg-surface-container-low px-3 py-2">
+            <View className="flex-1 flex-row items-center gap-2">
+              {progress.streak === 0 ? (
+                <Image source={images.sleepy} contentFit="contain" style={{ width: 44, height: 42, marginVertical: -6 }} accessibilityLabel="Ollie is sleepy" />
+              ) : (
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-secondary/15">
+                  <Icon name="local_fire_department" size={18} color={colors.secondary} />
+                </View>
+              )}
+              <Text variant="label-md" weight="700" className="flex-1">
+                {streakLine(progress)}
+              </Text>
+            </View>
+            {progress.activeToday ? <Icon name="check_circle" size={18} color={colors.secondary} /> : null}
+          </View>
+
+          <View className="gap-1.5 pt-1">
+            <View className="flex-row items-center justify-between">
+              <Text variant="label-sm" className="text-on-surface-variant">
+                {xp.toLocaleString('en-US')} / {xpForNextLevel.toLocaleString('en-US')} XP
+              </Text>
+              <Text variant="label-sm" weight="700" className="text-primary">
+                {xpForNextLevel - xp} XP to Level {level + 1}
+              </Text>
+            </View>
+            <ProgressBar value={levelPct} height={12} gloss />
+          </View>
+        </Surface>
         </Reveal>
 
         {/* Academic profile: the one place the student's path is shown and changed */}
