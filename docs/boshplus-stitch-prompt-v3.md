@@ -1,7 +1,7 @@
-# BoshPlus: Google Stitch Prompt (v3, matches the app as built)
+# BoshPlus: Google Stitch Prompt (v3, every screen and function of the app as built)
 
 How to use: set Stitch to **Mobile** (iPhone 15 Pro size, 393 x 852). Paste PART 1 first, with the Professor Ollie owl image attached as a reference.
-Then paste each batch (PART 2 to PART 14) as its own generation, in order. After each batch, refine with short edits such as
+Then paste each batch (PART 2 to PART 16) as its own generation, in order. After each batch, refine with short edits such as
 "same owl as before" or "make cards rounder". Ask for light mode first, then say "now the dark-mode version of the same screens".
 Stitch makes static screens, so motion is described as key frames (pressed, correct, wrong, celebration).
 
@@ -246,6 +246,64 @@ PROFILE: Profile > Academic profile > Study plan / Change path; Profile > Study 
 REWARD EVENTS (pop up over any screen): Level up, Streak milestone, Goal celebration, Streak freeze, Quest chest.
 LIMITS: free limit reached > Paywall > Premium.
 Colour the nodes by area (onboarding, learn, practice, tutor, community, profile, settings, rewards) and mark the five tab-bar roots.
+```
+
+---
+
+## PART 15: SCREENS AND DETAILS THE EARLIER PARTS DID NOT SPELL OUT (paste after Part 14)
+
+```text
+Using the BoshPlus system, design these remaining screens and states, one frame each:
+ONBOARDING EXTRAS
+- "Journey" intro screen before the path steps: label "LET'S BUILD IT" (new student) or "PICK UP WHERE YOU LEFT OFF" (returning), Ollie, one primary button.
+- "Which level are you on?" screen (Beginner / Intermediate / Advanced cards) used to set the starting difficulty.
+- Exam date screen with the "No problem!" state when the student has no exam date yet (friendly Ollie, "Set it later" button).
+- Log-in error states (wrong password, no internet), sign-up validation errors, "Sign in on a new phone: your progress comes back" restore message.
+- Notification permission prompt (Ollie asks to remind you to study) and the "alerts are blocked, open phone settings" hint.
+LEARNING EXTRAS
+- Lesson "feedback" screen after a lesson (how did it go? thumbs, "Start next lesson", "Continue").
+- Lesson search results (Learn tab search): lessons and topics with subject chips.
+- Practice-with-papers shortcut from Learn when a course has no lessons yet.
+- Revision session summary: cards done, retention %, next review date, streak.
+- Daily Trial (Study Lab): timed round screens (question, timer bar, lives), "Round complete" with score, XP, "Play another round".
+- Lab: rank ladder (Rookie, Learner, Scholar, Knight, Champion, Master, Legend) with the current rank highlighted and what unlocks next.
+- Quest chest and badge-unlock toasts.
+STUDY TOOLS EXTRAS
+- Element detail sheet, Formula detail screen (formula, variables table, worked example), unit-converter categories list.
+- Code Playground: code arrange (drag lines into order) play screen, code predict (what does this print?) screen, challenge detail with test cases, "New challenge: Ollie writes one for you" form (Language, Level, Topic) and the result screen with pass/fail per test and "+10 XP".
+- Study Room set-up: Subject, Focus length, Break length, Rounds, "Study alone" and "Start a room"; live room with a room code (for example K7M 3QP) to share, member list, shared focus and break phases, "Leave".
+PAPERS EXTRAS
+- Past papers filter sheet; paper result with per-question review and "Try this paper again" / "Back to practice papers"; HND past papers with search ("normalisation, BCD, Laplace"), year chips, "National exams, Cameroon" header, and the HND question detail with answer reveal.
+COMMUNITY EXTRAS
+- Discussion thread with answer composer, upvote, "choose as answer" (asker only), report sheet with reasons; forum empty and offline states; safety notice (no personal details).
+SYSTEM SCREENS AND STATES
+- Privacy Policy and Terms (numbered section cards, "Last updated").
+- Offline banner and retry cards on every network screen; loading skeletons; error toasts.
+- Cloud backup states (backed up just now, never backed up, backup failed) and restore on login.
+- Streak freeze: where freezes are earned and held (small snowflake counter near the streak), and the "freeze used" card.
+- Weekly report card (Monday): minutes studied, XP, best day, streak, one suggestion, "See details".
+- Phone widget (home screen): small Ollie widget showing streak and next lesson, in light and dark.
+- Phone push notifications: study reminder, streak alert, "someone answered your question", "your answer was chosen".
+- Dark-mode version and French-language version of Home, Quiz and Settings.
+```
+
+---
+
+## PART 16: FUNCTION CHECKLIST (paste with Part 14 so Stitch shows every function somewhere)
+
+```text
+Make sure the screens and the flow together show these functions (add a small callout label where the function appears):
+Accounts and data: sign up, log in, log out, delete account, cloud backup and restore, works offline, English and French, light and dark.
+Onboarding: choose path (GCE O/L, GCE A/L, HND, BTS), year/level, specialty or subjects, exam date, status, avatar; change path later.
+Learning: units and lessons, lesson reader with quick checks, lesson quiz, unit tests, stars, XP, locked/current/done states, revision flashcards with spaced repetition, mistakes notebook.
+Practice: daily practice, AI topic practice with questions checked twice, custom topic, past papers (timed and practice mode), HND and BTS question bank, paper results and review.
+AI: Professor Ollie tutor chat, explain-a-mistake, photo scanner, voice read-aloud, voice input, consent screen, delete AI data.
+Motivation: XP, levels and ranks, streak, streak freeze, daily quests, daily Today card, weekly study goal, study-time heat map, goal celebrations, streak milestone celebrations, badges, Study Lab trials and chests.
+Planning: exam countdown, study plan by phase, study reminders, streak alerts.
+Community: forum with questions and answers, chosen answer, reports and moderation, weekly league, study rooms with shared timers, notifications inbox, push alerts.
+Tools: calculator, periodic table, unit converter, formulas, graph plotter, chemistry toolkit, code playground and challenges.
+Money: Premium page, paywall, free-limit messages.
+Settings: account and backup, alerts, study and tutor, voice and sounds, language, AI and privacy, about, legal, contact us, owner moderation.
 ```
 
 ---
