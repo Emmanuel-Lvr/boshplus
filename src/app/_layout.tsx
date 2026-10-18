@@ -98,6 +98,8 @@ function RootStack() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="quiz" />
           <Stack.Screen name="lesson" />
+          {/* Listen to a whole unit, lesson after lesson. */}
+          <Stack.Screen name="audio" />
           {/* Opened from the floating Professor Ollie: slides up from the bottom while the screen itself fades and scales its content in. */}
           <Stack.Screen name="tutor" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="scanner" />

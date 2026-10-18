@@ -18,6 +18,7 @@ import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { subjectArt } from '@/academic/subject-art';
 import { courseStats, currentLesson, findLesson, getActiveCourse, type Course } from '@/content';
+import { useT } from '@/i18n';
 import { buildPath, currentUnitId, lockedPrompt, type PathItem } from '@/data/learn';
 import { useAcademicProfile } from '@/store/academic';
 import { useProgress } from '@/store/user';
@@ -25,6 +26,8 @@ import { colors, glass, inkOnSurface, isDark } from '@/theme';
 
 function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; onUnit: (id: string) => void }) {
   const { lessonIds, scores, totalXp } = useProgress();
+  const router = useRouter();
+  const t = useT();
   const stats = courseStats(course, lessonIds, scores);
   const theme = course.theme;
   const art = subjectArt(course.subjectId);
@@ -76,6 +79,14 @@ function SubjectStrip({ course, unit, onUnit }: { course: Course; unit: string; 
               {picked >= 0 ? course.units[picked].blurb : `${course.subject}: ${stats.total} lessons across ${course.units.length} units`}
             </Text>
           </View>
+          {picked >= 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('audio.listen')} onPress={() => router.push({ pathname: '/audio', params: { unit: course.units[picked].id } } as never)} className="flex-row items-center gap-1 rounded-full bg-primary px-2.5 py-1">
+              <Icon name="headphones" size={14} color={colors['on-primary']} />
+              <Text variant="label-md" weight="800" className="text-on-primary">
+                {t('audio.listen')}
+              </Text>
+            </Pressable>
+          ) : null}
           <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: `${theme.accent}26` }}>
             <Text variant="label-md" weight="800" style={{ color: ink }}>
               {`${stats.done}/${stats.total} Lessons (${stats.percent}%)`}
