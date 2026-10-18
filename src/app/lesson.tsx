@@ -10,6 +10,8 @@ import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
 import { ListenButton } from '@/components/game/ListenButton';
 import { Block } from '@/components/lesson/LessonBlocks';
+import { VideoCard } from '@/components/lesson/VideoCard';
+import { videosFor } from '@/content/videos';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn, Reveal } from '@/components/ui/motion';
 import { SegmentedProgress } from '@/components/ui/SegmentedProgress';
@@ -159,6 +161,10 @@ export default function LessonScreen() {
           </View>
           <Image source={images.reading} contentFit="contain" style={{ width: 72, height: 82 }} accessibilityLabel="Ollie reading" />
         </View>
+
+        {videosFor(lesson.id).map((video) => (
+          <VideoCard key={video.id} video={video} />
+        ))}
 
         {lesson.blocks.map((block, i) => (
           <Reveal key={i} index={i} step={70}>
