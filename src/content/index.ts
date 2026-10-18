@@ -3,6 +3,9 @@ import { getContentForAcademicPath } from '@/academic/filter';
 import type { AcademicPath } from '@/academic/types';
 import type { QuizQuestion } from '@/data/quiz';
 
+import { csAL } from './cs-al';
+import { csOL } from './cs-ol';
+import { ictAL } from './ict-al';
 import { mathsAL } from './maths-al';
 import type { Course, Lesson, Unit } from './types';
 
@@ -12,7 +15,7 @@ export type { Course, Lesson, LessonBlock, Unit } from './types';
  * Every course in the app. Private on purpose: screens reach courses only through the path-scoped
  * accessors below, so a course from another academic path can never be listed by accident.
  */
-const ALL_COURSES: Course[] = [mathsAL];
+const ALL_COURSES: Course[] = [mathsAL, csAL, ictAL, csOL];
 
 /** The courses of one academic path. */
 export const getCourses = (path: AcademicPath): Course[] => getContentForAcademicPath(ALL_COURSES, path);
