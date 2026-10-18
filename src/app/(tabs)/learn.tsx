@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -214,7 +214,9 @@ export default function LearnScreen() {
   const { streak, level, lessonIds, scores } = useProgress();
   const profile = useAcademicProfile();
   const course = getActiveCourse(profile.path, profile.subjects);
-  const [picked, setPicked] = useState<string | null>(null);
+  // A unit chosen in Search arrives as a parameter and is shown first.
+  const { unit: unitParam } = useLocalSearchParams<{ unit?: string }>();
+  const [picked, setPicked] = useState<string | null>(unitParam ?? null);
 
   if (!course) {
     return (

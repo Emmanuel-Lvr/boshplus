@@ -19,10 +19,12 @@ export interface AppHeaderProps {
   showStats?: boolean;
   /** Adds the notifications bell (an inbox with a count of what has not been opened). */
   showBell?: boolean;
+  /** The magnifying glass that opens Search (lessons, topics and videos). */
+  showSearch?: boolean;
 }
 
 /** Brand + stat pills shown in the top bar of the main tab screens, with the student's picture at the right. */
-export function AppHeader({ streak, level, onOpenSettings, showStats = true, showBell = false }: AppHeaderProps) {
+export function AppHeader({ streak, level, onOpenSettings, showStats = true, showBell = false, showSearch = true }: AppHeaderProps) {
   const router = useRouter();
   const avatar = useUserStore((s) => s.avatar);
   return (
@@ -49,6 +51,11 @@ export function AppHeader({ streak, level, onOpenSettings, showStats = true, sho
               </Text>
             </View>
           </>
+        ) : null}
+        {showSearch ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => router.push('/search' as never)} hitSlop={8} className="h-9 w-9 items-center justify-center rounded-full bg-surface-container">
+            <Icon name="search" size={20} color={colors['on-surface']} />
+          </Pressable>
         ) : null}
         {showBell ? <NotificationBell /> : null}
         {onOpenSettings ? (
