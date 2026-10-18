@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { VideoCard } from '@/components/lesson/VideoCard';
+import { findLesson } from '@/content';
 import { embedUrl, isYouTubeId, LESSON_VIDEOS, thumbnailUrl, videosFor, watchUrl } from '@/content/videos';
 
 jest.mock('react-native-webview', () => {
@@ -24,6 +25,7 @@ describe('lesson video data', () => {
   });
   it('builds addresses from the id only', () => {
     expect(embedUrl('dQw4w9WgXcQ')).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
+    expect(embedUrl('dQw4w9WgXcQ')).toContain('origin=https%3A%2F%2Fboshplus.app');
     expect(watchUrl('dQw4w9WgXcQ')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     expect(thumbnailUrl('dQw4w9WgXcQ')).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
   });
@@ -31,6 +33,23 @@ describe('lesson video data', () => {
     LESSON_VIDEOS['demo'] = [{ id: 'dQw4w9WgXcQ', title: 'Good' }, { id: 'bad', title: 'Bad' }];
     expect(videosFor('demo').map((v) => v.title)).toEqual(['Good']);
     expect(videosFor('nothing')).toEqual([]);
+  });
+});
+
+describe('the videos that ship with the app', () => {
+  it('belong to real Maths lessons, have valid ids and are not repeated', () => {
+    const ids = new Set<string>();
+    for (const [lessonId, videos] of Object.entries(LESSON_VIDEOS)) {
+      if (lessonId === 'demo') continue;
+      expect(findLesson('GCE_AL', lessonId)).toBeTruthy();
+      for (const v of videos) {
+        expect(isYouTubeId(v.id)).toBe(true);
+        expect(v.title.length).toBeGreaterThan(5);
+        expect(ids.has(v.id)).toBe(false);
+        ids.add(v.id);
+      }
+    }
+    expect(ids.size).toBe(11);
   });
 });
 
@@ -54,7 +73,8 @@ describe('the video card', () => {
     const r = render();
     act(() => r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Play video') && typeof n.props.onPress === 'function')[0].props.onPress());
     const web = r.root.findAll((n) => n.props.testID === 'webview')[0];
-    expect(web.props.source.uri).toBe(embedUrl('dQw4w9WgXcQ'));
+    expect(web.props.source.html).toContain(embedUrl('dQw4w9WgXcQ'));
+    expect(web.props.source.baseUrl).toBe('https://boshplus.app');
     expect(web.props.onShouldStartLoadWithRequest({ url: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?x=1' })).toBe(true);
     expect(web.props.onShouldStartLoadWithRequest({ url: 'https://evil.example.com/' })).toBe(false);
   });

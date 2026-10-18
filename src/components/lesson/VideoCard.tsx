@@ -5,7 +5,7 @@ import { WebView } from 'react-native-webview';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { embedUrl, thumbnailUrl, watchUrl, type LessonVideo } from '@/content/videos';
+import { allowsLoad, APP_ORIGIN, playerPage, thumbnailUrl, watchUrl, type LessonVideo } from '@/content/videos';
 import { useT } from '@/i18n';
 import { colors, shadowSm } from '@/theme';
 
@@ -19,13 +19,15 @@ export function VideoCard({ video }: { video: LessonVideo }) {
       <View style={{ aspectRatio: 16 / 9, backgroundColor: '#000' }}>
         {playing && !failed ? (
           <WebView
-            source={{ uri: embedUrl(video.id) }}
+            // YouTube refuses to play (error 153) in a page with no address of its own, so the player is put in a tiny page that has one.
+            source={{ html: playerPage(video.id), baseUrl: APP_ORIGIN }}
+            originWhitelist={['https://*', 'about:*']}
             allowsInlineMediaPlayback
             allowsFullscreenVideo
             mediaPlaybackRequiresUserAction={false}
             javaScriptEnabled
             // Only the player itself may load: a tap on a link inside it must not take the student somewhere else in this card.
-            onShouldStartLoadWithRequest={(r) => r.url.startsWith('https://www.youtube-nocookie.com/embed/') || r.url === 'about:blank'}
+            onShouldStartLoadWithRequest={allowsLoad}
             onError={() => setFailed(true)}
             onHttpError={() => setFailed(true)}
             style={{ flex: 1, backgroundColor: '#000' }}
