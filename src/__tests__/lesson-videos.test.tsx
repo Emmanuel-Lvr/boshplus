@@ -37,11 +37,11 @@ describe('lesson video data', () => {
 });
 
 describe('the videos that ship with the app', () => {
-  it('belong to real Maths lessons, have valid ids and are not repeated', () => {
+  it('belong to real lessons, have valid ids and are not repeated', () => {
     const ids = new Set<string>();
     for (const [lessonId, videos] of Object.entries(LESSON_VIDEOS)) {
       if (lessonId === 'demo') continue;
-      expect(findLesson('GCE_AL', lessonId)).toBeTruthy();
+      expect(findLesson('GCE_AL', lessonId) ?? findLesson('GCE_OL', lessonId)).toBeTruthy();
       for (const v of videos) {
         expect(isYouTubeId(v.id)).toBe(true);
         expect(v.title.length).toBeGreaterThan(5);
@@ -49,7 +49,8 @@ describe('the videos that ship with the app', () => {
         ids.add(v.id);
       }
     }
-    expect(ids.size).toBe(11);
+    expect(ids.size).toBe(Object.values(LESSON_VIDEOS).flat().length);
+    expect(ids.size).toBeGreaterThanOrEqual(11);
   });
 });
 
