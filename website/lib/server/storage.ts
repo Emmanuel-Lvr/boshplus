@@ -3,9 +3,10 @@ import 'server-only';
 import type { SignupKind } from '@/lib/validate';
 
 /**
- * Where the website's forms are stored. With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set, rows go to the
- * tables in supabase/website.sql (the same Supabase project the app uses). Without them, a stub keeps them in
- * memory so local development works; nothing is persisted.
+ * Where the website's forms are stored. With SUPABASE_URL and a secret key set, rows go to the app's Supabase project
+ * through the functions in supabase/migrations/0012_website.sql (at the repo root). Without them, a stub keeps them in
+ * memory so local development works; nothing is persisted. A production server without them refuses instead, so the
+ * site never tells someone "you're on the list" when nothing was saved.
  */
 export interface Storage {
   addSignup(kind: SignupKind, email: string): Promise<void>;
@@ -42,42 +43,69 @@ class SupabaseStorage implements Storage {
     private url: string,
     private key: string,
   ) {}
-  private async insert(table: string, row: Record<string, unknown>, onConflict?: string) {
-    const q = onConflict ? `?on_conflict=${onConflict}` : '';
-    const res = await fetch(`${this.url}/rest/v1/${table}${q}`, {
+  /** Calls a Postgres function (`POST /rest/v1/rpc/<name>`), the same way the app's server does (src/server/supabase.ts). */
+  private async rpc(name: string, args: Record<string, unknown>) {
+    // New-style secret keys go in `apikey` only; the older JWT-shaped service_role key is also accepted as a bearer token.
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', apikey: this.key };
+    if (this.key.startsWith('eyJ')) headers.Authorization = `Bearer ${this.key}`;
+    const res = await fetch(`${this.url}/rest/v1/rpc/${name}`, {
       method: 'POST',
-      headers: {
-        apikey: this.key,
-        Authorization: `Bearer ${this.key}`,
-        'Content-Type': 'application/json',
-        Prefer: onConflict ? 'resolution=ignore-duplicates,return=minimal' : 'return=minimal',
-      },
-      body: JSON.stringify(row),
+      headers,
+      body: JSON.stringify(args),
       cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) throw new Error(`Supabase insert into ${table} failed: ${res.status}`);
+    // The body can name tables and columns: it goes to the server log only.
+    if (!res.ok) throw new Error(`Supabase ${name} failed: ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`);
   }
-  addSignup(kind: SignupKind, email: string) {
-    return this.insert('website_signups', { kind, email }, 'kind,email');
+  async addSignup(kind: SignupKind, email: string) {
+    await this.rpc('website_signup', { p_kind: kind, p_email: email });
   }
-  addMessage(msg: { name: string; email: string; message: string }) {
-    return this.insert('website_messages', msg);
+  async addMessage(msg: { name: string; email: string; message: string }) {
+    await this.rpc('website_message', { p_name: msg.name, p_email: msg.email, p_message: msg.message });
   }
-  recordDonation(d: Parameters<Storage['recordDonation']>[0]) {
-    return this.insert(
-      'website_donations',
-      { provider_id: d.providerId, amount: d.amount, currency: d.currency, frequency: d.frequency, wall_name: d.wallName },
-      'provider_id',
-    );
+  async recordDonation(d: Parameters<Storage['recordDonation']>[0]) {
+    await this.rpc('website_donation', {
+      p_provider_id: d.providerId,
+      p_amount: d.amount,
+      p_currency: d.currency,
+      p_frequency: d.frequency,
+      p_wall_name: d.wallName,
+    });
   }
+}
+
+class UnconfiguredStorage implements Storage {
+  private fail(): never {
+    throw new Error('Forms storage is not configured: set SUPABASE_URL and SUPABASE_SECRET_KEY');
+  }
+  async addSignup() {
+    this.fail();
+  }
+  async addMessage() {
+    this.fail();
+  }
+  async recordDonation() {
+    this.fail();
+  }
+}
+
+/** The Supabase address and secret key, or null. The key only ever travels over HTTPS (plain http only to this machine). */
+function supabaseConfig(env = process.env) {
+  const url = env.SUPABASE_URL?.trim().replace(/\/+$/, '');
+  const key = (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  if (!url || !key) return null;
+  if (!/^https:\/\//i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url)) return null;
+  return { url, key };
 }
 
 let instance: Storage | null = null;
 
 export function storage(): Storage {
   if (instance) return instance;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  instance = url && key ? new SupabaseStorage(url.replace(/\/$/, ''), key) : new MemoryStorage();
+  const config = supabaseConfig();
+  if (config) instance = new SupabaseStorage(config.url, config.key);
+  else if (process.env.NODE_ENV === 'production' && process.env.WEBSITE_MEMORY_STORAGE !== 'true') instance = new UnconfiguredStorage();
+  else instance = new MemoryStorage();
   return instance;
 }

@@ -20,6 +20,7 @@ export const MIGRATIONS = [
   { file: '0009_notifications.sql', what: 'the notifications inbox', fn: 'notif_unread', args: { p_user: 'check_setup' } },
   { file: '0010_sync_study_log.sql', what: 'syncing study time between phones', fn: 'sync_study_log_ready', args: {} },
   { file: '0011_push.sql', what: 'phone alerts (push)', fn: 'push_ready', args: {} },
+  { file: '0012_website.sql', what: "the website's forms (waitlist, newsletter, contact, donations)", fn: 'website_ready', args: {} },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */

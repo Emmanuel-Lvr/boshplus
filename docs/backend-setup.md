@@ -18,6 +18,7 @@ now also know *which student* is asking, so limits count per account.
 | Student forum (Profile > Community > Student Forum): `/api/community`, `supabase/migrations/0002_community.sql`, safety check in `src/server/community-safety.ts` | Built, tested on a real Postgres and end to end against the stand-in stack with the real Gemini check. Needs step 1b below on your Supabase. |
 | Weekly League (Profile > Community > Weekly League): `/api/league`, `supabase/migrations/0003_league.sql` | Built, tested on a real Postgres and end to end against the stand-in stack. Opt-in: a student is listed only after tapping Join. Needs step 1c below on your Supabase. |
 | Premium decided by the server: `/api/premium`, `supabase/migrations/0004_entitlements.sql` | Built, tested on a real Postgres and end to end against the stand-in stack. The app cannot switch Premium on; the owner grants it by hand (see "Giving someone Premium" below). Needs step 1d. |
+| Website forms (waitlist, newsletter, contact, donations log): `website/lib/server/storage.ts`, `supabase/migrations/0012_website.sql` | Built, tested on a real Postgres. The website uses the same Supabase project: put `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `website/.env.local` (and in the website's Vercel project) and run 0012. |
 | Taking payment (MTN MoMo / Orange Money) | Not started: needs a payment provider account |
 
 Without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` the app behaves exactly as it did before accounts: the old placeholder sign-up and
@@ -29,7 +30,7 @@ log-in run, and nothing syncs. With the key, the real screens replace them (the 
 npm run check:setup
 ```
 
-It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0006) have not
+It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0012) have not
 been run on your Supabase, and what to do about each. It only reads (it calls one harmless read-only function per migration) and never
 prints a key.
 

@@ -78,7 +78,7 @@ Copy `.env.example` to `.env.local`:
 | Variable | What it does |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Public URL (canonical links, sitemap, Open Graph, checkout return URLs). |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Where form submissions go. Without them, a stub keeps them in memory (nothing saved). Run `supabase/website.sql` once first. |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | The app's Supabase project, where form submissions go (same values as the app's `.env.local`). Needs `supabase/migrations/0012_website.sql` run once (part of `supabase/setup-all.sql`; `npm run check:setup` at the repo root checks it). Without them, `next dev` keeps signups in memory (nothing saved) and a production server answers "something went wrong" rather than pretend. |
 | `STRIPE_SECRET_KEY` | Creates hosted Stripe Checkout sessions for donations. |
 | `STRIPE_WEBHOOK_SECRET` | Verifies Stripe's webhook signature before anything is recorded. |
 | `NEXT_PUBLIC_DONATIONS_LIVE` | `true` to open donations. Until then (or without a Stripe key) the button reads "Donations opening soon" and joins the waitlist. |
@@ -97,7 +97,9 @@ Every POST route checks the request comes from this site, rate-limits by IP, cap
 with Zod (`lib/validate.ts`) and quietly drops honeypot hits. The forms check emails in the browser with
 `lib/email.ts`, the same pattern the server's schema uses, so Zod never ships to the browser. The rate limiter is
 in memory, which is fine for one server; on Vercel switch to a shared store (Upstash Redis or a Supabase table)
-when traffic grows. Storage is swappable in `lib/server/storage.ts`.
+when traffic grows. Storage is in `lib/server/storage.ts`: it calls the `website_*` Postgres functions from
+`supabase/migrations/0012_website.sql` with the secret key, like the app's server does. The tables refuse the
+public keys, so nobody can read the email addresses from a browser.
 
 **Payments:** card details never touch this site. Donations use Stripe's hosted Checkout page, which also emails
 the receipt; `/support/thanks` never claims a payment succeeded. Only the verified webhook records a donation.
