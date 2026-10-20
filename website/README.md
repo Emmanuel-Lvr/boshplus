@@ -24,10 +24,25 @@ npm run typecheck    # tsc --noEmit
 npm run icons        # rebuild the icon font after using a new Material Symbol
 ```
 
-## Change the words: `content.ts`
+## Change the words: `content/en.ts` and `content/fr.ts`
 
-Every piece of copy, price, link, store URL, contact address and image path is in `content.ts`, grouped by
-section (`hero`, `features`, `pricing`, `support`, `faq`, `privacy`, `terms` …).
+Every piece of copy, price, link, store URL, contact address and image path is in `content/en.ts` (English),
+grouped by section (`hero`, `features`, `pricing`, `support`, `faq`, `privacy`, `terms` …, plus `ui` for button
+and screen-reader text and `meta` for page titles). `content/fr.ts` is the French version with exactly the same
+shape: TypeScript fails the build if a key is missing, so add every new string to both files.
+
+## Languages
+
+English lives at the plain addresses (`/`, `/support` …) and French under `/fr` (`/fr`, `/fr/support` …). All
+pages sit in `app/[lang]/`; rewrites in `next.config.ts` serve the plain addresses from `/en/...` behind the scenes,
+and `/en/...` redirects to the plain address. Both languages are prerendered. Server components read the words with
+`const { hero } = await dict()` (`lib/dict.ts`), client components with `useDict()`
+(`components/providers/LangProvider.tsx`). Internal links go through `localize(lang, path)` (`lib/i18n.ts`); links
+inside `content/fr.ts` are already under `/fr`. Each page sets its canonical URL and hreflang alternates with
+`alternatesFor` (`lib/seo.ts`), and the sitemap lists both languages. The nav has an EN/FR switch (inside the menu on
+phones). French blog post bodies are `content/blog/fr/<slug>.mdx`. Donations send French visitors to a French
+Stripe page and back to `/fr/support/thanks`. The French legal pages are a translation marked as a draft: have both
+reviewed together.
 
 - **Store links:** set `site.stores.appStore` / `site.stores.googlePlay`. While both are `null` the badges say
   "Coming soon" and the page shows the waitlist instead.
@@ -35,7 +50,13 @@ section (`hero`, `features`, `pricing`, `support`, `faq`, `privacy`, `terms` …
   the "Payments coming soon" note.
 - **Donation amounts and limits:** `support.amounts`, `support.min`, `support.max` (the API enforces the same).
 - **Supporters wall:** stays hidden until `support.wall` has names, and only add people who opted in.
-- **Placeholders** are in `[square brackets]`. Testimonials, the stats card and the weekly league are clearly
+- **Stats card:** real numbers, nothing to type. Lessons, units, courses and subjects come from the app's course
+  files via `generated/app-content.json`: after adding lessons, run `node scripts/website/export-app-data.mjs` at the
+  repo root (a Jest test fails until you do). Students learning and questions answered come live from Supabase
+  (`supabase/migrations/0013_website_stats.sql`, cached for an hour in `lib/server/stats.ts`) and only appear once
+  they pass `stats.showLiveAt` in `content/en.ts` (100 students, 1,000 answers); until then the card shows units and
+  courses instead.
+- **Placeholders** are in `[square brackets]`. Testimonials and the weekly league are clearly
   labelled "sample" on the page. Replace them with real, consented content, or leave them marked.
 - **Legal text** (`privacy`, `terms`) mirrors `src/legal/documents.ts` in the app, plus website and donation
   sections marked as drafts. Keep the two in step, and have them reviewed before launch.
@@ -106,9 +127,19 @@ the receipt; `/support/thanks` never claims a payment succeeded. Only the verifi
 To use a local provider or mobile-money gateway instead, replace `lib/server/payments.ts` and the
 `/api/donate` + webhook routes; the card and pages stay the same.
 
+## Free study tools (`/tools`)
+
+A periodic table (with a page for each of the 118 elements), a unit converter and formula sheets, at `/tools` and
+`/fr/tools`. Their data is the app's own (`src/studytools/` at the repo root), exported into `generated/elements.json`,
+`units.json` and `formulas.json` by `node scripts/website/export-app-data.mjs` (repo root); a Jest test fails when the
+exported files are out of date. `lib/tools.ts` reads them in the page's language: element names and descriptions and
+unit names are translated in `content/tools-fr.ts`; the formulas are English only for now (the French pages say so).
+Pages: `app/[lang]/tools/`; components: `components/tools/`. The calculator, graph plotter and chemistry helpers stay
+in the app (the bottom of every tools page points to it).
+
 ## Blog
 
-Post cards (title, tag, date, art) are in `content.ts → blog.posts`; each post's body is
+Post cards (title, tag, date, art) are in `content/en.ts` and `content/fr.ts` → `blog.posts`; each post's body is
 `content/blog/<slug>.mdx` (Markdown plus React components; styles in `mdx-components.tsx`). Add a post by
 adding both.
 

@@ -5,8 +5,9 @@ import { useId, useState, type FormEvent } from 'react';
 import { EmailForm } from '@/components/forms/EmailForm';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { forms, support } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
+import { fill } from '@/lib/i18n';
 import { AnimatePresence, m } from '@/lib/motion';
 
 type Frequency = 'once' | 'monthly';
@@ -17,6 +18,7 @@ type Frequency = 'once' | 'monthly';
  * "Donations opening soon" and offers the waitlist instead. Nothing pretends to take a payment.
  */
 export function DonationCard({ className, headingLevel: H = 'h3' }: { className?: string; headingLevel?: 'h2' | 'h3' }) {
+  const { forms, support, ui, lang } = useDict();
   const id = useId();
   const c = support.card;
   const [frequency, setFrequency] = useState<Frequency>('once');
@@ -39,7 +41,7 @@ export function DonationCard({ className, headingLevel: H = 'h3' }: { className?
       return;
     }
     if (!amountOk) {
-      setError(`Please choose an amount between ${support.currencySymbol}${support.min} and ${support.currencySymbol}${support.max}.`);
+      setError(fill(ui.donation.amountRange, { min: `${support.currencySymbol}${support.min}`, max: `${support.currencySymbol}${support.max}` }));
       return;
     }
     setBusy(true);
@@ -48,7 +50,7 @@ export function DonationCard({ className, headingLevel: H = 'h3' }: { className?
       const res = await fetch('/api/donate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount, frequency, wall, name: wall ? name : undefined }),
+        body: JSON.stringify({ amount, frequency, wall, name: wall ? name : undefined, lang }),
       });
       if (res.status === 503) {
         setNotify(true);
@@ -85,7 +87,7 @@ export function DonationCard({ className, headingLevel: H = 'h3' }: { className?
       </div>
       <form onSubmit={submit} aria-labelledby={`${id}-title`} className="flex flex-col gap-5">
 
-      <div role="radiogroup" aria-label="How often" className="grid grid-cols-2 gap-1 rounded-full bg-tint p-1">
+      <div role="radiogroup" aria-label={ui.donation.howOften} className="grid grid-cols-2 gap-1 rounded-full bg-tint p-1">
         {(['once', 'monthly'] as const).map((f) => {
           const on = frequency === f;
           return (

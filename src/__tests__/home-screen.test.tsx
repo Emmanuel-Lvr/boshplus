@@ -1,0 +1,114 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+
+import HomeScreen from '@/app/(tabs)/index';
+import { nextItem } from '@/lib/exam-plan';
+import { planItemLabel } from '@/lib/plan-labels';
+import { dayKey } from '@/lib/progress';
+import { planItemHref, useExamPlan } from '@/lib/useExamPlan';
+import { translate } from '@/i18n';
+import { useAcademicStore } from '@/store/academic';
+import { useMistakesStore } from '@/store/mistakes';
+import { useRevisionStore } from '@/store/revision';
+import { useSettingsStore } from '@/store/settings';
+import { useStudyLog } from '@/store/studyLog';
+import { wipeLocalAccountData } from '@/sync/documents';
+
+const mockPush = jest.fn();
+const mockNavigate = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }), useFocusEffect: () => undefined }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
+jest.mock('@/components/layout/NotificationBell', () => ({ NotificationBell: () => null }));
+jest.mock('@/components/tutor/FloatingMrOli', () => ({ FloatingMrOli: () => null, MR_OLI_CLEARANCE: 0 }));
+jest.mock('@/components/layout/Screen', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <><View>{header as never}</View><View>{children as never}</View></> };
+});
+
+const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
+const mounted: ReactTestRenderer[] = [];
+const render = (element: React.ReactElement) => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(element);
+  });
+  mounted.push(r);
+  return r;
+};
+const press = (r: ReactTestRenderer, match: (n: ReactTestInstance) => boolean) => {
+  const found = r.root.findAll((n) => typeof n.props.onPress === 'function' && match(n))[0];
+  if (!found) throw new Error('nothing to press');
+  act(() => {
+    found.props.onPress();
+  });
+};
+const inDays = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return dayKey(d);
+};
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockNavigate.mockClear();
+  wipeLocalAccountData();
+  useStudyLog.getState().reset();
+  useRevisionStore.getState().reset();
+  useMistakesStore.setState({ items: {} });
+  useSettingsStore.setState({ language: 'en' });
+  useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'] });
+});
+afterEach(() => {
+  mounted.splice(0).forEach((r) =>
+    act(() => {
+      r.unmount();
+    }),
+  );
+});
+
+describe('Home', () => {
+  it('leads with one next step: a new student starts the first lesson', () => {
+    const r = render(<HomeScreen />);
+    const text = textOf(r.root);
+    expect(text).toContain('UP NEXT');
+    expect(text).toContain('Start lesson');
+    press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes('Start lesson'));
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/lesson' }));
+  });
+
+  it('shows the quests in the Today card and starts one from its row', () => {
+    const r = render(<HomeScreen />);
+    expect(textOf(r.root)).toContain('0 of 3 quests');
+    press(r, (n) => n.props.accessibilityLabel?.startsWith('Answer 10 practice questions') || n.props.accessibilityLabel?.startsWith('Answer 20 practice questions'));
+    expect(mockPush).toHaveBeenCalledWith('/quiz');
+  });
+
+  it('shows the streak, XP and level once, and opens the profile from them', () => {
+    const r = render(<HomeScreen />);
+    const strips = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('-day streak') && typeof n.props.onPress === 'function');
+    expect(new Set(strips.map((n) => n.props.accessibilityLabel)).size).toBe(1);
+    act(() => {
+      strips[0].props.onPress();
+    });
+    expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/profile');
+  });
+
+  it("follows today's study plan when the student has an exam date, and counts down to the exam", () => {
+    useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: inDays(70) });
+    let plan: ReturnType<typeof useExamPlan> = null;
+    function P() {
+      plan = useExamPlan();
+      return null;
+    }
+    render(<P />);
+    const next = nextItem((plan as ReturnType<typeof useExamPlan>)!.today)!;
+    const label = planItemLabel(next, (k, v) => translate('en', k, v));
+    const r = render(<HomeScreen />);
+    const text = textOf(r.root);
+    expect(text).toContain('70 days to your GCE A/L exam');
+    expect(text).toContain(label);
+    press(r, (n) => n.props.accessibilityRole === 'button' && !n.props.accessibilityLabel && textOf(n).startsWith('Start') && !textOf(n).includes('Start lesson'));
+    expect(mockPush).toHaveBeenCalledWith(planItemHref(next));
+  });
+});

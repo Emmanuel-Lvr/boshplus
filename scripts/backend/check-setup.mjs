@@ -21,6 +21,7 @@ export const MIGRATIONS = [
   { file: '0010_sync_study_log.sql', what: 'syncing study time between phones', fn: 'sync_study_log_ready', args: {} },
   { file: '0011_push.sql', what: 'phone alerts (push)', fn: 'push_ready', args: {} },
   { file: '0012_website.sql', what: "the website's forms (waitlist, newsletter, contact, donations)", fn: 'website_ready', args: {} },
+  { file: '0013_website_stats.sql', what: "the website's live numbers (students, questions answered)", fn: 'website_stats', args: {} },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */

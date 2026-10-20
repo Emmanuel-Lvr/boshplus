@@ -1,10 +1,13 @@
 import { daysUntil, pathInfo, type AcademicPath, type AcademicProfile } from '@/academic';
-import type { TaskStatus } from '@/components/game/TaskRow';
 import { courseLessons, courseStats, currentLesson, findLesson, lessonScoreKey, scorePct, type Course, type Score } from '@/content';
 import { DAILY_ROUND } from '@/content/questions';
 import { getPastPapers, getPaperSubject, type PastPaper } from '@/data/past-questions';
 import type { PaperResult, PaperSession } from '@/store/papers';
+import type { PlanItem, PlanItemKind } from '@/lib/exam-plan';
 import type { DayLog } from '@/store/user';
+
+/** Where a quest stands: done (with the word for it) or counted. */
+export type TaskStatus = { kind: 'done'; statusLabel: string } | { kind: 'progress'; current: number; total: number };
 
 /** The questions quest when a student has no daily goal of their own to follow. */
 export const MISSION_QUESTIONS = 10;
@@ -144,6 +147,8 @@ export function examDaysLeft(examDate: string | undefined, now: Date = new Date(
 }
 
 export type HomeHref = { pathname: '/lesson' | '/quiz' | '/learn'; params?: Record<string, string> };
+/** Any screen a Home card can open (the study plan's items go further than lessons and quizzes). */
+export type AnyHref = { pathname: string; params?: Record<string, string> };
 
 export interface Resume {
   subjectLabel: string;
@@ -160,6 +165,8 @@ export interface Resume {
   href: HomeHref;
   /** Ollie's tip: the lesson's own key idea, when the lesson has one. */
   tip?: string;
+  /** XP the lesson pays the first time it is finished. */
+  xp?: number;
 }
 
 /** The first sentence of a text, cut at a word boundary if even that is long, so a tip never stops mid-word. */
@@ -184,6 +191,7 @@ export function resumeFor(course: Course, doneIds: string[]): Resume {
     minutesLeft: ref.lesson.minutes,
     cta: 'Continue',
     href: { pathname: '/lesson', params: { id: ref.lesson.id } },
+    xp: ref.lesson.xp,
     tip: takeaway?.type === 'takeaway' ? firstSentence(takeaway.text.replace(/\*\*/g, '')) : undefined,
   };
 }
@@ -234,7 +242,7 @@ export interface Recommendation {
 }
 
 /** Two links that open the same screen with the same data, however their params are ordered. */
-export const hrefKey = (href: HomeHref) => `${href.pathname}?${Object.entries(href.params ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('&')}`;
+export const hrefKey = (href: AnyHref) => `${href.pathname}?${Object.entries(href.params ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('&')}`;
 
 const REC_PALETTE = { bg: '#e8ebff', fg: '#183ce6' };
 
@@ -253,7 +261,7 @@ export function recommendationsFor(opts: {
   best: Record<string, PaperResult>;
   /** How many mistakes the student has to fix; when there are some, fixing them comes first. */
   mistakeCount?: number;
-  exclude?: HomeHref[];
+  exclude?: AnyHref[];
 }): Recommendation[] {
   const { path, course, doneIds, scores, subjectIds, best, mistakeCount = 0, exclude = [] } = opts;
   const palette = course ? { bg: '#e8ebff', fg: course.theme.ink } : REC_PALETTE;
@@ -318,5 +326,158 @@ export function dailyChallengeFor(profile: AcademicProfile, goal: number = MISSI
     title: `${DAILY_ROUND} Questions · Mixed Practice`,
     description: `${info.short} questions drawn from your subjects.${rounds} Beat the boss to keep your streak burning!`,
     xp: DAILY_ROUND * 10,
+  };
+}
+
+/** What the "Up next" card at the top of Home asks the student to do. */
+export interface NextStep {
+  kind: 'plan' | 'lesson' | 'questions' | 'review' | 'mistakes' | 'practice';
+  /** Material Symbols name for the chip above the title. */
+  icon: string;
+  /** The chip: which subject or kind of study this is. */
+  tag: string;
+  title: string;
+  subtitle: string;
+  /** 0 to 100 for the bar, or null when there is nothing to measure. */
+  progress: number | null;
+  /** The words at the right under the bar, such as "8% of course". */
+  progressLabel?: string;
+  /** About how long it takes, or null when that is not known. */
+  minutes: number | null;
+  /** What it pays, such as "+50 XP" or "Up to +120 XP", or null. */
+  reward: string | null;
+  /** Ollie's tip for a lesson. */
+  tip?: string;
+  cta: string;
+  href: AnyHref;
+}
+
+const PLAN_ICONS: Record<PlanItemKind, string> = {
+  lesson: 'menu_book',
+  practice: 'rocket_launch',
+  catchup: 'history',
+  review: 'style',
+  mistakes: 'replay',
+  paper: 'description',
+  exam: 'event',
+};
+
+/**
+ * The one thing Home asks the student to do next. In order: the next item of today's study plan (when the student has an
+ * exam date), the lesson they are up to while the lesson quest is open, the rest of today's questions, review cards that
+ * are due, the mistakes to fix, and then more practice. The caller resolves the plan item's words and link.
+ */
+export function nextStepFor(input: {
+  tasks: MissionTask[];
+  /** The lesson the student is up to, for a path with lessons. */
+  lesson: Resume | null;
+  /** Lessons finished on this path, so a first lesson says Start rather than Continue. */
+  lessonsDone: number;
+  goal: number;
+  /** Questions answered today on this path. */
+  answered: number;
+  pathShort: string;
+  plan: { item: PlanItem; label: string; href: AnyHref; studied: number; target: number } | null;
+  due: number;
+  mistakeCount: number;
+}): NextStep {
+  const { tasks, lesson, lessonsDone, goal, pathShort, plan, due, mistakeCount } = input;
+  const open = (id: MissionTask['id']) => tasks.some((t) => t.id === id && t.status.kind !== 'done');
+
+  if (plan) {
+    const { item } = plan;
+    return {
+      kind: 'plan',
+      icon: PLAN_ICONS[item.kind],
+      tag: item.subject ? `Study plan · ${item.subject}` : 'Study plan',
+      title: plan.label,
+      subtitle: `Next on today's plan · ${item.minutes} min`,
+      progress: plan.target > 0 ? Math.min(100, Math.round((plan.studied / plan.target) * 100)) : null,
+      progressLabel: `${plan.studied} / ${plan.target} min today`,
+      minutes: item.minutes,
+      reward: null,
+      cta: 'Start',
+      href: plan.href,
+    };
+  }
+
+  // A finished course has no next lesson (its resume says "Browse"): the questions come next instead.
+  if (lesson && lesson.minutesLeft > 0 && open('lesson')) {
+    return {
+      kind: 'lesson',
+      icon: lesson.icon,
+      tag: lesson.subjectLabel,
+      title: lesson.title,
+      subtitle: lesson.subtitle,
+      progress: lesson.progress,
+      progressLabel: lessonsDone === 0 ? 'First lesson' : `${lesson.progress}% of course`,
+      minutes: lesson.minutesLeft,
+      reward: lesson.xp ? `+${lesson.xp} XP` : null,
+      tip: lesson.tip,
+      cta: lessonsDone === 0 ? 'Start lesson' : 'Continue lesson',
+      href: lesson.href,
+    };
+  }
+
+  if (open('questions')) {
+    const answered = Math.min(input.answered, goal);
+    const left = goal - answered;
+    return {
+      kind: 'questions',
+      icon: 'rocket_launch',
+      tag: `Daily practice · ${pathShort}`,
+      title: answered === 0 ? `Answer ${goal} practice questions` : `Answer ${left} more ${left === 1 ? 'question' : 'questions'}`,
+      subtitle: `Mixed practice from your subjects · ${answered} of ${goal} done`,
+      progress: Math.round((answered / goal) * 100),
+      progressLabel: `${answered} / ${goal}`,
+      minutes: null,
+      reward: `Up to +${left * 10} XP`,
+      cta: 'Answer questions',
+      href: { pathname: '/quiz' },
+    };
+  }
+
+  if (due > 0) {
+    return {
+      kind: 'review',
+      icon: 'style',
+      tag: 'Revision',
+      title: due === 1 ? 'Review 1 card' : `Review ${due} cards`,
+      subtitle: 'Flashcards from your finished lessons, due today',
+      progress: null,
+      minutes: null,
+      reward: null,
+      cta: 'Start review',
+      href: { pathname: '/revise' },
+    };
+  }
+
+  if (mistakeCount > 0) {
+    const batch = Math.min(mistakeCount, 10);
+    return {
+      kind: 'mistakes',
+      icon: 'replay',
+      tag: 'Bonus · weak spots',
+      title: `Fix your ${plural(mistakeCount, 'mistake')}`,
+      subtitle: 'Questions you missed before, most-missed first',
+      progress: null,
+      minutes: Math.max(2, Math.round(batch * 0.7)),
+      reward: `Up to +${batch * 10} XP`,
+      cta: 'Fix mistakes',
+      href: { pathname: '/quiz', params: { mode: 'mistakes' } },
+    };
+  }
+
+  return {
+    kind: 'practice',
+    icon: 'bolt',
+    tag: 'Bonus',
+    title: 'Keep practising',
+    subtitle: 'Pick a topic or a past paper on Practice',
+    progress: null,
+    minutes: null,
+    reward: null,
+    cta: 'Open Practice',
+    href: { pathname: '/(tabs)/practice' },
   };
 }

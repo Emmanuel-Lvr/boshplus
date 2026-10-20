@@ -4,7 +4,8 @@ import { useRef } from 'react';
 
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
-import { subjects, type Subject } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
+import type { Subject } from '@/content';
 import { cn } from '@/lib/cn';
 import { useLazyGSAP } from '@/lib/gsap-lazy';
 
@@ -34,6 +35,7 @@ function Chip({ s }: { s: Subject }) {
  * a plain, swipeable row.
  */
 export function SubjectsMarquee() {
+  const { subjects } = useDict();
   const root = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
 

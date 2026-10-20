@@ -3,14 +3,17 @@ import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { Pill } from '@/components/ui/Pill';
-import { images, site, type LegalDoc } from '@/content';
+import type { LegalDoc } from '@/content';
 import { cn } from '@/lib/cn';
+import { dict } from '@/lib/dict';
+import { localize } from '@/lib/i18n';
 
 const ACCENTS = ['primary', 'ai', 'mint', 'streak', 'rose', 'teal'] as const;
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
 /** Privacy Policy / Terms layout: header, contents (chips on phones, a side list on desktop), numbered sections. */
-export function LegalPage({ doc, kind }: { doc: LegalDoc; kind: 'privacy' | 'terms' }) {
+export async function LegalPage({ doc, kind }: { doc: LegalDoc; kind: 'privacy' | 'terms' }) {
+  const { images, site, ui, lang } = await dict();
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-6 border-b-[1.5px] border-line bg-surface px-4 pt-12 pb-10 sm:px-14">
@@ -19,33 +22,34 @@ export function LegalPage({ doc, kind }: { doc: LegalDoc; kind: 'privacy' | 'ter
             <Pill tone={kind === 'privacy' ? 'primary' : 'ai'} icon={kind === 'privacy' ? 'shield' : 'gavel'}>
               {doc.tag}
             </Pill>
-            <Pill tone="mint">Same text as in the app</Pill>
+            <Pill tone="mint">{ui.legal.sameText}</Pill>
           </div>
           <h1 className="text-display font-black tracking-[-0.03em] text-ink">{doc.title}</h1>
           <p className="text-[17px] leading-[26px] font-semibold text-ink-muted">
-            Last updated {site.legalUpdated} · {doc.lead}
+            {ui.legal.updated} {site.legalUpdated} · {doc.lead}
           </p>
-          <nav aria-label="Legal pages" className="flex gap-2 pt-1">
-            <Link href="/privacy" aria-current={kind === 'privacy' ? 'page' : undefined} className={cn('rounded-full px-4 py-2.5 text-sm font-extrabold no-underline', kind === 'privacy' ? 'tactile bg-primary-fill text-white' : 'bg-tint text-ink')}>
-              Privacy
+          <nav aria-label={ui.legal.nav} className="flex gap-2 pt-1">
+            <Link href={localize(lang, '/privacy')} aria-current={kind === 'privacy' ? 'page' : undefined} className={cn('rounded-full px-4 py-2.5 text-sm font-extrabold no-underline', kind === 'privacy' ? 'tactile bg-primary-fill text-white' : 'bg-tint text-ink')}>
+              {ui.legal.privacy}
             </Link>
-            <Link href="/terms" aria-current={kind === 'terms' ? 'page' : undefined} className={cn('rounded-full px-4 py-2.5 text-sm font-extrabold no-underline', kind === 'terms' ? 'tactile bg-primary-fill text-white' : 'bg-tint text-ink')}>
-              Terms
+            <Link href={localize(lang, '/terms')} aria-current={kind === 'terms' ? 'page' : undefined} className={cn('rounded-full px-4 py-2.5 text-sm font-extrabold no-underline', kind === 'terms' ? 'tactile bg-primary-fill text-white' : 'bg-tint text-ink')}>
+              {ui.legal.terms}
             </Link>
           </nav>
         </div>
         <Img
-          src={kind === 'privacy' ? images.mascot.reading.src : images.mascot.exam.src}
-          width={170}
-          height={190}
+          src={(kind === 'privacy' ? images.mascot.parents : images.mascot.exam).src}
+          width={(kind === 'privacy' ? images.mascot.parents : images.mascot.exam).width}
+          height={(kind === 'privacy' ? images.mascot.parents : images.mascot.exam).height}
+          sizes="170px"
           alt=""
           className="float h-auto w-[120px] sm:w-[170px]"
         />
       </header>
 
       <div className="flex flex-col gap-10 px-4 py-12 sm:px-14 lg:flex-row lg:items-start">
-        <nav aria-label="On this page" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:sticky lg:top-28 lg:mx-0 lg:w-[260px] lg:shrink-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-card lg:border-[1.5px] lg:border-line lg:bg-canvas lg:p-4">
-          <span className="label hidden px-3 pb-2 text-ink-muted lg:block">On this page</span>
+        <nav aria-label={ui.legal.onThisPage} className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:sticky lg:top-28 lg:mx-0 lg:w-[260px] lg:shrink-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-card lg:border-[1.5px] lg:border-line lg:bg-canvas lg:p-4">
+          <span className="label hidden px-3 pb-2 text-ink-muted lg:block">{ui.legal.onThisPage}</span>
           {doc.sections.map((s) => (
             <a
               key={s.heading}

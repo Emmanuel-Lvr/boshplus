@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { Pill } from '@/components/ui/Pill';
-import { faq, images, site } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
 import { AnimatePresence, m } from '@/lib/motion';
 
 /** One-open-at-a-time accordion. Each answer has an address (/#faq-price) that opens it directly. */
 export function Faq() {
+  const { faq, images, site } = useDict();
   const [open, setOpen] = useState<string | null>(faq.items[0].id);
 
   useEffect(() => {
@@ -21,7 +22,7 @@ export function Faq() {
     fromHash();
     window.addEventListener('hashchange', fromHash);
     return () => window.removeEventListener('hashchange', fromHash);
-  }, []);
+  }, [faq.items]);
 
   return (
     <section id="faq" aria-labelledby="faq-title" className="border-y-[1.5px] border-line bg-surface px-4 py-20 sm:px-14">

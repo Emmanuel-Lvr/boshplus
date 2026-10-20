@@ -16,6 +16,13 @@
       "port": 3100
     },
     {
+      "name": "website-lan",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--hostname", "0.0.0.0", "--port", "3100"],
+      "cwd": "/Users/hugo/learning app/website",
+      "port": 3100
+    },
+    {
       "name": "website-prod",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "start", "--", "--port", "3200"],

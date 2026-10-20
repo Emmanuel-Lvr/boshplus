@@ -6,10 +6,11 @@ import { toneVars } from '@/lib/tone';
 
 import { Icon } from './Icon';
 
-type Props = { tone?: Tone; icon?: string; children: ReactNode; className?: string; solid?: boolean };
+/** `iconFill={false}` draws the icon as an outline: clearer for shapes that become a blob when filled at 16px (a phone). */
+type Props = { tone?: Tone; icon?: string; iconFill?: boolean; children: ReactNode; className?: string; solid?: boolean };
 
 /** Small uppercase section label ("FEATURES", "SUPPORT US"). */
-export function Pill({ tone = 'primary', icon, children, className, solid }: Props) {
+export function Pill({ tone = 'primary', icon, iconFill = true, children, className, solid }: Props) {
   return (
     <span
       style={toneVars(tone)}
@@ -19,7 +20,7 @@ export function Pill({ tone = 'primary', icon, children, className, solid }: Pro
         className,
       )}
     >
-      {icon ? <Icon name={icon} fill size={16} /> : null}
+      {icon ? <Icon name={icon} fill={iconFill} size={16} /> : null}
       {children}
     </span>
   );

@@ -3,10 +3,10 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 
 import StudyPlanScreen from '@/app/study-plan';
 import { TodayCard } from '@/components/home/TodayCard';
-import { planItemLabel } from '@/lib/plan-labels';
 import { dayKey } from '@/lib/progress';
-import { nextItem } from '@/lib/exam-plan';
 import { planItemHref, useExamPlan } from '@/lib/useExamPlan';
+import { planItemLabel } from '@/lib/plan-labels';
+import { nextItem } from '@/lib/exam-plan';
 import { getSubject } from '@/academic/subjects';
 import { translate } from '@/i18n';
 import { useAcademicStore } from '@/store/academic';
@@ -181,38 +181,18 @@ describe('the study plan screen', () => {
 });
 
 describe('the Today card with a plan', () => {
-  it('starts the next item of today\'s plan', () => {
+  it('links to the study plan instead of the study time', () => {
     const r = render(<TodayCard />);
-    let plan: ReturnType<typeof useExamPlan> = null;
-    function P() {
-      plan = useExamPlan();
-      return null;
-    }
-    render(<P />);
-    const next = nextItem((plan as ReturnType<typeof useExamPlan>)!.today)!;
-    const label = planItemLabel(next, (k, v) => translate('en', k, v));
-    expect(textOf(r.root)).toContain(label);
-    press(r, (n) => textOf(n).includes(label));
-    expect(mockPush).toHaveBeenCalledWith(planItemHref(next));
-  });
-  it('links to the plan from its header', () => {
-    const r = render(<TodayCard />);
-    press(r, (n) => textOf(n).startsWith('Plan'));
+    press(r, (n) => textOf(n).includes('Study plan'));
     expect(mockPush).toHaveBeenCalledWith('/study-plan');
   });
-  it('opens the plan once the day\'s plan is done', () => {
-    useStudyLog.getState().setMinutes(dayKey(), 300);
-    const r = render(<TodayCard />);
-    press(r, (n) => textOf(n).includes('Goal met: see your week'));
-    expect(mockPush).toHaveBeenCalledWith('/study-plan');
-  });
-  it('keeps the old button without an exam date', () => {
+  it('links to the study time without an exam date', () => {
     act(() => {
       setExam(null);
     });
     const r = render(<TodayCard />);
-    expect(textOf(r.root)).not.toContain('Plan');
-    press(r, (n) => textOf(n).includes('Keep studying'));
-    expect(mockPush).toHaveBeenCalledWith('/learn');
+    expect(textOf(r.root)).not.toContain('Study plan');
+    press(r, (n) => textOf(n).includes('Study time'));
+    expect(mockPush).toHaveBeenCalledWith('/study-time');
   });
 });

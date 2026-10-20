@@ -4,18 +4,15 @@ import { Card, IconCircle } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { features, images, subjects, type Tone } from '@/content';
+import type { Dict, Tone } from '@/content';
+import { dict } from '@/lib/dict';
 import { cn } from '@/lib/cn';
 import { toneVars } from '@/lib/tone';
 
-const ART = {
-  streak: images.mascot.streak,
-  friends: images.mascot.friends,
-  coding: images.mascot.coding,
-  exam: images.mascot.exam,
-} as const;
+type Words = Pick<Dict, 'images' | 'subjects' | 'ui'>;
 
-function FeatureCard({ f }: { f: (typeof features.big)[number] }) {
+function FeatureCard({ f, d }: { f: Dict['features']['big'][number]; d: Words }) {
+  const { subjects, ui } = d;
   return (
     <Card as="article" tone={f.tone} edge lift className="group flex min-h-[400px] flex-col gap-4 overflow-hidden p-7 max-lg:min-h-0 max-lg:pb-24">
       <div className="flex items-start justify-between">
@@ -32,7 +29,7 @@ function FeatureCard({ f }: { f: (typeof features.big)[number] }) {
       <h3 className="text-2xl leading-[30px] font-black text-ink">{f.title}</h3>
       <p className="max-w-[18em] text-[15px] leading-[22px] font-medium text-ink-muted">{f.body}</p>
       {'chips' in f && f.chips ? (
-        <ul className="flex max-w-[290px] flex-wrap gap-1.5" aria-label="Subjects">
+        <ul className="flex max-w-[290px] flex-wrap gap-1.5" aria-label={ui.features.subjects}>
           {f.chips.map((c) => {
             const subject = subjects.items.find((s) => s.name === c);
             return (
@@ -61,13 +58,13 @@ function FeatureCard({ f }: { f: (typeof features.big)[number] }) {
         <div className="relative h-[70px] max-w-60" aria-hidden>
           <span className="absolute top-1.5 left-3.5 h-14 w-[200px] rotate-[4deg] rounded-2xl border-[1.5px] border-line bg-[color-mix(in_srgb,var(--bp-mint)_10%,var(--bp-card))]" />
           <span className="absolute top-0 left-0 flex h-[58px] w-[210px] items-center justify-between rounded-2xl border-[1.5px] border-line bg-card px-3.5 shadow-[0_3px_0_var(--bp-mint-edge)]">
-            <span className="text-[13px] font-extrabold text-ink">What is mitosis?</span>
-            <span className="label text-mint-ink">Due today</span>
+            <span className="text-[13px] font-extrabold text-ink">{ui.features.cardQuestion}</span>
+            <span className="label text-mint-ink">{ui.features.cardDue}</span>
           </span>
         </div>
       ) : null}
       <Link href={f.href} className="label relative z-10 mt-auto self-start tone-ink no-underline hover:underline">
-        Explore ↗<span className="sr-only">: {f.title}</span>
+        {ui.features.explore} ↗<span className="sr-only">: {f.title}</span>
       </Link>
       <span data-speed="-0.12" aria-hidden className="outline-numeral absolute -right-1.5 -bottom-16 text-[200px]">
         {f.n}
@@ -76,10 +73,12 @@ function FeatureCard({ f }: { f: (typeof features.big)[number] }) {
   );
 }
 
-function MoreCard({ f }: { f: (typeof features.more)[number] }) {
+function MoreCard({ f, d }: { f: Dict['features']['more'][number]; d: Words }) {
   const tone = f.tone as Tone;
-  const art = 'art' in f && f.art ? ART[f.art as keyof typeof ART] : null;
+  const art = 'art' in f && f.art ? d.images.mascot[f.art as 'streak' | 'friends' | 'coding' | 'exam' | 'studyRoom'] : null;
   const wide = 'wide' in f && f.wide;
+  // A landscape picture (several characters) gets more room than a single standing Ollie.
+  const landscape = !!art && art.width > art.height * 1.2;
   const dark = tone === 'hero';
   return (
     <Card
@@ -93,7 +92,8 @@ function MoreCard({ f }: { f: (typeof features.more)[number] }) {
         'group flex min-h-[200px] flex-col gap-2.5 overflow-hidden p-6 max-sm:min-h-[150px]',
         wide && 'sm:col-span-2',
         dark && 'border-hero bg-hero text-white',
-        art && wide && 'pr-44 max-sm:pr-6 max-sm:pb-40',
+        art && wide && !landscape && 'pr-44 max-sm:pr-6 max-sm:pb-40',
+        art && wide && landscape && 'pr-64 max-sm:pr-6 max-sm:pb-44',
         art && !wide && 'pb-20',
         'sync' in f && f.sync && 'sm:flex-row sm:flex-wrap sm:items-center sm:gap-5',
       )}
@@ -105,7 +105,7 @@ function MoreCard({ f }: { f: (typeof features.more)[number] }) {
         <h3 className={cn('text-lg leading-6 font-extrabold', dark ? 'text-white' : 'text-ink')}>{f.title}</h3>
         <p className={cn('text-sm leading-5 font-medium', dark ? 'text-[#D9DDFB]' : 'text-ink-muted', !wide && art && 'max-w-[13.2em]')}>{f.body}</p>
         {'chips' in f && f.chips ? (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Languages">
+          <ul className="flex flex-wrap gap-1.5" aria-label={d.ui.features.languages}>
             {f.chips.map((c) => (
               <li key={c} className="rounded-full bg-white/12 px-2.5 py-1 font-mono text-xs font-bold text-white">
                 {c}
@@ -131,10 +131,10 @@ function MoreCard({ f }: { f: (typeof features.more)[number] }) {
           width={art.width}
           height={art.height}
           alt=""
-          sizes={wide ? '180px' : '100px'}
+          sizes={landscape ? '240px' : wide ? '180px' : '100px'}
           className={cn(
             'pointer-events-none absolute h-auto transition-transform duration-500 group-hover:scale-105',
-            wide ? 'right-2 bottom-0 w-[170px] max-sm:w-[140px]' : '-right-2.5 -bottom-2.5 w-24',
+            landscape ? 'right-3 bottom-3 w-[230px] max-sm:w-[210px]' : wide ? 'right-2 bottom-0 w-[170px] max-sm:w-[140px]' : '-right-2.5 -bottom-2.5 w-24',
           )}
         />
       ) : null}
@@ -142,7 +142,9 @@ function MoreCard({ f }: { f: (typeof features.more)[number] }) {
   );
 }
 
-export function Features() {
+export async function Features() {
+  const d = await dict();
+  const { features } = d;
   return (
     <section id="features" aria-labelledby="features-title" className="relative flex flex-col gap-12 px-4 py-20 sm:px-14 sm:py-24">
       <SectionHeading
@@ -162,7 +164,7 @@ export function Features() {
 
       <div data-reveal-group className="grid gap-5 lg:grid-cols-3">
         {features.big.map((f) => (
-          <FeatureCard key={f.n} f={f} />
+          <FeatureCard key={f.n} f={f} d={d} />
         ))}
       </div>
 
@@ -172,7 +174,7 @@ export function Features() {
       </div>
       <div data-reveal-group className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {features.more.map((f) => (
-          <MoreCard key={f.title} f={f} />
+          <MoreCard key={f.title} f={f} d={d} />
         ))}
       </div>
     </section>

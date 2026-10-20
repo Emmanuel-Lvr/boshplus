@@ -1,10 +1,11 @@
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
-import { images, tutor } from '@/content';
+import { dict } from '@/lib/dict';
 
 import { TutorChat } from './TutorChat';
 
-export function AiTutor() {
+export async function AiTutor() {
+  const { images, tutor } = await dict();
   return (
     <section id="tutor" aria-labelledby="tutor-title" className="px-3 pt-4 pb-8 sm:px-8 sm:pt-14">
       <div

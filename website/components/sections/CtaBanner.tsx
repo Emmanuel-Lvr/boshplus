@@ -4,9 +4,12 @@ import { EmailForm } from '@/components/forms/EmailForm';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { StoreBadges } from '@/components/ui/StoreBadges';
-import { appIsPublished, cta, images } from '@/content';
+import { appIsPublished } from '@/content';
+import { dict } from '@/lib/dict';
+import { localize } from '@/lib/i18n';
 
-export function CtaBanner() {
+export async function CtaBanner() {
+  const { cta, images, lang } = await dict();
   return (
     <section id="waitlist" aria-labelledby="cta-title" className="px-3 pt-16 pb-10 sm:px-8">
       <div className="on-dark relative flex flex-wrap items-center gap-10 overflow-hidden rounded-[32px] bg-[linear-gradient(120deg,#3D5AFE_0%,#5E25E1_60%,#7C4DFF_100%)] p-6 text-white shadow-[0_6px_0_var(--bp-hero-edge)] sm:p-14">
@@ -28,11 +31,11 @@ export function CtaBanner() {
           </div>
         </div>
         <div data-speed="0.2" className="relative hidden flex-[0_1_300px] md:block">
-          <Img src={images.mascot.celebrate.src} width={images.mascot.celebrate.width} height={images.mascot.celebrate.height} alt={images.mascot.celebrate.alt} sizes="300px" className="float h-auto w-[300px] drop-shadow-[0_20px_30px_rgba(0,0,0,0.25)]" />
+          <Img src={images.mascot.phone.src} width={images.mascot.phone.width} height={images.mascot.phone.height} alt={images.mascot.phone.alt} sizes="300px" className="float h-auto w-[300px] drop-shadow-[0_20px_30px_rgba(0,0,0,0.25)]" />
         </div>
       </div>
       <div className="flex justify-center pt-5">
-        <Link href="/support" className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-extrabold text-rose-ink no-underline hover:underline">
+        <Link href={localize(lang, '/support')} className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-extrabold text-rose-ink no-underline hover:underline">
           {cta.support}
           <Icon name="favorite" fill size={18} />
         </Link>

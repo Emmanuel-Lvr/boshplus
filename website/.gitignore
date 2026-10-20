@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# raw demo-video recordings and renders (large, not committed); the script and shot lists are kept
+/demo-src/*.mp4

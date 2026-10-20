@@ -2,17 +2,15 @@
 
 import { useState, useSyncExternalStore } from 'react';
 
+import { useDict } from '@/components/providers/LangProvider';
 import { Icon } from '@/components/ui/Icon';
+import { fill } from '@/lib/i18n';
 import { AnimatePresence, m } from '@/lib/motion';
 
 type Theme = 'system' | 'light' | 'dark';
 const KEY = 'bp-theme';
 const ORDER: Theme[] = ['system', 'light', 'dark'];
-const META: Record<Theme, { icon: string; label: string }> = {
-  system: { icon: 'contrast', label: 'Theme: follow system' },
-  light: { icon: 'light_mode', label: 'Theme: light' },
-  dark: { icon: 'dark_mode', label: 'Theme: dark' },
-};
+const ICONS: Record<Theme, string> = { system: 'contrast', light: 'light_mode', dark: 'dark_mode' };
 
 const listeners = new Set<() => void>();
 function read(): Theme {
@@ -41,6 +39,7 @@ const subscribe = (l: () => void) => {
 
 /** Cycles system → light → dark. The choice is applied before paint by the script in app/layout.tsx. */
 export function ThemeToggle({ className }: { className?: string }) {
+  const t = useDict().ui.theme;
   const theme = useSyncExternalStore(subscribe, read, () => 'system' as Theme);
   const next = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length];
   // The icon only spins between themes once the visitor has clicked. On load the server's "system" icon is
@@ -54,8 +53,8 @@ export function ThemeToggle({ className }: { className?: string }) {
         setClicked(true);
         write(next);
       }}
-      aria-label={`${META[theme].label}. Switch to ${next === 'system' ? 'system' : next}.`}
-      title={META[theme].label}
+      aria-label={fill(t.switchTo, { current: t[theme], next: t.names[next] })}
+      title={t[theme]}
       className={
         className ??
         'tactile-sm inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-line bg-card text-ink'
@@ -70,7 +69,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           transition={{ type: 'spring', stiffness: 400, damping: 22 }}
           className="inline-flex"
         >
-          <Icon name={META[theme].icon} size={22} />
+          <Icon name={ICONS[theme]} size={22} />
         </m.span>
       </AnimatePresence>
     </button>

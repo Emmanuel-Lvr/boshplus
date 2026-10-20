@@ -2,19 +2,22 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { gamification as g, images, type Img as ImageData } from '@/content';
+import type { Img as ImageData } from '@/content';
+import { dict } from '@/lib/dict';
+import { fill, HTML_LANG } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
 
 import { GamificationFx } from './GamificationFx';
 
-const fmt = (n: number) => Math.round(n).toLocaleString('en');
 
 /**
  * Live-looking game components, rendered on the server. On first view GamificationFx (GSAP) throws confetti,
  * counts the streak and XP up, fills the XP bar, pops the rank badges and slides the league in. The final
  * values are in the HTML, so nothing is lost without JavaScript or with reduced motion.
  */
-export function Gamification() {
+export async function Gamification() {
+  const { gamification: g, images, ui, lang } = await dict();
+  const fmt = (n: number) => Math.round(n).toLocaleString(HTML_LANG[lang]);
   return (
     <section
       id="game"
@@ -34,7 +37,7 @@ export function Gamification() {
               <span className="text-[13px] font-extrabold text-ink-muted">{g.streak.label}</span>
             </div>
           </div>
-          <ol className="grid grid-cols-7 gap-1" aria-label={`This week: ${g.streak.doneDays} of 7 days done`}>
+          <ol className="grid grid-cols-7 gap-1" aria-label={fill(ui.game.week, { done: g.streak.doneDays })}>
             {g.streak.week.map((day, i) => {
               const done = i < g.streak.doneDays;
               return (
@@ -61,11 +64,11 @@ export function Gamification() {
                 {fmt(g.xp.total)} XP
               </span>
             </span>
-            <span className="text-xs font-extrabold text-ink-muted">Level {g.xp.level}</span>
+            <span className="text-xs font-extrabold text-ink-muted">{fill(ui.game.level, { level: g.xp.level })}</span>
           </div>
           <div
             role="progressbar"
-            aria-label={`XP to level ${g.xp.level + 1}`}
+            aria-label={fill(ui.game.xpTo, { level: g.xp.level + 1 })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(g.xp.progress * 100)}
@@ -88,25 +91,19 @@ export function Gamification() {
 
         <Card tone="ai" edge lift className="flex flex-col gap-3.5 p-5.5">
           <h3 className="text-lg font-extrabold text-ink">{g.ranks.title}</h3>
-          <ul className="grid grid-cols-3 gap-2">
+          <ul className="grid grid-cols-4 gap-x-1.5 gap-y-2.5">
             {images.ranks.map((r, i) => {
               const locked = i >= g.ranks.unlocked;
               return (
                 <li key={r.name} data-rank data-locked={locked || undefined} className={cn('flex flex-col items-center gap-1', locked && 'opacity-45')}>
-                  <Img src={r.src} width={56} height={56} alt="" className="h-14 w-14 object-contain" />
-                  <span className="text-[11px] font-extrabold text-ink">
+                  <Img src={r.src} width={48} height={48} alt="" className="h-12 w-12 object-contain" />
+                  <span className="text-center text-[10.5px] leading-tight font-extrabold text-ink">
                     {r.name}
-                    {locked ? <span className="sr-only"> (locked)</span> : null}
+                    {locked ? <span className="sr-only"> ({ui.game.locked})</span> : null}
                   </span>
                 </li>
               );
             })}
-            <li data-rank className="flex flex-col items-center justify-center gap-1">
-              <span className="inline-flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 border-dashed border-line text-[13px] font-black text-ink-muted">
-                {g.ranks.more}
-              </span>
-              <span className="text-center text-[11px] font-extrabold text-ink-muted">{g.ranks.moreLabel}</span>
-            </li>
           </ul>
           <p className="text-[13px] leading-[18px] font-semibold text-ink-muted">{g.ranks.note}</p>
         </Card>

@@ -7,16 +7,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
-import { images, nav } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
+import { localize, splitPath } from '@/lib/i18n';
 import { AnimatePresence, m } from '@/lib/motion';
 
 import { ThemeToggle } from './ThemeToggle';
 
-const SECTION_IDS = nav.links.map((l) => l.id);
-
 /** Scroll spy: the last menu section whose top has passed 40% of the screen. */
-function useActiveSection(enabled: boolean) {
+function useActiveSection(enabled: boolean, SECTION_IDS: string[]) {
   const [active, setActive] = useState('top');
   useEffect(() => {
     if (!enabled) return;
@@ -42,14 +41,20 @@ function useActiveSection(enabled: boolean) {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [enabled]);
+  }, [enabled, SECTION_IDS]);
   return active;
 }
 
 export function Nav({ active: forced }: { active?: string }) {
+  const { images, nav, ui, lang } = useDict();
   const pathname = usePathname();
-  const onHome = pathname === '/';
-  const spied = useActiveSection(onHome);
+  const { path } = splitPath(pathname);
+  const onHome = path === '/';
+  const [sectionIds] = useState(() => nav.links.map((l) => l.id));
+  const spied = useActiveSection(onHome, sectionIds);
+  // The same page in the other language: /support ↔ /fr/support.
+  const otherLang = lang === 'en' ? 'fr' : 'en';
+  const otherHref = localize(otherLang, path);
   const active = forced ?? (onHome ? spied : '');
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -112,8 +117,8 @@ export function Nav({ active: forced }: { active?: string }) {
       >
         {nav.skip}
       </a>
-      <nav aria-label="Main" className="flex items-center justify-between gap-4 px-4 py-3 sm:px-8">
-        <Link href="/" className="flex items-center gap-2.5 rounded-xl text-ink no-underline" aria-label="BoshPlus home">
+      <nav aria-label={ui.nav.main} className="flex items-center justify-between gap-4 px-4 py-3 sm:px-8">
+        <Link href={localize(lang, '/')} className="flex items-center gap-2.5 rounded-xl text-ink no-underline" aria-label={ui.nav.home}>
           <Img src={images.logo.src} width={44} height={44} alt="" className="h-10 w-10 object-contain sm:h-11 sm:w-11" priority />
           <span className="text-[21px] font-black tracking-tight sm:text-[22px]">
             Bosh<span className="text-primary">Plus</span>
@@ -137,7 +142,7 @@ export function Nav({ active: forced }: { active?: string }) {
                   href={l.href}
                   aria-current={isActive ? (onHome ? 'location' : 'page') : undefined}
                   className={cn(
-                    'relative z-10 block rounded-full px-[18px] py-2.5 text-[15px] font-bold whitespace-nowrap no-underline transition-colors',
+                    'relative z-10 block rounded-full px-3.5 py-2.5 2xl:px-[18px] text-[15px] font-bold whitespace-nowrap no-underline transition-colors',
                     isActive ? 'text-white' : 'text-ink-muted hover:bg-tint hover:text-ink',
                   )}
                 >
@@ -160,6 +165,16 @@ export function Nav({ active: forced }: { active?: string }) {
             <Icon name="favorite" fill size={20} />
             {nav.support.label}
           </Link>
+          <Link
+            href={otherHref}
+            hrefLang={otherLang}
+            lang={otherLang}
+            aria-label={ui.language.aria}
+            title={ui.language.other}
+            className="tactile-sm hidden h-11 min-w-11 items-center justify-center rounded-full border-[1.5px] border-line bg-card px-3 text-sm font-black text-ink no-underline sm:inline-flex"
+          >
+            {ui.language.otherShort}
+          </Link>
           <ThemeToggle />
           <Button href={nav.download.href} size="sm" icon="download" aria-label={nav.download.label} className="max-sm:w-11 max-sm:px-0">
             <span className="max-sm:sr-only">{nav.download.label}</span>
@@ -170,7 +185,7 @@ export function Nav({ active: forced }: { active?: string }) {
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-label={open ? ui.nav.closeMenu : ui.nav.openMenu}
             className="tactile-sm inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-line bg-card text-ink xl:hidden"
           >
             <Icon name={open ? 'close' : 'menu'} />
@@ -196,7 +211,7 @@ export function Nav({ active: forced }: { active?: string }) {
               ref={sheet}
               role="dialog"
               aria-modal="true"
-              aria-label="Menu"
+              aria-label={ui.nav.menu}
               className="absolute inset-x-3 top-[calc(100%+8px)] z-40 flex flex-col gap-0.5 rounded-[28px] border-[1.5px] border-line bg-card p-3 shadow-[0_30px_60px_rgba(20,20,43,0.25)] sm:left-auto sm:w-[380px] xl:hidden"
               initial={{ opacity: 0, y: -16, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -228,13 +243,26 @@ export function Nav({ active: forced }: { active?: string }) {
               >
                 <span className="inline-flex items-center gap-2">
                   <Icon name="favorite" fill />
-                  Support BoshPlus
+                  {ui.nav.supportLong}
+                </span>
+                <Icon name="chevron_right" />
+              </Link>
+              <Link
+                href={otherHref}
+                hrefLang={otherLang}
+                lang={otherLang}
+                onClick={() => setOpen(false)}
+                className="flex min-h-12 items-center justify-between rounded-[18px] px-4 text-lg font-extrabold text-ink no-underline hover:bg-tint"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Icon name="translate" className="text-primary" />
+                  {ui.language.other}
                 </span>
                 <Icon name="chevron_right" />
               </Link>
               <div className="pt-2">
                 <Button href={nav.download.href} size="lg" icon="download" className="w-full" onClick={() => setOpen(false)}>
-                  Get the app
+                  {ui.nav.getApp}
                 </Button>
               </div>
             </m.div>

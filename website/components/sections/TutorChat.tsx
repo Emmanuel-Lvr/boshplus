@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
-import { images, tutor } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
 import { confetti } from '@/lib/confetti';
 import { useLazyGSAP } from '@/lib/gsap-lazy';
@@ -16,6 +16,7 @@ import { AnimatePresence, m } from '@/lib/motion';
  * quiz chips: a wrong answer shakes, the right one pops and throws confetti.
  */
 export function TutorChat() {
+  const { images, tutor } = useDict();
   const root = useRef<HTMLDivElement>(null);
   const quizRef = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<number | null>(null);

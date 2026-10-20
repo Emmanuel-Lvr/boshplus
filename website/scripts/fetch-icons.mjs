@@ -5,13 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SCAN = ['app', 'components', 'lib', 'content.ts'];
+const SCAN = ['app', 'components', 'lib', 'content'];
 // Icons chosen at runtime (ternaries, lookups) that the patterns below can't see.
 const EXTRA = [
   'arrow_back', 'arrow_forward', 'cancel', 'check', 'check_circle', 'chevron_right', 'close', 'contrast', 'dark_mode',
   'error', 'home', 'light_mode', 'menu', 'person', 'progress_activity', 'radio_button_unchecked', 'school', 'quiz', 'forum',
   'star', 'north_east', 'notifications', 'download', 'favorite', 'add', 'remove', 'swipe_vertical', 'play_arrow',
-  'phone_iphone', 'qr_code_2', 'arrow_outward', 'south', 'lock', 'sync_alt', 'gavel', 'shield', 'send',
+  'phone_iphone', 'pause', 'qr_code_2', 'arrow_outward', 'south', 'lock', 'sync_alt', 'gavel', 'shield', 'send',
 ];
 
 async function walk(p) {

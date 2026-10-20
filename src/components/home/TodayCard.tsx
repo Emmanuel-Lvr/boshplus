@@ -1,34 +1,100 @@
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { Pill } from '@/components/ui/Pill';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { Surface } from '@/components/ui/Surface';
-import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { examDaysLeft } from '@/data/home';
+import { useCountdown } from '@/hooks/use-countdown';
+import { resetLabel, secondsUntilMidnight, type MissionTask } from '@/data/home';
 import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { addDays, dayKey } from '@/lib/progress';
-import { nextItem } from '@/lib/exam-plan';
-import { planItemLabel } from '@/lib/plan-labels';
 import { heldFreezes } from '@/lib/streak-freeze';
 import { minutesOf } from '@/lib/study-time';
 import { dueCount, hasReport, reportLine, todayPlan, weeklyReport } from '@/lib/today';
-import { planItemHref, useExamPlan } from '@/lib/useExamPlan';
-import { useAcademicProfile } from '@/store/academic';
+import { useExamPlan } from '@/lib/useExamPlan';
 import { useRevisionStore } from '@/store/revision';
 import { minutesByDay, secOf, useStudyLog } from '@/store/studyLog';
 import { useUserStore } from '@/store/user';
-import { colors } from '@/theme';
+import { colors, liftOnDark } from '@/theme';
+
+/** The ticking clock is its own component, so each second re-renders this one line and not the whole card. */
+function QuestsLine({ done, total }: { done: number; total: number }) {
+  const t = useT();
+  const [h, m] = useCountdown(secondsUntilMidnight()).split(':').map(Number);
+  return (
+    <Text variant="label-md" weight="700" className="text-on-surface-variant">
+      {t('today.quests', { done, total, time: resetLabel(h * 3600 + m * 60) })}
+    </Text>
+  );
+}
+
+/** Tints are translucent so one row reads on the light and the dark card. */
+const MINT = { tile: 'rgba(16,185,129,0.16)', ink: '#047857' };
+const FLAME = { tile: 'rgba(255,143,31,0.16)', ink: '#C25E00' };
+
+/** One daily quest as a compact row: done (ticked and dimmed) or open (a button that starts it). */
+function QuestRow({ task, onPress }: { task: MissionTask; onPress?: () => void }) {
+  const done = task.status.kind === 'done';
+  const tone = task.flame ? FLAME : done ? MINT : null;
+  const ink = tone ? liftOnDark(tone.ink, 0.45) : colors.primary;
+  const current = task.status.kind === 'progress' ? task.status.current : 0;
+  const total = task.status.kind === 'progress' ? task.status.total : 0;
+  const chip = task.status.kind === 'done' ? task.status.statusLabel : current === 0 ? 'Start' : total > 1 ? `${current} / ${total}` : 'Continue';
+  const label = `${task.title}. ${task.status.kind === 'done' ? task.status.statusLabel : total > 1 ? `${current} of ${total} done` : 'Not done yet'}. ${task.detail}`;
+  const open = !done && !!onPress;
+
+  const row = (
+    <View className="min-h-12 flex-row items-center gap-3">
+      <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: tone ? tone.tile : colors['primary-container'] }}>
+        <Icon name={done && !task.flame ? 'check_circle' : task.icon} size={22} color={tone ? ink : '#ffffff'} />
+      </View>
+      <View className="min-w-0 flex-1 gap-px">
+        <Text variant="body-md" weight="800" numberOfLines={1} style={done && !task.flame ? { opacity: 0.6 } : undefined}>
+          {task.title}
+        </Text>
+        <Text variant="label-md" weight="700" numberOfLines={1} className="text-on-surface-variant" style={{ fontSize: 12 }}>
+          {task.detail}
+        </Text>
+      </View>
+      <View className="rounded-full px-2.5 py-1.5" style={{ backgroundColor: tone ? tone.tile : 'rgba(61,90,254,0.14)' }}>
+        <Text variant="label-sm" weight="900" className="uppercase" style={{ color: ink }}>
+          {chip}
+        </Text>
+      </View>
+    </View>
+  );
+
+  return open ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPressIn={() => haptic.tap()} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+      {row}
+    </Pressable>
+  ) : (
+    <View accessible accessibilityLabel={label}>
+      {row}
+    </View>
+  );
+}
+
+export interface TodayCardProps {
+  /** Today's quests; without them the card shows only the study time. */
+  tasks?: MissionTask[];
+  /** XP earned so far today. */
+  xpToday?: number;
+  /** Starts an open quest when its row is tapped. */
+  onTask?: (id: MissionTask['id']) => void;
+}
 
 /**
- * "Today" at a glance: minutes studied against the day's target (the weekly goal spread over seven days), the review cards
- * due, the days left to the exam, and one button for the most useful next thing. A line underneath sums up last week.
+ * "Today" at a glance: the day's quests, minutes studied against the day's target (the weekly goal spread over seven days),
+ * the review cards due and streak freezes held, and a line on last week that opens the study time (or the study plan).
+ * What to do next is the Up next card's job, so this card has no big button.
  */
-export function TodayCard() {
+export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
   const router = useRouter();
   const t = useT();
-  const profile = useAcademicProfile();
   const days = useStudyLog((s) => s.days);
   const weeklyGoal = useStudyLog((s) => s.weeklyGoal);
   const cards = useRevisionStore((s) => s.cards);
@@ -39,52 +105,61 @@ export function TodayCard() {
   // Shown until the student studies again: a freeze covered yesterday.
   const savedYesterday = frozenDays.includes(addDays(today, -1)) && lastActive !== today;
 
-  const plan = todayPlan({ minutesToday: minutesOf(secOf(days[today])), weeklyGoal, due: dueCount(cards, today), examDays: examDaysLeft(profile.examDate) });
+  const plan = todayPlan({ minutesToday: minutesOf(secOf(days[today])), weeklyGoal, due: dueCount(cards, today), examDays: null });
   const report = weeklyReport(today, minutesByDay(days), weeklyGoal);
   const last = reportLine(report, { up: t('today.up', { n: '{n}' }), down: t('today.down', { n: '{n}' }), same: t('today.same') });
-
-  // With an exam date there is a plan: the button starts the next thing on today's list. Without one, review comes first, then more study.
-  const examPlan = useExamPlan();
-  const next = nextItem(examPlan?.today ?? null);
-  const nextHref = next ? planItemHref(next) : null;
-  const planned = !!examPlan?.today && examPlan.today.state === 'today';
-  const go = () => router.push((planned ? (nextHref ?? '/study-plan') : plan.action === 'revise' ? '/revise' : plan.action === 'learn' ? '/learn' : '/study-time') as never);
-  const label = planned
-    ? next
-      ? planItemLabel(next, t)
-      : t('today.done')
-    : plan.action === 'revise'
-      ? plan.due === 1
-        ? t('today.reviewOne')
-        : t('today.reviewMany', { n: plan.due })
-      : plan.action === 'learn'
-        ? t('today.learn')
-        : t('today.done');
+  // With an exam date the link opens the study plan; without one, the study time.
+  const planned = !!useExamPlan();
+  const done = tasks.filter((task) => task.status.kind === 'done').length;
 
   return (
-    <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-      <View className="flex-row items-center justify-between">
-        <Text variant="headline-sm">{t('today.title')}</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push((planned ? '/study-plan' : '/study-time') as never)} hitSlop={8} className="flex-row items-center">
-          <Text variant="label-md" className="text-primary">
-            {planned ? t('plan.link') : t('today.details')}
+    <Card radius={24} className="gap-3.5 p-space-md">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <View className="min-w-0 shrink">
+          <Text variant="headline-sm" weight="800">
+            {t('today.title')}
           </Text>
-          <Icon name="chevron_right" size={18} color={colors.primary} />
-        </Pressable>
+          {tasks.length > 0 ? <QuestsLine done={done} total={tasks.length} /> : null}
+        </View>
+        {xpToday !== undefined ? (
+          <Pill
+            icon="bolt"
+            iconSize={16}
+            iconColor={colors['on-secondary-container']}
+            label={`+${xpToday.toLocaleString('en-US')} XP`}
+            variant="label-md"
+            weight="900"
+            className="gap-1 rounded-full bg-secondary-container px-2.5 py-1.5"
+            textClassName="text-on-secondary-container"
+          />
+        ) : null}
       </View>
 
-      <View className="flex-row items-baseline gap-1.5">
-        <Text variant="display-hero" weight="900" style={{ fontSize: 30, lineHeight: 36, letterSpacing: 0 }}>
-          {plan.done}
-        </Text>
-        <Text variant="body-md" className="text-on-surface-variant">
-          {t('today.minutesOf', { n: plan.target })}
-        </Text>
-        <Text variant="label-md" weight="700" className="ml-auto text-primary">
-          {plan.left === 0 ? t('today.met') : t('today.left', { n: plan.left })}
-        </Text>
+      {tasks.length > 0 ? (
+        <>
+          <View className="gap-2">
+            {tasks.map((task) => (
+              <QuestRow key={task.id} task={task} onPress={onTask ? () => onTask(task.id) : undefined} />
+            ))}
+          </View>
+          <View className="h-[1.5px] bg-surface-variant" />
+        </>
+      ) : null}
+
+      <View className="gap-1.5">
+        <View className="flex-row items-baseline gap-1.5">
+          <Text variant="display-hero" weight="900" style={{ fontSize: 24, lineHeight: 28, letterSpacing: 0 }}>
+            {plan.done}
+          </Text>
+          <Text variant="body-md" className="text-on-surface-variant">
+            {t('today.minutesOf', { n: plan.target })}
+          </Text>
+          <Text variant="label-md" weight="800" className="ml-auto text-primary">
+            {plan.left === 0 ? t('today.met') : t('today.left', { n: plan.left })}
+          </Text>
+        </View>
+        <ProgressBar value={plan.percent} height={8} />
       </View>
-      <ProgressBar value={plan.percent} height={10} />
 
       {savedYesterday ? (
         <View className="flex-row items-center gap-2 rounded-lg bg-tertiary-fixed px-3 py-2">
@@ -95,7 +170,7 @@ export function TodayCard() {
         </View>
       ) : null}
 
-      {plan.due > 0 || plan.examDays !== null || freezes > 0 ? (
+      {plan.due > 0 || freezes > 0 ? (
         <View className="flex-row flex-wrap gap-1.5">
           {plan.due > 0 ? (
             <View className="flex-row items-center gap-1 rounded-full bg-primary-fixed px-2.5 py-1">
@@ -113,27 +188,25 @@ export function TodayCard() {
               </Text>
             </View>
           ) : null}
-          {plan.examDays !== null ? (
-            <View className="flex-row items-center gap-1 rounded-full bg-secondary-fixed px-2.5 py-1">
-              <Icon name="event" size={14} color={colors.secondary} />
-              <Text variant="label-sm" weight="700" className="text-on-secondary-fixed">
-                {plan.examDays === 1 ? t('today.examOne') : t('today.exam', { n: plan.examDays })}
-              </Text>
-            </View>
-          ) : null}
         </View>
       ) : null}
 
-      <TactileButton label={label} trailingIcon="arrow_forward" radius={12} labelWeight="800" onPress={go} />
-
-      {last && hasReport(report) ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/study-time')} className="flex-row items-center gap-1.5 pt-0.5">
-          <Icon name="insights" size={16} color={colors['on-surface-variant']} />
-          <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-            {t('today.lastWeek', { text: last })}
-          </Text>
-        </Pressable>
-      ) : null}
-    </Surface>
+      <Pressable accessibilityRole="link" onPress={() => router.push((planned ? '/study-plan' : '/study-time') as never)} hitSlop={6} className="flex-row items-center gap-1.5">
+        {last && hasReport(report) ? (
+          <>
+            <Icon name="insights" size={16} color={colors['on-surface-variant']} />
+            <Text variant="body-sm" className="flex-1 text-on-surface-variant" numberOfLines={2}>
+              {t('today.lastWeek', { text: last })}
+            </Text>
+          </>
+        ) : (
+          <View className="flex-1" />
+        )}
+        <Text variant="label-md" weight="800" className="text-primary">
+          {planned ? t('plan.title') : t('today.details')}
+        </Text>
+        <Icon name="chevron_right" size={18} color={colors.primary} />
+      </Pressable>
+    </Card>
   );
 }

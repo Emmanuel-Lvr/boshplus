@@ -8,6 +8,10 @@ const COURSES: [string, 'GCE_AL' | 'GCE_OL', string, number, number][] = [
   ['A Level Computer Science', 'GCE_AL', 'al-cs', 11, 19],
   ['A Level ICT', 'GCE_AL', 'al-ict', 5, 8],
   ['O Level Computer Science', 'GCE_OL', 'ol-cs', 3, 7],
+  ['O Level Mathematics', 'GCE_OL', 'ol-math', 3, 6],
+  ['O Level Physics', 'GCE_OL', 'ol-physics', 3, 6],
+  ['O Level Chemistry', 'GCE_OL', 'ol-chem', 3, 6],
+  ['A Level Biology', 'GCE_AL', 'al-bio', 6, 12],
 ];
 
 const courseOf = (path: 'GCE_AL' | 'GCE_OL', subjectId: string): Course => {
@@ -76,7 +80,7 @@ describe.each(COURSES)('%s lessons', (_name, path, subjectId, unitCount, lessonC
 
 describe('the computing worked examples', () => {
   it('has the same number of lessons per path that the subject picker reports', () => {
-    expect(getCourses('GCE_AL').map((c) => c.subjectId).sort()).toEqual(['al-cs', 'al-ict', 'al-math']);
-    expect(getCourses('GCE_OL').map((c) => c.subjectId)).toEqual(['ol-cs']);
+    expect(getCourses('GCE_AL').map((c) => c.subjectId).sort()).toEqual(['al-bio', 'al-cs', 'al-ict', 'al-math']);
+    expect(getCourses('GCE_OL').map((c) => c.subjectId)).toEqual(['ol-cs', 'ol-math', 'ol-physics', 'ol-chem']);
   });
 });

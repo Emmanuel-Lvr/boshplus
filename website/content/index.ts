@@ -1,0 +1,41 @@
+/**
+ * The site's words, per language: content/en.ts (English, the reference) and content/fr.ts (French).
+ * Server components read the current language's dictionary with `dict()` (lib/dict.ts); client components with
+ * `useDict()` (components/providers/LangProvider.tsx).
+ */
+import type { Lang } from '@/lib/i18n';
+
+import { en, type Dict } from './en';
+import { fr } from './fr';
+
+export type { BlogPost, Dict, Img, LegalDoc, LegalSection, Screen, Subject, Tone } from './en';
+export { en };
+
+const DICTS: Record<Lang, Dict> = { en, fr };
+
+export const getDict = (lang: Lang): Dict => DICTS[lang];
+
+/** Language-neutral: true once a store link is set in content/en.ts → site.stores. */
+export const appIsPublished = Boolean(en.site.stores.appStore || en.site.stores.googlePlay);
+
+/**
+ * The parts of the dictionary that client components read (components/providers/LangProvider.tsx). Only the current
+ * language's words are sent to the browser, once per page. Server-only parts (legal text, page meta, the stats labels,
+ * which are functions) stay out.
+ */
+export type ClientDict = Pick<Dict, 'lang' | 'images' | 'site' | 'nav' | 'forms' | 'faq' | 'showcase' | 'subjects' | 'tutor' | 'gamification' | 'support' | 'ui'>;
+
+export const pickClientDict = (d: Dict): ClientDict => ({
+  lang: d.lang,
+  images: d.images,
+  site: d.site,
+  nav: d.nav,
+  forms: d.forms,
+  faq: d.faq,
+  showcase: d.showcase,
+  subjects: d.subjects,
+  tutor: d.tutor,
+  gamification: d.gamification,
+  support: d.support,
+  ui: d.ui,
+});

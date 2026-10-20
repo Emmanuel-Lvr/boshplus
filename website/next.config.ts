@@ -5,9 +5,32 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // `npm run dev -- --hostname 0.0.0.0` (launch config "website-lan"): let phones on the home network load the dev
+  // server's scripts. Development only; production is not affected.
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.16.*.*', '*.local'],
   partialPrefetching: true,
   // Blog posts are MDX files in content/blog, imported by app/blog/[slug]/page.tsx.
   pageExtensions: ['ts', 'tsx', 'md', 'mdx'],
+  // Languages (lib/i18n.ts): English at the plain URLs, French under /fr. Every page lives in app/[lang], so plain URLs
+  // are served from /en/... behind the scenes. These run after static files and API routes, so neither is touched.
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [
+        { source: '/', destination: '/en' },
+        { source: '/:path((?!fr(?:/|$)|en(?:/|$)).*)', destination: '/en/:path' },
+      ],
+      fallback: [],
+    };
+  },
+  // /en/... is the same page as /...: send people (and search engines) to the one real address.
+  async redirects() {
+    return [
+      { source: '/en', destination: '/', permanent: true },
+      // …except the share image, which the page's own metadata links to as /en/opengraph-image (crawlers want no redirect).
+      { source: '/en/:path((?!opengraph-image).*)', destination: '/:path', permanent: true },
+    ];
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
   },

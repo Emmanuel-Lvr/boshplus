@@ -7,13 +7,15 @@ import { Tilt } from '@/components/motion/Tilt';
 import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { PhoneFrame } from '@/components/ui/PhoneFrame';
-import { showcase, type Screen } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
+
+import { DemoVideo } from './DemoVideo';
+import type { Screen } from '@/content';
+import { fill } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
 import { useLazyGSAP } from '@/lib/gsap-lazy';
 import { AnimatePresence, m, type PanInfo } from '@/lib/motion';
 import { toneVars } from '@/lib/tone';
-
-const N = showcase.screens.length;
 
 function ScreenView({ s }: { s: Screen }) {
   return (
@@ -66,6 +68,8 @@ function ScreenView({ s }: { s: Screen }) {
  * Motion animates the screen change, the tab indicator and the copy.
  */
 export function Showcase() {
+  const { showcase, ui } = useDict();
+  const N = showcase.screens.length;
   const section = useRef<HTMLElement>(null);
   const pinned = useRef<HTMLDivElement>(null);
   const trigger = useRef<ScrollTrigger | null>(null);
@@ -131,7 +135,7 @@ export function Showcase() {
       <div ref={pinned} className="flex flex-col gap-8 bg-card px-4 py-16 sm:px-14 lg:min-h-[calc(100vh-84px)] lg:py-12">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="flex flex-col gap-3.5">
-            <Pill icon="smartphone" className="self-start">
+            <Pill icon="phone_iphone" iconFill={false} className="self-start">
               {showcase.pill}
             </Pill>
             <h2 id="app-title" className="text-headline-lg font-black tracking-tight text-ink">
@@ -139,7 +143,7 @@ export function Showcase() {
             </h2>
           </div>
           <div className="flex max-w-full flex-col items-end gap-2">
-            <div role="tablist" aria-label="App screens" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full border-[1.5px] border-line bg-canvas p-1.5">
+            <div role="tablist" aria-label={ui.showcase.tabs} className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full border-[1.5px] border-line bg-canvas p-1.5">
               {showcase.screens.map((t, i) => {
                 const on = i === index;
                 return (
@@ -185,7 +189,7 @@ export function Showcase() {
             />
             <Tilt max={7}>
               <m.div drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18} onDragEnd={onSwipe} className="cursor-grab touch-pan-y active:cursor-grabbing lg:cursor-default">
-                <PhoneFrame className="w-[min(300px,80vw)]" label={`${s.label} screen of the BoshPlus app`}>
+                <PhoneFrame className="w-[min(300px,80vw)]" label={fill(ui.showcase.screenLabel, { screen: s.label })}>
                   <AnimatePresence mode="popLayout" initial={false} custom={dir}>
                     <m.div
                       key={s.id}
@@ -208,10 +212,10 @@ export function Showcase() {
               </m.div>
             </Tilt>
             <div className="flex w-full max-w-[340px] items-center justify-between lg:hidden">
-              <button type="button" onClick={() => go(index - 1)} aria-label="Previous screen" className="tactile-sm inline-flex h-12 w-12 items-center justify-center rounded-full border-[1.5px] border-line bg-card text-ink">
+              <button type="button" onClick={() => go(index - 1)} aria-label={ui.showcase.previous} className="tactile-sm inline-flex h-12 w-12 items-center justify-center rounded-full border-[1.5px] border-line bg-card text-ink">
                 <Icon name="arrow_back" />
               </button>
-              <button type="button" onClick={() => go(index + 1)} aria-label="Next screen" className="tactile inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary-fill text-white">
+              <button type="button" onClick={() => go(index + 1)} aria-label={ui.showcase.next} className="tactile inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary-fill text-white">
                 <Icon name="arrow_forward" />
               </button>
             </div>
@@ -237,7 +241,7 @@ export function Showcase() {
             <figure className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-card bg-hero shadow-[0_4px_0_var(--bp-hero-edge)]">
               <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_60%_at_70%_30%,rgba(124,77,255,0.6),transparent_70%)]" />
               {showcase.video.src ? (
-                <video src={showcase.video.src} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover" aria-label={showcase.video.label} />
+                <DemoVideo src={showcase.video.src} poster={showcase.video.poster} label={showcase.video.label} play={showcase.video.play} pause={showcase.video.pause} />
               ) : (
                 <>
                   <span role="img" aria-label={showcase.video.label} className="relative inline-flex h-[72px] w-[72px] items-center justify-center rounded-full bg-white text-primary-fill shadow-[0_4px_0_#E4E7F2]">

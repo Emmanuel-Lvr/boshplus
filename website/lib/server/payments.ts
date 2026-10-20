@@ -2,7 +2,9 @@ import 'server-only';
 
 import Stripe from 'stripe';
 
-import { support } from '@/content';
+import { en } from '@/content';
+
+const { support } = en;
 
 let client: Stripe | null = null;
 

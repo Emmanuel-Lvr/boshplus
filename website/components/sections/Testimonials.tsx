@@ -2,9 +2,10 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { images, testimonials } from '@/content';
+import { dict } from '@/lib/dict';
 
-export function Testimonials() {
+export async function Testimonials() {
+  const { images, testimonials } = await dict();
   return (
     <section id="voices" aria-labelledby="voices-title" className="flex flex-col gap-8 px-4 py-20 sm:px-14 sm:py-24">
       <SectionHeading

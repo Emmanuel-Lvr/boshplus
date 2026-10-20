@@ -1,0 +1,44 @@
+[
+ {
+  "file": "take1.mp4",
+  "start": 10.0,
+  "duration": 5.5,
+  "kicker": "1 · Apprends",
+  "caption": "Des leçons courtes qui suivent ton programme"
+ },
+ {
+  "file": "take1.mp4",
+  "start": 34.0,
+  "duration": 3.0,
+  "kicker": "2 · Entraîne-toi",
+  "caption": "Ollie écrit ton quiz"
+ },
+ {
+  "file": "take1.mp4",
+  "start": 70.0,
+  "duration": 7.0,
+  "kicker": "2 · Entraîne-toi",
+  "caption": "Correction immédiate et XP"
+ },
+ {
+  "file": "take1.mp4",
+  "start": 100.5,
+  "duration": 2.5,
+  "kicker": "3 · Progresse",
+  "caption": "Chaque leçon te fait avancer"
+ },
+ {
+  "file": "take2.mp4",
+  "start": 1.5,
+  "duration": 9.0,
+  "kicker": "4 · Demande à Ollie",
+  "caption": "Bloqué ? De l'aide étape par étape"
+ },
+ {
+  "file": "take1.mp4",
+  "start": 104.0,
+  "duration": 3.0,
+  "kicker": "5 · Continue",
+  "caption": "Garde ta série chaque jour"
+ }
+]

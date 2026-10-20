@@ -4,14 +4,16 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { Pill } from '@/components/ui/Pill';
-import { blog } from '@/content';
+import { dict } from '@/lib/dict';
 import { postImage } from '@/lib/blog';
+import { localize } from '@/lib/i18n';
 import { toneVars } from '@/lib/tone';
 
 import { BlogArrows } from './BlogArrows';
 
 /** A swipeable row of post cards (scroll-snap), with arrow buttons on wider screens (the only client part). */
-export function BlogPreview() {
+export async function BlogPreview() {
+  const { blog, images, subjects, ui, lang } = await dict();
 
   return (
     <section id="blog" aria-labelledby="blog-title" className="flex flex-col gap-8 py-20">
@@ -33,11 +35,11 @@ export function BlogPreview() {
           (a load-time scroll makes Chrome stop measuring Largest Contentful Paint on touch devices). */}
       <ul id="blog-row" data-reveal className="no-scrollbar flex snap-x snap-mandatory scroll-px-4 gap-4.5 overflow-x-auto scroll-smooth px-4 pt-1 pb-4 sm:scroll-px-14 sm:px-14">
         {blog.posts.map((p) => {
-          const img = postImage(p);
+          const img = postImage(p, { images, subjects });
           return (
             <li key={p.slug} className="shrink-0 basis-[300px] snap-start sm:basis-[320px]">
               <Link
-                href={`/blog/${p.slug}`}
+                href={localize(lang, `/blog/${p.slug}`)}
                 style={toneVars(p.tone)}
                 className="group flex h-full flex-col overflow-hidden rounded-card border-[1.5px] border-line bg-card text-ink no-underline transition-[transform,box-shadow] duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_40px_rgba(47,58,133,0.14)] motion-reduce:hover:translate-y-0"
               >
@@ -49,7 +51,7 @@ export function BlogPreview() {
                   <span className="text-lg leading-6 font-extrabold">{p.title}</span>
                   <span className="text-sm leading-5 font-medium text-ink-muted">{p.excerpt}</span>
                   <span className="mt-auto flex items-center justify-between pt-2 text-xs font-bold text-ink-muted">
-                    {p.date} · {p.minutes} min read
+                    {p.date} · {p.minutes} {ui.blog.minRead}
                     <Icon name="north_east" size={22} className="text-primary transition-transform duration-300 group-hover:rotate-45" />
                   </span>
                 </div>
@@ -59,7 +61,7 @@ export function BlogPreview() {
         })}
       </ul>
       <div className="px-4 sm:px-14">
-        <Button href={`/blog/${blog.posts[0].slug}`} variant="secondary" iconRight="arrow_forward" size="sm">
+        <Button href={localize(lang, `/blog/${blog.posts[0].slug}`)} variant="secondary" iconRight="arrow_forward" size="sm">
           {blog.all}
         </Button>
       </div>

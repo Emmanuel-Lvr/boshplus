@@ -12,8 +12,18 @@ import { secondsUntilMidnight } from '@/data/home';
 import { colors, game } from '@/theme';
 
 /** The ticking clock is its own component, so each second re-renders this one chip and not the whole Home screen. */
-function ChallengeTimer() {
+function ChallengeTimer({ bare }: { bare?: boolean }) {
   const countdown = useCountdown(secondsUntilMidnight());
+  if (bare) {
+    return (
+      <View accessible accessibilityLabel={`New boss quiz in ${countdown}`} className="flex-row items-center gap-0.5">
+        <Icon name="timer" size={15} color={colors.tertiary} />
+        <Text variant="label-md" weight="800" className="text-tertiary">
+          {countdown}
+        </Text>
+      </View>
+    );
+  }
   return (
     <View accessible accessibilityLabel={`New boss quiz in ${countdown}`} className="flex-row items-center gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1.5">
       <Icon name="timer" size={16} color={colors.tertiary} />
@@ -30,10 +40,42 @@ export interface ChallengeCardProps {
   /** The most the quiz can pay: each correct answer earns XP. */
   xp: number;
   onAccept: () => void;
+  /** One row and a smaller button, for Home, where the Up next card leads. */
+  compact?: boolean;
 }
 
 /** Today's mixed-practice quiz, dressed as a boss to beat: what it is, what it can earn, and a single button. */
-export function ChallengeCard({ title, description, xp, onAccept }: ChallengeCardProps) {
+export function ChallengeCard({ title, description, xp, onAccept, compact }: ChallengeCardProps) {
+  if (compact) {
+    return (
+      <Card lip={colors['tertiary-fixed-dim']} radius={24} className="gap-3 px-space-md py-3.5">
+        <View className="flex-row items-center gap-3">
+          <Image source={images.boss} contentFit="contain" style={{ width: 64, height: 58 }} accessibilityLabel="Professor Ollie ready for the boss" />
+          <View className="min-w-0 flex-1 gap-1">
+            <View className="flex-row flex-wrap items-center justify-between gap-1.5">
+              <Pill
+                icon="psychology"
+                iconColor={colors['on-tertiary-fixed']}
+                label="Daily Boss Quiz"
+                weight="900"
+                uppercase
+                className="gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1"
+                textClassName="text-on-tertiary-fixed"
+              />
+              <ChallengeTimer bare />
+            </View>
+            <Text variant="body-lg" weight="800" numberOfLines={2} style={{ fontSize: 16, lineHeight: 21 }}>
+              {title}
+            </Text>
+            <Text variant="label-md" weight="700" className="text-on-surface-variant" style={{ fontSize: 12 }}>
+              {`Up to +${xp} XP · keeps your streak alive`}
+            </Text>
+          </View>
+        </View>
+        <TactileButton label="Take on the Boss" leadingIcon="swords" tone="tertiary" size="md" height={44} labelWeight="800" onPress={onAccept} />
+      </Card>
+    );
+  }
   return (
     <Card lip={colors['tertiary-fixed-dim']} radius={24} className="gap-3 p-space-md">
       <View className="flex-row items-center justify-between gap-2">

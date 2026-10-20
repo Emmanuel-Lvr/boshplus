@@ -616,6 +616,7 @@ const en = {
   'today.up': 'up {n}%',
   'today.down': 'down {n}%',
   'today.same': 'same as before',
+  'today.quests': '{done} of {total} quests · resets in {time}',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -1230,6 +1231,7 @@ const fr: Record<StringKey, string> = {
   'today.up': 'en hausse de {n} %',
   'today.down': 'en baisse de {n} %',
   'today.same': 'comme avant',
+  'today.quests': '{done} quêtes sur {total} · fin dans {time}',
 };
 
 export const STRINGS: Record<Language, Record<StringKey, string>> = { en, fr };

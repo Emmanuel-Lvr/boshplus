@@ -4,14 +4,11 @@ import { ScrollView, View } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
 import { SectionHeader } from '@/components/game/SectionHeader';
-import { StatTile } from '@/components/game/StatTile';
 import { ChallengeCard } from '@/components/home/ChallengeCard';
-import { PressScale, Reveal } from '@/components/ui/motion';
-import { LevelCard } from '@/components/home/LevelCard';
-import { OllieGreeting } from '@/components/home/OllieGreeting';
-import { QuestBoard } from '@/components/home/QuestBoard';
-import { StoryQuestCard } from '@/components/home/StoryQuestCard';
+import { StatsStrip } from '@/components/home/StatsStrip';
 import { TodayCard } from '@/components/home/TodayCard';
+import { UpNextCard } from '@/components/home/UpNextCard';
+import { PressScale, Reveal } from '@/components/ui/motion';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { Card } from '@/components/ui/Card';
@@ -20,15 +17,33 @@ import { FloatingMrOli, MR_OLI_CLEARANCE } from '@/components/tutor/FloatingMrOl
 import { Text } from '@/components/ui/Text';
 import { dailyGoalFor, pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
-import { dailyChallengeFor, examDaysLeft, heroFor, levelTitle, missionTasks, recommendationsFor, resumeFor, resumeFromPapers, streakNote, todayFor, type MissionTask } from '@/data/home';
+import {
+  dailyChallengeFor,
+  examDaysLeft,
+  heroFor,
+  missionTasks,
+  nextStepFor,
+  recommendationsFor,
+  resumeFor,
+  resumeFromPapers,
+  todayFor,
+  type MissionTask,
+  type Recommendation,
+} from '@/data/home';
 import { resolveMistakes } from '@/data/mistakes';
+import { useT } from '@/i18n';
+import { nextItem } from '@/lib/exam-plan';
+import { planItemLabel } from '@/lib/plan-labels';
 import { dayKey } from '@/lib/progress';
+import { dueCount } from '@/lib/today';
+import { planItemHref, useExamPlan } from '@/lib/useExamPlan';
 import { useGoalCelebration } from '@/lib/useGoalCelebration';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
+import { useRevisionStore } from '@/store/revision';
 import { useProgress } from '@/store/user';
-import { colors, game, liftOnDark } from '@/theme';
+import { colors } from '@/theme';
 
 function greeting(now = new Date()) {
   const h = now.getHours();
@@ -37,6 +52,7 @@ function greeting(now = new Date()) {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const t = useT();
   useGoalCelebration();
   const progress = useProgress();
   const { name, streak, level, xp, xpForNextLevel } = progress;
@@ -45,96 +61,102 @@ export default function HomeScreen() {
   const bestScores = usePapersStore((st) => st.best);
   const sessions = usePapersStore((st) => st.sessions);
   const mistakeItems = useMistakesStore((m) => m.items);
+  const cards = useRevisionStore((s) => s.cards);
+  const examPlan = useExamPlan();
 
   const today = todayFor(progress.daily[dayKey()], profile.path);
-  // The course (lessons) of the student's own path; paths without lessons yet fall back to past papers.
+  const xpToday = today?.xp ?? 0;
+  // The course (lessons) of the student's own path; paths without lessons yet offer their past papers instead.
   const course = useMemo(() => getActiveCourse(profile.path, profile.subjects), [profile.path, profile.subjects]);
-  const resume = useMemo(
-    () => (course ? resumeFor(course, progress.lessonIds) : resumeFromPapers(profile.path, profile.subjects, sessions, bestScores)),
-    [course, progress.lessonIds, profile.path, profile.subjects, sessions, bestScores],
+  const lesson = useMemo(() => (course ? resumeFor(course, progress.lessonIds) : null), [course, progress.lessonIds]);
+  const paper = useMemo(
+    () => (course ? null : resumeFromPapers(profile.path, profile.subjects, sessions, bestScores)),
+    [course, profile.path, profile.subjects, sessions, bestScores],
   );
-  const lessonDetail = resume && course ? (resume.minutesLeft > 0 ? `${resume.title} · ~${resume.minutesLeft} min` : 'All lessons finished: revise in Learn') : undefined;
+  const lessonDetail = lesson ? (lesson.minutesLeft > 0 ? `${lesson.title} · ~${lesson.minutesLeft} min` : 'All lessons finished: revise in Learn') : undefined;
   const goal = dailyGoalFor(profile);
   const tasks = missionTasks(today, progress.activeToday, !!course, { streak, lessonDetail, goal });
-  const complete = tasks.every((t) => t.status.kind === 'done');
-  // The button always opens whatever is still left: the lesson first, then the questions.
-  const lessonLeft = !!course && tasks.find((t) => t.id === 'lesson')?.status.kind !== 'done';
-  const questionsLeft = tasks.find((t) => t.id === 'questions')?.status.kind !== 'done';
-  const openLesson = () => router.push(resume?.href ?? '/learn');
-  const mission = lessonLeft
-    ? { label: 'Start Lesson', go: openLesson }
-    : questionsLeft
-      ? { label: 'Answer Questions', go: () => router.push('/quiz') }
-      : { label: 'Keep Practising', go: () => router.push('/(tabs)/practice') };
-  const startTask = (id: MissionTask['id']) => (id === 'lesson' ? openLesson() : router.push('/quiz'));
-
   const hero = heroFor({ streak, longestStreak: progress.longestStreak, activeToday: progress.activeToday, hasLessons: !!course, tasks });
   const examDays = examDaysLeft(profile.examDate);
   const mistakeCount = useMemo(() => resolveMistakes(profile.path, mistakeItems).length, [profile.path, mistakeItems]);
 
-  // Mistakes to fix, weak lessons and fresh papers. What the Story Quest card already offers is not repeated here.
-  const powerUps = useMemo(
-    () =>
-      recommendationsFor({
-        path: profile.path,
-        course,
-        doneIds: progress.lessonIds,
-        scores: progress.scores,
-        subjectIds: profile.subjects,
-        best: bestScores,
-        mistakeCount,
-        exclude: resume ? [resume.href] : [],
-      }),
-    [profile.path, profile.subjects, course, progress.lessonIds, progress.scores, bestScores, mistakeCount, resume],
-  );
+  // With an exam date, the next item of today's study plan leads; otherwise the quests do.
+  const planNext = nextItem(examPlan?.today ?? null);
+  const planHref = planNext ? planItemHref(planNext) : null;
+  const step = nextStepFor({
+    tasks,
+    lesson,
+    lessonsDone: progress.lessonIds.length,
+    goal,
+    answered: today?.questions ?? 0,
+    pathShort: info.short,
+    plan: planNext && planHref && examPlan?.today ? { item: planNext, label: planItemLabel(planNext, t), href: planHref, studied: examPlan.today.studied, target: examPlan.today.target } : null,
+    due: dueCount(cards, dayKey()),
+    mistakeCount,
+  });
+  const openLesson = () => router.push(lesson?.href ?? '/learn');
+  const startTask = (id: MissionTask['id']) => (id === 'lesson' ? openLesson() : router.push('/quiz'));
+
+  // Mistakes to fix, weak lessons and fresh papers; a paper in progress first on a path without lessons. Nothing that the Up next card already opens.
+  const recs = recommendationsFor({
+    path: profile.path,
+    course,
+    doneIds: progress.lessonIds,
+    scores: progress.scores,
+    subjectIds: profile.subjects,
+    best: bestScores,
+    mistakeCount,
+    exclude: [step.href, ...(paper ? [paper.href] : [])],
+  });
+  const resumePaper: Recommendation[] =
+    paper && paper.cta === 'Continue'
+      ? [{ id: 'resume-paper', subject: paper.subjectLabel, tag: `${paper.progress}% done`, bg: '#e8ebff', fg: '#183ce6', xp: 0, title: paper.title, minutes: paper.minutesLeft, href: paper.href }]
+      : [];
+  const powerUps = [...resumePaper, ...recs];
   const challenge = dailyChallengeFor(profile, goal);
-  const rank = levelTitle(level);
 
   return (
     <Screen header={<AppHeader streak={streak} level={level} showStats={false} showBell />} bottomPad={MR_OLI_CLEARANCE} overlay={<FloatingMrOli />}>
-      <View className="gap-space-lg px-gutter pt-space-md">
-        {/* 1. Ollie, the student's stats and level */}
-        <Reveal index={0} step={60} className="gap-space-md">
-          <OllieGreeting greeting={`${greeting()}, ${name}!`} hero={hero} level={level} streak={streak} exam={examDays !== null ? { days: examDays, name: info.short } : null} />
-          <View className="flex-row gap-2">
-            <StatTile
-              icon="local_fire_department"
-              iconColor={game.orange}
-              tint="255,143,31"
-              value={`${streak} ${streak === 1 ? 'Day' : 'Days'}`}
-              label={streakNote(streak, progress.activeToday)}
-              labelColor={liftOnDark('#C25E00', 0.45)}
-            />
-            <StatTile icon="military_tech" iconColor={colors.tertiary} tint="124,77,255" value={rank.title} label={`Level ${level}`} labelColor={colors.tertiary} />
-            <StatTile
-              icon="bolt"
-              iconColor={colors.secondary}
-              tint="255,201,60"
-              value={`${progress.totalXp.toLocaleString('en-US')} XP`}
-              label={`+${(today?.xp ?? 0).toLocaleString('en-US')} today`}
-              labelColor={colors.secondary}
-            />
+      <View className="gap-5 px-gutter pt-space-sm">
+        {/* 1. Who and where: the greeting, the exam countdown, and the only stats on the screen */}
+        <Reveal index={0} step={60} className="gap-space-sm">
+          <View className="gap-1">
+            <Text variant="headline-lg-mobile" weight="800" accessibilityRole="header">
+              {`${greeting()}, ${name}`}
+            </Text>
+            {examDays !== null ? (
+              <View className="flex-row items-center gap-1.5">
+                <Icon name="event" size={16} color={colors.primary} />
+                <Text variant="label-md" weight="800" numberOfLines={1} className="shrink text-primary">
+                  {`${examDays} ${examDays === 1 ? 'day' : 'days'} to your ${info.short} exam`}
+                </Text>
+              </View>
+            ) : null}
           </View>
-          <LevelCard level={level} xp={xp} xpForNextLevel={xpForNextLevel} />
-          <TodayCard />
+          <StatsStrip
+            streak={streak}
+            activeToday={progress.activeToday}
+            totalXp={progress.totalXp}
+            xpToday={xpToday}
+            level={level}
+            xp={xp}
+            xpForNextLevel={xpForNextLevel}
+          />
         </Reveal>
 
-        {/* 2. Daily quests: each open one is a shortcut that starts it */}
+        {/* 2. The one next step */}
         <Reveal index={1} step={60}>
-          <QuestBoard tasks={tasks} xpToday={today?.xp ?? 0} complete={complete} ctaLabel={mission.label} onCta={mission.go} onTask={startTask} />
+          <UpNextCard hero={hero} step={step} onPress={() => router.push(step.href as never)} />
         </Reveal>
 
-        {/* 3. The lesson (or paper) the student is up to */}
-        {resume ? (
-          <Reveal index={2} step={60} className="gap-space-sm">
-            <SectionHeader title="Next Story Quest" icon="map" actionLabel={course ? 'All Chapters' : 'All Papers'} onActionPress={() => router.push(course ? '/learn' : '/past-questions')} />
-            <StoryQuestCard resume={resume} ctaLabel={course && resume.cta === 'Continue' ? 'Continue Quest' : resume.cta} onPress={() => router.push(resume.href)} />
-          </Reveal>
-        ) : null}
+        {/* 3. Today: the quests and the study time */}
+        <Reveal index={2} step={60}>
+          <TodayCard tasks={tasks} xpToday={xpToday} onTask={startTask} />
+        </Reveal>
 
         {/* 4. Daily boss quiz */}
         <Reveal index={3} step={60}>
-          <ChallengeCard title={challenge.title} description={challenge.description} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
+          <ChallengeCard compact title={challenge.title} description={challenge.description} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
         </Reveal>
 
         {/* 5. Quick power-ups: hidden when there is nothing new to suggest */}
@@ -159,38 +181,33 @@ export default function HomeScreen() {
                   key={r.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${r.subject}: ${r.title}. ${r.minutes} minutes. ${r.xp ? `Up to ${r.xp} XP.` : r.tag}`}
-                  style={{ width: 240 }}
+                  style={{ width: 210 }}
                   onPressIn={() => haptic.tap()}
                   onPress={() => router.push(r.href)}
                   scaleTo={0.96}
                 >
-                  <Card lipSize={3} className="justify-between gap-3 p-3.5">
-                    <View className="gap-2">
-                      <View className="flex-row items-center justify-between">
-                        <View className="rounded-md px-2 py-0.5" style={{ backgroundColor: r.bg }}>
-                          <Text variant="label-sm" weight="900" className="uppercase" style={{ color: r.fg, fontSize: 11 }}>
-                            {r.subject}
-                          </Text>
-                        </View>
-                        <View className="flex-row items-center gap-1">
-                          <Icon name={r.xp ? 'bolt' : 'replay'} size={14} color={r.xp ? colors.secondary : colors.error} />
-                          <Text variant="label-sm" weight="800" className={r.xp ? 'text-secondary' : 'text-error'}>
-                            {r.xp ? `+${r.xp} XP` : r.tag}
-                          </Text>
-                        </View>
-                      </View>
-                      <Text variant="label-lg" weight="700" numberOfLines={3} style={{ lineHeight: 22 }}>
-                        {r.title}
-                      </Text>
-                    </View>
-                    <View className="flex-row items-center justify-between pt-1">
-                      <View className="flex-row items-center gap-1">
-                        <Icon name="schedule" size={16} color={colors['on-surface-variant']} />
-                        <Text variant="body-sm" className="text-on-surface-variant">
-                          {r.minutes} min
+                  <Card lipSize={3} className="gap-2 px-3.5 py-3">
+                    <View className="flex-row items-center justify-between gap-1.5">
+                      <View className="shrink rounded-md px-2 py-0.5" style={{ backgroundColor: r.bg }}>
+                        <Text variant="label-sm" weight="900" numberOfLines={1} className="uppercase" style={{ color: r.fg, fontSize: 11 }}>
+                          {r.subject}
                         </Text>
                       </View>
-                      <Icon name="chevron_right" size={20} color={colors.primary} />
+                      <View className="flex-row items-center gap-1">
+                        <Icon name={r.xp ? 'bolt' : 'replay'} size={14} color={r.xp ? colors.secondary : colors.error} />
+                        <Text variant="label-sm" weight="800" className={r.xp ? 'text-secondary' : 'text-error'}>
+                          {r.xp ? `+${r.xp} XP` : r.tag}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text variant="label-lg" weight="700" numberOfLines={2} style={{ lineHeight: 21 }}>
+                      {r.title}
+                    </Text>
+                    <View className="flex-row items-center gap-1">
+                      <Icon name="schedule" size={16} color={colors['on-surface-variant']} />
+                      <Text variant="body-sm" className="text-on-surface-variant">
+                        {`${r.minutes} min`}
+                      </Text>
                     </View>
                   </Card>
                 </PressScale>

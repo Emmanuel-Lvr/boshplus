@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
-import { forms, images } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
 import { isEmail } from '@/lib/email';
 import { AnimatePresence, m } from '@/lib/motion';
@@ -28,6 +28,7 @@ export function EmailForm({
   buttonLabel?: string;
   className?: string;
 }) {
+  const { forms, images } = useDict();
   const id = useId();
   const [value, setValue] = useState('');
   const [status, setStatus] = useState<Status>('idle');

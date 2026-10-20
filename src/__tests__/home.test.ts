@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { getActiveCourse } from '@/content';
-import { dailyChallengeFor, examDaysLeft, firstSentence, heroFor, hrefKey, levelTitle, missionTasks, recommendationsFor, resetLabel, resumeFor, streakNote, type HomeHref } from '@/data/home';
+import { dailyChallengeFor, examDaysLeft, firstSentence, heroFor, hrefKey, levelTitle, missionTasks, nextStepFor, recommendationsFor, resetLabel, resumeFor, streakNote, type HomeHref } from '@/data/home';
 import type { PastPaper } from '@/data/past-questions';
 import { useAiPapers } from '@/store/ai-papers';
 
@@ -243,5 +243,47 @@ describe('hrefKey', () => {
     expect(hrefKey(a)).toBe(hrefKey(b));
     expect(hrefKey({ pathname: '/quiz' })).not.toBe(hrefKey(a));
     expect(hrefKey({ pathname: '/lesson', params: { id: '1' } })).not.toBe(hrefKey({ pathname: '/quiz', params: { id: '1' } }));
+  });
+});
+
+describe('nextStepFor', () => {
+  const course = getActiveCourse('GCE_AL', ['al-math'])!;
+  const lesson = resumeFor(course, []);
+  const base = { lesson, lessonsDone: 0, goal: 20, answered: 0, pathShort: 'GCE A/L', plan: null, due: 0, mistakeCount: 0 };
+  const quests = (questions: number, lessons: number) => missionTasks({ xp: 0, questions, lessons }, questions + lessons > 0, true, { streak: 4, goal: 20 });
+
+  it('starts the first lesson for a new student, with its tip and its XP', () => {
+    const step = nextStepFor({ ...base, tasks: quests(0, 0) });
+    expect(step).toMatchObject({ kind: 'lesson', title: lesson.title, cta: 'Start lesson', href: lesson.href, progressLabel: 'First lesson' });
+    expect(step.tip).toBe(lesson.tip);
+    expect(step.reward).toMatch(/^\+\d+ XP$/);
+  });
+
+  it('continues the course once a lesson is behind the student', () => {
+    expect(nextStepFor({ ...base, tasks: quests(0, 0), lessonsDone: 3 })).toMatchObject({ kind: 'lesson', cta: 'Continue lesson' });
+  });
+
+  it('moves on to the rest of the questions once the lesson quest is done, counting what is left', () => {
+    const step = nextStepFor({ ...base, tasks: quests(8, 1), answered: 8 });
+    expect(step).toMatchObject({ kind: 'questions', title: 'Answer 12 more questions', progress: 40, reward: 'Up to +120 XP', href: { pathname: '/quiz' } });
+    expect(nextStepFor({ ...base, tasks: quests(19, 1), answered: 19 }).title).toBe('Answer 1 more question');
+  });
+
+  it('goes straight to the questions on a path with no lessons, or when the course is finished', () => {
+    const noLessons = missionTasks(undefined, false, false, { goal: 20 });
+    expect(nextStepFor({ ...base, lesson: null, tasks: noLessons }).kind).toBe('questions');
+    expect(nextStepFor({ ...base, lesson: { ...lesson, minutesLeft: 0 }, tasks: quests(0, 0) }).kind).toBe('questions');
+  });
+
+  it('after the quests: due review cards, then mistakes, then more practice', () => {
+    const done = quests(20, 1);
+    expect(nextStepFor({ ...base, tasks: done, answered: 20, due: 3, mistakeCount: 2 })).toMatchObject({ kind: 'review', title: 'Review 3 cards', href: { pathname: '/revise' } });
+    expect(nextStepFor({ ...base, tasks: done, answered: 20, mistakeCount: 1 })).toMatchObject({ kind: 'mistakes', title: 'Fix your 1 mistake', href: { pathname: '/quiz', params: { mode: 'mistakes' } } });
+    expect(nextStepFor({ ...base, tasks: done, answered: 20 })).toMatchObject({ kind: 'practice', href: { pathname: '/(tabs)/practice' } });
+  });
+
+  it("puts the next item of today's study plan first, with the day's minutes as its progress", () => {
+    const plan = { item: { kind: 'review' as const, subjectId: null, subject: null, minutes: 10 }, label: 'Review cards', href: { pathname: '/revise' }, studied: 15, target: 60 };
+    expect(nextStepFor({ ...base, tasks: quests(0, 0), plan })).toMatchObject({ kind: 'plan', title: 'Review cards', progress: 25, progressLabel: '15 / 60 min today', href: { pathname: '/revise' } });
   });
 });

@@ -4,9 +4,10 @@ import { Card, IconCircle } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { images, why } from '@/content';
+import { dict } from '@/lib/dict';
 
-export function WhyBoshPlus() {
+export async function WhyBoshPlus() {
+  const { images, why } = await dict();
   return (
     <section id="why" aria-labelledby="why-title" className="flex flex-col gap-10 px-4 py-20 sm:px-14 sm:pb-24">
       <SectionHeading
@@ -34,9 +35,7 @@ export function WhyBoshPlus() {
       </div>
       <div data-reveal className="flex flex-wrap items-center gap-6 rounded-card border-[1.5px] border-line bg-tint px-7 py-6">
         <div className="flex flex-[1_1_220px] items-center gap-3.5">
-          <span className="inline-flex h-[52px] w-[52px] items-center justify-center rounded-full bg-hero text-white shadow-[0_3px_0_var(--bp-hero-edge)]">
-            <Icon name="family_restroom" fill />
-          </span>
+          <Img src={images.mascot.parents.src} width={images.mascot.parents.width} height={images.mascot.parents.height} alt="" sizes="96px" className="-my-3 h-auto w-20 shrink-0 sm:w-24" />
           <h3 className="text-[22px] leading-7 font-black text-ink">{why.parents.title}</h3>
         </div>
         <ul className="flex flex-[3_1_560px] flex-wrap gap-2.5">

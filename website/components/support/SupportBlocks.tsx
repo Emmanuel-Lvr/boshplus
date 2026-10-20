@@ -2,9 +2,10 @@ import { Card, IconCircle } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { Pill } from '@/components/ui/Pill';
-import { images, site, support } from '@/content';
+import { dict } from '@/lib/dict';
 
-export function SupportIntro({ as: H = 'h2', titleId }: { as?: 'h1' | 'h2'; titleId: string }) {
+export async function SupportIntro({ as: H = 'h2', titleId }: { as?: 'h1' | 'h2'; titleId: string }) {
+  const { support } = await dict();
   return (
     <div className="flex flex-col gap-5">
       <Pill tone="rose" icon="favorite" className="self-start">
@@ -18,7 +19,8 @@ export function SupportIntro({ as: H = 'h2', titleId }: { as?: 'h1' | 'h2'; titl
   );
 }
 
-export function SupportNotes() {
+export async function SupportNotes() {
+  const { site, support } = await dict();
   const notes = support.goodToKnow.slice(0, 2).concat(support.goodToKnow[4]);
   return (
     <ul className="flex flex-col gap-2 rounded-[20px] border-[1.5px] border-line bg-card px-4.5 py-4">
@@ -42,7 +44,8 @@ export function SupportNotes() {
   );
 }
 
-export function OtherWays({ headingLevel: H = 'h3' }: { headingLevel?: 'h2' | 'h3' }) {
+export async function OtherWays({ headingLevel: H = 'h3' }: { headingLevel?: 'h2' | 'h3' }) {
+  const { support } = await dict();
   return (
     <div className="flex flex-col gap-4">
       <H className="text-2xl font-extrabold text-ink sm:text-[32px] sm:leading-10">{support.otherWaysTitle}</H>
@@ -55,9 +58,9 @@ export function OtherWays({ headingLevel: H = 'h3' }: { headingLevel?: 'h2' | 'h
               </IconCircle>
               <span className="text-lg font-extrabold text-ink">
                 {w.title}
-                {'href' in w ? ' ↗' : ''}
+                {w.href ? ' ↗' : ''}
               </span>
-              {'rows' in w ? (
+              {w.rows ? (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm leading-5">
                   {w.rows.map(([k, v]) => (
                     <div key={k} className="contents">
@@ -71,7 +74,7 @@ export function OtherWays({ headingLevel: H = 'h3' }: { headingLevel?: 'h2' | 'h
               )}
             </>
           );
-          return 'href' in w ? (
+          return w.href ? (
             <a key={w.title} href={w.href} target="_blank" rel="noopener noreferrer" className="no-underline">
               <Card lift className="flex h-full flex-col gap-3 p-5.5">
                 {inner}
@@ -88,7 +91,8 @@ export function OtherWays({ headingLevel: H = 'h3' }: { headingLevel?: 'h2' | 'h
   );
 }
 
-export function WhereMoneyGoes({ big }: { big?: boolean }) {
+export async function WhereMoneyGoes({ big }: { big?: boolean }) {
+  const { support } = await dict();
   return (
     <div className="flex flex-col gap-4">
       {big ? (
@@ -121,8 +125,9 @@ export function WhereMoneyGoes({ big }: { big?: boolean }) {
   );
 }
 
-/** Only rendered when real, consenting supporters exist (content.ts → support.wall). */
-export function SupportersWall() {
+/** Only rendered when real, consenting supporters exist (content/en.ts → support.wall). */
+export async function SupportersWall() {
+  const { support } = await dict();
   if (!support.wall.length) return null;
   return (
     <section aria-labelledby="wall-title" className="flex flex-col gap-5">
@@ -141,7 +146,8 @@ export function SupportersWall() {
   );
 }
 
-export function SupportArt() {
+export async function SupportArt() {
+  const { images } = await dict();
   return (
     <div data-speed="0.15" className="mt-2">
       <Img src={images.mascot.friends.src} width={images.mascot.friends.width} height={images.mascot.friends.height} alt={images.mascot.friends.alt} sizes="240px" className="float h-auto w-[200px] sm:w-[240px]" />

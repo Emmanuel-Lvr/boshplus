@@ -1,16 +1,18 @@
 'use client';
 
-import { gamification as g } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
 import { confetti } from '@/lib/confetti';
 import { useLazyGSAP } from '@/lib/gsap-lazy';
+import { HTML_LANG } from '@/lib/i18n';
 
-const fmt = (n: number) => Math.round(n).toLocaleString('en');
 
 /**
  * The game section's first-view moment (the markup is server-rendered in Gamification.tsx): confetti, the streak
  * and XP counting up, the XP bar filling, the rank badges popping and the league sliding in. Renders nothing.
  */
 export function GamificationFx() {
+  const { gamification: g, lang } = useDict();
+  const fmt = (n: number) => Math.round(n).toLocaleString(HTML_LANG[lang]);
   useLazyGSAP(
     ({ gsap, MQ }) => {
       const mm = gsap.matchMedia();

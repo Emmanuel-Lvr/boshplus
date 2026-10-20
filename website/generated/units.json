@@ -1,0 +1,1154 @@
+[
+  {
+    "id": "length",
+    "name": "Length",
+    "quantities": [
+      {
+        "id": "length",
+        "name": "Length",
+        "baseSymbol": "m",
+        "units": [
+          {
+            "id": "km",
+            "name": "kilometre",
+            "symbol": "km",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "m",
+            "name": "metre",
+            "symbol": "m",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "dm",
+            "name": "decimetre",
+            "symbol": "dm",
+            "factor": 0.1,
+            "offset": 0
+          },
+          {
+            "id": "cm",
+            "name": "centimetre",
+            "symbol": "cm",
+            "factor": 0.01,
+            "offset": 0
+          },
+          {
+            "id": "mm",
+            "name": "millimetre",
+            "symbol": "mm",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "um",
+            "name": "micrometre",
+            "symbol": "µm",
+            "factor": 0.000001,
+            "offset": 0
+          },
+          {
+            "id": "nm",
+            "name": "nanometre",
+            "symbol": "nm",
+            "factor": 1e-9,
+            "offset": 0
+          },
+          {
+            "id": "mi",
+            "name": "mile",
+            "symbol": "mi",
+            "factor": 1609.344,
+            "offset": 0
+          },
+          {
+            "id": "yd",
+            "name": "yard",
+            "symbol": "yd",
+            "factor": 0.9144,
+            "offset": 0
+          },
+          {
+            "id": "ft",
+            "name": "foot",
+            "symbol": "ft",
+            "factor": 0.3048,
+            "offset": 0
+          },
+          {
+            "id": "in",
+            "name": "inch",
+            "symbol": "in",
+            "factor": 0.0254,
+            "offset": 0
+          },
+          {
+            "id": "nmi",
+            "name": "nautical mile",
+            "symbol": "nmi",
+            "factor": 1852,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mass",
+    "name": "Mass",
+    "quantities": [
+      {
+        "id": "mass",
+        "name": "Mass",
+        "baseSymbol": "kg",
+        "units": [
+          {
+            "id": "t",
+            "name": "tonne",
+            "symbol": "t",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "kg",
+            "name": "kilogram",
+            "symbol": "kg",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "g",
+            "name": "gram",
+            "symbol": "g",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "mg",
+            "name": "milligram",
+            "symbol": "mg",
+            "factor": 0.000001,
+            "offset": 0
+          },
+          {
+            "id": "ug",
+            "name": "microgram",
+            "symbol": "µg",
+            "factor": 1e-9,
+            "offset": 0
+          },
+          {
+            "id": "lb",
+            "name": "pound",
+            "symbol": "lb",
+            "factor": 0.45359237,
+            "offset": 0
+          },
+          {
+            "id": "oz",
+            "name": "ounce",
+            "symbol": "oz",
+            "factor": 0.028349523125,
+            "offset": 0
+          },
+          {
+            "id": "st",
+            "name": "stone",
+            "symbol": "st",
+            "factor": 6.35029318,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "temperature",
+    "name": "Temperature",
+    "quantities": [
+      {
+        "id": "temperature",
+        "name": "Temperature",
+        "baseSymbol": "K",
+        "units": [
+          {
+            "id": "c",
+            "name": "degree Celsius",
+            "symbol": "°C",
+            "factor": 1,
+            "offset": 273.15
+          },
+          {
+            "id": "f",
+            "name": "degree Fahrenheit",
+            "symbol": "°F",
+            "factor": 0.5555555555555429,
+            "offset": 255.3722222222222
+          },
+          {
+            "id": "k",
+            "name": "kelvin",
+            "symbol": "K",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "r",
+            "name": "degree Rankine",
+            "symbol": "°R",
+            "factor": 0.5555555555555556,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "area",
+    "name": "Area",
+    "quantities": [
+      {
+        "id": "area",
+        "name": "Area",
+        "baseSymbol": "m²",
+        "units": [
+          {
+            "id": "km2",
+            "name": "square kilometre",
+            "symbol": "km²",
+            "factor": 1000000,
+            "offset": 0
+          },
+          {
+            "id": "ha",
+            "name": "hectare",
+            "symbol": "ha",
+            "factor": 10000,
+            "offset": 0
+          },
+          {
+            "id": "m2",
+            "name": "square metre",
+            "symbol": "m²",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "cm2",
+            "name": "square centimetre",
+            "symbol": "cm²",
+            "factor": 0.0001,
+            "offset": 0
+          },
+          {
+            "id": "mm2",
+            "name": "square millimetre",
+            "symbol": "mm²",
+            "factor": 0.000001,
+            "offset": 0
+          },
+          {
+            "id": "mi2",
+            "name": "square mile",
+            "symbol": "mi²",
+            "factor": 2589988.110336,
+            "offset": 0
+          },
+          {
+            "id": "ac",
+            "name": "acre",
+            "symbol": "ac",
+            "factor": 4046.8564224,
+            "offset": 0
+          },
+          {
+            "id": "yd2",
+            "name": "square yard",
+            "symbol": "yd²",
+            "factor": 0.83612736,
+            "offset": 0
+          },
+          {
+            "id": "ft2",
+            "name": "square foot",
+            "symbol": "ft²",
+            "factor": 0.09290304,
+            "offset": 0
+          },
+          {
+            "id": "in2",
+            "name": "square inch",
+            "symbol": "in²",
+            "factor": 0.00064516,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "volume",
+    "name": "Volume",
+    "quantities": [
+      {
+        "id": "volume",
+        "name": "Volume",
+        "baseSymbol": "m³",
+        "units": [
+          {
+            "id": "m3",
+            "name": "cubic metre",
+            "symbol": "m³",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "l",
+            "name": "litre",
+            "symbol": "L",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "ml",
+            "name": "millilitre",
+            "symbol": "mL",
+            "factor": 0.000001,
+            "offset": 0
+          },
+          {
+            "id": "cm3",
+            "name": "cubic centimetre",
+            "symbol": "cm³",
+            "factor": 0.000001,
+            "offset": 0
+          },
+          {
+            "id": "dm3",
+            "name": "cubic decimetre",
+            "symbol": "dm³",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "galus",
+            "name": "gallon",
+            "symbol": "gal",
+            "factor": 0.003785411784,
+            "offset": 0,
+            "note": "US"
+          },
+          {
+            "id": "qtus",
+            "name": "quart",
+            "symbol": "qt",
+            "factor": 0.000946352946,
+            "offset": 0,
+            "note": "US"
+          },
+          {
+            "id": "ptus",
+            "name": "pint",
+            "symbol": "pt",
+            "factor": 0.000473176473,
+            "offset": 0,
+            "note": "US"
+          },
+          {
+            "id": "cupus",
+            "name": "cup",
+            "symbol": "cup",
+            "factor": 0.0002365882365,
+            "offset": 0,
+            "note": "US"
+          },
+          {
+            "id": "floz",
+            "name": "fluid ounce",
+            "symbol": "fl oz",
+            "factor": 0.0000295735295625,
+            "offset": 0,
+            "note": "US"
+          },
+          {
+            "id": "galuk",
+            "name": "gallon",
+            "symbol": "gal",
+            "factor": 0.00454609,
+            "offset": 0,
+            "note": "imperial"
+          },
+          {
+            "id": "ft3",
+            "name": "cubic foot",
+            "symbol": "ft³",
+            "factor": 0.028316846592,
+            "offset": 0
+          },
+          {
+            "id": "in3",
+            "name": "cubic inch",
+            "symbol": "in³",
+            "factor": 0.000016387064,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "time",
+    "name": "Time",
+    "quantities": [
+      {
+        "id": "time",
+        "name": "Time",
+        "baseSymbol": "s",
+        "units": [
+          {
+            "id": "s",
+            "name": "second",
+            "symbol": "s",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "ms",
+            "name": "millisecond",
+            "symbol": "ms",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "us",
+            "name": "microsecond",
+            "symbol": "µs",
+            "factor": 0.000001,
+            "offset": 0
+          },
+          {
+            "id": "min",
+            "name": "minute",
+            "symbol": "min",
+            "factor": 60,
+            "offset": 0
+          },
+          {
+            "id": "h",
+            "name": "hour",
+            "symbol": "h",
+            "factor": 3600,
+            "offset": 0
+          },
+          {
+            "id": "d",
+            "name": "day",
+            "symbol": "d",
+            "factor": 86400,
+            "offset": 0
+          },
+          {
+            "id": "wk",
+            "name": "week",
+            "symbol": "wk",
+            "factor": 604800,
+            "offset": 0
+          },
+          {
+            "id": "yr",
+            "name": "year",
+            "symbol": "yr",
+            "factor": 31557600,
+            "offset": 0,
+            "note": "365.25 days"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "speed",
+    "name": "Speed",
+    "quantities": [
+      {
+        "id": "speed",
+        "name": "Speed",
+        "baseSymbol": "m/s",
+        "units": [
+          {
+            "id": "ms",
+            "name": "metre per second",
+            "symbol": "m/s",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "kmh",
+            "name": "kilometre per hour",
+            "symbol": "km/h",
+            "factor": 0.2777777777777778,
+            "offset": 0
+          },
+          {
+            "id": "mph",
+            "name": "mile per hour",
+            "symbol": "mph",
+            "factor": 0.44704,
+            "offset": 0
+          },
+          {
+            "id": "kn",
+            "name": "knot",
+            "symbol": "kn",
+            "factor": 0.5144444444444445,
+            "offset": 0
+          },
+          {
+            "id": "fts",
+            "name": "foot per second",
+            "symbol": "ft/s",
+            "factor": 0.3048,
+            "offset": 0
+          },
+          {
+            "id": "cms",
+            "name": "centimetre per second",
+            "symbol": "cm/s",
+            "factor": 0.01,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "acceleration",
+    "name": "Acceleration",
+    "quantities": [
+      {
+        "id": "acceleration",
+        "name": "Acceleration",
+        "baseSymbol": "m/s²",
+        "units": [
+          {
+            "id": "ms2",
+            "name": "metre per second squared",
+            "symbol": "m/s²",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "g",
+            "name": "standard gravity",
+            "symbol": "g",
+            "factor": 9.80665,
+            "offset": 0
+          },
+          {
+            "id": "fts2",
+            "name": "foot per second squared",
+            "symbol": "ft/s²",
+            "factor": 0.3048,
+            "offset": 0
+          },
+          {
+            "id": "gal",
+            "name": "gal (centimetre per second squared)",
+            "symbol": "Gal",
+            "factor": 0.01,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "force",
+    "name": "Force",
+    "quantities": [
+      {
+        "id": "force",
+        "name": "Force",
+        "baseSymbol": "N",
+        "units": [
+          {
+            "id": "n",
+            "name": "newton",
+            "symbol": "N",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "kn",
+            "name": "kilonewton",
+            "symbol": "kN",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "mn",
+            "name": "millinewton",
+            "symbol": "mN",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "kgf",
+            "name": "kilogram-force",
+            "symbol": "kgf",
+            "factor": 9.80665,
+            "offset": 0
+          },
+          {
+            "id": "lbf",
+            "name": "pound-force",
+            "symbol": "lbf",
+            "factor": 4.4482216152605,
+            "offset": 0
+          },
+          {
+            "id": "dyn",
+            "name": "dyne",
+            "symbol": "dyn",
+            "factor": 0.00001,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "energy",
+    "name": "Energy & work",
+    "quantities": [
+      {
+        "id": "energy",
+        "name": "Energy & work",
+        "baseSymbol": "J",
+        "units": [
+          {
+            "id": "j",
+            "name": "joule",
+            "symbol": "J",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "kj",
+            "name": "kilojoule",
+            "symbol": "kJ",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "mj",
+            "name": "megajoule",
+            "symbol": "MJ",
+            "factor": 1000000,
+            "offset": 0
+          },
+          {
+            "id": "cal",
+            "name": "calorie",
+            "symbol": "cal",
+            "factor": 4.184,
+            "offset": 0,
+            "note": "thermochemical"
+          },
+          {
+            "id": "kcal",
+            "name": "kilocalorie",
+            "symbol": "kcal",
+            "factor": 4184,
+            "offset": 0,
+            "note": "thermochemical"
+          },
+          {
+            "id": "wh",
+            "name": "watt-hour",
+            "symbol": "Wh",
+            "factor": 3600,
+            "offset": 0
+          },
+          {
+            "id": "kwh",
+            "name": "kilowatt-hour",
+            "symbol": "kWh",
+            "factor": 3600000,
+            "offset": 0
+          },
+          {
+            "id": "ev",
+            "name": "electronvolt",
+            "symbol": "eV",
+            "factor": 1.602176634e-19,
+            "offset": 0
+          },
+          {
+            "id": "btu",
+            "name": "British thermal unit",
+            "symbol": "BTU",
+            "factor": 1055.05585262,
+            "offset": 0,
+            "note": "IT"
+          },
+          {
+            "id": "ftlbf",
+            "name": "foot-pound",
+            "symbol": "ft·lbf",
+            "factor": 1.3558179483314003,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "power",
+    "name": "Power",
+    "quantities": [
+      {
+        "id": "power",
+        "name": "Power",
+        "baseSymbol": "W",
+        "units": [
+          {
+            "id": "w",
+            "name": "watt",
+            "symbol": "W",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "kw",
+            "name": "kilowatt",
+            "symbol": "kW",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "mw",
+            "name": "megawatt",
+            "symbol": "MW",
+            "factor": 1000000,
+            "offset": 0
+          },
+          {
+            "id": "mwatt",
+            "name": "milliwatt",
+            "symbol": "mW",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "hp",
+            "name": "horsepower",
+            "symbol": "hp",
+            "factor": 745.6998715822702,
+            "offset": 0,
+            "note": "mechanical"
+          },
+          {
+            "id": "hpm",
+            "name": "horsepower",
+            "symbol": "PS",
+            "factor": 735.49875,
+            "offset": 0,
+            "note": "metric"
+          },
+          {
+            "id": "btuh",
+            "name": "BTU per hour",
+            "symbol": "BTU/h",
+            "factor": 0.29307107017222,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pressure",
+    "name": "Pressure",
+    "quantities": [
+      {
+        "id": "pressure",
+        "name": "Pressure",
+        "baseSymbol": "Pa",
+        "units": [
+          {
+            "id": "pa",
+            "name": "pascal",
+            "symbol": "Pa",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "kpa",
+            "name": "kilopascal",
+            "symbol": "kPa",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "mpa",
+            "name": "megapascal",
+            "symbol": "MPa",
+            "factor": 1000000,
+            "offset": 0
+          },
+          {
+            "id": "bar",
+            "name": "bar",
+            "symbol": "bar",
+            "factor": 100000,
+            "offset": 0
+          },
+          {
+            "id": "atm",
+            "name": "standard atmosphere",
+            "symbol": "atm",
+            "factor": 101325,
+            "offset": 0
+          },
+          {
+            "id": "mmhg",
+            "name": "millimetre of mercury",
+            "symbol": "mmHg",
+            "factor": 133.322387415,
+            "offset": 0
+          },
+          {
+            "id": "torr",
+            "name": "torr",
+            "symbol": "Torr",
+            "factor": 133.32236842105263,
+            "offset": 0
+          },
+          {
+            "id": "psi",
+            "name": "pound per square inch",
+            "symbol": "psi",
+            "factor": 6894.757293168361,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "density",
+    "name": "Density",
+    "quantities": [
+      {
+        "id": "density",
+        "name": "Density",
+        "baseSymbol": "kg/m³",
+        "units": [
+          {
+            "id": "kgm3",
+            "name": "kilogram per cubic metre",
+            "symbol": "kg/m³",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "gcm3",
+            "name": "gram per cubic centimetre",
+            "symbol": "g/cm³",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "gml",
+            "name": "gram per millilitre",
+            "symbol": "g/mL",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "kgl",
+            "name": "kilogram per litre",
+            "symbol": "kg/L",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "gl",
+            "name": "gram per litre",
+            "symbol": "g/L",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "lbft3",
+            "name": "pound per cubic foot",
+            "symbol": "lb/ft³",
+            "factor": 16.018463373960138,
+            "offset": 0
+          },
+          {
+            "id": "lbin3",
+            "name": "pound per cubic inch",
+            "symbol": "lb/in³",
+            "factor": 27679.904710203125,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "frequency",
+    "name": "Frequency",
+    "quantities": [
+      {
+        "id": "frequency",
+        "name": "Frequency",
+        "baseSymbol": "Hz",
+        "units": [
+          {
+            "id": "hz",
+            "name": "hertz",
+            "symbol": "Hz",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "khz",
+            "name": "kilohertz",
+            "symbol": "kHz",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "mhz",
+            "name": "megahertz",
+            "symbol": "MHz",
+            "factor": 1000000,
+            "offset": 0
+          },
+          {
+            "id": "ghz",
+            "name": "gigahertz",
+            "symbol": "GHz",
+            "factor": 1000000000,
+            "offset": 0
+          },
+          {
+            "id": "rpm",
+            "name": "revolution per minute",
+            "symbol": "rpm",
+            "factor": 0.016666666666666666,
+            "offset": 0
+          },
+          {
+            "id": "rads",
+            "name": "radian per second",
+            "symbol": "rad/s",
+            "factor": 0.15915494309189535,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "electrical",
+    "name": "Electrical",
+    "quantities": [
+      {
+        "id": "current",
+        "name": "Current",
+        "baseSymbol": "A",
+        "units": [
+          {
+            "id": "a",
+            "name": "ampere",
+            "symbol": "A",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "ka",
+            "name": "kiloampere",
+            "symbol": "kA",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "ma",
+            "name": "milliampere",
+            "symbol": "mA",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "ua",
+            "name": "microampere",
+            "symbol": "µA",
+            "factor": 0.000001,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "id": "voltage",
+        "name": "Voltage",
+        "baseSymbol": "V",
+        "units": [
+          {
+            "id": "v",
+            "name": "volt",
+            "symbol": "V",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "kv",
+            "name": "kilovolt",
+            "symbol": "kV",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "mv",
+            "name": "millivolt",
+            "symbol": "mV",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "uv",
+            "name": "microvolt",
+            "symbol": "µV",
+            "factor": 0.000001,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "id": "resistance",
+        "name": "Resistance",
+        "baseSymbol": "Ω",
+        "units": [
+          {
+            "id": "ohm",
+            "name": "ohm",
+            "symbol": "Ω",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "kohm",
+            "name": "kilohm",
+            "symbol": "kΩ",
+            "factor": 1000,
+            "offset": 0
+          },
+          {
+            "id": "mohm",
+            "name": "megohm",
+            "symbol": "MΩ",
+            "factor": 1000000,
+            "offset": 0
+          },
+          {
+            "id": "mlohm",
+            "name": "milliohm",
+            "symbol": "mΩ",
+            "factor": 0.001,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "id": "charge",
+        "name": "Charge",
+        "baseSymbol": "C",
+        "units": [
+          {
+            "id": "c",
+            "name": "coulomb",
+            "symbol": "C",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "mc",
+            "name": "millicoulomb",
+            "symbol": "mC",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "uc",
+            "name": "microcoulomb",
+            "symbol": "µC",
+            "factor": 0.000001,
+            "offset": 0
+          },
+          {
+            "id": "ah",
+            "name": "ampere-hour",
+            "symbol": "Ah",
+            "factor": 3600,
+            "offset": 0
+          },
+          {
+            "id": "mah",
+            "name": "milliampere-hour",
+            "symbol": "mAh",
+            "factor": 3.6,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "id": "capacitance",
+        "name": "Capacitance",
+        "baseSymbol": "F",
+        "units": [
+          {
+            "id": "f",
+            "name": "farad",
+            "symbol": "F",
+            "factor": 1,
+            "offset": 0
+          },
+          {
+            "id": "mf",
+            "name": "millifarad",
+            "symbol": "mF",
+            "factor": 0.001,
+            "offset": 0
+          },
+          {
+            "id": "uf",
+            "name": "microfarad",
+            "symbol": "µF",
+            "factor": 0.000001,
+            "offset": 0
+          },
+          {
+            "id": "nf",
+            "name": "nanofarad",
+            "symbol": "nF",
+            "factor": 1e-9,
+            "offset": 0
+          },
+          {
+            "id": "pf",
+            "name": "picofarad",
+            "symbol": "pF",
+            "factor": 1e-12,
+            "offset": 0
+          }
+        ]
+      }
+    ]
+  }
+]

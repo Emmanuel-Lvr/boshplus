@@ -1,12 +1,14 @@
 import { Img } from '@/components/ui/Img';
 import { PhoneFrame } from '@/components/ui/PhoneFrame';
 import { Icon } from '@/components/ui/Icon';
-import { hero, images, type Tone } from '@/content';
+import type { Tone } from '@/content';
+import { dict } from '@/lib/dict';
 import { cn } from '@/lib/cn';
 import { toneVars } from '@/lib/tone';
 
 /** A faithful mock of the app's Home tab, drawn in HTML so it stays crisp and themable. */
-export function PhoneHome() {
+export async function PhoneHome() {
+  const { hero, images } = await dict();
   const p = hero.phone;
   return (
     <PhoneFrame label={p.label}>

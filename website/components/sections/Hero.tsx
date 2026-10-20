@@ -5,7 +5,9 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { StoreBadges } from '@/components/ui/StoreBadges';
-import { hero, images, type Tone } from '@/content';
+import type { Tone } from '@/content';
+import { dict } from '@/lib/dict';
+import { localize } from '@/lib/i18n';
 import { toneVars } from '@/lib/tone';
 
 import { PhoneHome } from './PhoneHome';
@@ -30,7 +32,8 @@ function GlassBadge({ icon, tone, label, className, delay }: { icon: string; ton
   );
 }
 
-export function Hero() {
+export async function Hero() {
+  const { hero, images, lang } = await dict();
   return (
     <section id="top" aria-labelledby="hero-title" className="relative flex flex-wrap items-center gap-12 px-4 pt-10 pb-16 sm:px-14 sm:pt-14 sm:pb-20 lg:pr-20">
       <div aria-hidden className="pointer-events-none absolute top-16 right-[6%] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(124,77,255,0.28),rgba(61,90,254,0.1)_45%,transparent_70%)]" />
@@ -65,7 +68,7 @@ export function Hero() {
                 ))}
               </span>
               <span className="pop-in inline-flex" style={d(0.7)}>
-                <Button href="/#download" size="icon-lg" icon="arrow_outward" aria-label={hero.ctaLabel} className="max-sm:h-14 max-sm:w-14" />
+                <Button href={localize(lang, '/#download')} size="icon-lg" icon="arrow_outward" aria-label={hero.ctaLabel} className="max-sm:h-14 max-sm:w-14" />
               </span>
             </span>
           </span>

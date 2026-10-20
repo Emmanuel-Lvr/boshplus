@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-import { support } from '@/content';
+import { en } from '@/content';
+import { LANGS } from '@/lib/i18n';
+
+const { support } = en;
 
 import { EMAIL_PATTERN } from './email';
 
@@ -36,6 +39,8 @@ export const donateSchema = z.object({
   frequency: z.enum(['once', 'monthly']),
   wall: z.boolean().default(false),
   name: z.string().trim().max(40).optional(),
+  /** Which language's thank-you page to come back to. */
+  lang: z.enum(LANGS).default('en'),
   company: honeypot,
 });
 

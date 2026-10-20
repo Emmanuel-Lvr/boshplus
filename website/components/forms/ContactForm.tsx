@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
-import { forms, images } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
 import { isEmail } from '@/lib/email';
 import { AnimatePresence, m } from '@/lib/motion';
@@ -14,6 +14,7 @@ type Errors = Partial<Record<'name' | 'email' | 'message' | 'form', string>>;
 
 /** Contact form: client + server validation, a honeypot, and Ollie when it's sent. */
 export function ContactForm() {
+  const { forms, images, ui } = useDict();
   const id = useId();
   const f = forms.contact;
   const [errors, setErrors] = useState<Errors>({});
@@ -24,7 +25,7 @@ export function ContactForm() {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     const next: Errors = {};
-    if (!data.name?.trim()) next.name = 'Please tell us your name.';
+    if (!data.name?.trim()) next.name = ui.contact.nameMissing;
     if (!isEmail(data.email ?? '')) next.email = forms.invalidEmail;
     if ((data.message ?? '').trim().length < 10) next.message = f.tooShort;
     setErrors(next);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { TodayCard } from '@/components/home/TodayCard';
+import { missionTasks } from '@/data/home';
 import { dayKey } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 import { useRevisionStore } from '@/store/revision';
@@ -47,43 +48,55 @@ afterEach(() => {
 });
 
 describe('the Today card', () => {
-  it('shows the day against its target and offers to keep studying', () => {
+  it('shows the day against its target, and opens the study time from its link', () => {
     useStudyLog.getState().setMinutes(dayKey(), 10);
     const r = render();
     const text = textOf(r.root);
     expect(text).toContain('Today');
     expect(text).toContain('of 25 min');
     expect(text).toContain('15 min to go');
-    press(r, (n) => textOf(n).includes('Keep studying'));
-    expect(mockPush).toHaveBeenCalledWith('/learn');
-  });
-
-  it('puts due review cards first', () => {
-    useRevisionStore.setState({ cards: { a: card('2026-01-01'), b: card('2026-01-02'), c: card('2999-01-01') } });
-    const r = render();
-    expect(textOf(r.root)).toContain('2 to review');
-    press(r, (n) => textOf(n).includes('Review 2 cards'));
-    expect(mockPush).toHaveBeenCalledWith('/revise');
-  });
-
-  it('says so with one card, and ignores cards not due yet', () => {
-    useRevisionStore.setState({ cards: { a: card('2026-01-01'), c: card('2999-01-01') } });
-    expect(textOf(render().root)).toContain('Review 1 card');
-  });
-
-  it('celebrates a met target and points to the week', () => {
-    useStudyLog.getState().setMinutes(dayKey(), 40);
-    const r = render();
-    expect(textOf(r.root)).toContain("Today's goal met");
-    press(r, (n) => textOf(n).includes('Goal met: see your week'));
+    press(r, (n) => textOf(n).includes('Study time'));
     expect(mockPush).toHaveBeenCalledWith('/study-time');
   });
 
-  it('shows the days left to the exam, when there is one', () => {
+  it('has no big button of its own: what to do next is the Up next card\'s job', () => {
+    const r = render();
+    expect(r.root.findAll((n) => n.props.accessibilityRole === 'button')).toHaveLength(0);
+    expect(textOf(r.root)).not.toContain('Keep studying');
+  });
+
+  it('counts the review cards that are due, and ignores cards not due yet', () => {
+    useRevisionStore.setState({ cards: { a: card('2026-01-01'), b: card('2026-01-02'), c: card('2999-01-01') } });
+    expect(textOf(render().root)).toContain('2 to review');
+  });
+
+  it('celebrates a met target', () => {
+    useStudyLog.getState().setMinutes(dayKey(), 40);
+    expect(textOf(render().root)).toContain("Today's goal met");
+  });
+
+  it('leaves the exam countdown to the greeting above it', () => {
     const soon = new Date();
     soon.setDate(soon.getDate() + 30);
     useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: dayKey(soon) });
-    expect(textOf(render().root)).toContain('Exam in 30 days');
+    expect(textOf(render().root)).not.toContain('Exam in 30 days');
+  });
+
+  it('lists the day\'s quests with how many are done; an open quest starts, a finished one does not', () => {
+    const onTask = jest.fn();
+    const tasks = missionTasks({ xp: 50, questions: 4, lessons: 1 }, true, true, { streak: 3, goal: 10 });
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(<TodayCard tasks={tasks} xpToday={50} onTask={onTask} />);
+    });
+    mounted.push(r);
+    const text = textOf(r.root);
+    expect(text).toContain('2 of 3 quests');
+    expect(text).toContain('+50 XP');
+    expect(text).toContain('4 / 10');
+    press(r, (n) => n.props.accessibilityLabel?.startsWith('Answer 10 practice questions'));
+    expect(onTask).toHaveBeenCalledWith('questions');
+    expect(r.root.findAll((n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel?.startsWith('Complete 1 lesson'))).toHaveLength(0);
   });
 
   it('sums up last week when there was one, and opens the study time screen from it', () => {

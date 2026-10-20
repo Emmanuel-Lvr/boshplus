@@ -2,14 +2,16 @@ import Link from 'next/link';
 
 import { EmailForm } from '@/components/forms/EmailForm';
 import { Img } from '@/components/ui/Img';
-import { footer, forms, images, site } from '@/content';
+import { dict } from '@/lib/dict';
+import { localize } from '@/lib/i18n';
 
-export function Footer() {
+export async function Footer() {
+  const { footer, forms, images, site, ui, lang } = await dict();
   return (
     <footer className="flex flex-col gap-10 border-t-[1.5px] border-line px-4 pt-12 pb-7 sm:px-14">
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div className="flex max-w-sm flex-col gap-3">
-          <Link href="/" className="flex items-center gap-2.5 text-ink no-underline">
+          <Link href={localize(lang, '/')} className="flex items-center gap-2.5 text-ink no-underline">
             <Img src={images.logo.src} width={48} height={48} alt="" className="h-12 w-12 object-contain" />
             <span className="text-2xl font-black">
               Bosh<span className="text-primary">Plus</span>
@@ -35,7 +37,7 @@ export function Footer() {
       </div>
 
       <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-6 sm:grid-cols-3">
+        <nav aria-label={ui.footer.nav} className="grid grid-cols-2 gap-6 sm:grid-cols-3">
           {footer.columns.map((col) => (
             <div key={col.title} className="flex flex-col gap-1">
               <h2 className="mb-1 text-[15px] font-black text-ink">{col.title}</h2>
@@ -56,7 +58,7 @@ export function Footer() {
 
       <div className="flex flex-wrap justify-between gap-3 border-t-[1.5px] border-line pt-5 text-[13px] font-semibold text-ink-muted">
         <span>
-          © {site.copyrightYear} {site.name}. All rights reserved.
+          © {site.copyrightYear} {site.name}. {ui.footer.rights}
         </span>
         <span>{footer.madeWith}</span>
       </div>

@@ -4,7 +4,9 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { Img } from '@/components/ui/Img';
-import { appIsPublished, images } from '@/content';
+import { useDict } from '@/components/providers/LangProvider';
+import { appIsPublished } from '@/content';
+import { localize } from '@/lib/i18n';
 import { useLazyGSAP } from '@/lib/gsap-lazy';
 import { AnimatePresence, m } from '@/lib/motion';
 
@@ -13,6 +15,7 @@ import { AnimatePresence, m } from '@/lib/motion';
  * steps aside again when the real call to action (the waitlist banner) is on screen.
  */
 export function MobileGetApp() {
+  const { images, ui, lang } = useDict();
   const [pastHero, setPastHero] = useState(false);
   const [atCta, setAtCta] = useState(false);
 
@@ -51,10 +54,10 @@ export function MobileGetApp() {
             <Img src={images.mascot.avatar.src} width={44} height={44} alt="" className="h-full w-full object-cover" />
           </span>
           <span className="flex-1 text-sm leading-tight font-extrabold text-ink">
-            {appIsPublished ? 'BoshPlus is free to start' : 'Be first to get BoshPlus'}
+            {appIsPublished ? ui.getAppBar.published : ui.getAppBar.soon}
           </span>
-          <Button href={appIsPublished ? '/#download' : '/#waitlist'} size="sm" icon={appIsPublished ? 'download' : 'notifications'}>
-            {appIsPublished ? 'Get the app' : 'Join'}
+          <Button href={localize(lang, appIsPublished ? '/#download' : '/#waitlist')} size="sm" icon={appIsPublished ? 'download' : 'notifications'}>
+            {appIsPublished ? ui.getAppBar.get : ui.getAppBar.join}
           </Button>
         </m.div>
       ) : null}

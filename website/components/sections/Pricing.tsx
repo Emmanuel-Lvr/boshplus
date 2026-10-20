@@ -3,9 +3,10 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { images, pricing } from '@/content';
+import { dict } from '@/lib/dict';
 
-export function Pricing() {
+export async function Pricing() {
+  const { images, pricing } = await dict();
   const { free, premium } = pricing;
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="flex flex-col gap-10 px-4 py-20 sm:px-14 sm:py-24">
