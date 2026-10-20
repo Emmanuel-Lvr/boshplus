@@ -47,21 +47,17 @@ export function buildPath(course: Course, unitId: string, doneIds: string[], sco
       const dx = DX[n++ % DX.length];
       const prev = position > 0 ? lessons[position - 1] : undefined;
       if (state === 'done') {
+        const score = scores[lessonScoreKey(lesson.id)];
+        const stars = starsFor(score);
         items.push({
-          node: { kind: 'done', title: lesson.title, size: 68, dx, caption: doneCaption(scores[lessonScoreKey(lesson.id)], lesson.xp), maxWidth: 150, titleSize: 12, stars: starsFor(scores[lessonScoreKey(lesson.id)]) },
+          // A quiz that scored under three stars offers a replay, so the student can see where to improve.
+          node: { kind: 'done', title: lesson.title, size: 68, dx, caption: doneCaption(score, lesson.xp), maxWidth: 150, titleSize: 12, stars, replay: scorePct(score) !== null && stars < 3 },
           action: { type: 'lesson', lessonId: lesson.id },
         });
       } else if (state === 'current') {
+        // The lesson the student is up to sits in the middle of the path, so its Start card can sit under it.
         items.push({
-          node: {
-            kind: 'current',
-            title: lesson.title,
-            subtitle: unit.title,
-            dx,
-            progressLabel: `Lesson ${position + 1} of ${lessons.length}`,
-            questLabel: `Current quest · ${unitPercent(unit, doneIds)}%`,
-            bubble: `Let's tackle ${lesson.title} today!`,
-          },
+          node: { kind: 'current', title: lesson.title, dx: 0, number: position + 1, minutes: lesson.minutes, xp: lesson.xp },
           action: { type: 'lesson', lessonId: lesson.id },
         });
       } else {
@@ -95,14 +91,54 @@ export { scorePct };
 export interface LockedPrompt {
   title: string;
   message: string;
-  /** The lesson to offer ("Go to Lesson 6"), or null when there is none to go to. */
-  goTo: { label: string; lessonId: string } | null;
+  /** The lesson to offer ("Go to Lesson 6"), or null when there is none to go to. `next` describes it ("Next: Lesson 6, Surds · 7 min"). */
+  goTo: { label: string; lessonId: string; next?: string } | null;
 }
 
-export function lockedPrompt(message: string, current: { id: string; number: number } | null | undefined): LockedPrompt {
+export function lockedPrompt(
+  message: string,
+  current: { id: string; number: number; title?: string; minutes?: number } | null | undefined,
+): LockedPrompt {
   return {
     title: 'Not unlocked yet',
     message,
-    goTo: current ? { label: `Go to Lesson ${current.number}`, lessonId: current.id } : null,
+    goTo: current
+      ? {
+          label: `Go to Lesson ${current.number}`,
+          lessonId: current.id,
+          next: current.title ? `Next: Lesson ${current.number}, ${current.title}${current.minutes ? ` · ${current.minutes} min` : ''}` : undefined,
+        }
+      : null,
   };
+}
+
+/** One line of the unit picker: how far the student is through a unit, and whether it is open yet. */
+export interface UnitRow {
+  id: string;
+  number: number;
+  title: string;
+  /** done = every lesson finished; current = holds the lesson the student is up to; locked = its first lesson is still locked. */
+  state: 'done' | 'current' | 'locked' | 'open';
+  done: number;
+  total: number;
+  /** The line under the title. */
+  note: string;
+}
+
+export function unitRows(course: Course, doneIds: string[]): UnitRow[] {
+  const states = lessonStates(course, doneIds);
+  return course.units.map((unit, i) => {
+    const done = unit.lessons.filter((l) => doneIds.includes(l.id)).length;
+    const total = unit.lessons.length;
+    const state: UnitRow['state'] = unitComplete(unit, doneIds)
+      ? 'done'
+      : unit.lessons.some((l) => states[l.id] === 'current')
+        ? 'current'
+        : unit.lessons.every((l) => states[l.id] === 'locked')
+          ? 'locked'
+          : 'open';
+    const prev = course.units[i - 1];
+    const note = state === 'locked' && prev ? `Opens after ${prev.title}` : `${done} of ${total} lessons · ${unit.blurb}`;
+    return { id: unit.id, number: i + 1, title: unit.title, state, done, total, note };
+  });
 }

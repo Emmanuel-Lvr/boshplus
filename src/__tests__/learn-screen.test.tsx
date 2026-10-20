@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+
+import LearnScreen from '@/app/(tabs)/learn';
+import { courseLessons, getActiveCourse } from '@/content';
+import { useAcademicStore } from '@/store/academic';
+import { useUserStore } from '@/store/user';
+import { wipeLocalAccountData } from '@/sync/documents';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: jest.fn() }), useLocalSearchParams: () => ({}), useFocusEffect: () => undefined }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
+jest.mock('@/components/layout/Screen', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    Screen: ({ header, belowHeader, overlay, children }: Record<string, unknown>) => (
+      <>
+        <View>{header as never}</View>
+        <View>{belowHeader as never}</View>
+        <View>{children as never}</View>
+        <View>{overlay as never}</View>
+      </>
+    ),
+  };
+});
+
+const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
+const mounted: ReactTestRenderer[] = [];
+const render = () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<LearnScreen />);
+  });
+  mounted.push(r);
+  return r;
+};
+const press = (r: ReactTestRenderer, match: (n: ReactTestInstance) => boolean) => {
+  const found = r.root.findAll((n) => typeof n.props.onPress === 'function' && match(n))[0];
+  if (!found) throw new Error('nothing to press');
+  act(() => {
+    found.props.onPress();
+  });
+};
+const label = (text: string) => (n: ReactTestInstance) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(text);
+
+const course = getActiveCourse('GCE_AL', ['al-math'])!;
+const lessons = courseLessons(course);
+const [unit1, unit2] = course.units;
+
+beforeEach(() => {
+  mockPush.mockClear();
+  wipeLocalAccountData();
+  useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'] });
+  // Unit 1 finished and the first lesson of unit 2 too: the student is on unit 2's second lesson.
+  useUserStore.setState({ lessonsDone: [...unit1.lessons.map((l) => l.id), unit2.lessons[0].id] });
+});
+afterEach(() => {
+  mounted.splice(0).forEach((r) =>
+    act(() => {
+      r.unmount();
+    }),
+  );
+});
+
+describe('Learn', () => {
+  const current = unit2.lessons[1];
+  const number = lessons.findIndex((l) => l.id === current.id) + 1;
+
+  it('shows the unit being worked on, with its own progress, in one header', () => {
+    const text = textOf(render().root);
+    expect(text).toContain(unit2.title);
+    expect(text).toContain(`Unit 2 of ${course.units.length}`);
+    expect(text).toContain(`1 of ${unit2.lessons.length} lessons`);
+  });
+
+  it('has one Start button, on the current lesson card', () => {
+    const r = render();
+    const text = textOf(r.root);
+    expect(text).toContain(`Lesson ${number}`);
+    expect(text).toContain(current.title);
+    expect(text.match(/Start lesson/g)).toHaveLength(1);
+    expect(text).not.toContain('Continue quest');
+    press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes('Start lesson') && !textOf(n).includes(current.title));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });
+  });
+
+  it('switches units from a sheet that names every unit', () => {
+    const r = render();
+    press(r, label('Change unit'));
+    const text = textOf(r.root);
+    expect(text).toContain('Choose a Unit');
+    course.units.forEach((u) => expect(text).toContain(u.title));
+    expect(text).toContain("You're here");
+    press(r, label(`Unit 1, ${unit1.title}`));
+    expect(textOf(r.root)).toContain(`Unit 1 of ${course.units.length}`);
+    // Away from the current lesson, a pill brings the student back to it.
+    press(r, label(`Jump to Lesson ${number}`));
+    expect(textOf(r.root)).toContain(`Unit 2 of ${course.units.length}`);
+  });
+
+  it('explains a locked step in a sheet and offers the lesson the student is up to', () => {
+    const r = render();
+    press(r, label(`${unit2.lessons[2].title}, locked`));
+    const text = textOf(r.root);
+    expect(text).toContain('Not unlocked yet');
+    expect(text).toContain(`Finish "${current.title}" first to unlock this lesson.`);
+    expect(text).toContain(`1 of ${unit2.lessons.length} done`);
+    press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes(`Go to Lesson ${number}`));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });
+  });
+});

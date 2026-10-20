@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { courseLessons, getActiveCourse, lessonScoreKey, unitScoreKey } from '@/content';
-import { buildPath, doneCaption, lockedPrompt, unitPercent, unitTestXp } from '@/data/learn';
+import { buildPath, doneCaption, lockedPrompt, unitPercent, unitRows, unitTestXp } from '@/data/learn';
 
 const course = getActiveCourse('GCE_AL', ['al-math'])!;
 const [first, second, third] = courseLessons(course);
@@ -41,18 +41,22 @@ describe('unitTestXp', () => {
 describe('buildPath', () => {
   const unitId = course.units[0].id;
 
-  it('gives a finished lesson a caption from its score, the current lesson Ollie, and a locked lesson the lesson before it', () => {
+  it('gives a finished lesson a caption from its score, the current lesson a Start card, and a locked lesson the lesson before it', () => {
     const items = buildPath(course, unitId, [first.id], { [lessonScoreKey(first.id)]: { correct: 6, total: 6 } });
-    expect(items[0].node).toMatchObject({ kind: 'done', caption: 'Perfect', stars: 3 });
-    expect(items[1].node).toMatchObject({
-      kind: 'current',
-      title: second.title,
-      progressLabel: `Lesson 2 of ${courseLessons(course).length}`,
-      bubble: `Let's tackle ${second.title} today!`,
-    });
-    expect((items[1].node as { questLabel: string }).questLabel).toMatch(/^Current quest · \d+%$/);
+    expect(items[0].node).toMatchObject({ kind: 'done', caption: 'Perfect', stars: 3, replay: false });
+    // The current lesson sits in the middle of the path and carries what its Start card shows.
+    expect(items[1].node).toEqual({ kind: 'current', title: second.title, dx: 0, number: 2, minutes: second.minutes, xp: second.xp });
     expect(items[2].node).toMatchObject({ kind: 'locked', title: third.title, note: 'Finish Lesson 2 first' });
     expect(items[2].action.type).toBe('locked');
+  });
+
+  it('offers a replay only for a quiz that scored under three stars', () => {
+    const at = (score?: { correct: number; total: number }) =>
+      buildPath(course, unitId, [first.id], score ? { [lessonScoreKey(first.id)]: score } : {})[0].node;
+    expect(at({ correct: 4, total: 6 })).toMatchObject({ stars: 2, replay: true });
+    expect(at({ correct: 6, total: 6 })).toMatchObject({ stars: 3, replay: false });
+    // No quiz score yet: nothing to improve on.
+    expect(at()).toMatchObject({ replay: false });
   });
 
   it('ends each unit with its boss stage: locked until every lesson is done, then open, then passed', () => {
@@ -75,8 +79,29 @@ describe('lockedPrompt', () => {
     expect(p.goTo).toEqual({ label: 'Go to Lesson 2', lessonId: 'maths-al-1-2' });
   });
 
+  it('describes the lesson it offers when it knows its title', () => {
+    const p = lockedPrompt('Locked', { id: 'maths-al-2-2', number: 5, title: 'Trigonometric Identities', minutes: 6 });
+    expect(p.goTo).toEqual({ label: 'Go to Lesson 5', lessonId: 'maths-al-2-2', next: 'Next: Lesson 5, Trigonometric Identities · 6 min' });
+  });
+
   it('only explains when there is no lesson to go to (a finished course)', () => {
     expect(lockedPrompt('Locked', null).goTo).toBeNull();
     expect(lockedPrompt('Locked', undefined).goTo).toBeNull();
+  });
+});
+
+describe('unitRows', () => {
+  it('marks each unit done, current or locked, with lessons done and a line about it', () => {
+    const [u1, u2, u3] = course.units;
+    const rows = unitRows(course, u1.lessons.map((l) => l.id).concat(u2.lessons[0].id));
+    expect(rows[0]).toMatchObject({ id: u1.id, number: 1, state: 'done', done: u1.lessons.length, total: u1.lessons.length });
+    expect(rows[1]).toMatchObject({ id: u2.id, number: 2, state: 'current', done: 1, total: u2.lessons.length });
+    expect(rows[2]).toMatchObject({ id: u3.id, state: 'locked', done: 0, note: `Opens after ${u2.title}` });
+  });
+
+  it('starts a new student on the first unit, with the rest locked', () => {
+    const rows = unitRows(course, []);
+    expect(rows[0].state).toBe('current');
+    expect(rows.slice(1).every((r) => r.state === 'locked')).toBe(true);
   });
 });

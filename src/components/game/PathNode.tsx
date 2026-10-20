@@ -4,10 +4,11 @@ import type { ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { images } from '@/assets';
-import { Bounce, Ping, Pulse } from '@/components/ui/motion';
+import { Ping } from '@/components/ui/motion';
 import { Icon } from '@/components/ui/Icon';
+import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { colors, inkOnSurface } from '@/theme';
+import { colors, game, inkOnSurface } from '@/theme';
 
 export interface PathTheme {
   accent: string;
@@ -17,16 +18,16 @@ export interface PathTheme {
 }
 
 export type PathNodeData =
-  /** `caption` is the chip under the title: how the quiz went, or that the lesson's XP was claimed. */
-  | { kind: 'done'; title: string; size: number; dx: number; caption?: string; maxWidth: number; titleSize: number; stars?: number }
-  /** `bubble` is what Ollie says above the node; `questLabel` is the yellow chip, `progressLabel` the pill under the circle. */
-  | { kind: 'current'; title: string; subtitle: string; dx: number; progressLabel: string; questLabel: string; bubble: string }
+  /** `caption` is the chip under the title: how the quiz went, or that the lesson's XP was claimed. `replay` adds a Replay link (fewer than 3 stars). */
+  | { kind: 'done'; title: string; size: number; dx: number; caption?: string; maxWidth: number; titleSize: number; stars?: number; replay?: boolean }
+  /** The lesson the student is up to: its number in the course, reading time and XP go on the Start card under the circle. */
+  | { kind: 'current'; title: string; dx: number; number: number; minutes: number; xp: number }
   | { kind: 'locked'; title: string; dx: number; note?: string; opacity: number }
   /** The boss stage at the end of a unit. `open` can be started, `passed` was completed, `locked` needs the unit's lessons first. */
   | { kind: 'milestone'; title: string; tag: string; loot?: string; state?: 'locked' | 'open' | 'passed' };
 
-/** Room above a current node's circle for Ollie's bubble and the quest chip. They are drawn in it, not stacked in the layout, so the circle's position is exact. */
-const CURRENT_RESERVE = 84;
+/** Room above a current node's circle for its pinging ring. */
+const CURRENT_RESERVE = 10;
 
 /** The trail runs behind the nodes; text that sits on it gets a backing the colour of the screen so it stays readable. */
 const Backing = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
@@ -41,7 +42,7 @@ export function nodeAnchorY(node: PathNodeData): number {
     case 'done':
       return node.size / 2;
     case 'current':
-      return CURRENT_RESERVE + 42; // the room for the bubble and chip + half the 84px button
+      return CURRENT_RESERVE + 42; // the room for the ring + half the 84px button
     case 'locked':
       return 8 + 33; // pt-2 + half the 66px circle
     case 'milestone':
@@ -97,13 +98,23 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
               {node.title}
             </Text>
           </Backing>
-          {node.caption ? (
-            <View className="mt-1 rounded-full" style={{ backgroundColor: colors.surface }}>
-              <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: `${theme.accent}26` }}>
-                <Text variant="label-sm" weight="800" style={{ fontSize: 11, color: inkOnSurface(theme.ink) }}>
-                  {node.caption}
-                </Text>
-              </View>
+          {node.caption || node.replay ? (
+            <View className="mt-1 flex-row items-center gap-1 rounded-full" style={{ backgroundColor: colors.surface }}>
+              {node.caption ? (
+                <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: `${theme.accent}26` }}>
+                  <Text variant="label-sm" weight="800" style={{ fontSize: 11, color: inkOnSurface(theme.ink) }}>
+                    {node.caption}
+                  </Text>
+                </View>
+              ) : null}
+              {node.replay ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Replay ${node.title} for 3 stars`} onPress={onPress} hitSlop={10} className="flex-row items-center gap-0.5 px-1.5 py-1">
+                  <Icon name="replay" size={14} color={colors.primary} />
+                  <Text variant="label-sm" weight="800" className="text-primary" style={{ fontSize: 12, letterSpacing: 0 }}>
+                    Replay
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
         </View>
@@ -196,38 +207,15 @@ export function PathNode({ node, theme, onPress }: { node: PathNodeData; theme: 
   );
 }
 
-/** The lesson the student is up to: Ollie's bubble, the quest chip, the big play button and the lesson's name. */
+/** The lesson the student is up to: the big play button, and under it a card with the one Start button on the screen. */
 function CurrentNode({ node, theme, onPress }: { node: Extract<PathNodeData, { kind: 'current' }>; theme: PathTheme; onPress?: () => void }) {
   const { width } = useWindowDimensions();
-  // The bubble is centred on the node, which sits off-centre on the winding path: keep it inside the screen.
-  const bubbleMax = Math.max(160, width - 2 * Math.abs(node.dx) - 28);
+  const cardWidth = Math.min(300, width - 32);
   return (
     <View className="items-center" style={{ paddingTop: CURRENT_RESERVE, transform: [{ translateX: node.dx }] }}>
-      <View pointerEvents="none" className="absolute items-center justify-end" style={{ top: 0, height: CURRENT_RESERVE, left: -150, right: -150, paddingBottom: 12 }}>
-        <View
-          className="flex-row items-center gap-1.5 rounded-2xl bg-surface-container-lowest px-3 py-1.5"
-          style={{ maxWidth: bubbleMax, borderWidth: 1.5, borderColor: `${theme.accent}66`, boxShadow: '0 2px 6px rgba(0,0,0,0.08)' }}
-        >
-          <Icon name="owl" size={18} color={colors.primary} />
-          <Text variant="label-md" weight="900" className="text-primary">
-            Ollie:
-          </Text>
-          <Text variant="label-md" weight="800" numberOfLines={2} className="shrink">
-            {`“${node.bubble}”`}
-          </Text>
-        </View>
-        <Bounce style={{ marginTop: 6 }}>
-          <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1.5" style={{ boxShadow: '0 3px 0 0 #cca025' }}>
-            <Icon name="swords" size={16} color={colors['on-secondary-container']} />
-            <Text variant="label-md" weight="900" className="uppercase tracking-wide text-on-secondary-container">
-              {node.questLabel}
-            </Text>
-          </View>
-        </Bounce>
-      </View>
       <View>
         <Ping color={`${theme.accent}40`} style={{ position: 'absolute', top: -8, left: -8, right: -8, bottom: -8, borderRadius: 9999 }} />
-        <Pressable accessibilityRole="button" accessibilityLabel={`${node.title}, current quest. ${node.progressLabel}`} onPress={onPress}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Lesson ${node.number}, ${node.title}, start`} onPress={onPress}>
           {({ pressed }) => (
             <View
               className="items-center justify-center rounded-full p-1.5"
@@ -250,30 +238,41 @@ function CurrentNode({ node, theme, onPress }: { node: Extract<PathNodeData, { k
             </View>
           )}
         </Pressable>
-        <View
-          className="absolute -right-5 -top-5 h-11 w-11 rounded-full bg-surface-container-lowest p-0.5"
-          style={{ boxShadow: `0 4px 6px rgba(0,0,0,0.1), 0 0 0 2px ${theme.accent}` }}
-        >
-          <Image source={images.tutorAvatar} contentFit="cover" style={{ width: '100%', height: '100%', borderRadius: 9999 }} />
-        </View>
       </View>
-      <View className="mt-3 items-center gap-1" style={{ maxWidth: 190 }}>
-        <View className="flex-row items-center gap-1 rounded-full bg-surface-container-lowest px-2.5 py-0.5" style={{ borderWidth: 1.5, borderColor: `${theme.accent}80` }}>
-          <Pulse>
-            <View className="h-2 w-2 rounded-full" style={{ backgroundColor: theme.accent }} />
-          </Pulse>
-          <Text variant="label-sm" weight="800" style={{ fontSize: 11, color: inkOnSurface(theme.ink) }} numberOfLines={1}>
-            {node.progressLabel}
-          </Text>
+
+      {/* The Start card hangs off the circle (the little notch points up at it) and covers the trail behind it. */}
+      <View className="mt-5" style={{ width: cardWidth }}>
+        <View
+          pointerEvents="none"
+          className="absolute self-center bg-surface-container-lowest"
+          style={{ top: -7, width: 14, height: 14, transform: [{ rotate: '45deg' }], borderTopWidth: 1, borderLeftWidth: 1, borderColor: colors['surface-container'] }}
+        />
+        <View
+          className="gap-2.5 rounded-2xl bg-surface-container-lowest p-3.5"
+          style={{ borderWidth: 1, borderColor: colors['surface-container'], boxShadow: `0 4px 0 0 ${colors['surface-container-highest']}` }}
+        >
+          <View className="gap-0.5">
+            <View className="flex-row items-center justify-between gap-2">
+              <Text variant="label-sm" weight="900" className="uppercase text-primary">
+                {`Lesson ${node.number}`}
+              </Text>
+              <View className="flex-row items-center gap-2">
+                <View accessible accessibilityLabel={`${node.minutes} minutes`} className="flex-row items-center gap-0.5">
+                  <Icon name="schedule" size={14} color={colors['on-surface-variant']} />
+                  <Text variant="label-sm" className="text-on-surface-variant">{`${node.minutes} MIN`}</Text>
+                </View>
+                <View accessible accessibilityLabel={`${node.xp} XP`} className="flex-row items-center gap-0.5">
+                  <Icon name="bolt" size={14} color={game['yellow-edge']} />
+                  <Text variant="label-sm" className="text-on-surface-variant">{`+${node.xp} XP`}</Text>
+                </View>
+              </View>
+            </View>
+            <Text variant="headline-sm" weight="800" numberOfLines={2}>
+              {node.title}
+            </Text>
+          </View>
+          <TactileButton label="Start lesson" size="md" radius={12} labelWeight="900" trailingIcon="play_arrow" onPress={onPress} />
         </View>
-        <Backing className="py-0.5">
-          <Text variant="headline-sm" weight="900" className="text-center text-primary" style={{ fontSize: 15, lineHeight: 19 }}>
-            {node.title}
-          </Text>
-          <Text variant="body-sm" weight="500" className="text-center text-on-surface-variant" style={{ fontSize: 12 }}>
-            {node.subtitle}
-          </Text>
-        </Backing>
       </View>
     </View>
   );
