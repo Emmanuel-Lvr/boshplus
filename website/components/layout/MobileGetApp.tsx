@@ -1,0 +1,63 @@
+'use client';
+
+import { useState } from 'react';
+
+import { Button } from '@/components/ui/Button';
+import { Img } from '@/components/ui/Img';
+import { appIsPublished, images } from '@/content';
+import { useLazyGSAP } from '@/lib/gsap-lazy';
+import { AnimatePresence, m } from '@/lib/motion';
+
+/**
+ * Phones only: once the hero has scrolled away, a slim "Get the app" bar slides up from the bottom, and it
+ * steps aside again when the real call to action (the waitlist banner) is on screen.
+ */
+export function MobileGetApp() {
+  const [pastHero, setPastHero] = useState(false);
+  const [atCta, setAtCta] = useState(false);
+
+  useLazyGSAP(({ ScrollTrigger }) => {
+    const hero = ScrollTrigger.create({
+      trigger: '#top',
+      start: 'bottom 20%',
+      onEnter: () => setPastHero(true),
+      onLeaveBack: () => setPastHero(false),
+    });
+    const cta = ScrollTrigger.create({
+      trigger: '#waitlist',
+      start: 'top bottom',
+      end: 'bottom top',
+      onToggle: (self) => setAtCta(self.isActive),
+    });
+    return () => {
+      hero.kill();
+      cta.kill();
+    };
+  });
+
+  const show = pastHero && !atCta;
+  return (
+    <AnimatePresence>
+      {show ? (
+        <m.div
+          initial={{ y: 120 }}
+          animate={{ y: 0 }}
+          exit={{ y: 120 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+          className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 flex items-center gap-3 rounded-full border-[1.5px] border-glass-line bg-glass p-2 pl-2 shadow-[0_16px_40px_rgba(20,20,43,0.25)] backdrop-blur-xl lg:hidden"
+        >
+          {/* The art is a bust cut off at the bottom and left: it only reads well inside a circle. */}
+          <span className="inline-flex h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-card bg-tint shadow-[0_2px_0_var(--bp-line)]">
+            <Img src={images.mascot.avatar.src} width={44} height={44} alt="" className="h-full w-full object-cover" />
+          </span>
+          <span className="flex-1 text-sm leading-tight font-extrabold text-ink">
+            {appIsPublished ? 'BoshPlus is free to start' : 'Be first to get BoshPlus'}
+          </span>
+          <Button href={appIsPublished ? '/#download' : '/#waitlist'} size="sm" icon={appIsPublished ? 'download' : 'notifications'}>
+            {appIsPublished ? 'Get the app' : 'Join'}
+          </Button>
+        </m.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}

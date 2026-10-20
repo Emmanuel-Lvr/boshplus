@@ -7,6 +7,20 @@
       "runtimeArgs": ["-W", "ignore", "-m", "hndbank", "--work", "/Users/hugo/learning app/services/hnd-bank/work", "review", "--port", "8765"],
       "cwd": "/Users/hugo/learning app/services/hnd-bank",
       "port": 8765
+    },
+    {
+      "name": "website",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3100"],
+      "cwd": "/Users/hugo/learning app/website",
+      "port": 3100
+    },
+    {
+      "name": "website-prod",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start", "--", "--port", "3200"],
+      "cwd": "/Users/hugo/learning app/website",
+      "port": 3200
     }
   ]
 }

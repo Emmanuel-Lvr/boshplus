@@ -1,0 +1,125 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+
+import type { SplitText } from 'gsap/SplitText';
+
+import { useLazyGSAP } from '@/lib/gsap-lazy';
+
+/**
+ * Runs `steps` (in order) when the browser is idle, a few milliseconds at a time, so the set-up never holds the
+ * main thread for long. Steps may queue more steps. Returns a cancel function.
+ */
+function whenIdle(steps: Array<() => void>, budgetMs = 8) {
+  const idle = typeof window.requestIdleCallback === 'function';
+  let handle = 0;
+  const schedule = () => {
+    handle = idle ? window.requestIdleCallback(run, { timeout: 1200 }) : window.setTimeout(run, 200);
+  };
+  function run() {
+    const end = performance.now() + budgetMs;
+    while (steps.length && performance.now() < end) steps.shift()!();
+    if (steps.length) schedule();
+  }
+  schedule();
+  return () => {
+    steps.length = 0;
+    if (idle) window.cancelIdleCallback(handle);
+    else window.clearTimeout(handle);
+  };
+}
+
+/**
+ * Page-wide scroll effects, driven by data attributes so sections stay plain server components:
+ *
+ *   data-reveal          fades and rises in when it enters the viewport (batched, so neighbours stagger)
+ *   data-reveal-group    its direct children reveal one after another
+ *   data-split           a headline that rises in line by line, each word sliding up out of a mask
+ *   data-speed="0.2"     parallax: moves slower (positive) or faster (negative) than the page
+ *
+ * GSAP loads after hydration, and the set-up runs in short slices of idle time (keeps the main thread free while
+ * the page loads).
+ * Only content below the fold is hidden before it reveals, so nothing on screen flickers, and with
+ * prefers-reduced-motion nothing moves at all.
+ */
+export function ScrollFx() {
+  const pathname = usePathname();
+
+  useLazyGSAP(
+    ({ gsap, MQ, ScrollTrigger, SplitText }) => {
+      const mm = gsap.matchMedia();
+      mm.add(MQ.motion, (context) => {
+        const splits: SplitText[] = [];
+        // Each step runs inside the matchMedia context (context.add), so mm.revert() still undoes it.
+        const steps: Array<() => void> = [];
+        const step = (fn: () => void) => steps.push(() => context.add(fn));
+        step(() => {
+          const fold = window.innerHeight * 0.92;
+          const targets = gsap.utils
+            .toArray<HTMLElement>('[data-reveal], [data-reveal-group] > *')
+            .filter((el) => el.getBoundingClientRect().top > fold);
+          gsap.set(targets, { autoAlpha: 0, y: 32 });
+          ScrollTrigger.batch(targets, {
+            start: 'top 92%',
+            once: true,
+            onEnter: (batch) =>
+              gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.09, overwrite: true, clearProps: 'transform' }),
+          });
+
+          // One headline per step: splitting text is the costly part.
+          gsap.utils
+            .toArray<HTMLElement>('[data-split]')
+            .filter((el) => el.getBoundingClientRect().top > fold)
+            .forEach((el) =>
+              step(() => {
+                splits.push(
+                  SplitText.create(el, {
+                    type: 'lines,words',
+                    mask: 'lines',
+                    autoSplit: true,
+                    onSplit: (self) =>
+                      gsap.from(self.words, {
+                        yPercent: 110,
+                        autoAlpha: 0,
+                        duration: 0.75,
+                        stagger: 0.035,
+                        ease: 'power3.out',
+                        scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+                      }),
+                  }),
+                );
+              }),
+            );
+
+          step(() =>
+            gsap.utils.toArray<HTMLElement>('[data-speed]').forEach((el) => {
+              const speed = Number(el.dataset.speed) || 0;
+              gsap.to(el, {
+                yPercent: speed * -100,
+                ease: 'none',
+                scrollTrigger: { trigger: el.closest('section') ?? el, start: 'top bottom', end: 'bottom top', scrub: true },
+              });
+            }),
+          );
+        });
+        const cancel = whenIdle(steps);
+        return () => {
+          cancel();
+          splits.forEach((s) => s.revert());
+        };
+      });
+
+      // Images and fonts change the page height after load; re-measure once everything is in.
+      const refresh = () => ScrollTrigger.refresh();
+      window.addEventListener('load', refresh, { once: true });
+      document.fonts?.ready.then(refresh).catch(() => {});
+      return () => {
+        window.removeEventListener('load', refresh);
+        mm.revert();
+      };
+    },
+    { dependencies: [pathname] },
+  );
+
+  return null;
+}

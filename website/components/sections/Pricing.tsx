@@ -1,0 +1,74 @@
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
+import { Img } from '@/components/ui/Img';
+import { SectionHeading } from '@/components/ui/SectionHeading';
+import { images, pricing } from '@/content';
+
+export function Pricing() {
+  const { free, premium } = pricing;
+  return (
+    <section id="pricing" aria-labelledby="pricing-title" className="flex flex-col gap-10 px-4 py-20 sm:px-14 sm:py-24">
+      <SectionHeading id="pricing-title" align="center" pill={pricing.pill} pillIcon="sell" tone="xp" title={pricing.headline} intro={pricing.sub} />
+      <div data-reveal-group className="mx-auto grid w-full max-w-[980px] gap-5 md:grid-cols-2">
+        <Card as="article" tone="primary" edge lift className="flex flex-col gap-5 p-8" aria-labelledby="plan-free">
+          <div className="flex flex-col gap-1.5">
+            <h3 id="plan-free" className="label text-primary">
+              {free.name}
+            </h3>
+            <span className="text-5xl leading-none font-black text-ink">{free.price}</span>
+            <span className="text-sm font-semibold text-ink-muted">{free.note}</span>
+          </div>
+          <ul className="flex flex-col gap-2.5">
+            {free.features.map((f) => (
+              <li key={f} className="flex items-start gap-2.5 text-[15px] leading-[22px] font-semibold text-ink">
+                <Icon name="check_circle" fill className="text-mint" />
+                {f}
+              </li>
+            ))}
+          </ul>
+          <Button href={free.cta.href} size="lg" className="mt-auto w-full">
+            {free.cta.label}
+          </Button>
+        </Card>
+
+        <Card
+          as="article"
+          tone="xp"
+          edge
+          lift
+          plain
+          className="flex flex-col gap-5 overflow-hidden border-2 border-xp bg-[color-mix(in_srgb,var(--bp-xp)_12%,var(--bp-card))] p-8"
+          aria-labelledby="plan-premium"
+        >
+          <Img src={images.mascot.premium.src} width={images.mascot.premium.width} height={images.mascot.premium.height} alt="" sizes="130px" className="float absolute top-3 right-3 h-auto w-[110px] sm:w-[130px]" />
+          <div className="flex flex-col gap-1.5">
+            <h3 id="plan-premium" className="label inline-flex items-center gap-1.5 text-xp-ink">
+              <Icon name="workspace_premium" fill size={18} />
+              {premium.name}
+            </h3>
+            <span className="text-5xl leading-none font-black text-ink">{premium.price}</span>
+            <span className="text-sm font-semibold text-ink-muted">{premium.note}</span>
+          </div>
+          <ul className="flex flex-col gap-2.5">
+            {premium.features.map((f, i) => (
+              <li key={f} className="flex items-start gap-2.5 text-[15px] leading-[22px] font-semibold text-ink">
+                <Icon name={i === 0 ? 'check_circle' : 'star'} fill className={i === 0 ? 'text-mint' : 'text-xp-ink'} />
+                {f}
+              </li>
+            ))}
+          </ul>
+          {!pricing.billingLive ? (
+            <p role="note" className="flex items-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-xp-edge bg-card px-3.5 py-3 text-sm leading-5 font-bold text-ink">
+              <Icon name="schedule" className="text-xp-ink" />
+              {premium.soon}
+            </p>
+          ) : null}
+          <Button href={premium.cta.href} variant="premium" size="lg" icon="notifications" className="mt-auto w-full">
+            {premium.cta.label}
+          </Button>
+        </Card>
+      </div>
+    </section>
+  );
+}

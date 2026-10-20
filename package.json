@@ -92,7 +92,8 @@
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/.expo/"
+      "/.expo/",
+      "<rootDir>/website/"
     ]
   }
 }

@@ -5,6 +5,7 @@ const expoConfig = require("eslint-config-expo/flat");
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/*"],
+    // website/ is the Next.js marketing site, with its own lint setup.
+    ignores: ["dist/*", "website/**"],
   }
 ]);
