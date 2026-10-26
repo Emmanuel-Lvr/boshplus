@@ -73,6 +73,63 @@ function FeatureCard({ f, d }: { f: Dict['features']['big'][number]; d: Words })
   );
 }
 
+/** One small phone in the sync picture: the same streak, XP and flashcards on both, which is the point. */
+function MiniPhone({ avatar, restored, className }: { avatar: string; restored?: boolean; className?: string }) {
+  return (
+    <div className={cn('relative flex h-[160px] w-[90px] shrink-0 flex-col gap-1.5 rounded-[22px] sm:h-[168px] sm:w-[96px] border-[3px] border-ink bg-card p-2 shadow-[0_6px_0_var(--bp-line)]', className)}>
+      <span className="mx-auto h-1.5 w-8 rounded-full bg-ink" />
+      <div className="flex items-center justify-between">
+        <Img src={avatar} width={22} height={22} alt="" className="h-[22px] w-[22px] rounded-full bg-tint object-cover ring-2 ring-primary/40" />
+        <span className="inline-flex items-center gap-0.5 rounded-full bg-streak px-1.5 py-0.5 text-[11px] leading-none font-black text-white shadow-[0_2px_0_var(--bp-streak-edge)]">
+          <Icon name="local_fire_department" fill size={12} />
+          12
+        </span>
+      </div>
+      <div className="flex flex-col gap-1 rounded-xl bg-primary-fill px-1.5 py-1.5 text-white shadow-[0_2px_0_var(--bp-primary-edge)]">
+        <span className="text-[10px] leading-none font-black">+40 XP</span>
+        <span className="h-[7px] overflow-hidden rounded-full bg-white/25">
+          <span className="block h-full w-2/3 rounded-full bg-xp" />
+        </span>
+      </div>
+      {[0, 1].map((i) => (
+        <span key={i} className="flex h-[22px] items-center gap-1 rounded-lg border-[1.5px] border-line bg-card px-1">
+          <span className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-full text-white', i === 0 ? 'bg-mint' : 'bg-ai')}>
+            <Icon name={i === 0 ? 'check' : 'style'} size={9} />
+          </span>
+          <span className="h-1.5 flex-1 rounded-full bg-ink/30" style={{ maxWidth: `${78 - i * 20}%` }} />
+        </span>
+      ))}
+      {restored ? (
+        <span className="absolute -top-2.5 -right-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full border-[2.5px] border-card bg-mint text-white shadow-[0_2px_0_var(--bp-mint-edge)]">
+          <Icon name="check" size={16} />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Cloud sync: two phones with the same progress, joined through the cloud by a gently flowing line. */
+function SyncArt({ avatar, synced }: { avatar: string; synced: string }) {
+  return (
+    <div aria-hidden className="flex items-center justify-center py-2 max-sm:mt-2 max-[359px]:-mx-3 max-[359px]:scale-90">
+      <MiniPhone avatar={avatar} className="-rotate-3 sm:-rotate-6" />
+      <span className="sync-flow h-[3px] w-4 shrink-0 text-primary sm:w-7" />
+      <div className="flex flex-col items-center gap-2">
+        <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-full bg-primary-fill text-white shadow-[0_4px_0_var(--bp-primary-edge)]">
+          <span className="sync-pulse absolute inset-0 rounded-full border-2 border-primary" />
+          <Icon name="cloud_sync" fill size={28} />
+        </span>
+        <span className="label inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--bp-mint)_16%,var(--bp-card))] px-2 py-1 !text-[10px] text-mint-ink">
+          <Icon name="check_circle" fill size={12} />
+          {synced}
+        </span>
+      </div>
+      <span className="sync-flow h-[3px] w-4 shrink-0 text-primary sm:w-7" />
+      <MiniPhone avatar={avatar} restored className="rotate-3 sm:rotate-6" />
+    </div>
+  );
+}
+
 function MoreCard({ f, d }: { f: Dict['features']['more'][number]; d: Words }) {
   const tone = f.tone as Tone;
   const art = 'art' in f && f.art ? d.images.mascot[f.art as 'streak' | 'friends' | 'coding' | 'exam' | 'studyRoom'] : null;
@@ -114,17 +171,7 @@ function MoreCard({ f, d }: { f: Dict['features']['more'][number]; d: Words }) {
           </ul>
         ) : null}
       </div>
-      {'sync' in f && f.sync ? (
-        <div aria-hidden className="flex items-center gap-2.5">
-          <span className="inline-flex h-[92px] w-14 items-center justify-center rounded-[14px] border-[3px] border-ink bg-card">
-            <Img src="/logo.png" width={30} height={30} alt="" className="h-[30px] w-[30px] object-contain" />
-          </span>
-          <Icon name="sync_alt" size={28} className="text-primary" />
-          <span className="inline-flex h-[92px] w-14 items-center justify-center rounded-[14px] border-[3px] border-ink bg-card">
-            <Img src="/logo.png" width={30} height={30} alt="" className="h-[30px] w-[30px] object-contain" />
-          </span>
-        </div>
-      ) : null}
+      {'sync' in f && f.sync ? <SyncArt avatar={d.images.mascot.avatar.src} synced={d.ui.features.synced} /> : null}
       {art ? (
         <Img
           src={art.src}

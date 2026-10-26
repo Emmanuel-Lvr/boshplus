@@ -11,13 +11,17 @@ export async function Pricing() {
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="flex flex-col gap-10 px-4 py-20 sm:px-14 sm:py-24">
       <SectionHeading id="pricing-title" align="center" pill={pricing.pill} pillIcon="sell" tone="xp" title={pricing.headline} intro={pricing.sub} />
-      <div data-reveal-group className="mx-auto grid w-full max-w-[980px] gap-5 md:grid-cols-2">
-        <Card as="article" tone="primary" edge lift className="flex flex-col gap-5 p-8" aria-labelledby="plan-free">
+      {/* Phones: the two plans side by side in a row that swipes, Premium peeking in from the right. */}
+      <div
+        data-reveal-group
+        className="no-scrollbar mx-auto grid w-full max-w-[980px] gap-5 max-md:-mx-4 max-md:flex max-md:w-auto max-md:snap-x max-md:snap-mandatory max-md:gap-3 max-md:overflow-x-auto max-md:scroll-px-4 max-md:px-4 max-md:pb-2 md:grid-cols-2"
+      >
+        <Card as="article" tone="primary" edge lift className="flex flex-col gap-5 p-8 max-md:w-[84%] max-md:shrink-0 max-md:snap-start max-md:p-6" aria-labelledby="plan-free">
           <div className="flex flex-col gap-1.5">
             <h3 id="plan-free" className="label text-primary">
               {free.name}
             </h3>
-            <span className="text-5xl leading-none font-black text-ink">{free.price}</span>
+            <span className="text-4xl leading-none font-black text-ink sm:text-5xl">{free.price}</span>
             <span className="text-sm font-semibold text-ink-muted">{free.note}</span>
           </div>
           <ul className="flex flex-col gap-2.5">
@@ -39,16 +43,17 @@ export async function Pricing() {
           edge
           lift
           plain
-          className="flex flex-col gap-5 overflow-hidden border-2 border-xp bg-[color-mix(in_srgb,var(--bp-xp)_12%,var(--bp-card))] p-8"
+          className="flex flex-col gap-5 overflow-hidden border-2 border-xp bg-[color-mix(in_srgb,var(--bp-xp)_12%,var(--bp-card))] p-8 max-md:w-[84%] max-md:shrink-0 max-md:snap-start max-md:p-6"
           aria-labelledby="plan-premium"
         >
-          <Img src={images.mascot.premium.src} width={images.mascot.premium.width} height={images.mascot.premium.height} alt="" sizes="130px" className="float absolute top-3 right-3 h-auto w-[110px] sm:w-[130px]" />
-          <div className="flex flex-col gap-1.5">
+          <Img src={images.mascot.premium.src} width={images.mascot.premium.width} height={images.mascot.premium.height} alt="" sizes="130px" className="float absolute top-3 right-3 h-auto w-[84px] sm:w-[130px]" />
+          {/* Room on the right for Ollie, so a long price never runs under him. */}
+          <div className="flex flex-col gap-1.5 pr-[88px] sm:pr-[136px]">
             <h3 id="plan-premium" className="label inline-flex items-center gap-1.5 text-xp-ink">
               <Icon name="workspace_premium" fill size={18} />
               {premium.name}
             </h3>
-            <span className="text-5xl leading-none font-black text-ink">{premium.price}</span>
+            <span className="text-4xl leading-none font-black text-ink sm:text-5xl">{premium.price}</span>
             <span className="text-sm font-semibold text-ink-muted">{premium.note}</span>
           </div>
           <ul className="flex flex-col gap-2.5">

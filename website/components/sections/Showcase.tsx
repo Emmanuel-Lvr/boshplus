@@ -1,7 +1,7 @@
 'use client';
 
 import type { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 
 import { Tilt } from '@/components/motion/Tilt';
 import { Icon } from '@/components/ui/Icon';
@@ -15,7 +15,35 @@ import { fill } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
 import { useLazyGSAP } from '@/lib/gsap-lazy';
 import { AnimatePresence, m, type PanInfo } from '@/lib/motion';
+import { MQ } from '@/lib/mq';
 import { toneVars } from '@/lib/tone';
+
+/** The phone at its full size on desktop (316px wide, so 660px tall). */
+const PHONE_HEIGHT = 660;
+/** While the tour is pinned, everything above and below the phone (nav, header, tabs, paddings) takes about this much. */
+const PINNED_CHROME = 384;
+/** Not pinned (a short desktop window): the phone only has to fit under the nav, with a little room around it. */
+const SCROLLING_CHROME = 140;
+
+function subscribeResize(onChange: () => void) {
+  window.addEventListener('resize', onChange);
+  return () => window.removeEventListener('resize', onChange);
+}
+
+function phoneZoom() {
+  if (!window.matchMedia(MQ.desktop).matches) return 1;
+  const room = window.innerHeight - (window.matchMedia(MQ.pin).matches ? PINNED_CHROME : SCROLLING_CHROME);
+  return Math.min(1, Math.max(0.5, room / PHONE_HEIGHT));
+}
+
+/**
+ * On desktop the whole phone should be visible at once: while the tour is pinned (MQ.pin) its bottom would otherwise be
+ * out of reach until the pin ends, and in a short window it would never fit on screen. Rather than squeezing it (its
+ * rows would wrap and overflow the screen), the whole phone is zoomed down evenly.
+ */
+function usePhoneZoom() {
+  return useSyncExternalStore(subscribeResize, phoneZoom, () => 1);
+}
 
 function ScreenView({ s }: { s: Screen }) {
   return (
@@ -47,9 +75,9 @@ function ScreenView({ s }: { s: Screen }) {
           initial={{ opacity: 0, x: 18 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.12 + i * 0.06, type: 'spring', stiffness: 380, damping: 30 }}
-          className="flex items-center gap-2.5 rounded-2xl border-[1.5px] border-line bg-card px-3 py-2.5"
+          className="flex items-center gap-2.5 rounded-2xl border-[1.5px] border-line bg-card px-3 py-2.5 max-sm:gap-2 max-sm:px-2.5 max-sm:py-2"
         >
-          <span className="tone-tint tone-ink inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
+          <span className="tone-tint tone-ink inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full max-sm:h-7 max-sm:w-7">
             <span className="ms ms-fill" style={{ fontSize: 18 }} aria-hidden>
               {r.icon}
             </span>
@@ -63,8 +91,10 @@ function ScreenView({ s }: { s: Screen }) {
 }
 
 /**
- * The app tour. Desktop: GSAP pins the section and scrolling flips through the six screens (with snapping);
- * clicking a tab scrolls to that screen. Phones and reduced motion: no pin — tabs plus swipe on the phone.
+ * The app tour. Desktop windows tall enough for all of it (MQ.pin, the `pin:` variant): GSAP pins the section and
+ * scrolling flips through the six screens (with snapping), and the phone and video are sized from the window height so
+ * nothing is ever below the edge while it is pinned; clicking a tab scrolls to that screen. Everywhere else, and with
+ * reduced motion: no pin — tabs, arrows and swipe on the phone.
  * Motion animates the screen change, the tab indicator and the copy.
  */
 export function Showcase() {
@@ -75,23 +105,27 @@ export function Showcase() {
   const trigger = useRef<ScrollTrigger | null>(null);
   const [[index, dir], setState] = useState<[number, number]>([0, 1]);
   const s = showcase.screens[index];
+  const zoom = usePhoneZoom();
 
   const go = (next: number) => setState(([cur]) => [((next % N) + N) % N, next >= cur ? 1 : -1]);
 
   useLazyGSAP(
     ({ gsap, MQ, ScrollTrigger }) => {
       const mm = gsap.matchMedia();
-      mm.add(`${MQ.motion} and ${MQ.desktop}`, () => {
+      mm.add(`${MQ.motion} and ${MQ.pin}`, () => {
         trigger.current = ScrollTrigger.create({
           trigger: pinned.current,
           start: 'top 84px',
           end: `+=${(N - 1) * 520}`,
           pin: true,
           anticipatePin: 1,
-          snap: { snapTo: 1 / (N - 1), duration: { min: 0.2, max: 0.5 }, delay: 0.05, ease: 'power1.inOut' },
+          // Snap only once the visitor has really stopped (a short pause mid-scroll must not pull the page).
+          snap: { snapTo: 1 / (N - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.15, ease: 'power2.inOut' },
           onUpdate: (self) => {
             const i = Math.round(self.progress * (N - 1));
-            setState(([cur]) => (cur === i ? [cur, 1] : [i, i > cur ? 1 : -1]));
+            // This runs on every scroll frame: hand React the same state unless the screen changed, so it only
+            // re-renders on a real flip (a new array every frame re-rendered the whole tour 60 times a second).
+            setState((prev) => (prev[0] === i ? prev : [i, i > prev[0] ? 1 : -1]));
           },
         });
         return () => {
@@ -132,7 +166,7 @@ export function Showcase() {
 
   return (
     <section ref={section} id="app" aria-labelledby="app-title" className="relative">
-      <div ref={pinned} className="flex flex-col gap-8 bg-card px-4 py-16 sm:px-14 lg:min-h-[calc(100vh-84px)] lg:py-12">
+      <div ref={pinned} className="flex flex-col gap-5 bg-card px-4 pt-8 pb-12 sm:gap-8 sm:px-14 sm:py-16 pin:h-[calc(100vh-84px)] pin:gap-6 pin:py-8">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="flex flex-col gap-3.5">
             <Pill icon="phone_iphone" iconFill={false} className="self-start">
@@ -142,8 +176,13 @@ export function Showcase() {
               {showcase.headline}
             </h2>
           </div>
-          <div className="flex max-w-full flex-col items-end gap-2">
-            <div role="tablist" aria-label={ui.showcase.tabs} className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full border-[1.5px] border-line bg-canvas p-1.5">
+          <div className="flex max-w-full flex-col items-end gap-2 max-sm:w-full">
+            {/* Phones: all six tabs at once in a 3 x 2 grid (icon above label), never a row to swipe sideways. */}
+            <div
+              role="tablist"
+              aria-label={ui.showcase.tabs}
+              className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full border-[1.5px] border-line bg-canvas p-1.5 max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:rounded-[24px]"
+            >
               {showcase.screens.map((t, i) => {
                 const on = i === index;
                 return (
@@ -157,12 +196,15 @@ export function Showcase() {
                     tabIndex={on ? 0 : -1}
                     onClick={() => select(i)}
                     onKeyDown={(e) => onTabKey(e, i)}
-                    className={cn('relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold transition-colors', on ? 'text-white' : 'text-ink-muted hover:text-ink')}
+                    className={cn(
+                      'relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold transition-colors max-sm:h-[52px] max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:rounded-[18px] max-sm:px-1 max-sm:text-xs',
+                      on ? 'text-white' : 'text-ink-muted hover:text-ink',
+                    )}
                   >
                     {on ? (
                       <m.span
                         layoutId="showcase-tab"
-                        className="tactile absolute inset-0 rounded-full bg-primary-fill"
+                        className="tactile absolute inset-0 rounded-full bg-primary-fill max-sm:rounded-[18px]"
                         style={{ ['--edge' as string]: 'var(--bp-primary-edge)' }}
                         transition={{ type: 'spring', stiffness: 480, damping: 36 }}
                       />
@@ -173,7 +215,7 @@ export function Showcase() {
                 );
               })}
             </div>
-            <span className="hidden items-center gap-1.5 text-xs font-bold text-ink-muted lg:inline-flex motion-reduce:hidden">
+            <span className="hidden items-center gap-1.5 text-xs font-bold text-ink-muted motion-reduce:hidden pin:inline-flex">
               <Icon name="swipe_vertical" size={16} />
               {showcase.hint}
             </span>
@@ -181,41 +223,56 @@ export function Showcase() {
         </div>
 
         <div className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
-          <div id="showcase-panel" role="tabpanel" aria-labelledby={`tab-${s.id}`} className="relative flex flex-col items-center justify-center gap-4 lg:min-h-[600px]">
+          <div id="showcase-panel" role="tabpanel" aria-labelledby={`tab-${s.id}`} className="relative flex flex-col items-center justify-center gap-4">
             <div
               aria-hidden
               className="absolute inset-10 rounded-full blur-2xl transition-[background] duration-500"
               style={{ ...toneVars(s.tone), background: 'radial-gradient(circle, color-mix(in srgb, var(--c) 35%, transparent), transparent 70%)' }}
             />
-            <Tilt max={7}>
-              <m.div drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18} onDragEnd={onSwipe} className="cursor-grab touch-pan-y active:cursor-grabbing lg:cursor-default">
-                <PhoneFrame className="w-[min(300px,80vw)]" label={fill(ui.showcase.screenLabel, { screen: s.label })}>
-                  <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-                    <m.div
-                      key={s.id}
-                      custom={dir}
-                      variants={{
-                        enter: (d: number) => ({ x: d * 60, opacity: 0 }),
-                        center: { x: 0, opacity: 1 },
-                        exit: (d: number) => ({ x: d * -60, opacity: 0 }),
-                      }}
-                      initial="enter"
-                      animate="center"
-                      exit="exit"
-                      transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-                      className="h-full"
-                    >
-                      <ScreenView s={s} />
-                    </m.div>
-                  </AnimatePresence>
-                </PhoneFrame>
-              </m.div>
-            </Tilt>
-            <div className="flex w-full max-w-[340px] items-center justify-between lg:hidden">
-              <button type="button" onClick={() => go(index - 1)} aria-label={ui.showcase.previous} className="tactile-sm inline-flex h-12 w-12 items-center justify-center rounded-full border-[1.5px] border-line bg-card text-ink">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <button
+                type="button"
+                onClick={() => go(index - 1)}
+                aria-label={ui.showcase.previous}
+                className="tactile-sm relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-line bg-card text-ink sm:h-12 sm:w-12 pin:hidden"
+              >
                 <Icon name="arrow_back" />
               </button>
-              <button type="button" onClick={() => go(index + 1)} aria-label={ui.showcase.next} className="tactile inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary-fill text-white">
+              <div style={zoom < 1 ? { zoom } : undefined}>
+                <Tilt max={7}>
+                  <m.div drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18} onDragEnd={onSwipe} className="cursor-grab touch-pan-y active:cursor-grabbing pin:cursor-default">
+                    <PhoneFrame
+                      className="w-[min(300px,80vw)] max-sm:aspect-auto max-sm:w-[min(244px,68vw)] max-sm:rounded-[44px] max-sm:p-2"
+                      screenClassName="max-sm:h-[464px] max-[359px]:h-[500px]! max-sm:rounded-[36px] max-sm:px-3 max-sm:pt-10"
+                      label={fill(ui.showcase.screenLabel, { screen: s.label })}>
+                      <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+                        <m.div
+                          key={s.id}
+                          custom={dir}
+                          variants={{
+                            enter: (d: number) => ({ x: d * 60, opacity: 0 }),
+                            center: { x: 0, opacity: 1 },
+                            exit: (d: number) => ({ x: d * -60, opacity: 0 }),
+                          }}
+                          initial="enter"
+                          animate="center"
+                          exit="exit"
+                          transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+                          className="h-full"
+                        >
+                          <ScreenView s={s} />
+                        </m.div>
+                      </AnimatePresence>
+                    </PhoneFrame>
+                  </m.div>
+                </Tilt>
+              </div>
+              <button
+                type="button"
+                onClick={() => go(index + 1)}
+                aria-label={ui.showcase.next}
+                className="tactile relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-fill text-white sm:h-12 sm:w-12 pin:hidden"
+              >
                 <Icon name="arrow_forward" />
               </button>
             </div>
@@ -238,7 +295,7 @@ export function Showcase() {
                 <p className="text-[17px] leading-[26px] font-semibold text-ink-muted">{s.blurb}</p>
               </m.div>
             </AnimatePresence>
-            <figure className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-card bg-hero shadow-[0_4px_0_var(--bp-hero-edge)]">
+            <figure className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-card bg-hero shadow-[0_4px_0_var(--bp-hero-edge)] pin:w-[min(100%,calc((100vh-84px-580px)*1.6))]">
               <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_60%_at_70%_30%,rgba(124,77,255,0.6),transparent_70%)]" />
               {showcase.video.src ? (
                 <DemoVideo
@@ -249,6 +306,7 @@ export function Showcase() {
                   pause={showcase.video.pause}
                   soundOn={showcase.video.soundOn}
                   soundOff={showcase.video.soundOff}
+                  fullscreen={showcase.video.fullscreen}
                 />
               ) : (
                 <>

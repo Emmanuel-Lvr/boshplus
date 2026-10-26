@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { ScrollFx } from '@/components/motion/ScrollFx';
+import { SmoothAnchors } from '@/components/motion/SmoothAnchors';
 
 import { Footer } from './Footer';
 import { MobileGetApp } from './MobileGetApp';
@@ -23,6 +24,7 @@ export function SiteFrame({ children, active, getAppBar = false }: { children: R
       </div>
       {getAppBar ? <MobileGetApp /> : null}
       <ScrollFx />
+      <SmoothAnchors />
     </>
   );
 }

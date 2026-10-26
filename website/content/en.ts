@@ -284,6 +284,7 @@ export const showcase = {
     pause: 'Pause the demo',
     soundOn: 'Turn on the voice-over',
     soundOff: 'Mute the voice-over',
+    fullscreen: 'Watch the demo full screen',
   },
   screens: [
     {
@@ -770,7 +771,7 @@ export const ui = {
   legal: { sameText: 'Same text as in the app', nav: 'Legal pages', privacy: 'Privacy', terms: 'Terms', onThisPage: 'On this page', updated: 'Last updated' },
   blog: { minRead: 'min read', previous: 'Previous posts', next: 'More posts' },
   showcase: { tabs: 'App screens', previous: 'Previous screen', next: 'Next screen', screenLabel: '{screen} screen of the BoshPlus app' },
-  features: { subjects: 'Subjects', languages: 'Languages', explore: 'Explore', cardQuestion: 'What is mitosis?', cardDue: 'Due today' },
+  features: { subjects: 'Subjects', languages: 'Languages', explore: 'Explore', cardQuestion: 'What is mitosis?', cardDue: 'Due today', synced: 'Synced' },
   game: { week: 'This week: {done} of 7 days done', xpTo: 'XP to level {level}', level: 'Level {level}', locked: 'locked' },
   donation: { howOften: 'How often', amountRange: 'Please choose an amount between {min} and {max}.' },
   contact: { nameMissing: 'Please tell us your name.' },

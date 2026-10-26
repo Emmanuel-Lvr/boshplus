@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* `pin:` = where the app tour (components/sections/Showcase.tsx) pins and flips through its screens on scroll: a wide
+   window tall enough for the whole tour to fit on screen. Keep in step with MQ.pin in lib/mq.ts. */
+@custom-variant pin (@media (min-width: 1024px) and (min-height: 760px));
+
 /*
  * Tailwind config. The token VALUES live in tokens.ts and arrive as --bp-* variables (lib/tokens-css.ts,
  * injected in app/layout.tsx). This block only names them for Tailwind, so `bg-primary`, `text-ink-muted`,
@@ -67,8 +71,9 @@
 }
 
 @layer base {
+  /* No CSS smooth scrolling: it turns every scroll step of GSAP's snapping (the app tour) into its own animation,
+     which stutters. Same-page links still glide, through components/motion/SmoothAnchors.tsx. */
   html {
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -300,6 +305,30 @@
 }
 .typing-dot {
   animation: bp-dots 1.2s infinite;
+}
+/* Cloud sync card: dashes flowing along the line between the phones and the cloud, and a soft ring around it. */
+@keyframes bp-flow {
+  to {
+    background-position: 12px 0;
+  }
+}
+@keyframes bp-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.sync-flow {
+  background: linear-gradient(90deg, currentColor 50%, transparent 0) 0 0 / 12px 100% repeat-x;
+  border-radius: 9999px;
+  animation: bp-flow 0.9s linear infinite;
+}
+.sync-pulse {
+  animation: bp-pulse 2s ease-out infinite;
 }
 
 /* With reduced motion every animation collapses to its end state. */

@@ -230,6 +230,7 @@ export const fr: Dict = {
       pause: 'Mettre la démo en pause',
       soundOn: 'Activer la voix off',
       soundOff: 'Couper la voix off',
+      fullscreen: 'Regarder la démo en plein écran',
     },
     screens: [
       {
@@ -668,7 +669,7 @@ export const fr: Dict = {
     legal: { sameText: "Traduction du texte de l'appli", nav: 'Pages légales', privacy: 'Confidentialité', terms: 'Conditions', onThisPage: 'Sur cette page', updated: 'Dernière mise à jour :' },
     blog: { minRead: 'min de lecture', previous: 'Articles précédents', next: "Plus d'articles" },
     showcase: { tabs: "Écrans de l'appli", previous: 'Écran précédent', next: 'Écran suivant', screenLabel: "Écran {screen} de l'appli BoshPlus" },
-    features: { subjects: 'Matières', languages: 'Langues', explore: 'Découvrir', cardQuestion: "Qu'est-ce que la mitose ?", cardDue: "À revoir aujourd'hui" },
+    features: { subjects: 'Matières', languages: 'Langues', explore: 'Découvrir', cardQuestion: "Qu'est-ce que la mitose ?", cardDue: "À revoir aujourd'hui", synced: 'Synchronisé' },
     game: { week: 'Cette semaine : {done} jours sur 7', xpTo: "XP jusqu'au niveau {level}", level: 'Niveau {level}', locked: 'verrouillé' },
     donation: { howOften: 'Fréquence', amountRange: 'Choisis un montant entre {min} et {max}.' },
     contact: { nameMissing: 'Dis-nous ton nom.' },
