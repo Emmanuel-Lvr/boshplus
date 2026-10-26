@@ -274,7 +274,7 @@ export const showcase = {
   pill: 'Inside the app',
   headline: 'Take a look around.',
   hint: 'Scroll to flip through the app',
-  /** A 30-second silent loop recorded from the app (website/demo-src has the recordings and the script that builds it). */
+  /** A 30-second loop recorded from the app, with a voice-over (website/demo-src has the recordings, the narration and the scripts that build it). */
   video: {
     label: 'Demo of the BoshPlus app: a lesson, an AI-written quiz answered correctly for +10 XP, progress on the quest path, and Professor Ollie explaining wave speed',
     caption: 'Recorded in the app',
@@ -282,6 +282,8 @@ export const showcase = {
     poster: '/video/demo-en.jpg',
     play: 'Play the demo',
     pause: 'Pause the demo',
+    soundOn: 'Turn on the voice-over',
+    soundOff: 'Mute the voice-over',
   },
   screens: [
     {
@@ -545,7 +547,8 @@ export const blog = {
   pill: 'Blog',
   headline: 'Latest from BoshPlus',
   placeholderLabel: 'Placeholder posts',
-  all: 'All posts',
+  /** The button opens the first post: there is no list-of-posts page yet. */
+  all: 'Start reading',
   /** Each slug has a matching content/blog/<slug>.mdx file. */
   posts: [
     { slug: 'revise-in-15-minutes', tag: 'Study tips', title: '[How to revise in 15 minutes a day]', excerpt: '[Short excerpt from the post, one or two lines.]', date: '[Date]', minutes: '[n]', image: 'reading', tone: 'primary' as Tone },

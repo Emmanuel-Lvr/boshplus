@@ -35,7 +35,7 @@ export async function AiTutor() {
                 </li>
               ))}
             </ul>
-            <div data-speed="0.15">
+            <div data-speed="0.15" className="max-sm:hidden">
               <Img
                 src={images.mascot.tutor.src}
                 width={images.mascot.tutor.width}

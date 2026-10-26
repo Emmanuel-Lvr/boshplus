@@ -1,5 +1,5 @@
 import { DonationCard } from '@/components/support/DonationCard';
-import { OtherWays, SupportArt, SupportIntro, SupportNotes, WhereMoneyGoes } from '@/components/support/SupportBlocks';
+import { SupportArt, SupportIntro, SupportNotes } from '@/components/support/SupportBlocks';
 import { Button } from '@/components/ui/Button';
 import { dict } from '@/lib/dict';
 import { localize } from '@/lib/i18n';
@@ -18,8 +18,7 @@ export async function SupportSection() {
           <DonationCard />
         </div>
       </div>
-      <OtherWays />
-      <WhereMoneyGoes />
+      {/* "Other ways to help" and "Where the money goes" live on /support; the button below leads there. */}
       <div className="flex justify-center">
         <Button href={localize(lang, '/support')} variant="secondary" iconRight="arrow_forward">
           {ui.supportSection.more}

@@ -1,0 +1,14 @@
+{
+  "engine": "elevenlabs",
+  "model": "eleven_multilingual_v2",
+  "voice": "cgSgspJ2msm6clMCkdW9",
+  "voiceName": "Jessica (ElevenLabs)",
+  "length": 30,
+  "lines": [
+    { "at": 0.4, "text": "Voici BoshPlus. Des leçons courtes qui suivent ton programme." },
+    { "at": 5.8, "text": "Ollie écrit ton quiz, et chaque réponse est corrigée tout de suite, avec des XP." },
+    { "at": 15.7, "text": "Chaque leçon te fait avancer." },
+    { "at": 18.3, "text": "Bloqué sur une question ? Demande à Ollie, ton tuteur IA, et avance étape par étape." },
+    { "at": 27.2, "text": "Garde ta série, chaque jour." }
+  ]
+}

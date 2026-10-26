@@ -43,3 +43,6 @@ next-env.d.ts
 
 # raw demo-video recordings and renders (large, not committed); the script and shot lists are kept
 /demo-src/*.mp4
+/demo-src/.tts-cache/
+# macOS safe-save leftovers
+/demo-src/*.sb-*

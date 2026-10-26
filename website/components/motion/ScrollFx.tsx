@@ -62,8 +62,24 @@ export function ScrollFx() {
           ScrollTrigger.batch(targets, {
             start: 'top 92%',
             once: true,
-            onEnter: (batch) =>
-              gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.09, overwrite: true, clearProps: 'transform' }),
+            onEnter: (batch) => {
+              // A jump (a nav link, the Home key) passes many elements at once. Those already above the screen just
+              // appear, and the stagger for the rest is capped, so what the visitor lands on never waits seconds.
+              const passed = batch.filter((el) => el.getBoundingClientRect().bottom <= 0);
+              const showing = batch.filter((el) => !passed.includes(el));
+              if (passed.length) gsap.set(passed, { autoAlpha: 1, y: 0, overwrite: true, clearProps: 'transform' });
+              if (showing.length) {
+                gsap.to(showing, {
+                  autoAlpha: 1,
+                  y: 0,
+                  duration: 0.8,
+                  ease: 'power3.out',
+                  stagger: Math.min(0.09, 0.45 / showing.length),
+                  overwrite: true,
+                  clearProps: 'transform',
+                });
+              }
+            },
           });
 
           // One headline per step: splitting text is the costly part.

@@ -1,0 +1,24 @@
+{
+  "sounds": {
+    "music": { "seconds": 30, "loop": true, "prompt": "Upbeat, friendly, light background music for a student study app demo: warm plucked synths, soft claps and a bouncy bass, positive and modern, no vocals, seamless loop" },
+    "whoosh": { "seconds": 0.8, "prompt": "Soft airy whoosh for a smooth slide transition in an app video, gentle and short" },
+    "tap": { "seconds": 0.5, "prompt": "Soft single tap on a phone touchscreen, subtle UI click" },
+    "success": { "seconds": 1.2, "prompt": "Bright cheerful success chime for a correct answer in a learning game, sparkly reward sound" },
+    "send": { "seconds": 0.6, "prompt": "Short soft swoosh ending in a light pop, the sound of sending a message in a chat app, clear and audible" },
+    "pop": { "seconds": 0.5, "prompt": "Gentle soft bubble pop notification, warm and quiet" },
+    "sparkle": { "seconds": 1.2, "prompt": "Magical warm sparkle shimmer with a tiny flame whoosh, celebration of a daily streak" }
+  },
+  "music": { "sound": "music", "gain": 0.35, "duck": 0.4, "fadeIn": 0.6, "fadeOut": 1.5 },
+  "cues": [
+    { "at": 5.25, "sound": "whoosh", "gain": 0.35 },
+    { "at": 8.25, "sound": "whoosh", "gain": 0.35 },
+    { "at": 9.55, "sound": "tap", "gain": 1.0 },
+    { "at": 11.25, "sound": "success", "gain": 0.9 },
+    { "at": 15.25, "sound": "whoosh", "gain": 0.35 },
+    { "at": 17.75, "sound": "whoosh", "gain": 0.35 },
+    { "at": 18.85, "sound": "send", "gain": 0.22 },
+    { "at": 22.45, "sound": "pop", "gain": 0.4 },
+    { "at": 26.75, "sound": "whoosh", "gain": 0.35 },
+    { "at": 27.3, "sound": "sparkle", "gain": 0.6 }
+  ]
+}

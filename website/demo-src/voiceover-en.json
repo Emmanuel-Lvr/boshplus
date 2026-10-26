@@ -1,0 +1,14 @@
+{
+  "engine": "elevenlabs",
+  "model": "eleven_multilingual_v2",
+  "voice": "cgSgspJ2msm6clMCkdW9",
+  "voiceName": "Jessica (ElevenLabs)",
+  "length": 30,
+  "lines": [
+    { "at": 0.4, "text": "Meet BoshPlus. Short lessons that follow your syllabus." },
+    { "at": 5.8, "text": "Ollie writes your quiz, and you get instant feedback, and XP, for every answer." },
+    { "at": 15.7, "text": "Every lesson moves you forward." },
+    { "at": 18.3, "text": "Stuck on a question? Ask Ollie, your AI tutor, and get help, step by step." },
+    { "at": 27.2, "text": "Keep your streak going, every day." }
+  ]
+}

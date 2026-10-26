@@ -241,7 +241,15 @@ export function Showcase() {
             <figure className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-card bg-hero shadow-[0_4px_0_var(--bp-hero-edge)]">
               <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_60%_at_70%_30%,rgba(124,77,255,0.6),transparent_70%)]" />
               {showcase.video.src ? (
-                <DemoVideo src={showcase.video.src} poster={showcase.video.poster} label={showcase.video.label} play={showcase.video.play} pause={showcase.video.pause} />
+                <DemoVideo
+                  src={showcase.video.src}
+                  poster={showcase.video.poster}
+                  label={showcase.video.label}
+                  play={showcase.video.play}
+                  pause={showcase.video.pause}
+                  soundOn={showcase.video.soundOn}
+                  soundOff={showcase.video.soundOff}
+                />
               ) : (
                 <>
                   <span role="img" aria-label={showcase.video.label} className="relative inline-flex h-[72px] w-[72px] items-center justify-center rounded-full bg-white text-primary-fill shadow-[0_4px_0_#E4E7F2]">

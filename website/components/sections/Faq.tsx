@@ -41,7 +41,7 @@ export function Faq() {
             </a>
             .
           </p>
-          <Img src={images.mascot.thinking.src} width={images.mascot.thinking.width} height={images.mascot.thinking.height} alt={images.mascot.thinking.alt} sizes="170px" className="float h-auto w-[150px] sm:w-[170px]" />
+          <Img src={images.mascot.thinking.src} width={images.mascot.thinking.width} height={images.mascot.thinking.height} alt={images.mascot.thinking.alt} sizes="170px" className="float h-auto w-[170px] max-lg:hidden" />
         </div>
         <ul data-reveal-group className="flex flex-col gap-3">
           {faq.items.map((f) => {

@@ -17,10 +17,13 @@ export function localize(lang: Lang, href: string): string {
   return `/${lang}${href}`;
 }
 
-/** The language a browser path belongs to, and the path without its language prefix ("/fr/support" → fr, "/support"). */
+/**
+ * The language a path belongs to, and the path without its language prefix ("/fr/support" → fr, "/support").
+ * Also takes the internal "/en/…" route that usePathname() returns while a page is prerendered, so the server and
+ * the browser (which sees "/support") get the same answer.
+ */
 export function splitPath(pathname: string): { lang: Lang; path: string } {
   for (const lang of LANGS) {
-    if (lang === DEFAULT_LANG) continue;
     if (pathname === `/${lang}`) return { lang, path: '/' };
     if (pathname.startsWith(`/${lang}/`)) return { lang, path: pathname.slice(lang.length + 1) };
   }

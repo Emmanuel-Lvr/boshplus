@@ -94,11 +94,11 @@ function MoreCard({ f, d }: { f: Dict['features']['more'][number]; d: Words }) {
         dark && 'border-hero bg-hero text-white',
         art && wide && !landscape && 'pr-44 max-sm:pr-6 max-sm:pb-40',
         art && wide && landscape && 'pr-64 max-sm:pr-6 max-sm:pb-44',
-        art && !wide && 'pb-20',
+        art && !wide && (landscape ? 'pb-40' : 'pb-20'),
         'sync' in f && f.sync && 'sm:flex-row sm:flex-wrap sm:items-center sm:gap-5',
       )}
     >
-      <div className="flex flex-[1_1_260px] flex-col gap-2.5">
+      <div className={cn('flex flex-col gap-2.5', 'sync' in f && f.sync && 'sm:flex-[1_1_260px]')}>
         <span style={toneVars(dark ? 'teal' : tone)} className="tone-fill tone-shadow inline-flex h-12 w-12 items-center justify-center rounded-full">
           <Icon name={f.icon} fill />
         </span>

@@ -228,6 +228,8 @@ export const fr: Dict = {
       poster: '/video/demo-fr.jpg',
       play: 'Lire la démo',
       pause: 'Mettre la démo en pause',
+      soundOn: 'Activer la voix off',
+      soundOff: 'Couper la voix off',
     },
     screens: [
       {
@@ -461,7 +463,7 @@ export const fr: Dict = {
     pill: 'Blog',
     headline: 'Les dernières nouvelles de BoshPlus',
     placeholderLabel: 'Articles provisoires',
-    all: 'Tous les articles',
+    all: 'Commencer à lire',
     posts: [
       { slug: 'revise-in-15-minutes', tag: 'Conseils', title: '[Réviser en 15 minutes par jour]', excerpt: "[Court extrait de l'article, une ou deux lignes.]", date: '[Date]', minutes: '[n]', image: 'reading', tone: 'primary' as Tone },
       { slug: 'o-level-physics-paper-2', tag: "Guide d'examen", title: "[Physique O Level : à quoi s'attendre à l'épreuve 2]", excerpt: "[Court extrait de l'article, une ou deux lignes.]", date: '[Date]', minutes: '[n]', image: 'physics', tone: 'ai' as Tone },

@@ -12,7 +12,7 @@ import { AnimatePresence, m } from '@/lib/motion';
 
 /**
  * Phones only: once the hero has scrolled away, a slim "Get the app" bar slides up from the bottom, and it
- * steps aside again when the real call to action (the waitlist banner) is on screen.
+ * steps aside again from the real call to action (the waitlist banner) to the end of the page.
  */
 export function MobileGetApp() {
   const { images, ui, lang } = useDict();
@@ -29,8 +29,9 @@ export function MobileGetApp() {
     const cta = ScrollTrigger.create({
       trigger: '#waitlist',
       start: 'top bottom',
-      end: 'bottom top',
-      onToggle: (self) => setAtCta(self.isActive),
+      // Stays hidden down through the footer too, so it never covers the footer's links or newsletter form.
+      onEnter: () => setAtCta(true),
+      onLeaveBack: () => setAtCta(false),
     });
     return () => {
       hero.kill();
