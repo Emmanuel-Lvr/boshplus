@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import { loadNotifications, type Notifications } from '@/lib/notifications-module';
+
 import { DAILY_ID, STREAK_ID, type PlannedNotification } from './plan';
 
 /**
@@ -26,13 +28,7 @@ export interface ReminderPlatform {
 const CHANNEL = 'reminders';
 let channelReady = false;
 
-type Notifications = typeof import('expo-notifications');
 
-/** Loaded on first use, never at start-up: the web build and the server render this code too, and must not load native modules. */
-async function load(): Promise<Notifications> {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('expo-notifications');
-}
 
 function permissionOf(n: Notifications, status: Awaited<ReturnType<Notifications['getPermissionsAsync']>>): ReminderPermission {
   const ios = status.ios?.status;
@@ -53,20 +49,23 @@ async function prepare(n: Notifications): Promise<void> {
 export const reminderPlatform: ReminderPlatform = {
   permission: async () => {
     if (Platform.OS === 'web') return 'unsupported';
-    const n = await load();
+    const n = await loadNotifications();
+    if (!n) return 'unsupported';
     return permissionOf(n, await n.getPermissionsAsync());
   },
 
   request: async () => {
     if (Platform.OS === 'web') return 'unsupported';
-    const n = await load();
+    const n = await loadNotifications();
+    if (!n) return 'unsupported';
     await prepare(n);
     return permissionOf(n, await n.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: false, allowSound: true } }));
   },
 
   replace: async (planned) => {
     if (Platform.OS === 'web') return;
-    const n = await load();
+    const n = await loadNotifications();
+    if (!n) return;
     await prepare(n);
     await Promise.all([n.cancelScheduledNotificationAsync(DAILY_ID), n.cancelScheduledNotificationAsync(STREAK_ID)]);
     for (const item of planned) {
@@ -80,13 +79,15 @@ export const reminderPlatform: ReminderPlatform = {
 
   cancel: async () => {
     if (Platform.OS === 'web') return;
-    const n = await load();
+    const n = await loadNotifications();
+    if (!n) return;
     await Promise.all([n.cancelScheduledNotificationAsync(DAILY_ID), n.cancelScheduledNotificationAsync(STREAK_ID)]);
   },
 
   scheduledIds: async () => {
     if (Platform.OS === 'web') return [];
-    const n = await load();
+    const n = await loadNotifications();
+    if (!n) return [];
     return (await n.getAllScheduledNotificationsAsync()).map((s) => s.identifier);
   },
 };
@@ -96,7 +97,8 @@ let handlerSet = false;
 export async function installForegroundPolicy(): Promise<void> {
   if (Platform.OS === 'web' || handlerSet) return;
   handlerSet = true;
-  const n = await load();
+  const n = await loadNotifications();
+  if (!n) return;
   n.setNotificationHandler({
     handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }),
   });

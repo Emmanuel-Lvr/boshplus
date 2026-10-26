@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { NotificationBell } from '@/components/layout/NotificationBell';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
@@ -27,6 +27,10 @@ export interface AppHeaderProps {
 export function AppHeader({ streak, level, onOpenSettings, showStats = true, showBell = false, showSearch = true }: AppHeaderProps) {
   const router = useRouter();
   const avatar = useUserStore((s) => s.avatar);
+  // The brand, two stat pills, Search and the picture need about 390 pt: on a narrower phone, or with a large font setting, the
+  // pills go (the screens that show them carry the same numbers in their content).
+  const { width, fontScale } = useWindowDimensions();
+  const roomForStats = width >= 390 && fontScale <= 1.15;
   return (
     <>
       <View className="flex-row items-center gap-space-xs">
@@ -36,7 +40,7 @@ export function AppHeader({ streak, level, onOpenSettings, showStats = true, sho
         </Text>
       </View>
       <View className="flex-row items-center gap-space-sm">
-        {showStats ? (
+        {showStats && roomForStats ? (
           <>
             <View accessible accessibilityLabel={`${streak}-day streak`} className="flex-row items-center gap-space-xs rounded-full bg-surface-container px-space-xs py-0.5">
               <Icon name="local_fire_department" size={18} color={colors.secondary} />

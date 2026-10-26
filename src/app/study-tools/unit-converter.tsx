@@ -20,7 +20,7 @@ import { formatNumber } from '@/studytools/math/format';
 import { useStudyToolsStore } from '@/studytools/store';
 import { UNIT_CATEGORIES, type Quantity, type Unit } from '@/studytools/units/data';
 import { convert, findQuantity, formulaLine, getCategory, getUnit, parseQuantity, resultText, sameConversion, type ConversionRecord } from '@/studytools/units/convert';
-import { colors, game } from '@/theme';
+import { colors, FONT_SCALE_CAP, game } from '@/theme';
 
 const unitLabel = (u: Unit) => `${u.symbol}${u.note ? ` (${u.note})` : ''}`;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -315,7 +315,7 @@ export default function UnitConverterScreen() {
           {picker === 'from' ? <UnitChoices quantity={quantity} value={from} onChange={(id) => { setFrom(id); setPicker(null); }} /> : null}
 
           <View className="flex-row items-center gap-2 rounded-xl bg-surface-container-low px-3.5 py-2">
-            <TextInput
+            <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
               value={input}
               onChangeText={(v) => setInput(v.replace(/[^0-9eE.,+\-\s]/g, ''))}
               placeholder="0"

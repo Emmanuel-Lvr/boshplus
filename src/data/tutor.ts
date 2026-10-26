@@ -47,8 +47,6 @@ export function tutorChipsFor(profile: AcademicProfile, language: Language = 'en
   ];
 }
 
-/** A sample question for the Practice card. */
-export const tutorSamplePrompt = (path: AcademicPath) => TUTOR_DEMOS[path].sample;
 
 type Tone = 'plain' | 'comment' | 'keyword' | 'fn' | 'string';
 export type CodeSeg = { text: string; tone?: Tone };

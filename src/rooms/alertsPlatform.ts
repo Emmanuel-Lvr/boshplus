@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import { loadNotifications, type Notifications } from '@/lib/notifications-module';
+
 import { reminderPlatform, type ReminderPermission } from '@/reminders/platform';
 
 import { ROOM_ALERT_PREFIX } from './alerts';
@@ -32,12 +34,7 @@ export interface RoomAlertPlatform {
 const CHANNEL = 'study-room';
 let channelReady = false;
 
-type Notifications = typeof import('expo-notifications');
 
-async function load(): Promise<Notifications> {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('expo-notifications');
-}
 
 async function prepare(n: Notifications): Promise<void> {
   if (Platform.OS !== 'android' || channelReady) return;
@@ -56,7 +53,8 @@ export const roomAlertPlatform: RoomAlertPlatform = {
 
   replace: async (alerts) => {
     if (Platform.OS === 'web') return;
-    const n = await load();
+    const n = await loadNotifications();
+    if (!n) return;
     await prepare(n);
     await cancelOurs(n);
     for (const a of alerts) {
@@ -70,7 +68,8 @@ export const roomAlertPlatform: RoomAlertPlatform = {
 
   cancel: async () => {
     if (Platform.OS === 'web') return;
-    const n = await load();
+    const n = await loadNotifications();
+    if (!n) return;
     await cancelOurs(n);
   },
 };

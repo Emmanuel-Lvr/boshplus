@@ -156,7 +156,7 @@ export default function HomeScreen() {
 
         {/* 4. Daily boss quiz */}
         <Reveal index={3} step={60}>
-          <ChallengeCard compact title={challenge.title} description={challenge.description} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
+          <ChallengeCard title={challenge.title} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
         </Reveal>
 
         {/* 5. Quick power-ups: hidden when there is nothing new to suggest */}

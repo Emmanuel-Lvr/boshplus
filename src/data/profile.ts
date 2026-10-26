@@ -40,31 +40,6 @@ export function weekActivity(daily: Record<string, DayLog>, now: Date = new Date
   return { total: `${total.toLocaleString('en-US')} XP`, days, initialTip: days[todayIdx].tip };
 }
 
-/** This week's questions and lessons on one academic path. */
-function weekTotals(daily: Record<string, DayLog>, path: AcademicPath, now: Date = new Date()) {
-  const today = dayKey(now);
-  const todayIdx = (now.getDay() + 6) % 7;
-  let questions = 0;
-  let lessons = 0;
-  for (let i = 0; i <= todayIdx; i++) {
-    const d = daily[addDays(today, i - todayIdx)]?.paths?.[path];
-    questions += d?.questions ?? 0;
-    lessons += d?.lessons ?? 0;
-  }
-  return { questions, lessons };
-}
-
-export function statTiles(p: Progress, path: AcademicPath) {
-  const week = weekTotals(p.daily, path);
-  const accuracy = p.questionsAnswered ? `${Math.round((p.questionsCorrect / p.questionsAnswered) * 100)}%` : '—';
-  return [
-    { icon: 'quiz', color: liftOnDark('#183ce6'), value: p.questionsAnswered.toLocaleString('en-US'), label: 'Questions', sub: `+${week.questions} this week`, subColor: liftOnDark('#183ce6') },
-    { icon: 'auto_stories', color: liftOnDark('#775a00'), value: String(p.lessonsDone), label: 'Lessons Done', sub: `+${week.lessons} this week`, subColor: liftOnDark('#775a00') },
-    { icon: 'local_fire_department', color: liftOnDark('#5e25e1'), value: `${p.longestStreak} ${p.longestStreak === 1 ? 'day' : 'days'}`, label: 'Best Streak', sub: `Current: ${p.streak}`, subColor: colors['on-surface-variant'] },
-    { icon: 'target', color: liftOnDark('#3d5afe'), value: accuracy, label: 'Accuracy', sub: `${p.questionsCorrect.toLocaleString('en-US')} correct`, subColor: liftOnDark('#183ce6') },
-  ];
-}
-
 export interface MasteryRow {
   name: string;
   badge: string;
@@ -122,11 +97,6 @@ export function badgeList(p: Progress) {
       locked: !earned,
     };
   }).sort((a, b) => Number(a.locked) - Number(b.locked));
-}
-
-export function streakLine(p: Progress) {
-  if (p.streak === 0) return 'Start a streak - finish a quiz today';
-  return `${p.streak}-Day Study Streak - ${p.activeToday ? 'Active Today' : 'Study today to keep it'}`;
 }
 
 /** A mastery row for a course, from the student's lesson quiz scores. Null until a lesson quiz is taken. */

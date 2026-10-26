@@ -293,7 +293,7 @@ export default function PeriodicTableScreen() {
       <View className="gap-space-sm">
         {searchOpen ? (
           <View className="px-gutter">
-            <SearchField value={query} onChangeText={setQuery} placeholder="Search by name, symbol or number" label="Search elements" />
+            <SearchField value={query} onChangeText={setQuery} placeholder="Name, symbol or number" label="Search elements" />
           </View>
         ) : null}
 

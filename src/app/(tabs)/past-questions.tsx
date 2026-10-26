@@ -32,7 +32,7 @@ import { usePapersStore } from '@/store/papers';
 import { Reveal } from '@/components/ui/motion';
 import { usePremium } from '@/premium/store';
 import { useProgress } from '@/store/user';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 export default function PastQuestionsScreen() {
   const router = useRouter();
@@ -231,10 +231,10 @@ export default function PastQuestionsScreen() {
 
         <View className="h-14 flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest px-4" style={{ borderWidth: 2, borderColor: colors['surface-container-high'], boxShadow: `0 3px 0 0 ${colors['surface-container-high']}` }}>
           <Icon name="search" size={24} color={colors['on-surface-variant']} />
-          <TextInput
+          <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search papers, subjects or topics..."
+            placeholder="Search papers or topics"
             placeholderTextColor={colors.outline}
             returnKeyType="search"
             autoCorrect={false}

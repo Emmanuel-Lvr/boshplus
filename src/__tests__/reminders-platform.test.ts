@@ -16,6 +16,9 @@ const mockNotifications = {
   setNotificationHandler: jest.fn<(handler: unknown) => void>(),
 };
 jest.mock('expo-notifications', () => mockNotifications);
+// A development or store build, unless a test says it is Expo Go (which has no notifications module on Android).
+let mockExpoGo = false;
+jest.mock('expo', () => ({ isRunningInExpoGo: () => mockExpoGo }));
 
 const daily: PlannedNotification = { id: DAILY_ID, title: 'Time to study', body: 'Go', trigger: { kind: 'daily', hour: 18, minute: 30 } };
 const when = new Date(2026, 9, 8, 20, 0);
@@ -39,6 +42,21 @@ describe('the phone adapter', () => {
   });
   afterEach(() => {
     jest.restoreAllMocks();
+    mockExpoGo = false;
+  });
+
+  it('treats Expo Go on Android as having no reminders, without loading the module that is missing there', async () => {
+    setOs('android');
+    mockExpoGo = true;
+    const { reminderPlatform, installForegroundPolicy } = await load();
+    expect(await reminderPlatform.permission()).toBe('unsupported');
+    expect(await reminderPlatform.request()).toBe('unsupported');
+    await reminderPlatform.replace([daily]);
+    await installForegroundPolicy();
+    expect(await reminderPlatform.scheduledIds()).toEqual([]);
+    expect(mockNotifications.getPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockNotifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+    expect(mockNotifications.setNotificationHandler).not.toHaveBeenCalled();
   });
 
   describe('what the phone says about permission', () => {

@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { Image, type ImageSource } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -21,6 +22,8 @@ export interface ChoiceCardProps {
   tag?: string;
   /** Unselected icon tile colours; selected is always solid primary. */
   tile?: { bg: string; color: string };
+  /** A logo shown in place of the icon (an exam board's), on a white tile that a selected card rings in primary. */
+  logo?: { source: ImageSource | number; label: string };
   /** `float` bounces a "+10 XP Earned!" pill over the card; `inline` shows a "+10 XP" chip by the title. */
   xp?: 'float' | 'inline';
   /** Place in a list: the cards ease in one after another. Leave out for a card that is not part of a list. */
@@ -30,7 +33,7 @@ export interface ChoiceCardProps {
 
 
 /** A tactile radio card (Stitch: `shadow-[0_4px_0_0_#183ce6]` when selected, 3px grey lip otherwise). */
-export function ChoiceCard({ selected, onPress, icon, title, description, subtitle, tag, tile, xp, index, children }: ChoiceCardProps) {
+export function ChoiceCard({ selected, onPress, icon, title, description, subtitle, tag, tile, logo, xp, index, children }: ChoiceCardProps) {
   const card = (
     <Pressable
       accessibilityRole="radio"
@@ -61,12 +64,22 @@ export function ChoiceCard({ selected, onPress, icon, title, description, subtit
           ) : null}
 
           <View className="flex-row items-start gap-3.5">
-            <View
-              className="h-12 w-12 items-center justify-center rounded-xl"
-              style={{ backgroundColor: selected ? colors.primary : tile?.bg ?? colors['surface-container-high'], boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
-            >
-              <Icon name={icon} size={26} color={selected ? colors['on-primary'] : tile?.color ?? colors['on-surface-variant']} />
-            </View>
+            {logo ? (
+              // Logos are drawn on white in both themes, so they always look as the boards print them, inset so the round corners never clip them.
+              <View
+                className="h-12 w-12 items-center justify-center overflow-hidden rounded-xl"
+                style={{ backgroundColor: '#ffffff', borderWidth: 2, borderColor: selected ? colors.primary : colors['outline-variant'], boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
+              >
+                <Image source={logo.source} contentFit="contain" style={{ width: 34, height: 34 }} accessibilityLabel={logo.label} />
+              </View>
+            ) : (
+              <View
+                className="h-12 w-12 items-center justify-center rounded-xl"
+                style={{ backgroundColor: selected ? colors.primary : tile?.bg ?? colors['surface-container-high'], boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
+              >
+                <Icon name={icon} size={26} color={selected ? colors['on-primary'] : tile?.color ?? colors['on-surface-variant']} />
+              </View>
+            )}
             <View className="min-w-0 flex-1 pr-8">
               <View className="flex-row flex-wrap items-center gap-2">
                 <Text variant="headline-sm" className={selected ? 'text-primary' : 'text-on-surface'} style={{ lineHeight: 22 }}>

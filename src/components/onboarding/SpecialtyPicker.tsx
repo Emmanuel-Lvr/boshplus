@@ -6,7 +6,7 @@ import { getSpecializations, type AcademicPath, type Specialization } from '@/ac
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 /** Lower-case, accent-free text so "genie" finds "Génie". */
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -55,7 +55,7 @@ export function SpecialtyPicker({ path, selected, onSelect }: { path: AcademicPa
     <View className="gap-space-md">
       <View className="h-12 flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest px-4" style={{ borderWidth: 2, borderColor: colors['surface-container-high'] }}>
         <Icon name="search" size={22} color={colors['on-surface-variant']} />
-        <TextInput
+        <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
           value={query}
           onChangeText={setQuery}
           placeholder={t('picker.search', { n: all.length })}

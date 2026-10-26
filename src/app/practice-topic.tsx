@@ -31,7 +31,7 @@ import { useTopicPractice } from '@/store/topicPractice';
 import { useSettingsStore } from '@/store/settings';
 import { practiceLeft, useTutorStore } from '@/store/tutor';
 import { usePremium } from '@/premium/store';
-import { colors, game, glass, shadowSm } from '@/theme';
+import { colors, FONT_SCALE_CAP, game, glass, shadowSm } from '@/theme';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const SET_SIZE = 5;
@@ -409,7 +409,7 @@ export default function TopicPracticeScreen() {
           <>
             <View className="flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-3" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
               <Icon name="search" size={20} color={colors.outline} />
-              <TextInput
+              <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
                 value={query}
                 onChangeText={setQuery}
                 maxLength={120}

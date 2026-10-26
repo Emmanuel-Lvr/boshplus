@@ -38,6 +38,8 @@ function playerFor(name: SoundName): AudioPlayer {
 
 /** Loads every sound so the first one of the session does not lag behind the tap that caused it. */
 export function warmSounds(): void {
+  // Nothing to warm for a student who turned sounds off (they load on demand if turned back on).
+  if (!useSettingsStore.getState().soundEffects) return;
   try {
     (Object.keys(SOURCES) as SoundName[]).forEach(playerFor);
   } catch {

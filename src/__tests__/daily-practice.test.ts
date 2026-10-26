@@ -58,6 +58,15 @@ describe('dailyPractice', () => {
     expect(dailyPractice({ ...base, doneLessonIds: [], batch: 7 }).length).toBeGreaterThan(0);
   });
 
+  it("before any lesson is done, asks the student's own subject, not the path's first course", () => {
+    const ownCourse = getActiveCourse('GCE_OL', ['ol-math'])!;
+    const mathsIds = new Set(courseLessons(ownCourse).flatMap((l) => l.questions.map((q) => q.id)));
+    const qs = dailyPractice({ academicPath: 'GCE_OL', subjects: ['ol-math'], doneLessonIds: [], seed: '2026-10-21' });
+    expect(qs.length).toBeGreaterThan(0);
+    expect(qs.every((q) => mathsIds.has(q.id))).toBe(true);
+    expect(qs.some((q) => /operating system/i.test(q.prompt))).toBe(false);
+  });
+
   it("only ever asks the student's own path", () => {
     const qs = dailyPractice({ ...base, doneLessonIds: allLessons, batch: 2 });
     expect(qs.every((q) => q.academicPath === 'GCE_AL')).toBe(true);

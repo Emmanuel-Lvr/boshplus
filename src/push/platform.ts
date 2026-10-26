@@ -1,6 +1,8 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { loadNotifications } from '@/lib/notifications-module';
+
 /**
  * The only file that talks to expo-notifications for phone alerts. Loaded on demand and only on a phone, so the web build and
  * the server never touch native code, and tests swap in a fake with the same shape (see reminders/platform.ts).
@@ -16,12 +18,7 @@ export interface PushPlatform {
   os: 'ios' | 'android' | null;
 }
 
-type Notifications = typeof import('expo-notifications');
 
-async function load(): Promise<Notifications> {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('expo-notifications');
-}
 
 const CHANNEL = 'forum';
 let channelReady = false;
@@ -38,7 +35,8 @@ export const pushPlatform: PushPlatform = {
   token: async () => {
     if (Platform.OS === 'web') return null;
     try {
-      const n = await load();
+      const n = await loadNotifications();
+      if (!n) return null;
       const status = await n.getPermissionsAsync();
       if (!status.granted && status.ios?.status !== n.IosAuthorizationStatus.PROVISIONAL && status.ios?.status !== n.IosAuthorizationStatus.AUTHORIZED) return null;
       if (Platform.OS === 'android' && !channelReady) {
@@ -58,8 +56,8 @@ export const pushPlatform: PushPlatform = {
     if (Platform.OS === 'web') return () => undefined;
     let sub: { remove: () => void } | null = null;
     let stopped = false;
-    void load().then((n) => {
-      if (stopped) return;
+    void loadNotifications().then((n) => {
+      if (stopped || !n) return;
       sub = n.addNotificationResponseReceivedListener((r) => handler(postIdOf(r.notification.request.content.data)));
     });
     return () => {
@@ -72,8 +70,8 @@ export const pushPlatform: PushPlatform = {
     if (Platform.OS === 'web') return () => undefined;
     let sub: { remove: () => void } | null = null;
     let stopped = false;
-    void load().then((n) => {
-      if (stopped) return;
+    void loadNotifications().then((n) => {
+      if (stopped || !n) return;
       sub = n.addNotificationReceivedListener(() => handler());
     });
     return () => {

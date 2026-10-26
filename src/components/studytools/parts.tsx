@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
@@ -12,7 +12,7 @@ import { toPlainText, parseMarkup, type MathNode } from '@/studytools/formulas/m
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { getTool, type ToolId } from '@/studytools/tools';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 import { accentColors } from './accents';
 
@@ -63,6 +63,10 @@ export interface ToolScreenProps {
 export function ToolScreen({ title, subtitle, children, right, scrollEnabled, tool, fallback = '/study-tools', titleBadge, arcade: arcadeProp, scrollRef }: ToolScreenProps) {
   const arcade = Boolean(titleBadge) || Boolean(arcadeProp);
   const router = useRouter();
+  // The badge beside the title is decoration: on a narrow phone with a large font setting it would cut the title short
+  // ("Periodic T…"), so it steps aside there (same rule as the app header's stat pills).
+  const { width, fontScale } = useWindowDimensions();
+  const roomForBadge = width >= 390 || fontScale <= 1.15;
   const info = tool ? getTool(tool) : undefined;
   const accent = info ? accentColors(info.accent) : null;
   const keyboard = useKeyboardHeight();
@@ -91,7 +95,7 @@ export function ToolScreen({ title, subtitle, children, right, scrollEnabled, to
               </View>
             ) : null}
             <View className="min-w-0 flex-1">
-              {titleBadge ? (
+              {titleBadge && roomForBadge ? (
                 <View className="flex-row items-center gap-1.5">
                   <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1} className="shrink">
                     {title}
@@ -175,7 +179,7 @@ export function SearchField({ value, onChangeText, placeholder, label }: { value
   return (
     <View className="min-h-[48px] flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-3" style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
       <Icon name="search" size={22} color={colors['on-surface-variant']} />
-      <TextInput
+      <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -397,7 +401,7 @@ export function Field({
       className="min-h-[52px] flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-3"
       style={{ boxShadow: `0 2px 0 0 ${error ? colors.error : colors['outline-variant']}` }}
     >
-      <TextInput
+      <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

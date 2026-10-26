@@ -9,6 +9,7 @@ import type { LanguageId } from '@/studytools/code/languages';
 import { hintFor, type RunResult, type TableResult } from '@/studytools/code/runner';
 
 import { MONO } from './CodeEditor';
+import { FONT_SCALE_CAP } from '@/theme';
 
 const PANEL_BG = '#0b0d16';
 const PANEL_TOP = '#161a29';
@@ -244,7 +245,7 @@ export function InputBox({ language, value, onChange }: { language: LanguageId; 
     <View style={{ backgroundColor: '#161a29', paddingHorizontal: 14, paddingVertical: 10, gap: 6 }}>
       <RNText style={{ color: '#fcd34d', fontWeight: '800', fontSize: 13 }}>Your program asks a question with {word}</RNText>
       <RNText style={{ color: '#94a3b8', fontSize: 12, lineHeight: 17 }}>Type your answers here, one on each line, in the order it asks.</RNText>
-      <TextInput
+      <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
         value={value}
         onChangeText={onChange}
         multiline

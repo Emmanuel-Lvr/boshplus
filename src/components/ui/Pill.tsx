@@ -33,9 +33,10 @@ export function Pill({
   textStyle,
 }: PillProps) {
   return (
-    <View className={`flex-row items-center self-start ${className}`}>
+    // One line and never wider than its container: with a large font setting a long tag ends in "…" instead of spilling out of its card.
+    <View className={`max-w-full flex-row items-center self-start ${className}`}>
       {icon ? <Icon name={icon} size={iconSize} color={iconColor} /> : null}
-      <Text variant={variant} weight={weight} className={`${uppercase ? 'uppercase' : ''} ${textClassName}`} style={textStyle}>
+      <Text variant={variant} weight={weight} numberOfLines={1} className={`shrink ${uppercase ? 'uppercase' : ''} ${textClassName}`} style={textStyle}>
         {icon ? ` ${label}` : label}
       </Text>
     </View>

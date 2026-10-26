@@ -1,47 +1,86 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { images } from '@/assets';
-import { FooterStat, ModeBadge, PracticeModeCard } from '@/components/game/PracticeModeCard';
-import { ChallengeCard } from '@/components/home/ChallengeCard';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
+import { Group, NavRow } from '@/components/settings/SettingsParts';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
-import { GrowBar, Reveal } from '@/components/ui/motion';
+import { PressScale, Reveal } from '@/components/ui/motion';
+import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { dailyGoalFor, daysUntil, pathInfo } from '@/academic';
-import { MONTH_NAMES } from '@/data/onboarding';
-import { dailyChallengeFor } from '@/data/home';
-import { practiceHeader } from '@/data/practice';
-import { weekActivity } from '@/data/profile';
-import { resolveMistakes } from '@/data/mistakes';
-import { tutorSamplePrompt } from '@/data/tutor';
-import { useT } from '@/i18n';
-import { useAcademicProfile } from '@/store/academic';
-import { useMistakesStore } from '@/store/mistakes';
+import { pathInfo } from '@/academic';
 import { getActiveCourse } from '@/content';
+import { resolveMistakes } from '@/data/mistakes';
+import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { revisionDeck } from '@/srs/deck';
-import { useQuestionBank } from '@/store/question-bank';
-import { useSettingsStore } from '@/store/settings';
 import { buildQueue } from '@/srs/schedule';
+import { useAcademicProfile } from '@/store/academic';
+import { useMistakesStore } from '@/store/mistakes';
+import { useQuestionBank } from '@/store/question-bank';
 import { useRevisionStore } from '@/store/revision';
+import { useSettingsStore } from '@/store/settings';
 import { useProgress, useUserStore } from '@/store/user';
-import { colors, shadowSm } from '@/theme';
+import { colors, game, shadowSm } from '@/theme';
 
-const barColor = (tone: 'primary' | 'today' | 'empty') => ({ primary: colors['primary-container'], today: colors['secondary-container'], empty: colors['surface-container-high'] })[tone];
+/** One thing that is due, with its count chip: the whole row opens it. */
+function DueRow({ icon, tileBg, tileFg, title, detail, chip, chipBg, chipFg, onPress }: { icon: string; tileBg: string; tileFg: string; title: string; detail: string; chip: string; chipBg: string; chipFg: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${chip}. ${detail}`} onPress={onPress} className="min-h-12 flex-row items-center gap-3" style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+      <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: tileBg }}>
+        <Icon name={icon} size={24} color={tileFg} />
+      </View>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text variant="label-lg" weight="800">
+          {title}
+        </Text>
+        <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
+          {detail}
+        </Text>
+      </View>
+      <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: chipBg }}>
+        <Text variant="label-sm" weight="800" className="uppercase" style={{ color: chipFg }}>
+          {chip}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
 
+/** One way to get help: a tile with an icon, a title and a line under it. */
+function HelpTile({ icon, tileBg, tileFg, title, detail, onPress }: { icon: string; tileBg: string; tileFg: string; title: string; detail: string; onPress: () => void }) {
+  return (
+    <PressScale accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} onPressIn={() => haptic.tap()} onPress={onPress} scaleTo={0.96} containerStyle={{ flex: 1 }}>
+      <Card radius={18} className="gap-2.5 p-3.5">
+        <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: tileBg }}>
+          <Icon name={icon} size={22} color={tileFg} />
+        </View>
+        <View className="gap-0.5">
+          <Text variant="label-lg" weight="800">
+            {title}
+          </Text>
+          <Text variant="body-sm" className="text-on-surface-variant">
+            {detail}
+          </Text>
+        </View>
+      </Card>
+    </PressScale>
+  );
+}
+
+/**
+ * Practice: what is due comes first (review cards and mistakes in one card, one button), then the ways to practise for the
+ * exam, then the ways to get help. The daily boss quiz and the exam countdown live on Home, the week's chart on Profile.
+ */
 export default function PracticeScreen() {
   const router = useRouter();
   const t = useT();
-  const progress = useProgress();
-  const { streak, level } = progress;
-  const week = useMemo(() => weekActivity(progress.daily), [progress.daily]);
+  const { streak, level } = useProgress();
   const profile = useAcademicProfile();
   const info = pathInfo(profile.path);
-  const challenge = dailyChallengeFor(profile, dailyGoalFor(profile));
   const mistakeItems = useMistakesStore((m) => m.items);
   // Revision cards come from the lessons finished; what is due depends on how each card was answered.
   const lessonsDone = useUserStore((s) => s.lessonsDone);
@@ -54,10 +93,6 @@ export default function PracticeScreen() {
     const q = buildQueue(cards, cardStates, dayKey());
     return { total: cards.length, due: q.dueTotal, fresh: q.fresh.length };
   }, [profile.path, profile.subjects, language, lessonsDone, cardStates, banks]);
-  // Shown only when the student set an exam date and it is still ahead.
-  const daysLeft = profile.examDate ? daysUntil(profile.examDate) : null;
-  const examDate = profile.examDate ? new Date(`${profile.examDate}T00:00:00`) : null;
-  const exam = daysLeft !== null && daysLeft > 0 && examDate ? { name: `${info.label} ${MONTH_NAMES[examDate.getMonth()]} ${examDate.getFullYear()}`, daysLeft } : null;
   const { mistakeCount, weakest } = useMemo(() => {
     const entries = resolveMistakes(profile.path, mistakeItems);
     const counts = new Map<string, number>();
@@ -66,185 +101,118 @@ export default function PracticeScreen() {
     return { mistakeCount: entries.length, weakest: top?.[0] };
   }, [profile.path, mistakeItems]);
 
+  const reviewChip =
+    revision.due > 0
+      ? { label: t('practice.due', { n: revision.due }), bg: colors.tertiary, fg: colors['on-tertiary'] }
+      : revision.fresh > 0
+        ? { label: t('practice.newCards', { n: revision.fresh }), bg: colors['tertiary-fixed'], fg: colors['on-tertiary-fixed-variant'] }
+        : { label: revision.total > 0 ? t('practice.caughtUp') : t('practice.learnFirst'), bg: colors['surface-container'], fg: colors['on-surface-variant'] };
+  const mistakeChip =
+    mistakeCount > 0
+      ? { label: t('practice.toFix', { n: mistakeCount }), bg: colors['error-container'], fg: colors['on-error-container'] }
+      : { label: t('practice.allClear'), bg: colors['surface-container'], fg: colors['on-surface-variant'] };
+  // One button for whatever is due: review cards first (due, then new ones), then the mistakes.
+  const action =
+    revision.due > 0 || revision.fresh > 0
+      ? { label: t('practice.startReview'), go: () => router.push('/revise') }
+      : mistakeCount > 0
+        ? { label: t('practice.fixMistakes'), go: () => router.push({ pathname: '/quiz', params: { mode: 'mistakes' } }) }
+        : null;
+
   return (
-    <Screen header={<AppHeader streak={streak} level={level} />} bottomPad={24}>
-      <View className="gap-space-md px-margin">
-        <Reveal index={0} className="flex-row items-center justify-between pt-2">
-          <View className="flex-1 pr-2">
-            <Text variant="headline-lg-mobile" className="tracking-tight">
-              {practiceHeader.title}
+    <Screen header={<AppHeader streak={streak} level={level} showStats={false} />} bottomPad={24}>
+      <View className="gap-5 px-gutter">
+        <Reveal index={0} className="flex-row items-start justify-between gap-3 pt-2">
+          <View className="min-w-0 flex-1">
+            <Text variant="headline-lg-mobile" weight="900" accessibilityRole="header">
+              {t('practice.homeTitle')}
             </Text>
             <Text variant="body-sm" className="mt-0.5 text-on-surface-variant">
-              {practiceHeader.subtitle}
+              {t('practice.homeSub')}
             </Text>
           </View>
-          <View className="flex-row items-center gap-1.5 rounded-full bg-surface-container px-3 py-1.5" style={{ boxShadow: shadowSm }}>
-            <Icon name="insights" size={18} color={colors.tertiary} />
-            <Text variant="label-sm" className="text-tertiary">
-              {`Level ${level}`}
+          <View accessible accessibilityLabel={`${streak}-day streak`} className="flex-row items-center gap-1 rounded-full bg-surface-container-lowest px-3 py-1.5" style={{ boxShadow: shadowSm }}>
+            <Icon name="local_fire_department" size={20} color={game.orange} />
+            <Text variant="stats-counter" weight="900" style={{ fontSize: 16, lineHeight: 20 }}>
+              {streak}
             </Text>
           </View>
         </Reveal>
 
-        {/* Exam countdown */}
-        {exam ? (
-          <Reveal index={1}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${exam.name}, ${exam.daysLeft} days left. Open practice papers`} onPress={() => router.push('/past-questions')} className="rounded-xl bg-surface-container-high p-3.5" style={{ boxShadow: shadowSm }}>
-            <View className="flex-row items-center gap-2.5">
-              <Image source={images.exam} contentFit="contain" style={{ width: 66, height: 64, marginVertical: -6 }} accessibilityLabel="Ollie is ready for exam day" />
-              <View className="flex-1">
-                <View className="flex-row flex-wrap items-center gap-1.5">
-                  <Text variant="label-lg">{exam.name}</Text>
-                  {/* Red only when the exam is close; months away is calm news, not an alarm. */}
-                  <View className={`rounded-full px-2 py-0.5 ${exam.daysLeft <= 30 ? 'bg-error-container' : 'bg-primary-fixed'}`}>
-                    <Text variant="label-sm" className={exam.daysLeft <= 30 ? 'text-on-error-container' : 'text-on-primary-fixed'}>
-                      {exam.daysLeft} {exam.daysLeft === 1 ? 'Day' : 'Days'} Left
-                    </Text>
-                  </View>
-                </View>
-                <View className="mt-0.5 flex-row items-center gap-1">
-                  <Icon name="history_edu" size={14} color={colors.primary} />
-                  <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-                    Practice papers to get you ready
-                  </Text>
-                </View>
+        {/* 1. What is due: review cards and mistakes, one button */}
+        <Reveal index={1}>
+          <Card className="gap-3 p-space-md">
+            <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
+              {t('practice.dueNow')}
+            </Text>
+            <DueRow
+              icon="style"
+              tileBg={colors['tertiary-fixed']}
+              tileFg={colors.tertiary}
+              title={t('practice.reviewTitle')}
+              detail={revision.total > 0 ? t('practice.reviewHelp') : t('practice.reviewEmpty')}
+              chip={reviewChip.label}
+              chipBg={reviewChip.bg}
+              chipFg={reviewChip.fg}
+              onPress={() => router.push('/revise')}
+            />
+            <View className="h-px bg-surface-container" />
+            <DueRow
+              icon="replay"
+              tileBg={colors['error-container']}
+              tileFg={colors.error}
+              title={t('practice.mistakesTitle')}
+              detail={weakest ? t('practice.mistakesWeakest', { subject: weakest }) : t('practice.mistakesEmpty')}
+              chip={mistakeChip.label}
+              chipBg={mistakeChip.bg}
+              chipFg={mistakeChip.fg}
+              onPress={() => router.push('/mistakes')}
+            />
+            {action ? (
+              <View className="pt-1">
+                <TactileButton label={action.label} trailingIcon="arrow_forward" onPress={action.go} />
               </View>
-              <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
-            </View>
-          </Pressable>
-          </Reveal>
-        ) : null}
-
-        {/* The same daily boss quiz as on Home: one quiz, one card design, one wording. */}
-        <Reveal index={2}>
-          <ChallengeCard title={challenge.title} description={challenge.description} xp={challenge.xp} onAccept={() => router.push('/quiz')} />
-        </Reveal>
-
-        <Reveal index={3} className="pt-1">
-          <Text variant="headline-sm">Practice Modes</Text>
-        </Reveal>
-
-        <View className="flex-row flex-wrap justify-between gap-y-3">
-          <PracticeModeCard
-            icon="history_edu"
-            index={4}
-            tileBg={colors['primary-fixed']}
-            tileFg={colors.primary}
-            tileEdge={colors['primary-fixed-dim']}
-            title="Practice Papers"
-            badge={<ModeBadge label="AI-written" bg={colors['surface-container']} fg={colors.primary} />}
-            description={`Exam-style ${info.short} papers, marked instantly`}
-            onPress={() => router.push('/past-questions')}
-            footer={
-              <FooterStat icon="school" color={colors.primary} label={info.short} />
-            }
-          />
-          <PracticeModeCard
-            icon="style"
-            index={5}
-            tileBg={colors['tertiary-fixed']}
-            tileFg={colors.tertiary}
-            tileEdge={colors['tertiary-fixed-dim']}
-            title="Spaced Repetition"
-            badge={
-              revision.due > 0 ? (
-                <ModeBadge label={`${revision.due} due`} bg={colors.tertiary} fg={colors['on-tertiary']} bold />
-              ) : revision.fresh > 0 ? (
-                <ModeBadge label={`${revision.fresh} new`} bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} bold />
-              ) : (
-                <ModeBadge label={revision.total > 0 ? 'Caught up' : 'Learn first'} bg={colors['surface-container']} fg={colors.tertiary} />
-              )
-            }
-            description="Revise key facts and formulas"
-            onPress={() => router.push('/revise')}
-            footer={<FooterStat icon="schedule" color={colors.tertiary} label={revision.total > 0 ? `${revision.total} cards` : 'From your lessons'} strong={revision.due > 0} />}
-          />
-          <PracticeModeCard
-            icon="healing"
-            index={6}
-            tileBg={colors['error-container']}
-            tileFg={colors.error}
-            tileEdge={colors['error-container']}
-            title="My Mistakes"
-            badge={mistakeCount > 0 ? <ModeBadge label={`${mistakeCount} to fix`} bg={colors.error} fg={colors['on-error']} /> : <ModeBadge label="All clear" bg={colors['surface-container']} fg={colors.primary} />}
-            description={mistakeCount > 0 ? 'Review flagged test questions' : 'Wrong answers collect here to practise'}
-            onPress={() => router.push('/mistakes')}
-            footer={weakest ? <FooterStat icon="priority_high" color={colors.error} label={`${weakest} focus`} strong /> : <FooterStat icon="check_circle" color={colors.primary} label="Nothing to fix" />}
-          />
-          <PracticeModeCard
-            icon="document_scanner"
-            index={7}
-            tileBg={colors['primary-container']}
-            tileFg={colors['on-primary']}
-            tileEdge={colors.primary}
-            title="Scan Question"
-            badge={<ModeBadge label="Instant" bg={colors['surface-container']} fg={colors.primary} />}
-            description="Snap printed exam questions"
-            onPress={() => router.push('/scanner')}
-            footer={<FooterStat icon="photo_camera" color={colors.primary} label="AI OCR & Solve" strong />}
-          />
-          <PracticeModeCard
-            icon="quiz"
-            index={8}
-            tileBg={colors['tertiary-fixed']}
-            tileFg={colors['on-tertiary-fixed']}
-            tileEdge={colors['tertiary-fixed-dim']}
-            title={t('practice.card')}
-            badge={<ModeBadge label={t('practice.badge')} bg={colors['tertiary-container']} fg={colors['on-tertiary-container']} bold />}
-            description={t('practice.cardHelp')}
-            onPress={() => router.push('/practice-topic')}
-            footer={<FooterStat icon="school" color={colors.tertiary} label={info.short} strong />}
-          />
-          <PracticeModeCard
-            icon="smart_toy"
-            index={9}
-            tileBg={colors.tertiary}
-            tileFg={colors['on-tertiary']}
-            tileEdge={colors['on-tertiary-fixed']}
-            title="Prof. Ollie"
-            badge={<ModeBadge label="24/7 AI" bg={colors['surface-container-high']} fg={colors.tertiary} />}
-            description="Socratic explanations & analogies"
-            onPress={() => router.push('/tutor')}
-            footer={
-              <View className="items-center rounded bg-surface-container px-1.5 py-0.5">
-                <Text variant="label-sm" className="text-on-surface-variant" numberOfLines={1} style={{ fontSize: 11 }}>
-                  {tutorSamplePrompt(profile.path)}
+            ) : (
+              <View className="flex-row items-center gap-2 rounded-xl bg-surface-container-low px-3 py-2.5">
+                <Icon name="check_circle" size={18} color={colors.primary} />
+                <Text variant="label-md" weight="700" className="flex-1 text-on-surface-variant">
+                  {t('practice.nothingDue')}
                 </Text>
               </View>
-            }
-          />
+            )}
+          </Card>
+        </Reveal>
+
+        {/* 2. Exam practice: papers and topics */}
+        <View className="gap-2">
+          <Reveal index={2}>
+            <Text variant="headline-sm" weight="800" accessibilityRole="header">
+              {t('practice.examPractice')}
+            </Text>
+          </Reveal>
+          <Group index={3}>
+            <NavRow
+              icon="history_edu"
+              title={t('practice.papersTitle')}
+              detail={t('practice.papersHelp', { path: info.short })}
+              onPress={() => router.push('/past-questions')}
+            />
+            <NavRow icon="target" title={t('practice.card')} detail={t('practice.cardHelp')} onPress={() => router.push('/practice-topic')} />
+          </Group>
         </View>
 
-        <Reveal index={11} className="rounded-xl bg-surface-container p-space-md" style={{ boxShadow: shadowSm }}>
-          <View className="mb-3 flex-row items-center justify-between">
-            <View>
-              <Text variant="headline-sm">Weekly Drill Consistency</Text>
-              <Text variant="body-sm" className="text-on-surface-variant">
-                {`Target: ${dailyGoalFor(profile)} questions/day`}
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-1 rounded-full bg-surface-container-lowest px-2.5 py-1" style={{ boxShadow: shadowSm }}>
-              <Icon name="trending_up" size={16} color={colors.primary} />
-              <Text variant="label-md" className="text-primary">
-                {week.total} this week
-              </Text>
-            </View>
-          </View>
-          <View className="flex-row items-end gap-2 pt-2">
-            {week.days.map((d, i) => {
-              // A past day with nothing done gets the same quiet stub as a day still to come, so it never looks done.
-              const tone = d.today ? 'today' : d.future || d.xp === 0 ? 'empty' : 'primary';
-              return (
-                <View key={d.key} className="flex-1 items-center gap-1">
-                  <GrowBar height={Math.round(8 + (d.future ? 0 : d.pct) * 0.48)} delay={300 + i * 60} style={{ width: '100%', backgroundColor: barColor(tone), borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
-                  <Text variant="label-sm" weight={d.today ? '800' : undefined} className={d.today ? 'text-on-surface' : 'text-on-surface-variant'}>
-                    {d.key}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </Reveal>
+        {/* 3. Get help: scan a question, ask Ollie */}
+        <View className="gap-2">
+          <Reveal index={4}>
+            <Text variant="headline-sm" weight="800" accessibilityRole="header">
+              {t('practice.getHelp')}
+            </Text>
+          </Reveal>
+          <Reveal index={5} className="flex-row gap-3">
+            <HelpTile icon="photo_camera" tileBg={colors['primary-fixed']} tileFg={colors.primary} title={t('practice.scanTitle')} detail={t('practice.scanHelp')} onPress={() => router.push('/scanner')} />
+            <HelpTile icon="auto_awesome" tileBg={colors['tertiary-fixed']} tileFg={colors.tertiary} title={t('practice.ollieTitle')} detail={t('practice.ollieHelp')} onPress={() => router.push('/tutor')} />
+          </Reveal>
+        </View>
       </View>
     </Screen>
   );

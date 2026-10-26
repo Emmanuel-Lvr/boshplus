@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
@@ -34,6 +34,9 @@ const BENEFITS = [
 export default function JourneyIntroScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // A short screen (or a large font setting, which needs the room) gets a smaller Ollie.
+  const { height, fontScale } = useWindowDimensions();
+  const compact = height < 760 || (height < 880 && fontScale > 1.15);
   const family = useOnboardingStore((s) => s.family);
   const level = useOnboardingStore((s) => s.level);
   const status = useOnboardingStore((s) => s.status);
@@ -71,8 +74,10 @@ export default function JourneyIntroScreen() {
         </View>
       </View>
 
-      <View className="w-full max-w-md flex-1 items-center justify-center self-center px-margin">
-        <View className="h-64 w-64 items-center justify-center">
+      {/* Scrolls rather than squashing on a short phone or with a large font setting (it ran under the button at 1.3x on a 360x800 Android). */}
+      <ScrollView bounces={false} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 12 }}>
+        <View className="w-full max-w-md items-center self-center px-margin">
+        <View className="h-64 w-64 items-center justify-center" style={compact ? { transform: [{ scale: 0.8 }], marginVertical: -26 } : undefined}>
           <Pulse style={{ position: 'absolute', width: 256, height: 256 }}>
             <View className="h-64 w-64 rounded-full bg-surface-container" style={{ opacity: 0.8 }} />
           </Pulse>
@@ -119,7 +124,8 @@ export default function JourneyIntroScreen() {
             </View>
           ))}
         </View>
-      </View>
+        </View>
+      </ScrollView>
 
       <View className="w-full max-w-md items-center gap-2.5 self-center px-margin" style={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
         {resume.length > 0 ? (

@@ -32,7 +32,7 @@ import { useScanStore } from '@/store/scan';
 import { useSettingsStore } from '@/store/settings';
 import { FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, threadOf, useTutorStore, type Chat } from '@/store/tutor';
 import { usePremium } from '@/premium/store';
-import { colors, glass, shadowSm } from '@/theme';
+import { colors, FONT_SCALE_CAP, glass, shadowSm } from '@/theme';
 import { useStudyTimer } from '@/lib/useStudyTimer';
 
 const BUBBLE_RADIUS = 16;
@@ -300,7 +300,7 @@ export default function TutorScreen() {
                     <Icon name="document_scanner" size={20} color={colors['on-surface-variant']} />
                   </Pressable>
                   <MicButton state={voice.state} onPress={voice.toggle} onCancel={voice.cancel} />
-                  <TextInput
+                  <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
                     value={input}
                     onChangeText={setInput}
                     multiline

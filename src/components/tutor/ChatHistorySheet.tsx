@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import type { Chat } from '@/store/tutor';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 /** "14:05" today, "Yesterday", or "12 Oct". */
 export function whenLabel(at: number, now: number, labels: { yesterday: string }): string {
@@ -43,7 +43,7 @@ function ChatRow({ chat, active, now, onOpen, onRename, onDelete }: { chat: Chat
   if (editing) {
     return (
       <View className="flex-row items-center gap-1 rounded-2xl bg-surface-container px-3 py-1.5">
-        <TextInput
+        <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
           autoFocus
           value={draft}
           onChangeText={setDraft}

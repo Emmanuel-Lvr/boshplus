@@ -8,7 +8,7 @@ import { languageLogos } from '@/assets';
 import { haptic } from '@/lib/haptics';
 import type { SymbolKey } from '@/studytools/code/edit';
 import type { LanguageId, LanguageInfo } from '@/studytools/code/languages';
-import { colors, game } from '@/theme';
+import { colors, FONT_SCALE_CAP, game } from '@/theme';
 
 import { MONO } from './CodeEditor';
 
@@ -215,7 +215,7 @@ function PromptBody({
       <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(10,12,24,0.45)', justifyContent: 'center', padding: 24 }}>
         <Pressable onPress={() => {}} style={{ backgroundColor: colors['surface-container-lowest'], borderRadius: 20, padding: 20, gap: 12 }}>
           <Text variant="headline-sm">{title}</Text>
-          <TextInput
+          <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
             value={value}
             onChangeText={setValue}
             placeholder={placeholder}

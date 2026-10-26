@@ -6,6 +6,7 @@ import { ACADEMIC_PATHS, getSubjectsForAcademicPath, pathInfo, sanitizeSubjects,
 import { changeAcademicPath } from '@/academic/switch';
 import { FlowHeader } from '@/components/layout/FlowHeader';
 import { Screen } from '@/components/layout/Screen';
+import { PATH_LOGO } from '@/components/onboarding/boardLogos';
 import { ChoiceCard } from '@/components/onboarding/ChoiceCard';
 import { SpecialtyPicker } from '@/components/onboarding/SpecialtyPicker';
 import { SubjectCard } from '@/components/onboarding/SubjectCard';
@@ -128,7 +129,7 @@ export default function ChangePathScreen() {
             </View>
             <View accessibilityRole="radiogroup" className="gap-3">
               {ACADEMIC_PATHS.map((p) => (
-                <ChoiceCard key={p} selected={path === p} onPress={() => pickPath(p)} icon={pathInfo(p).icon} title={pathInfo(p).label} tag={p === current.path ? 'Current' : undefined} description={PATH_BLURB[p]} />
+                <ChoiceCard key={p} selected={path === p} onPress={() => pickPath(p)} icon={pathInfo(p).icon} logo={PATH_LOGO[p]} title={pathInfo(p).label} tag={p === current.path ? 'Current' : undefined} description={PATH_BLURB[p]} />
               ))}
             </View>
           </>

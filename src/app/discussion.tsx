@@ -18,7 +18,7 @@ import { t as tNow, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ensureAiConsent } from '@/lib/consent';
 import { useUserStore } from '@/store/user';
-import { colors, glass, liftOnDark, shadowSm } from '@/theme';
+import { colors, FONT_SCALE_CAP, glass, liftOnDark, shadowSm } from '@/theme';
 
 const REPLY_MAX = 1500;
 
@@ -294,7 +294,7 @@ export default function DiscussionScreen() {
               </View>
             ) : null}
             <View className="flex-row items-end gap-1 rounded-3xl bg-surface-container-lowest p-1.5" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-              <TextInput
+              <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
                 value={draft}
                 onChangeText={(text) => {
                   setDraft(text);

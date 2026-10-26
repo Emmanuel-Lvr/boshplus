@@ -16,7 +16,7 @@ import { ensureAiConsent } from '@/lib/consent';
 import { offerPushAfterAsking } from '@/push';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { useUserStore } from '@/store/user';
-import { colors, glass } from '@/theme';
+import { colors, FONT_SCALE_CAP, glass } from '@/theme';
 
 const TITLE_MIN = 5;
 const TITLE_MAX = 140;
@@ -115,7 +115,7 @@ export default function AskScreen() {
               {title.length}/{TITLE_MAX}
             </Text>
           </View>
-          <TextInput
+          <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
             value={title}
             onChangeText={(text) => {
               setTitle(text);
@@ -140,7 +140,7 @@ export default function AskScreen() {
               {body.length}/{BODY_MAX}
             </Text>
           </View>
-          <TextInput
+          <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
             value={body}
             onChangeText={(text) => {
               setBody(text);

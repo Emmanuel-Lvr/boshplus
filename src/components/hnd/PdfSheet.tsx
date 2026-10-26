@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { HndError, hndApi, type PdfLink, type PdfRequest } from '@/hnd/api';
 import { MAX_CHOSEN, useHndSelection } from '@/hnd/selection';
 import { haptic } from '@/lib/haptics';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 /**
  * The PDF sheet (Stitch "PDF Compilation Builder" and "PDF Generation States"): build a revision PDF from the ticked
@@ -130,7 +130,7 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                   <Text variant="label-md" weight="700">
                     Title <Text variant="label-sm" className="text-on-surface-variant">(optional)</Text>
                   </Text>
-                  <TextInput
+                  <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
                     value={title}
                     onChangeText={setTitle}
                     maxLength={80}

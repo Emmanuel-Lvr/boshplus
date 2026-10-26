@@ -80,7 +80,7 @@ export function IconTile({ icon, tone = 'primary' }: { icon: string; tone?: 'pri
 const ROW = 'min-h-[56px] flex-row items-center gap-3 px-4 py-2.5';
 
 /** A row that opens something. `value` is what is chosen now ("English"); `badge` draws attention (a dot, a short word). */
-export function NavRow({ icon, tone, title, value, detail, badge, onPress }: { icon?: string; tone?: Parameters<typeof IconTile>[0]['tone']; title: string; value?: string; detail?: string; badge?: string; onPress: () => void }) {
+export function NavRow({ icon, tone, title, value, detail, badge, badgeTone = 'error', onPress }: { icon?: string; tone?: Parameters<typeof IconTile>[0]['tone']; title: string; value?: string; detail?: string; badge?: string; /** Red for something that needs attention (the default), blue for news. */ badgeTone?: 'error' | 'primary'; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={value ? `${title}, ${value}` : title} onPress={onPress} className={ROW} style={({ pressed }) => ({ backgroundColor: pressed ? colors['surface-container-low'] : 'transparent' })}>
       {icon ? <IconTile icon={icon} tone={tone} /> : null}
@@ -89,7 +89,7 @@ export function NavRow({ icon, tone, title, value, detail, badge, onPress }: { i
           {title}
         </Text>
         {detail ? (
-          <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
+          <Text variant="body-sm" numberOfLines={2} className="text-on-surface-variant">
             {detail}
           </Text>
         ) : null}
@@ -100,8 +100,8 @@ export function NavRow({ icon, tone, title, value, detail, badge, onPress }: { i
         </Text>
       ) : null}
       {badge ? (
-        <View className="rounded-full bg-error px-2 py-0.5">
-          <Text variant="label-sm" weight="800" className="text-on-error">
+        <View className={`rounded-full px-2 py-0.5 ${badgeTone === 'primary' ? 'bg-primary' : 'bg-error'}`}>
+          <Text variant="label-sm" weight="800" className={badgeTone === 'primary' ? 'text-on-primary' : 'text-on-error'}>
             {badge}
           </Text>
         </View>

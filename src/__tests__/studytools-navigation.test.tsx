@@ -46,36 +46,36 @@ describe('Study Tools inside Profile', () => {
 
   it('opens the toolbox when it is tapped, and leaves the other Profile entries working', () => {
     const r = renderProfile();
-    const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Study Tools.') && typeof n.props.onPress === 'function')[0];
-    act(() => {
-      row.props.onPress();
-    });
+    const tap = (label: string) => {
+      const row = r.root.findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0];
+      if (!row) throw new Error(`no row ${label}`);
+      act(() => {
+        row.props.onPress();
+      });
+    };
+    tap('Study Tools');
     expect(mockPush).toHaveBeenLastCalledWith('/study-tools');
-
-    const academic = r.root.findAll((n) => n.props.accessibilityLabel === 'Open academic profile' && typeof n.props.onPress === 'function')[0];
-    act(() => {
-      academic.props.onPress();
-    });
+    tap('Academic profile');
     expect(mockPush).toHaveBeenLastCalledWith('/academic-profile');
-    const community = r.root.findAll((n) => n.props.accessibilityLabel === 'Open community' && typeof n.props.onPress === 'function')[0];
-    act(() => {
-      community.props.onPress();
-    });
+    tap('Community');
     expect(mockPush).toHaveBeenLastCalledWith('/community');
-    const settings = r.root.findAll((n) => n.props.accessibilityLabel === 'Settings' && typeof n.props.onPress === 'function')[0];
+    // Settings is the gear in the header.
+    const header = r.root.findAll((n) => typeof n.props.onOpenSettings === 'function')[0];
     act(() => {
-      settings.props.onPress();
+      header.props.onOpenSettings();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/settings');
   });
 
-  it('sits between the Community card and the weekly chart (below the profile, above the rest)', () => {
+  it('sits in the More list with the academic profile and the community, after the week, mastery and badges', () => {
     const text = textOf(renderProfile().root);
     const at = (s: string) => text.indexOf(s);
-    expect(at('Academic Profile')).toBeLessThan(at('Study Tools'));
+    expect(at('This Week')).toBeGreaterThan(-1);
+    expect(at('This Week')).toBeLessThan(at('Badges'));
+    expect(at('Badges')).toBeLessThan(at('More'));
+    expect(at('More')).toBeLessThan(at('Academic profile'));
+    expect(at('Academic profile')).toBeLessThan(at('Community'));
     expect(at('Community')).toBeLessThan(at('Study Tools'));
-    expect(at('Study Tools')).toBeLessThan(at('Weekly Study Activity'));
-    expect(at('Study Tools')).toBeLessThan(at('Badges'));
   });
 
   it('is in French for a student who chose French', () => {
@@ -114,5 +114,31 @@ describe('the route structure', () => {
     }
     const layout = read('src/app/study-tools/_layout.tsx');
     expect(layout).toContain('Stack');
+  });
+});
+
+describe('the This Week card on Profile', () => {
+  it('shows the streak, the XP and the study time of the week, with one chart, and links to the study time', () => {
+    const r = renderProfile();
+    const text = textOf(r.root);
+    expect(text).toContain('This Week');
+    expect(text).toContain('Day streak');
+    expect(text).toContain('XP earned');
+    expect(text).toContain('Studied');
+    expect(text).not.toContain('Weekly Study Activity');
+    const link = r.root.findAll((n) => n.props.accessibilityRole === 'link' && textOf(n).startsWith('Study time') && typeof n.props.onPress === 'function')[0];
+    act(() => {
+      link.props.onPress();
+    });
+    expect(mockPush).toHaveBeenLastCalledWith('/study-time');
+  });
+
+  it('opens the study plan from the More list', () => {
+    const r = renderProfile();
+    const row = r.root.findAll((n) => n.props.accessibilityLabel === 'AI Study Plan' && typeof n.props.onPress === 'function')[0];
+    act(() => {
+      row.props.onPress();
+    });
+    expect(mockPush).toHaveBeenLastCalledWith('/study-plan');
   });
 });

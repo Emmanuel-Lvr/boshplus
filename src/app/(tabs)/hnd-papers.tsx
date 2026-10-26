@@ -12,7 +12,7 @@ import { Text } from '@/components/ui/Text';
 import { hndApi, type HndFacets, type HndFilters, type HndQuestion, type PaperSummary } from '@/hnd/api';
 import { paperCount, toChosen, useHndSelection } from '@/hnd/selection';
 import { haptic } from '@/lib/haptics';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 /**
  * HND past papers: browse and search (Stitch "HND Past Papers — Browse & Search" + "Loading, Empty & Offline States").
@@ -146,10 +146,10 @@ export default function HndPapersScreen() {
 
         <View className="mx-margin flex-row items-center rounded-[20px] bg-surface-container-lowest px-3.5" style={{ boxShadow: '0 3px 0 0 #e2dfff', height: 48 }}>
           <Icon name="search" size={20} color={colors.outline} />
-          <TextInput
+          <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search questions (e.g. normalisation, BCD, Laplace)"
+            placeholder="Search questions, e.g. BCD"
             placeholderTextColor={colors['outline-variant']}
             returnKeyType="search"
             className="ml-2 flex-1 text-on-surface"

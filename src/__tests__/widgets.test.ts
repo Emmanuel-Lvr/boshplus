@@ -384,26 +384,29 @@ describe('sending the schedule to the widget', () => {
 
   const deps = (over: Partial<WidgetDeps> = {}) => {
     const update = jest.fn<WidgetDeps['update']>();
-    const prepareImage = jest.fn<WidgetDeps['prepareImage']>(async (pose, dir) => `${dir}ollie-${pose}.png`);
-    const d: WidgetDeps = { update, directory: 'file:///group/ExpoWidgets/', prepareImage, now: () => at(2026, 10, 9), ...over };
-    return { d, update, prepareImage };
+    const prepareScene = jest.fn<WidgetDeps['prepareScene']>(async (size, scene, dir) => `${dir}${size}-${scene}.jpg`);
+    const d: WidgetDeps = { update, directory: 'file:///group/ExpoWidgets/', prepareScene, now: () => at(2026, 10, 9), ...over };
+    return { d, update, prepareScene };
   };
 
-  it('sends every entry with Ollie’s picture, and copies each pose once', async () => {
-    const { d, update, prepareImage } = deps();
+  it('sends every entry with its scene pictures, and copies each scene once in each size', async () => {
+    const { d, update, prepareScene } = deps();
     await syncWidget(d);
     const sent = update.mock.calls[0][0];
     expect(sent.length).toBeGreaterThan(3);
-    expect(sent[0].props.image).toBe('file:///group/ExpoWidgets/ollie-mascot.png');
+    expect(sent[0].props.sceneSmall).toBe(`file:///group/ExpoWidgets/small-${sent[0].props.scene}.jpg`);
+    expect(sent[0].props.sceneMedium).toBe(`file:///group/ExpoWidgets/medium-${sent[0].props.scene}.jpg`);
     expect(sent[0].props.streak).toBe(2);
-    expect(prepareImage.mock.calls.map((c) => c[0]).sort()).toEqual([...new Set(sent.map((e) => e.props.pose))].sort());
+    const scenes = [...new Set(sent.map((e) => e.props.scene))].sort();
+    expect(prepareScene.mock.calls.filter((c) => c[0] === 'small').map((c) => c[1]).sort()).toEqual(scenes);
+    expect(prepareScene.mock.calls.filter((c) => c[0] === 'medium').map((c) => c[1]).sort()).toEqual(scenes);
   });
 
   it('still updates, without a picture, when the phone cannot share files with the widget', async () => {
-    const { d, update, prepareImage } = deps({ directory: '' });
+    const { d, update, prepareScene } = deps({ directory: '' });
     await syncWidget(d);
-    expect(prepareImage).not.toHaveBeenCalled();
-    expect(update.mock.calls[0][0][0].props.image).toBeUndefined();
+    expect(prepareScene).not.toHaveBeenCalled();
+    expect(update.mock.calls[0][0][0].props.sceneSmall).toBeUndefined();
   });
 
   it('never throws when the native side fails', async () => {
@@ -416,5 +419,35 @@ describe('a build without the native widget module', () => {
   it('carries on quietly: no widget deps, nothing started, nothing thrown (Expo Go, or a build made before the widget)', () => {
     expect(nativeWidgetDeps()).toBeNull();
     expect(() => startWidgets()()).not.toThrow();
+  });
+});
+
+describe('the scene behind the home-screen card', () => {
+  const sceneAt = (over: Partial<WidgetInput>, hour = 10) => widgetPropsAt(input(over), at(2026, 10, 9, hour));
+
+  it('shows "ready" with the streak in days before the student has studied today', () => {
+    const p = sceneAt({ streak: 12, lastActive: '2026-10-08' }, 9);
+    expect(p).toMatchObject({ scene: 'ready', headline: '12 days', headlineShort: '12', message: "Ready for today's lesson?" });
+  });
+
+  it('shows "miss" in the evening with Ollie missing the student, never a scolding word', () => {
+    const p = sceneAt({ streak: 12, lastActive: '2026-10-08' }, 20);
+    expect(p).toMatchObject({ scene: 'miss', headline: '12 days', message: 'Miss you already!' });
+    expect(p.note).toMatch(/left/);
+  });
+
+  it('shows "done" once the student has studied today, and "milestone" on a streak length worth a cheer', () => {
+    expect(sceneAt({ streak: 12, lastActive: FRI, daily: { [FRI]: withPath(3, 1) } })).toMatchObject({ scene: 'done', headline: '12 days' });
+    expect(sceneAt({ streak: 10, lastActive: FRI, daily: { [FRI]: withPath(3, 1) } })).toMatchObject({ scene: 'milestone', headline: '10 days', message: '10 days in a row. Amazing!' });
+  });
+
+  it('welcomes back a student who lost a streak, and starts a new student fresh', () => {
+    expect(sceneAt({ streak: 0, longestStreak: 21, lastActive: '2026-09-01' })).toMatchObject({ scene: 'back', headline: 'Welcome back', message: 'Your best was 21 days. Beat it!' });
+    expect(sceneAt({ streak: 0, longestStreak: 0, lastActive: null })).toMatchObject({ scene: 'new', headline: 'Start a streak' });
+  });
+
+  it('says "1 day", and has a scene when signed out', () => {
+    expect(sceneAt({ streak: 1, lastActive: '2026-10-08' }, 9).headline).toBe('1 day');
+    expect(widgetPropsAt(input({ signedIn: false }), at(2026, 10, 9)).scene).toBe('new');
   });
 });

@@ -97,7 +97,7 @@ export default function FormulaLibraryScreen() {
   return (
     <ToolScreen tool="formulas" title="Formula Library" subtitle={`${FORMULAS.length} formulas for your subjects`}>
       <View className="gap-space-md px-gutter">
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search formulas, e.g. ohm, moles, quadratic" label="Search formulas" />
+        <SearchField value={query} onChangeText={setQuery} placeholder="Search formulas, e.g. ohm" label="Search formulas" />
         <Chips
           label="Subjects"
           value={subject}

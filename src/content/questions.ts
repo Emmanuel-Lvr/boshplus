@@ -93,8 +93,16 @@ export function dailyPractice(opts: { academicPath: AcademicPath; subjects: read
   const mine = subjects.filter((id) => getSubject(id)?.academicPath === academicPath);
   const finished = getQuestions({ academicPath, subjects: mine.length ? mine : undefined, lessonIds: doneLessonIds, lessonsOnly: true, seed });
   if (finished.length) return takeRound(finished, batch, size);
-  const firstLesson = getCourses(academicPath).flatMap((c) => courseLessons(c).slice(0, 1))[0];
-  if (firstLesson) return takeRound(getQuestions({ academicPath, lessonIds: [firstLesson.id], lessonsOnly: true, seed }), batch, size);
+  // Nothing finished yet: the first lesson of one of the student's own subjects, then anything tagged to their subjects. Only a
+  // student with no subject that has questions falls back to the path's first course (which, on GCE O/L, is Computer Science:
+  // a Maths student was being asked about operating systems).
+  const courses = getCourses(academicPath);
+  const own = mine.length ? courses.filter((c) => mine.includes(c.subjectId)) : courses;
+  const firstOwn = own.flatMap((c) => courseLessons(c).slice(0, 1))[0];
+  if (firstOwn) return takeRound(getQuestions({ academicPath, lessonIds: [firstOwn.id], lessonsOnly: true, seed }), batch, size);
   const inSubjects = getQuestions({ academicPath, subjects: mine.length ? mine : undefined, seed });
-  return takeRound(inSubjects.length ? inSubjects : getQuestions({ academicPath, seed }), batch, size);
+  if (inSubjects.length) return takeRound(inSubjects, batch, size);
+  const firstAny = courses.flatMap((c) => courseLessons(c).slice(0, 1))[0];
+  if (firstAny) return takeRound(getQuestions({ academicPath, lessonIds: [firstAny.id], lessonsOnly: true, seed }), batch, size);
+  return takeRound(getQuestions({ academicPath, seed }), batch, size);
 }

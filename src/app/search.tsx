@@ -10,7 +10,7 @@ import { searchEverything } from '@/content/search';
 import { thumbnailUrl } from '@/content/videos';
 import { useT } from '@/i18n';
 import { useAcademicPath } from '@/store/academic';
-import { colors, shadowSm } from '@/theme';
+import { colors, FONT_SCALE_CAP, shadowSm } from '@/theme';
 
 import { Image } from 'expo-image';
 
@@ -68,7 +68,7 @@ export default function SearchScreen() {
       <View className="gap-space-md px-space-md pt-space-md">
         <View className="flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-3" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
           <Icon name="search" size={20} color={colors.outline} />
-          <TextInput
+          <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
             value={query}
             onChangeText={setQuery}
             autoFocus

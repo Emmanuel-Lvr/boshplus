@@ -16,7 +16,7 @@ import { useRoomStats, minutesToday } from '@/rooms/store';
 import { totalSec } from '@/rooms/timer';
 import { useAccountId } from '@/rooms/useAccount';
 import { useAcademicStore } from '@/store/academic';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 /** A stable empty list: a selector that returns a new [] every time would never settle. */
 const NO_SUBJECTS: string[] = [];
@@ -207,7 +207,7 @@ export default function StudyRoomLobby() {
             Join a room
           </Text>
           <View className="flex-row items-center gap-space-sm">
-            <TextInput
+            <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
               value={code}
               onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, 8))}
               placeholder="K7M 3QP"

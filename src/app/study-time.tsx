@@ -28,7 +28,7 @@ import { hasReport, weeklyReport } from '@/lib/today';
 import { useSettingsStore } from '@/store/settings';
 import { MAX_DAY_MINUTES, MAX_NOTE, minutesByDay, secOf, useStudyLog } from '@/store/studyLog';
 import { useUserStore } from '@/store/user';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 const INPUT_FONT = { fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 21 } as const;
 const GAP = 3;
@@ -196,8 +196,10 @@ export default function StudyTimeScreen() {
               </View>
             </View>
             <View style={{ height: 14 }}>
-              {map.months.map((m) => (
-                <Text key={`${m.year}-${m.month}`} variant="label-sm" className="text-outline" style={{ position: 'absolute', left: m.column * (cell + GAP) }}>
+              {/* A month that starts fewer than 3 weeks before the next has no room for its name: it is left out. The labels sit on a
+                  fixed grid, so they keep their size whatever the phone's font setting. */}
+              {map.months.filter((m, i) => (map.months[i + 1]?.column ?? Infinity) - m.column >= 3).map((m) => (
+                <Text key={`${m.year}-${m.month}`} variant="label-sm" maxFontSizeMultiplier={1} className="text-outline" style={{ position: 'absolute', left: m.column * (cell + GAP) }}>
                   {new Date(m.year, m.month, 1).toLocaleDateString(locale, { month: 'short' })}
                 </Text>
               ))}
@@ -343,7 +345,7 @@ export default function StudyTimeScreen() {
                     </Pressable>
                   ))}
                 </View>
-                <TextInput
+                <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
                   key={selected}
                   defaultValue={sel?.note ?? ''}
                   onEndEditing={(e) => setNote(selected, e.nativeEvent.text)}

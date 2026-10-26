@@ -3,7 +3,7 @@ import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { colors } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
 export interface AuthFieldProps extends TextInputProps {
   label: string;
@@ -30,7 +30,7 @@ export function AuthField({ label, icon, right, radius = 12, height = 52, onFocu
         <View className="absolute left-4" pointerEvents="none">
           <Icon name={icon} size={20} color={colors['on-surface-variant']} />
         </View>
-        <TextInput
+        <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
           {...input}
           onFocus={(e) => {
             setFocused(true);

@@ -15,7 +15,14 @@ import { FORMULAS } from '@/studytools/formulas/data';
 import { searchFormulas } from '@/studytools/formulas/search';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
-import { filterTools } from '@/studytools/tools';
+import { filterTools, TOOLS } from '@/studytools/tools';
+import { searchElements } from '@/studytools/chemistry/search';
+import { ELEMENTS } from '@/studytools/chemistry/elements';
+import { LANGUAGES } from '@/studytools/code/languages';
+import { questsFor } from '@/studytools/game/lab';
+import { UNIT_CATEGORIES } from '@/studytools/units/data';
+import { questToolHref, startsAWord, sumAnswer, TRY_SEARCHES } from '@/components/studytools/ToolSearch';
+import { dayKey } from '@/lib/progress';
 
 const mockPush = jest.fn();
 const mockDismissTo = jest.fn();
@@ -98,14 +105,13 @@ afterEach(() => {
 });
 
 describe('Study Tools home', () => {
-  it('shows the header and all six tools with their descriptions', () => {
-    const text = screenText(render(<StudyToolsHome />));
-    expect(text).toContain('Study Tools');
-    expect(text).toContain('Your academic toolkit, all in one place.');
-    for (const title of ['Scientific Calculator', 'Periodic Table', 'Unit Converter', 'Formula Library', 'Graph Plotter', 'Chemistry Toolkit']) expect(text).toContain(title);
-    expect(text).toContain('Solve calculations with advanced mathematical functions.');
-    expect(text).toContain('Explore all 118 chemical elements.');
-    expect(text).toContain('Calculate molar masses, moles, and balance equations.');
+  const tile = (r: ReactTestRenderer, title: string) => r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(`${title}.`) && typeof n.props.onPress === 'function')[0];
+
+  it('shows the header and every tool as a tile, each named with what it does', () => {
+    const r = render(<StudyToolsHome />);
+    expect(screenText(r)).toContain('Study Tools');
+    for (const t of TOOLS) expect(tile(r, t.title).props.accessibilityLabel).toContain(t.description);
+    expect(byLabel(r, 'See all your progress')).toBeDefined();
   });
 
   it('has a working back button', () => {
@@ -114,128 +120,120 @@ describe('Study Tools home', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('opens each tool', () => {
+  it('opens each tool from its tile', () => {
     const r = render(<StudyToolsHome />);
-    const expected: [string, string][] = [
-      ['Scientific Calculator', '/study-tools/calculator'],
-      ['Periodic Table', '/study-tools/periodic-table'],
-      ['Unit Converter', '/study-tools/unit-converter'],
-      ['Formula Library', '/study-tools/formulas'],
-      ['Graph Plotter', '/study-tools/graph'],
-      ['Chemistry Toolkit', '/study-tools/chemistry'],
-    ];
-    for (const [title, href] of expected) {
-      const card = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(`${title}.`) && typeof n.props.onPress === 'function')[0];
-      run(() => card.props.onPress());
-      expect(mockPush).toHaveBeenLastCalledWith(href);
+    for (const t of TOOLS) {
+      run(() => tile(r, t.title).props.onPress());
+      expect(mockPush).toHaveBeenLastCalledWith(t.href);
     }
   });
 
-  it('searches by name, description and keyword, with a clear button and an empty state', () => {
-    const r = render(<StudyToolsHome />);
-    type(r, 'Search tools', 'molar');
-    let text = screenText(r);
-    expect(text).toContain('Chemistry Toolkit');
-    expect(text).not.toContain('Graph Plotter');
-    type(r, 'Search tools', 'zzzz');
-    text = screenText(r);
-    expect(text).toContain('No tools match');
-    pressableText(r, 'Clear search');
-    expect(screenText(r)).toContain('Graph Plotter');
-    type(r, 'Search tools', 'plot');
-    press(r, 'Clear search');
-    expect(screenText(r)).toContain('Scientific Calculator');
+  it('shows one true fact on the tiles, worked out from the data', () => {
+    const text = screenText(render(<StudyToolsHome />));
+    for (const fact of [`${ELEMENTS.length} ELEMENTS`, String(FORMULAS.length), `${UNIT_CATEGORIES.length} TYPES`, `${LANGUAGES.length} LANGUAGES RUN`, 'BASIC & SCIENTIFIC', 'Sodium', '= 18.02 g/mol']) expect(text).toContain(fact);
   });
 
-  it('filters by category immediately, and the filters scroll sideways', () => {
+  it('fades the tools outside a category without taking them away, with a count on each chip', () => {
     const r = render(<StudyToolsHome />);
+    const text = screenText(r);
+    for (const label of ['All · 8', 'Mathematics · 3', 'Chemistry · 3', 'Physics · 2', 'Engineering · 2', 'Coding · 1', 'General · 3']) expect(text).toContain(label);
     press(r, 'Chemistry · 3');
-    let text = screenText(r);
-    expect(text).toContain('Periodic Table');
-    expect(text).toContain('Chemistry Toolkit');
-    expect(text).not.toContain('Graph Plotter');
-    press(r, 'General · 3');
-    text = screenText(r);
-    expect(text).toContain('Scientific Calculator');
-    expect(text).toContain('Unit Converter');
-    expect(text).not.toContain('Periodic Table');
+    expect(tile(r, 'Periodic Table').props.accessibilityLabel).not.toContain('Not in this category');
+    expect(tile(r, 'Chemistry Toolkit').props.accessibilityLabel).not.toContain('Not in this category');
+    expect(tile(r, 'Graph Plotter').props.accessibilityLabel).toContain('Not in this category');
     const strip = r.root.findAll((n) => n.props.accessibilityLabel === 'Tool categories' && n.props.horizontal === true);
     expect(strip.length).toBeGreaterThan(0);
   });
 
-  it('only shows Favourites and the resume card once there is something behind them', () => {
+  it('only shows Continue once a tool has been used, and opens it', () => {
     const r = render(<StudyToolsHome />);
-    expect(screenText(r)).not.toContain('Favourites');
-    expect(screenText(r)).not.toContain('Continue');
-    press(r, 'Add Graph Plotter to favourites');
-    expect(useStudyToolsStore.getState().favoriteTools).toEqual(['graph']);
-    expect(screenText(r)).toContain('Favourites');
-    run(() => useStudyToolsStore.getState().markToolUsed('calculator'));
-    expect(screenText(r)).toContain('Continue');
-    expect(byLabel(r, 'Continue where you left off: Scientific Calculator')).toBeDefined();
-    press(r, 'Remove Graph Plotter from favourites');
-    expect(useStudyToolsStore.getState().favoriteTools).toEqual([]);
-  });
-
-  it('continues with the tool used last, and lists the ones before it as recent', () => {
+    expect(screenText(r)).not.toContain('CONTINUE');
     run(() => {
-      for (const id of ['formulas', 'chemistry', 'graph'] as const) useStudyToolsStore.getState().markToolUsed(id);
+      for (const id of ['formulas', 'graph'] as const) useStudyToolsStore.getState().markToolUsed(id);
     });
-    const r = render(<StudyToolsHome />);
     press(r, 'Continue where you left off: Graph Plotter');
     expect(mockPush).toHaveBeenLastCalledWith('/study-tools/graph');
-    const text = screenText(r);
-    expect(text).toContain('Recently used');
-    expect(byLabel(r, 'Open Chemistry Toolkit')).toBeDefined();
-    expect(byLabel(r, 'Open Formula Library')).toBeDefined();
   });
 
-  it('shows one true fact on each card', () => {
-    const text = screenText(render(<StudyToolsHome />));
-    for (const fact of ['118 elements', `${FORMULAS.length} formulas`, '15 categories', 'Up to 6 functions', '3 calculators', 'Basic & scientific']) expect(text).toContain(fact);
-  });
-
-  it('shows how many tools are in each category, and how many were found', () => {
+  it('searches tools, formulas and elements in groups, with an empty state and a clear button', () => {
     const r = render(<StudyToolsHome />);
-    const text = screenText(r);
-    for (const label of ['All · 8', 'Mathematics · 3', 'Chemistry · 3', 'Physics · 2', 'Engineering · 2', 'Coding · 1', 'General · 3']) expect(text).toContain(label);
-    expect(text).toContain('All tools · 8');
     type(r, 'Search tools', 'molar');
-    expect(screenText(r)).toContain('1 tool found');
+    let text = screenText(r);
+    expect(text).toContain('TOOLS · 1');
+    expect(text).toContain('Chemistry Toolkit');
+    expect(text).toContain('FORMULAS');
+    expect(text).not.toContain('Graph Plotter');
+    type(r, 'Search tools', 'zzzz');
+    expect(screenText(r)).toContain('Nothing for “zzzz”');
+    pressableText(r, 'Clear search');
+    expect(byLabel(r, 'Search tools').props.value).toBe('');
+    expect(tile(r, 'Graph Plotter')).toBeDefined();
   });
 
-  it('suggests searches that find something to a new student, and hides them while searching', () => {
+  it('opens a formula and an element straight from the results', () => {
+    const r = render(<StudyToolsHome />);
+    type(r, 'Search tools', 'Na');
+    const sodium = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Sodium, Na') && typeof n.props.onPress === 'function')[0];
+    run(() => sodium.props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/element', params: { number: '11' } });
+    type(r, 'Search tools', 'quadratic');
+    const first = searchFormulas({ query: 'quadratic', level: 'GCE_AL' })[0];
+    const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(`${first.name},`) && typeof n.props.onPress === 'function')[0];
+    run(() => row.props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/formula', params: { id: first.id } });
+  });
+
+  it('matches formulas by the start of a word, and a one- or two-letter search as a whole word', () => {
+    expect(startsAWord('discriminant nature of roots', 'na')).toBe(false);
+    expect(startsAWord("ohm's law", 'ohm')).toBe(true);
+    expect(startsAWord('molar mass', 'mass mol')).toBe(true);
+    expect(startsAWord('ph of a solution', 'ph')).toBe(true);
+    const r = render(<StudyToolsHome />);
+    type(r, 'Search tools', 'Na');
+    expect(screenText(r)).not.toContain('FORMULAS');
+    expect(screenText(r)).toContain('ELEMENTS · 1');
+  });
+
+  it('answers a sum typed in the search, copies it and opens it in the calculator', async () => {
+    const r = render(<StudyToolsHome />);
+    type(r, 'Search tools', '2^10');
+    expect(screenText(r)).toContain('ANSWER');
+    expect(screenText(r)).toContain('= 1024');
+    pressableText(r, 'COPY');
+    await flush();
+    expect(mockCopy).toHaveBeenCalledWith('1024');
+    pressableText(r, 'OPEN IN CALCULATOR');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/calculator', params: { expr: '2^10' } });
+    // ASCII * and / work too; a bare number or a word is not a sum.
+    expect(sumAnswer('2*3+4', 'deg')).toBe(10);
+    expect(sumAnswer('15 × 240 ÷ 100', 'deg')).toBe(36);
+    expect(sumAnswer('42', 'deg')).toBeNull();
+    expect(sumAnswer('-5', 'deg')).toBeNull();
+    expect(sumAnswer('molar mass', 'deg')).toBeNull();
+    expect(sumAnswer('5 ÷ 0', 'deg')).toBeNull();
+  });
+
+  it('suggests searches to a new student, each of which finds something', () => {
     const r = render(<StudyToolsHome />);
     press(r, 'Search for molar mass');
     expect(byLabel(r, 'Search tools').props.value).toBe('molar mass');
     expect(screenText(r)).toContain('Chemistry Toolkit');
-    expect(screenText(r)).not.toContain('Try:');
-    for (const s of ['molar mass', 'quadratic', 'celsius', 'ohm', 'plot']) expect(filterTools({ query: s }).length + searchFormulas({ query: s }).length).toBeGreaterThan(0);
+    for (const s of TRY_SEARCHES) expect(sumAnswer(s, 'deg') !== null || filterTools({ query: s }).length + searchFormulas({ query: s }).length + searchElements(s).length > 0).toBe(true);
   });
 
   it('leaves the suggestions out once there is a tool to continue with', () => {
     run(() => useStudyToolsStore.getState().markToolUsed('graph'));
-    const text = screenText(render(<StudyToolsHome />));
-    expect(text).not.toContain('Try:');
-    expect(text).toContain('Continue');
+    const r = render(<StudyToolsHome />);
+    expect(byLabel(r, 'Search for molar mass')).toBeUndefined();
+    expect(screenText(r)).toContain('CONTINUE');
   });
 
-  it('has a quick calculation that answers as you type and opens the calculator with it', () => {
+  it('points out a quest that a search would help with today', () => {
+    const quest = questsFor(dayKey()).find((q) => q.id !== 'trial')!;
+    const tool = TOOLS.find((t) => t.href === questToolHref(quest.href))!;
     const r = render(<StudyToolsHome />);
-    expect(screenText(r)).not.toContain('= 36');
-    type(r, 'Quick calculation', '15 × 240 ÷ 100');
-    expect(screenText(r)).toContain('= 36');
-    press(r, 'Open this calculation in the calculator');
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/calculator', params: { expr: '15 × 240 ÷ 100' } });
-    // ASCII * and / work too, and a bare number is not "an answer".
-    type(r, 'Quick calculation', '2*3+4');
-    expect(screenText(r)).toContain('= 10');
-    type(r, 'Quick calculation', '42');
-    expect(screenText(r)).not.toContain('= 42');
-    type(r, 'Quick calculation', '5 ÷ 0');
-    expect(screenText(r)).toContain('Cannot divide by zero.');
-    press(r, 'Clear the quick calculation');
-    expect(byLabel(r, 'Quick calculation').props.value).toBe('');
+    type(r, 'Search tools', tool.title);
+    expect(screenText(r)).toContain(quest.title);
   });
 });
 

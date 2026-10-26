@@ -5,6 +5,7 @@ import {
   Animation,
   aspectRatio,
   background,
+  clipped,
   clipShape,
   contentTransition,
   containerBackground,
@@ -14,25 +15,25 @@ import {
   lineLimit,
   minimumScaleFactor,
   multilineTextAlignment,
-  opacity,
   offset,
+  opacity,
   padding,
   progressViewStyle,
   resizable,
+  shadow,
   shapes,
   symbolEffect,
   widgetAccentedRenderingMode,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
-import type { SFSymbol } from 'sf-symbols-typescript';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { OllieWidgetProps } from './snapshot';
 
 /**
- * Professor Ollie's home-screen widgets, drawn to the user's Stitch board "Professor Ollie Gamified Home-Screen Widgets & Live
- * Activities": small and medium cards in four tints (lavender quest, green victory, orange flame-at-risk, purple fresh start) and
- * the lock-screen gadgets. iOS (WidgetKit) draws them from the props the app sends (see `sync.ts`); tapping opens the app at
+ * Professor Ollie's home-screen widgets: small and medium cards that are each a full picture of Ollie (a scene for the moment of the
+ * day: reading in a hammock, surfing a book, waiting at a rainy window...), with the streak, one line from Ollie and the week written
+ * over it, plus the lock-screen gadgets. iOS (WidgetKit) draws them from the props the app sends (see `sync.ts`); tapping opens the app at
  * `props.url`. (The board's Live Activity needs a timed "boss arena" the app does not have, so it is not built.)
  *
  * The code inside the `'widget'` function runs in a separate, tiny runtime: it cannot use hooks, state, anything declared outside
@@ -46,7 +47,6 @@ const ollieWidget = (props: OllieWidgetProps, environment: WidgetEnvironment) =>
   'widget';
 
   const family = environment.widgetFamily;
-  const dark = environment.colorScheme === 'dark';
 
   // ---------------------------------------------------------------- lock-screen gadgets
   // The lock screen draws these in one tinted colour and gives them their own background, so they use no colour of their own: what
@@ -108,202 +108,89 @@ const ollieWidget = (props: OllieWidgetProps, environment: WidgetEnvironment) =>
   }
 
   // ---------------------------------------------------------------- the home-screen cards
-  // One tint per mood: the card's fill (top to bottom), the accent (button, small labels), and the darker lip under the button.
-  const tones = {
-    lavender: { acc: '#183CE6', lip: '#1330B5', top: '#FCF8FF', bottom: '#F1F0FF', text: '#183CE6', label: '#5E25E1', dTop: '#1B1C3A', dBottom: '#14152B' },
-    green: { acc: '#059669', lip: '#046B4C', top: '#F2FDF5', bottom: '#E6F9EC', text: '#047857', label: '#047857', dTop: '#12301F', dBottom: '#0E2217' },
-    orange: { acc: '#E04F0A', lip: '#B03F06', top: '#FFF7ED', bottom: '#FFEDD5', text: '#C2410C', label: '#B45309', dTop: '#331C0F', dBottom: '#26150B' },
-    neutral: { acc: '#7E22CE', lip: '#5422B8', top: '#FAF5FF', bottom: '#F3E8FF', text: '#7E22CE', label: '#7E22CE', dTop: '#25173A', dBottom: '#1B1230' },
-  };
-  const t = tones[props.tone] ?? tones.lavender;
-  const c = {
-    ink: dark ? '#F1F2FF' : '#191930',
-    muted: dark ? '#B4B8D6' : '#5F6075',
-    text: dark ? (props.tone === 'lavender' ? '#9FAEFF' : props.tone === 'orange' ? '#FF9D5C' : props.tone === 'green' ? '#4ADE9F' : '#C99BFF') : t.text,
-    label: dark ? (props.tone === 'orange' ? '#FFB27A' : props.tone === 'green' ? '#6EE7B7' : props.tone === 'neutral' ? '#D8B4FE' : '#C4B5FF') : t.label,
-    chipOff: dark ? '#2E3262' : '#DAD6F5',
-    chipFuture: dark ? '#23264B' : '#ECE9FB',
-    noteBg: dark ? '#FFFFFF1A' : '#FFFFFFCC',
-    flameBg: dark ? '#3A2A12' : '#FFEFD9',
-    flame: dark ? '#FFB05A' : '#B45309',
-    green: '#059669',
-    orange: '#FF8F1F',
-    gold: '#FDC73A',
-    goldInk: '#4A3600',
-    amber: '#F5A524',
-  };
+  // The card IS a picture: a scene with Ollie (one per moment of the day), with the streak and Ollie's line written over its calm,
+  // deep-coloured side. The colour under each scene matches the picture's empty corner, so the card looks right while the picture
+  // loads, and the words stay readable if it never does.
+  const base = { done: '#08085C', ready: '#00297F', miss: '#170562', new: '#0F077E', back: '#7B046C', milestone: '#01075E' }[props.scene] ?? '#0F077E';
+  const orange = '#FFB547';
+  const white = '#FFFFFF';
+  const soft = '#E4E6FF';
+  // A soft dark glow behind each word, so a busy part of a picture never swallows it.
+  const glow = shadow({ radius: 6, color: '#00000099' });
   const small = family === 'systemSmall';
-  const done = props.mood === 'done';
-
-  // Ollie, full length: the whole mascot, big enough to read as a character, on a soft glow of the card's colour. He stays in full
-  // colour even when the home screen is tinted.
-  const avatar = (width: number, height: number) =>
-    props.image ? (
-      <ZStack modifiers={[frame({ width, height })]}>
-        <Rectangle modifiers={[frame({ width: width * 0.86, height: width * 0.86 }), foregroundStyle(`${t.acc}${dark ? '33' : '22'}`), clipShape('circle')]} />
-        <Rectangle modifiers={[frame({ width: width * 0.6, height: width * 0.07 }), foregroundStyle(dark ? '#00000066' : '#1919301F'), clipShape('ellipse'), offset({ x: 0, y: height * 0.46 })]} />
-        <Image uiImage={props.image} modifiers={[resizable(), widgetAccentedRenderingMode('fullColor'), aspectRatio({ contentMode: 'fit' }), frame({ width, height }), accessibilityLabel('Professor Ollie')]} />
-        {done ? <Image systemName="sparkle" size={width * 0.15} color={c.gold} modifiers={[symbolEffect({ effect: 'pulse' }), offset({ x: width * 0.38, y: -height * 0.34 })]} /> : null}
-        {done ? <Image systemName="sparkle" size={width * 0.1} color={c.gold} modifiers={[symbolEffect({ effect: 'pulse' }), offset({ x: -width * 0.4, y: -height * 0.1 })]} /> : null}
-      </ZStack>
-    ) : (
-      <Image systemName="graduationcap.fill" size={width * 0.55} color={c.amber} modifiers={[frame({ width, height })]} />
-    );
-
-  // The streak, the hero of the card: a big flame and number in a tinted block (green once today is safe, solid orange when at risk).
-  const streakBadge = (size: number, short = false) => {
-    if (!props.streakLabel) return <Spacer />;
-    const style = props.streakStyle;
-    const solid = style === 'check' || style === 'risk';
-    const fg = solid ? '#FFFFFF' : style === 'muted' ? c.muted : c.flame;
-    const bg = style === 'check' ? c.green : style === 'risk' ? '#E04F0A' : style === 'muted' ? c.chipOff : c.flameBg;
-    const caption = short ? props.streakCaptionShort : props.streakCaption;
-    return (
-      <HStack
-        spacing={size * 0.16}
-        modifiers={[padding({ horizontal: size * 0.34, vertical: size * 0.13 }), background(bg, shapes.roundedRectangle({ cornerRadius: size * 0.55 })), accessibilityLabel(`${props.streak} day streak`)]}
-      >
-        <Image systemName={style === 'muted' ? 'flame' : 'flame.fill'} size={size * 0.95} color={solid ? '#FFFFFF' : style === 'muted' ? c.muted : c.orange} modifiers={style === 'risk' ? [symbolEffect({ effect: 'pulse' })] : style === 'flame' ? [symbolEffect({ effect: 'breathe', style: 'pulse' })] : []} />
-        <VStack alignment="leading" spacing={-2}>
-          <Text modifiers={[font({ size, weight: 'heavy', design: 'rounded' }), foregroundStyle(fg), lineLimit(1), minimumScaleFactor(0.6), contentTransition('numericText'), animation(Animation.bouncy(), props.streak)]}>{String(props.streak)}</Text>
-          <Text modifiers={[font({ size: Math.max(7, size * 0.3), weight: 'heavy', design: 'rounded' }), foregroundStyle(fg), lineLimit(1), minimumScaleFactor(0.7)]}>{caption}</Text>
-        </VStack>
-      </HStack>
-    );
-  };
-
-  // Today's three missions, each its own little disc with its own icon: a book for the lesson, a bolt for the questions (the disc
-  // fills from the bottom as they are answered) and a flame for the streak. A finished one turns into a solid green disc.
-  const missionIcons = { lesson: 'book.fill', questions: 'bolt.fill', streak: 'flame.fill' } as const;
-  const missionNames = { lesson: 'lesson', questions: 'practice questions', streak: 'streak' } as const;
-  const missionRings = (size: number) => (
-    <HStack spacing={3} modifiers={[accessibilityLabel(`${props.missionsDone} of ${props.missionsTotal} daily missions done`)]}>
-      {props.missions.map((m) =>
-        m.done ? (
-          <ZStack key={m.id} modifiers={[frame({ width: size, height: size }), background(c.green, shapes.circle()), accessibilityLabel(`${missionNames[m.id]} done`)]}>
-            <Image systemName={missionIcons[m.id]} size={size * 0.46} color="#FFFFFF" />
-          </ZStack>
-        ) : (
-          <ZStack key={m.id} modifiers={[frame({ width: size, height: size }), clipShape('circle'), accessibilityLabel(`${missionNames[m.id]} to do`)]}>
-            <Rectangle modifiers={[frame({ width: size, height: size }), foregroundStyle(c.chipOff)]} />
-            <VStack spacing={0}>
-              <Spacer />
-              <Rectangle modifiers={[frame({ width: size, height: Math.max(0, size * m.fraction) }), foregroundStyle(`${t.acc}66`), animation(Animation.smooth({ duration: 0.8 }), m.fraction)]} />
-            </VStack>
-            <Image systemName={missionIcons[m.id]} size={size * 0.44} color={c.muted} />
-          </ZStack>
-        ),
-      )}
-    </HStack>
+  const picture = small ? props.sceneSmall : props.sceneMedium;
+  const rootMods = [frame({ maxWidth: 10000, maxHeight: 10000 }), containerBackground(base, 'widget'), widgetURL(props.url)];
+  const scene = picture ? (
+    // On the small card the picture sits lower, so the number and the line fall in its empty sky, not on Ollie's cap; the gap it leaves
+    // at the top is the colour of that sky, and `sky` below fades the seam away.
+    <Image uiImage={picture} modifiers={[resizable(), widgetAccentedRenderingMode('fullColor'), aspectRatio({ contentMode: 'fill' }), frame({ maxWidth: 10000, maxHeight: 10000 }), offset({ x: 0, y: small ? 34 : 0 }), clipped(), accessibilityLabel('Professor Ollie')]} />
+  ) : (
+    <Rectangle modifiers={[foregroundStyle({ type: 'linearGradient', colors: [base, '#000000'], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } })]} />
   );
-
-  // The same three missions as tiny dots, for the small widget.
-  const missionDots = (
-    <HStack spacing={3}>
-      {props.missions.map((m) => (
-        <Rectangle key={m.id} modifiers={[frame({ width: 8, height: 8 }), foregroundStyle(m.done ? c.green : c.chipOff), clipShape('circle')]} />
-      ))}
-    </HStack>
-  );
-
-  // The tactile button: a rounded block with a darker lip under it. Victory's amber "Bonus Practice" button on the medium card sits
-  // flat, with no lip; the others keep it. Amber takes dark text, since white on amber is too faint to read.
-  const button = (label: string, size: number, vPad: number, extra?: { xp?: string; icon?: SFSymbol; amber?: boolean; flat?: boolean }) => {
-    const fill = extra?.amber ? c.amber : t.acc;
-    const ink = extra?.amber ? '#3B2A00' : '#FFFFFF';
-    const face = (
-      <HStack spacing={4} modifiers={[padding({ vertical: vPad, horizontal: 8 }), background(fill, shapes.roundedRectangle({ cornerRadius: 14 }))]}>
-        <Spacer />
-        <Text modifiers={[font({ size, weight: 'heavy', design: 'rounded' }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.7)]}>{label}</Text>
-        {extra?.xp ? <Text modifiers={[font({ size: 9, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.goldInk), padding({ horizontal: 5, vertical: 1.5 }), background(c.gold, shapes.roundedRectangle({ cornerRadius: 5 }))]}>{extra.xp}</Text> : null}
-        {extra?.icon ? <Image systemName={extra.icon} size={size - 1} color={ink} /> : null}
-        <Spacer />
-      </HStack>
-    );
-    // The lip is a darker rounded block peeking out 3pt below the face (a shadow would also draw under the label).
-    return extra?.flat ? face : <VStack spacing={0} modifiers={[padding({ bottom: 3 }), background(extra?.amber ? '#C77F0A' : t.lip, shapes.roundedRectangle({ cornerRadius: 14 }))]}>{face}</VStack>;
-  };
-
-  // The week under Ollie, Monday to Sunday, a letter on each circle: green for a day studied, orange for today, pale for a day missed
-  // and paler still for the days to come.
-  const todayAt = props.week.findIndex((d) => d.today);
-  const week = (
-    <HStack spacing={1}>
-      {props.week.map((day, i) => {
-        const future = todayAt >= 0 && i > todayAt;
-        const lit = day.on || day.today;
-        return (
-          <ZStack key={i} modifiers={[frame({ width: 14, height: 14 }), background(day.on ? c.green : day.today ? c.orange : future ? c.chipFuture : c.chipOff, shapes.circle())]}>
-            <Text modifiers={[font({ size: 8, weight: 'heavy', design: 'rounded' }), foregroundStyle(lit ? '#FFFFFF' : c.muted)]}>{day.d}</Text>
-          </ZStack>
-        );
-      })}
-    </HStack>
-  );
-
-  const cardFill = { type: 'linearGradient' as const, colors: dark ? [t.dTop, t.dBottom] : [t.top, t.bottom], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } };
-  const rootMods = [frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }), containerBackground(cardFill, 'widget'), widgetURL(props.url)];
-  const eyebrow = (icon: SFSymbol, text: string, size: number) => (
-    <HStack spacing={4}>
-      <Image systemName={icon} size={size + 1} color={c.text} />
-      <Text modifiers={[font({ size, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.text), lineLimit(1), minimumScaleFactor(0.7)]}>{text}</Text>
-      <Spacer />
-    </HStack>
+  // Solid sky colour over the top fifth of the small card, fading out by two fifths: hides where the lowered picture starts.
+  const sky = <Rectangle modifiers={[foregroundStyle({ type: 'linearGradient', colors: [base, base, `${base}00`], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 0.4 } })]} />;
+  const streakOn = props.streak > 0;
+  const flame = (size: number) => (
+    <Image systemName={streakOn ? 'flame.fill' : 'flame'} size={size} color={orange} modifiers={[glow, streakOn ? symbolEffect({ effect: 'breathe', style: 'pulse' }) : symbolEffect({ effect: 'pulse' })]} />
   );
 
   if (small) {
     return (
       <ZStack alignment="top" modifiers={rootMods}>
-        <VStack alignment="leading" spacing={3} modifiers={[padding({ top: 11, bottom: 10, horizontal: 12 }), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
+        {scene}
+        {picture ? sky : null}
+        <VStack spacing={1} modifiers={[padding({ top: 10, horizontal: 10 }), frame({ maxWidth: 10000, alignment: 'top' }), accessibilityLabel(`${props.headline}. ${props.message}`)]}>
           <HStack spacing={4}>
-            {avatar(56, 58)}
-            <Spacer />
-            <VStack alignment="trailing" spacing={4}>
-              {streakBadge(22, true)}
-              {props.missions.length > 0 ? missionDots : null}
-            </VStack>
+            {flame(22)}
+            <Text modifiers={[font({ size: 28, weight: 'heavy', design: 'rounded' }), foregroundStyle(orange), lineLimit(1), minimumScaleFactor(0.5), glow, contentTransition('numericText'), animation(Animation.bouncy(), props.streak)]}>{props.headlineShort}</Text>
           </HStack>
-          <Spacer />
-          {eyebrow(props.smallEyebrowIcon, props.smallEyebrow, 10)}
-          <Text modifiers={[font({ size: 12, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.ink), lineLimit(2), minimumScaleFactor(0.75), multilineTextAlignment('leading')]}>{props.smallTitle}</Text>
-          {button(props.smallCta, 12, 5, { icon: props.smallCtaIcon, amber: done })}
+          <Text modifiers={[font({ size: 13, weight: 'bold', design: 'rounded' }), foregroundStyle(white), lineLimit(2), minimumScaleFactor(0.75), multilineTextAlignment('center'), glow]}>{props.message}</Text>
         </VStack>
       </ZStack>
     );
   }
 
-  return (
-    <ZStack alignment="top" modifiers={rootMods}>
-      <HStack spacing={9} modifiers={[padding({ top: 10, bottom: 10, horizontal: 12 }), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
-        <VStack spacing={4}>
-          {avatar(98, 108)}
-          {props.week.length > 0 ? week : null}
-        </VStack>
-        <VStack alignment="leading" spacing={3}>
-          <HStack spacing={6}>
-            {streakBadge(25)}
-            <Spacer />
-            {props.missions.length > 0 ? (
-              missionRings(25)
-            ) : props.cardIcon ? (
-              <ZStack modifiers={[frame({ width: 36, height: 36 }), background(dark ? '#4A3A12' : '#FEF3C7', shapes.roundedRectangle({ cornerRadius: 12 }))]}>
-                <Image systemName={props.cardIcon} size={18} color={c.amber} />
-              </ZStack>
-            ) : null}
-          </HStack>
-          {eyebrow(props.eyebrowIcon, props.eyebrow, 10)}
-          <Text modifiers={[font({ size: 14, weight: 'heavy', design: 'rounded' }), foregroundStyle(c.ink), lineLimit(props.cardNote ? 1 : 2), minimumScaleFactor(0.7), multilineTextAlignment('leading')]}>{props.cardTitle}</Text>
-          {props.cardNote ? (
-            <HStack spacing={4} modifiers={[padding({ horizontal: 6, vertical: 3 }), background(c.noteBg, shapes.roundedRectangle({ cornerRadius: 8 }))]}>
-              {props.cardNoteIcon ? <Image systemName={props.cardNoteIcon} size={9} color={c.label} /> : null}
-              <Text modifiers={[font({ size: 10, weight: 'bold' }), foregroundStyle(c.label), lineLimit(1), minimumScaleFactor(0.7)]}>{props.cardNote}</Text>
-              <Spacer />
-            </HStack>
-          ) : null}
-          <Spacer />
-          {button(props.cta, 12, 6, { xp: props.ctaXp, icon: props.ctaIcon, amber: done, flat: done })}
-        </VStack>
+  // The week, Monday to Sunday: a letter over each day, and in an orange bar a tick for each day studied (a hollow ring for today
+  // while it is still open, a faint dot for the rest).
+  const todayAt = props.week.findIndex((d) => d.today);
+  const week = (
+    <VStack alignment="leading" spacing={3} modifiers={[accessibilityLabel(`${props.week.filter((d) => d.on).length} days studied this week`)]}>
+      <HStack spacing={0}>
+        {props.week.map((day, i) => (
+          <Text key={i} modifiers={[frame({ width: 21 }), font({ size: 10, weight: 'heavy', design: 'rounded' }), foregroundStyle(day.today ? orange : soft), glow]}>{day.d}</Text>
+        ))}
       </HStack>
+      <HStack spacing={0} modifiers={[padding({ vertical: 3 }), background('#FF9F1C', shapes.capsule())]}>
+        {props.week.map((day, i) => (
+          <ZStack key={i} modifiers={[frame({ width: 21, height: 15 })]}>
+            {day.on ? (
+              <Image systemName="checkmark" size={11} color={white} />
+            ) : i === todayAt ? (
+              <Rectangle modifiers={[frame({ width: 9, height: 9 }), foregroundStyle('#FFFFFFCC'), clipShape('circle')]} />
+            ) : (
+              <Rectangle modifiers={[frame({ width: 5, height: 5 }), foregroundStyle('#FFFFFF66'), clipShape('circle')]} />
+            )}
+          </ZStack>
+        ))}
+      </HStack>
+    </VStack>
+  );
+
+  return (
+    <ZStack alignment="leading" modifiers={rootMods}>
+      {scene}
+      <VStack alignment="leading" spacing={3} modifiers={[padding({ top: 14, bottom: 13, leading: 16 }), frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' })]}>
+        <HStack spacing={5} modifiers={[accessibilityLabel(props.headline)]}>
+          {flame(26)}
+          <Text modifiers={[font({ size: 30, weight: 'heavy', design: 'rounded' }), foregroundStyle(orange), lineLimit(1), minimumScaleFactor(0.55), glow, contentTransition('numericText'), animation(Animation.bouncy(), props.streak)]}>{props.headline}</Text>
+        </HStack>
+        <Text modifiers={[frame({ maxWidth: 165, alignment: 'leading' }), font({ size: 14, weight: 'bold', design: 'rounded' }), foregroundStyle(white), lineLimit(2), minimumScaleFactor(0.75), multilineTextAlignment('leading'), glow]}>{props.message}</Text>
+        {props.note ? (
+          <Text modifiers={[frame({ maxWidth: 165, alignment: 'leading' }), font({ size: 11, weight: 'heavy', design: 'rounded' }), foregroundStyle(orange), lineLimit(1), minimumScaleFactor(0.7), glow]}>{props.note}</Text>
+        ) : null}
+        <Spacer />
+        {props.week.length > 0 ? week : null}
+      </VStack>
     </ZStack>
   );
 };

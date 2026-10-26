@@ -18,7 +18,7 @@ import { useDebounced, useFeed } from '@/community/useFeed';
 import { useT } from '@/i18n';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { useProgress } from '@/store/user';
-import { colors, shadowMd, shadowSm } from '@/theme';
+import { colors, FONT_SCALE_CAP, shadowMd, shadowSm } from '@/theme';
 import { CommunityBar, type CommunityTab } from './CommunitySwitch';
 import { Avatar, ForumProblem, LevelBadge, LikeButton, PostSkeleton, StatusBadge, TopicTag, useReauth } from './parts';
 
@@ -110,7 +110,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: CommunityTab) => void })
             <View pointerEvents="none" className="absolute left-3.5 z-10">
               <Icon name="search" size={20} color={colors['on-surface-variant']} />
             </View>
-            <TextInput
+            <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
               value={query}
               onChangeText={setQuery}
               placeholder={t('forum.searchPlaceholder')}

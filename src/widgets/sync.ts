@@ -9,7 +9,7 @@ import { usePapersStore } from '@/store/papers';
 import { useSessionStore } from '@/store/session';
 import { useUserStore } from '@/store/user';
 
-import { widgetTimeline, type OllieWidgetProps, type TimelineEntry, type WidgetInput, type WidgetPose } from './snapshot';
+import { widgetTimeline, type OllieWidgetProps, type TimelineEntry, type WidgetInput, type WidgetScene } from './snapshot';
 
 /**
  * Keeps the home-screen widget in step with the app. The widget is drawn by iOS from a schedule of snapshots that the app hands
@@ -25,8 +25,8 @@ export interface WidgetDeps {
   update: (entries: { date: Date; props: OllieWidgetProps }[]) => void;
   /** Where Ollie's pictures can be put for the widget to read; empty when the phone cannot share files with a widget. */
   directory: string;
-  /** Puts Ollie's picture where the widget can read it and gives its file URL; undefined when it could not. */
-  prepareImage: (pose: WidgetPose, directory: string) => Promise<string | undefined>;
+  /** Puts a scene picture (a card size and a scene) where the widget can read it and gives its file URL; undefined when it could not. */
+  prepareScene: (size: 'small' | 'medium', scene: WidgetScene, directory: string) => Promise<string | undefined>;
   now: () => Date;
 }
 
@@ -63,12 +63,14 @@ export function syncWidget(deps: WidgetDeps): Promise<void> {
     try {
       const now = deps.now();
       const entries: TimelineEntry[] = widgetTimeline(readWidgetInput(), now);
-      const images = new Map<WidgetPose, string | undefined>();
+      // Each scene's two pictures are copied once, however many entries of the schedule show it.
+      const scenes = new Map<WidgetScene, { small?: string; medium?: string }>();
       for (const { props } of entries) {
-        if (!deps.directory || images.has(props.pose)) continue;
-        images.set(props.pose, await deps.prepareImage(props.pose, deps.directory));
+        if (!deps.directory || scenes.has(props.scene)) continue;
+        const [small, medium] = await Promise.all([deps.prepareScene('small', props.scene, deps.directory), deps.prepareScene('medium', props.scene, deps.directory)]);
+        scenes.set(props.scene, { small, medium });
       }
-      deps.update(entries.map(({ date, props }) => ({ date, props: { ...props, image: images.get(props.pose) } })));
+      deps.update(entries.map(({ date, props }) => ({ date, props: { ...props, sceneSmall: scenes.get(props.scene)?.small, sceneMedium: scenes.get(props.scene)?.medium } })));
     } catch (error) {
       if (__DEV__ && process.env.NODE_ENV !== 'test') console.warn('[widgets] could not update the widget:', error);
     }
@@ -95,8 +97,8 @@ export function nativeWidgetDeps(): WidgetDeps | null {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { widgetsDirectory } = require('expo-widgets') as { widgetsDirectory?: string | null };
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { prepareOllieImage } = require('./images') as typeof import('./images');
-    return { update: (entries) => widget.updateTimeline(entries), directory: widgetsDirectory ?? '', prepareImage: prepareOllieImage, now: () => new Date() };
+    const { prepareSceneImage } = require('./images') as typeof import('./images');
+    return { update: (entries) => widget.updateTimeline(entries), directory: widgetsDirectory ?? '', prepareScene: prepareSceneImage, now: () => new Date() };
   } catch (error) {
     if (__DEV__ && process.env.NODE_ENV !== 'test') console.log('[widgets] no widget in this build (a development build is needed):', error instanceof Error ? error.message : error);
     return null;

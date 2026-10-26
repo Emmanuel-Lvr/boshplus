@@ -47,7 +47,8 @@ function CountdownRing({ days }: { days: number }) {
         <Text variant="display-hero" className="text-primary" style={{ lineHeight: 46 }}>
           {days.toLocaleString('en-US')}
         </Text>
-        <Text variant="label-sm" weight="800" className="mt-1 uppercase text-outline" style={{ letterSpacing: 1.5 }}>
+        {/* Inside a fixed ring: it may grow a little with the font setting, never past the ring. */}
+        <Text variant="label-sm" weight="800" maxFontSizeMultiplier={1.1} className="mt-1 uppercase text-outline" style={{ letterSpacing: 1.5 }}>
           {days === 1 ? 'Day to go' : 'Days to go'}
         </Text>
       </View>
@@ -151,10 +152,11 @@ export default function ExamTargetScreen() {
                 accessibilityState={{ checked: active, disabled }}
                 disabled={disabled}
                 onPress={() => pickHorizon(h.id)}
-                className={`flex-1 items-center rounded-xl py-2 ${active ? 'bg-surface-container-lowest' : ''}`}
+                className={`flex-1 items-center rounded-xl px-1 py-2 ${active ? 'bg-surface-container-lowest' : ''}`}
                 style={{ opacity: disabled ? 0.4 : 1, boxShadow: active ? `0 3px 0 0 ${colors['primary-fixed']}` : undefined }}
               >
-                <Text variant="label-md" weight={active ? '800' : '700'} className={active ? 'text-primary' : 'text-on-surface-variant'}>
+                {/* Three equal segments in one row: a little growth with the font setting, and one line. */}
+                <Text variant="label-md" weight={active ? '800' : '700'} numberOfLines={1} maxFontSizeMultiplier={1.15} className={active ? 'text-primary' : 'text-on-surface-variant'}>
                   {h.label}
                 </Text>
               </Pressable>

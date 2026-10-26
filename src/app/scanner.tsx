@@ -22,7 +22,7 @@ import { haptic } from '@/lib/haptics';
 import { recogniseImage, type ScanMode } from '@/lib/ocr';
 import { TutorError } from '@/lib/tutor';
 import { useScanStore, type ScanItem } from '@/store/scan';
-import { colors, glass, shadowSm } from '@/theme';
+import { colors, FONT_SCALE_CAP, glass, shadowSm } from '@/theme';
 
 const GLOW = 'rgba(61,90,254,0.6)';
 
@@ -366,7 +366,7 @@ export default function ScannerScreen() {
                 {t('scan.resultLabel')}
               </Text>
             </View>
-            <TextInput
+            <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
               value={text}
               onChangeText={setText}
               multiline

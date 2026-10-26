@@ -3,12 +3,12 @@ import '../global.css';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountsRoot, useAccountsStatus } from '@/auth/AccountsRoot';
+import { SystemStatusBar } from '@/components/layout/SystemStatusBar';
 import { SplashHandoff } from '@/components/ui/SplashHandoff';
 import { markTouch } from '@/lib/activity';
 import { warmSounds } from '@/lib/sounds';
@@ -61,8 +61,16 @@ function RootStack() {
     if ((fontsLoaded || fontError) && hydrated) SplashScreen.hideAsync();
   }, [fontsLoaded, fontError, hydrated]);
 
+  // The app still opens when a font fails to load (icons then draw as empty boxes): say why, so it is not a silent mystery.
   useEffect(() => {
-    warmSounds();
+    if (fontError) console.warn(`[fonts] a font failed to load, so some text or icons may look wrong: ${fontError.message}`);
+  }, [fontError]);
+
+  // A moment after launch, not during it: on Android each sound is its own player, and nine of them made while the first
+  // screen draws slow a budget phone's start. Nothing plays a sound that early anyway.
+  useEffect(() => {
+    const id = setTimeout(warmSounds, 2000);
+    return () => clearTimeout(id);
   }, []);
 
   // A missed day is covered by a streak freeze when the student has one (see src/lib/streak-freeze.ts): checked once the
@@ -92,7 +100,7 @@ function RootStack() {
     <SafeAreaProvider key={scheme}>
       {/* Every touch is noted (it only stores the time), so the study timer can tell a student who is studying from a phone left open. */}
       <View style={{ flex: 1 }} onTouchStart={() => markTouch()}>
-      <StatusBar style="auto" />
+      <SystemStatusBar />
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.surface } }}>
         <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" />

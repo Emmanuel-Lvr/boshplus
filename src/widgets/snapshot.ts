@@ -27,6 +27,13 @@ export type WidgetMood = 'signedOut' | 'fresh' | 'comeBack' | 'atRisk' | 'inProg
 /** The card's tint: lavender (the default), green (goal done), orange (a streak that needs today) and neutral (a fresh start). */
 export type WidgetTone = 'lavender' | 'green' | 'orange' | 'neutral';
 
+/**
+ * The picture behind the home-screen card: a full scene with Ollie, one per moment of the day (see docs/widget-image-prompts.md).
+ * done = studied today, ready = has a streak and not yet today, miss = evening and not yet today, new = no streak yet, back = had a
+ * streak and lost it, milestone = a streak length worth a cheer.
+ */
+export type WidgetScene = 'done' | 'ready' | 'miss' | 'new' | 'back' | 'milestone';
+
 /** The streak pill: orange flame, green tick (goal done), solid orange "RISK", or quiet grey (no streak yet). */
 export type StreakStyle = 'flame' | 'check' | 'risk' | 'muted';
 
@@ -94,6 +101,16 @@ export interface OllieWidgetProps {
   accessoryFraction?: number;
   /** File URL of Ollie's picture, filled in when the snapshot is sent to the widget. */
   image?: string;
+  /** The scene behind the home-screen card, and the words on it: "51 days", one line from Ollie, and an optional second line. */
+  scene: WidgetScene;
+  headline: string;
+  /** The small card's shorter headline (just the number). */
+  headlineShort: string;
+  message: string;
+  note?: string;
+  /** File URLs of the scene's pictures for each card size, filled in when the snapshot is sent to the widget. */
+  sceneSmall?: string;
+  sceneMedium?: string;
 }
 
 /** The streak at which Ollie starts to celebrate consistency. */
@@ -176,6 +193,10 @@ const firstName = (name: string) => {
 const clip = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, '')}…`);
 
 const SIGNED_OUT: OllieWidgetProps = {
+  scene: 'new',
+  headline: 'BoshPlus',
+  headlineShort: 'Hi!',
+  message: 'A little study every day adds up.',
   mood: 'signedOut',
   tone: 'lavender',
   pose: 'mascot',
@@ -228,6 +249,35 @@ const CAPTIONS: Record<StreakStyle, [string, string]> = { check: ['SAFE TODAY', 
 
 /** The widget's content for the moment `at`: the streak, goal and week as they stand on that day. */
 export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
+  const props = cardPropsAt(input, at);
+  if (!input.signedIn || !input.path) return signedOutProps();
+  return { ...props, ...sceneFor(input, at, props) };
+}
+
+/**
+ * The scene and the few words on the home-screen card: the streak in days, and one short, friendly line from Ollie. Never a
+ * scolding word: an evening without study is "Miss you already!", a lost streak is a welcome back.
+ */
+export function sceneFor(input: WidgetInput, at: Date, props: CardProps): Pick<OllieWidgetProps, 'scene' | 'headline' | 'headlineShort' | 'message' | 'note'> {
+  const streak = props.streak;
+  const days = `${streak} ${streak === 1 ? 'day' : 'days'}`;
+  const activeToday = input.lastActive === dayKey(at);
+  if (streak === 0) {
+    const best = input.longestStreak;
+    return best > 0
+      ? { scene: 'back', headline: 'Welcome back', headlineShort: 'Hi again', message: `Your best was ${best} ${best === 1 ? 'day' : 'days'}. Beat it!` }
+      : { scene: 'new', headline: 'Start a streak', headlineShort: 'Start', message: 'Your first lesson takes a few minutes.' };
+  }
+  if (activeToday && isStreakMilestone(streak)) return { scene: 'milestone', headline: days, headlineShort: String(streak), message: `${streak} days in a row. Amazing!` };
+  if (activeToday) return { scene: 'done', headline: days, headlineShort: String(streak), message: props.doneToday ? 'All done for today. Rest easy!' : 'Streak safe today. Keep going?' };
+  if (props.mood === 'atRisk') return { scene: 'miss', headline: days, headlineShort: String(streak), message: 'Miss you already!', note: props.cardNote || undefined };
+  return { scene: 'ready', headline: days, headlineShort: String(streak), message: at.getHours() < 12 ? "Ready for today's lesson?" : 'One quick lesson keeps it going.' };
+}
+
+/** The card without its scene words (`sceneFor` adds them). */
+type CardProps = Omit<OllieWidgetProps, 'scene' | 'headline' | 'headlineShort' | 'message'> & Partial<Pick<OllieWidgetProps, 'scene' | 'headline' | 'headlineShort' | 'message'>>;
+
+function cardPropsAt(input: WidgetInput, at: Date): CardProps {
   if (!input.signedIn || !input.path) return signedOutProps();
 
   const today = dayKey(at);

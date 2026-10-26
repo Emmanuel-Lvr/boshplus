@@ -91,11 +91,12 @@ function playTrial(r: ReactTestRenderer, pick: (q: ReturnType<typeof buildTrial>
 
 describe('the toolbox home with the Lab', () => {
   it('shows the rank, the Daily Trial and today\'s three quests', () => {
-    const text = screenText(render(<StudyToolsHome />));
+    const r = render(<StudyToolsHome />);
+    const text = screenText(r);
     expect(text).toContain('Lab Rookie');
     expect(text).toContain('Daily Trial');
     expect(text).toContain('Today\'s quests · 0/3');
-    expect(text).toContain('Chest');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Chest: finish all 3 quests to open it').length).toBeGreaterThan(0);
     questsFor(dayKey()).forEach((q) => expect(text).toContain(q.short));
   });
 
@@ -109,7 +110,7 @@ describe('the toolbox home with the Lab', () => {
 
   it('marks tools that have not been opened, and stops once they are', () => {
     const r = render(<StudyToolsHome />);
-    expect(screenText(r)).toContain('New');
+    expect(screenText(r)).toContain('NEW');
     run(() => TOOL_IDS.forEach((id) => useLabStore.getState().openTool(id)));
     const card = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Scientific Calculator.'))[0];
     expect(card.props.accessibilityLabel).not.toContain('Not opened yet');

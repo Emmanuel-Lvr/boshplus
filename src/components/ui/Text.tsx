@@ -1,6 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
-import { colors, fontFamilyForWeight, typography, type FontWeight, type TypographyVariant } from '@/theme';
+import { colors, FONT_SCALE_CAP, fontFamilyForWeight, typography, type FontWeight, type TypographyVariant } from '@/theme';
 
 export interface TextProps extends RNTextProps {
   variant?: TypographyVariant;
@@ -31,12 +31,14 @@ const HAS_COLOR = new RegExp(
   `(?:^|\\s)(?:[a-z]+:)*text-(?:white|black|transparent|inherit|current|game-[a-z-]+|brand-[A-Za-z0-9]+(?:/\\d+)?|\\[(?:#|rgb)[^\\]]*\\]|(?:${COLOR_NAMES})(?:/\\d+)?|[a-z]+-\\d{2,3}(?:/\\d+)?)(?=\\s|$)`,
 );
 
-export function Text({ variant = 'body-md', weight, className = '', style, ...rest }: TextProps) {
+export function Text({ variant = 'body-md', weight, className = '', style, maxFontSizeMultiplier, ...rest }: TextProps) {
   const resolvedWeight = weight ?? (typography[variant].weight as FontWeight);
   const colorClass = HAS_COLOR.test(className) ? '' : 'text-on-surface';
   return (
     <RNText
       {...rest}
+      // The phone's font-size setting still applies, up to a limit per style (see FONT_SCALE_CAP); a screen can pass its own.
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? FONT_SCALE_CAP[variant]}
       className={`${VARIANT_CLASS[variant]} ${colorClass} ${className}`}
       style={[{ fontFamily: fontFamilyForWeight(resolvedWeight) }, style]}
     />

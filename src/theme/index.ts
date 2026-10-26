@@ -24,6 +24,28 @@ export const typography = tokens.typography;
 
 export type ColorName = keyof typeof tokens.colors;
 export type TypographyVariant = keyof typeof tokens.typography;
+
+/**
+ * How far the phone's font-size setting may enlarge each style (Android's "Font size", iOS Dynamic Type). Reading text keeps
+ * most of the growth, so people who need large text still get it; headings and big numbers grow less, because a 40 px number
+ * at 1.5x no longer fits a phone (on a 360 dp Android at 1.3x, titles broke words in half and pushed buttons off screen).
+ * Text inputs get the `input` limit. Nothing turns scaling off.
+ */
+export const FONT_SCALE_CAP: Record<TypographyVariant | 'input', number> = {
+  'display-hero': 1.1,
+  'headline-lg': 1.15,
+  'headline-lg-mobile': 1.15,
+  'headline-md': 1.2,
+  'headline-sm': 1.25,
+  'body-lg': 1.4,
+  'body-md': 1.4,
+  'body-sm': 1.4,
+  'label-lg': 1.25,
+  'label-md': 1.3,
+  'label-sm': 1.3,
+  'stats-counter': 1.15,
+  input: 1.3,
+};
 export type SubjectKey = keyof typeof tokens.subjects;
 
 export { fontFamilyForWeight, FONT_ASSETS } from './fonts';
