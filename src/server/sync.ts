@@ -4,6 +4,7 @@ import { erasePush } from './push';
 import { eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
 import { eraseHndPdfs } from './hnd';
+import { erasePaperDownloads } from './papers';
 import { DbError, rpc, type DbConfig } from './supabase';
 
 /**
@@ -119,6 +120,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] HND PDF requests could not be removed (is supabase/migrations/0008_hnd_bank.sql applied?)');
+  }
+  // The list of library papers they downloaded. (A database without 0014 has nothing to remove.)
+  try {
+    await erasePaperDownloads(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] past-paper download log could not be removed (is supabase/migrations/0014_past_papers.sql applied?)');
   }
   // So does their Premium record. (Same tolerance: a database without that migration has nothing to remove.)
   try {

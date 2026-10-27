@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'hnd' | 'hndPdf';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -41,10 +41,14 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   hnd: { perMinute: 60, perDay: 3000 },
   // An HND PDF is typeset on our PDF service (CPU and storage, no AI): a few at a time.
   hndPdf: { perMinute: 4, perDay: 40 },
+  // Browsing the past-paper library: filter chips, pages of 20, and the "is my copy still current" check. No AI.
+  papers: { perMinute: 60, perDay: 3000 },
+  // A signed link to download one past-paper PDF (storage, no AI). Enough to fill a phone for exam season, not to copy the library.
+  paperDownload: { perMinute: 15, perDay: 200 },
 };
 
 /** Kinds that cost us no AI request, so they do not count towards the global AI budget. */
-const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room', 'hnd', 'hndPdf'];
+const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room', 'hnd', 'hndPdf', 'papers', 'paperDownload'];
 
 /** Requests allowed across all students per day; keeps a bug or an attack from running up a bill. */
 const GLOBAL_DAILY_BUDGET = Number(process.env.AI_DAILY_BUDGET ?? 20000);

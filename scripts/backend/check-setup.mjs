@@ -22,6 +22,7 @@ export const MIGRATIONS = [
   { file: '0011_push.sql', what: 'phone alerts (push)', fn: 'push_ready', args: {} },
   { file: '0012_website.sql', what: "the website's forms (waitlist, newsletter, contact, donations)", fn: 'website_ready', args: {} },
   { file: '0013_website_stats.sql', what: "the website's live numbers (students, questions answered)", fn: 'website_stats', args: {} },
+  { file: '0014_past_papers.sql', what: 'the past-paper PDF library', fn: 'paper_facets', args: { p_path: 'GCE_OL' } },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */
