@@ -11,7 +11,7 @@ export const LEGAL = {
   /** The youngest student we allow. */
   minAge: 13,
   /** Shown at the top of both documents. */
-  updated: '12 October 2026',
+  updated: '27 October 2026',
 } as const;
 
 export interface LegalSection {
@@ -45,6 +45,7 @@ export const PRIVACY: LegalDocument = {
         'Your study profile: your exam path and subjects.',
         'Your progress: XP, streak, lessons finished, quiz and past-paper scores, the questions you got wrong, and how active you were each day.',
         'Your Premium status: whether you have BoshPlus Premium and when it ends, kept with your account.',
+        'Past papers you download: which paper and when, kept with your account to stop abuse of the library. The papers themselves are kept on your phone until you delete them or sign out.',
         'Your settings: language, tutor mode, read-aloud voice, sounds and tips.',
         'What you post in the Community forum: the questions and replies you write, which course and topic they belong to, and the likes and reports you make. Other students on your course see your posts with your first name and your level beside them, never your email address.',
         'Study rooms, only if you start or join one: your first name and your level are shown to the other students in the same room, together with whether you are there and the cheer you last sent. Students in a room can see only that. A room can be joined only with its code and holds at most 8 students. There is no chat and nothing you can type to each other.',

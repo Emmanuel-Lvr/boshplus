@@ -298,6 +298,27 @@ export default function PastQuestionsScreen() {
           </View>
         ) : null}
 
+        {!searching ? (
+          <Reveal index={0}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/paper-library')}>
+              <Surface elevation="sm" className="flex-row items-center gap-space-md rounded-2xl bg-surface-container-lowest p-space-md">
+                <View className="h-12 w-12 items-center justify-center rounded-xl bg-secondary-container">
+                  <Icon name="picture_as_pdf" size={26} color={colors['on-secondary-container']} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text variant="body-lg" weight="800">
+                    Past exam papers (PDF)
+                  </Text>
+                  <Text variant="body-sm" className="text-on-surface-variant">
+                    Real {info.short} papers. Download them once, read them with no connection.
+                  </Text>
+                </View>
+                <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
+              </Surface>
+            </Pressable>
+          </Reveal>
+        ) : null}
+
         {!searching && profile.path === 'HND' ? (
           <Reveal index={0}>
             <Pressable accessibilityRole="button" onPress={() => router.push('/hnd-papers')}>

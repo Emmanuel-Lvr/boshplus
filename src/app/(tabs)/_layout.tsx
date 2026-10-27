@@ -27,6 +27,8 @@ export default function TabsLayout() {
       {/* HND past papers are opened from the Papers tab, which stays selected there. */}
       <Tabs.Screen name="hnd-papers" options={{ href: null }} />
       <Tabs.Screen name="hnd-paper" options={{ href: null }} />
+      {/* So is the past-paper PDF library. */}
+      <Tabs.Screen name="paper-library" options={{ href: null }} />
     </Tabs>
   );
 }

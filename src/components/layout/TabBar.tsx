@@ -28,7 +28,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const items = TABS.map((tab) => ({ ...tab, label: t(`tab.${tab.key}` as 'tab.home') }));
   // Community has no tab: Profile stays selected there, since that is where it is opened from. HND past papers keep Papers selected.
   const current = state.routes[state.index]?.name;
-  const selected = current === 'community' ? 'profile' : current === 'hnd-papers' || current === 'hnd-paper' ? 'past-questions' : current;
+  const selected = current === 'community' ? 'profile' : current === 'hnd-papers' || current === 'hnd-paper' || current === 'paper-library' ? 'past-questions' : current;
   const currentIndex = Math.max(0, TABS.findIndex((t) => t.route === selected));
 
   const onItemSelected = (index: number) => {

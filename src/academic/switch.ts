@@ -1,5 +1,6 @@
 import { getPastPapers } from '@/data/past-questions';
 import { deletePdf } from '@/lib/pdf';
+import { keepLibraryPath } from '@/library/runtime';
 import { useAcademicStore, normaliseProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
@@ -29,6 +30,8 @@ export function changeAcademicPath(next: AcademicProfile): AcademicProfile {
     const keep = new Set(getPastPapers(profile.path).map((p) => p.id));
     const { removedDownloads } = usePapersStore.getState().dropOutside(keep);
     removedDownloads.forEach(deletePdf);
+    // Downloaded past-paper PDFs of the old path, and any still waiting to download.
+    keepLibraryPath(profile.path);
     // One-shot hand-offs between screens.
     useMistakesStore.getState().setLastReview(null);
     useUserStore.getState().clearReward();

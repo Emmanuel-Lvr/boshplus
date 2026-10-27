@@ -19,6 +19,7 @@ import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { useSeenStore } from '@/community/activity';
 import { usePremiumStore } from '@/premium/store';
+import { wipeLibrary } from '@/library/runtime';
 import { isAvatarId } from '@/avatars';
 import { useSettingsStore } from '@/store/settings';
 import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
@@ -342,4 +343,6 @@ export function wipeLocalAccountData(): void {
   useRoomStats.getState().reset();
   // Which replies a student has looked at is theirs too.
   useSeenStore.getState().reset();
+  // Downloaded past papers (Premium ones among them) belong to the account too.
+  wipeLibrary();
 }

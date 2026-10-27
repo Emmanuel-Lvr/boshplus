@@ -114,6 +114,7 @@ function RootStack() {
           {/* A streak milestone: closed with its own button only, never by a stray swipe. */}
           <Stack.Screen name="streak-celebration" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="paper-results" />
+          <Stack.Screen name="paper-reader" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="revise" />
           <Stack.Screen name="practice-topic" />

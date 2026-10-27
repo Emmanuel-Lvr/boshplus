@@ -97,7 +97,7 @@ describe('the route structure', () => {
     const screens = [...tabs.matchAll(/<Tabs\.Screen name="([a-z-]+)"([^/]*)\/>/g)].map((m) => ({ name: m[1], hidden: m[2].includes('href: null') }));
     // Screens without a tab of their own (href: null) do not change the bar.
     expect(screens.filter((s) => !s.hidden).map((s) => s.name).sort()).toEqual(['index', 'learn', 'past-questions', 'practice', 'profile'].sort());
-    expect(screens.filter((s) => s.hidden).map((s) => s.name).sort()).toEqual(['community', 'hnd-paper', 'hnd-papers']);
+    expect(screens.filter((s) => s.hidden).map((s) => s.name).sort()).toEqual(['community', 'hnd-paper', 'hnd-papers', 'paper-library']);
   });
 
   it('registers the toolbox once, behind the same sign-in guard as the rest of the app', () => {
