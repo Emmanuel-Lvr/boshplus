@@ -19,6 +19,7 @@ now also know *which student* is asking, so limits count per account.
 | Weekly League (Profile > Community > Weekly League): `/api/league`, `supabase/migrations/0003_league.sql` | Built, tested on a real Postgres and end to end against the stand-in stack. Opt-in: a student is listed only after tapping Join. Needs step 1c below on your Supabase. |
 | Premium decided by the server: `/api/premium`, `supabase/migrations/0004_entitlements.sql` | Built, tested on a real Postgres and end to end against the stand-in stack. The app cannot switch Premium on; the owner grants it by hand (see "Giving someone Premium" below). Needs step 1d. |
 | Website forms (waitlist, newsletter, contact, donations log): `website/lib/server/storage.ts`, `supabase/migrations/0012_website.sql` | Built, tested on a real Postgres. The website uses the same Supabase project: put `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `website/.env.local` (and in the website's Vercel project) and run 0012. The stats card's live numbers (students learning, questions answered: totals only) need 0013. |
+| Past-paper PDF library (Papers → "Past exam papers (PDF)"): `/api/papers`, `supabase/migrations/0014_past_papers.sql`, private bucket `boshplus-papers`, offline downloads in SQLite, import tool `scripts/papers/` | Built and tested (SQL and Storage lockout on a real Postgres, the route with signed-out, free and Premium students, the download queue on a real SQLite, the import end to end). **Not yet seen on a phone**, and empty until you import and publish papers: see "Past-paper library" below. |
 | Taking payment (MTN MoMo / Orange Money) | Not started: needs a payment provider account |
 
 Without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` the app behaves exactly as it did before accounts: the old placeholder sign-up and
@@ -30,7 +31,7 @@ log-in run, and nothing syncs. With the key, the real screens replace them (the 
 npm run check:setup
 ```
 
-It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0013) have not
+It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0014) have not
 been run on your Supabase, and what to do about each. It only reads (it calls one harmless read-only function per migration) and never
 prints a key.
 
@@ -144,3 +145,56 @@ Run `supabase/migrations/0008_hnd_bank.sql` (it is in `setup-all.sql`). The scan
 Python tool in `services/hnd-bank` (see its README); students browse them in the app (Past Questions → "Real HND past papers",
 HND students only) through `/api/hnd`. PDF downloads need the PDF service running (`HND_PDF_SERVICE_URL`, `HND_SERVICE_SECRET`)
 and are Premium-only unless `HND_PDF_REQUIRES_PREMIUM=false`.
+
+## Past-paper library (real exam PDFs, offline)
+
+Students browse their own path's papers (GCE O Level, A Level, HND, BTS), 20 at a time with search and filters, download
+them, and read them with no connection. Premium papers are protected on the server.
+
+**How it fits together**
+
+- **Database:** `supabase/migrations/0014_past_papers.sql` (in `setup-all.sql`). Tables `past_papers` and `past_paper_downloads`,
+  read and written only through functions our server calls with the secret key. Row level security is on, the `anon` and
+  `authenticated` roles are revoked, and restrictive "no direct access" policies keep them out even if a broad policy is added later.
+- **Files:** the private Storage bucket `boshplus-papers` (PDF only, 100 MB per file), created by the same SQL. A restrictive policy on
+  `storage.objects` means no Supabase client role can list, read, upload or delete in it. Only the service role (our server, the import tool) can.
+- **Downloads:** `POST /api/papers` (`src/app/api/papers+api.ts`, `src/server/papers.ts`) checks the Clerk login, that the paper is
+  published for the student's path, and for a Premium paper the student's Premium (`entitlement_get`, the same as `/api/premium`).
+  Then it signs a link to that one file that works for 15 minutes (`PAPERS_LINK_SECONDS`) and logs the download. Rate limits:
+  15 links a minute, 200 a day per student (`paperDownload` in `src/server/guard.ts`).
+- **Why a server route and not a Supabase Edge Function:** logins are Clerk, not Supabase Auth, and every other feature already checks
+  the Clerk token in an Expo Router API route and reaches Supabase only from the server. An Edge Function would need Clerk set up as
+  a Supabase third-party auth provider and a second copy of the Premium and rate-limit logic.
+- **On the phone:** `src/library/` keeps an SQLite database (`local_papers`, `download_queue`) and the PDFs in `<documents>/library/`.
+  Downloads go one at a time into `library/.partial/`; a file only enters the library once its size and md5 match the server's, and the
+  database row is written in the same transaction that removes it from the queue. No connection: it tries again after 5 s, 15 s, 45 s and
+  2 min 15 s, then waits for Retry. After the app is killed it puts everything back in order on the next start. Changing academic path
+  removes the other path's downloads (like the rest of the old path's content); signing out removes all of them.
+- **Reading:** `src/app/paper-reader.tsx` opens at the page the student stopped on. A Premium paper opens only while the student has
+  Premium (checked offline from its end date); the copy stays on the phone. Free papers can also be sent to another app (to print).
+- **Import:** `scripts/papers/import.mjs` (see `scripts/papers/README.md`) checks a manifest against the app's subject catalogue and
+  the official specialty ids, uploads each PDF and records it as `needs_review`. Nothing is published by the tool.
+
+**What you need to do**
+
+1. Run `supabase/setup-all.sql` again (it adds 0014). Then `npm run check:setup`: the last line should say `0014_past_papers.sql`.
+2. In Supabase > Storage, check that the bucket `boshplus-papers` exists and is **not** public (the SQL creates it; if your project
+   refuses that, create it by hand: private, 100 MB limit, MIME type `application/pdf`).
+3. Put PDFs in a folder, write a manifest (`scripts/papers/manifest.example.csv`), run the import with `--dry-run` first, then without.
+4. For each paper you have checked (level, subject, year, and that you may share it), publish it with `public.paper_review`
+   (examples in `scripts/papers/README.md`). Only then do students see it. Do not publish papers whose rights you do not know:
+   GCE Board papers are the Board's; ask for permission first.
+5. **Make a new development build** (`npx expo run:ios` / `npx expo run:android`, or `eas build --profile development`). The reader
+   uses `react-native-pdf`, which is native code. In Expo Go, iOS falls back to a basic reader (no page numbers, no "carry on where you
+   stopped") and Android cannot show PDFs inside the app at all; the screen says so.
+6. Check on a phone: download a free paper on Wi-Fi, turn on airplane mode, open it, close the app mid-download and reopen it, try a
+   Premium paper with and without Premium.
+
+**Known limits**
+
+- On iOS the PDFs are in the documents folder, which iCloud backs up. Apple prefers re-downloadable files to be left out of backups;
+  expo-file-system has no switch for that yet, so it needs a small native module if App Review asks.
+- The page count the import tool stores is counted from the PDF's page objects; for some compressed PDFs it is left empty and the
+  reader fills it in on first opening.
+- A downloaded Premium file is private to the app, but a rooted phone could copy it. The real protection is that the server only
+  hands out links to students with Premium.
