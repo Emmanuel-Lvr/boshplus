@@ -69,7 +69,7 @@ describe('the Lower and Upper Sixth Biology syllabus', () => {
 
     it('also still carries the examiners\' report, after the syllabus', () => {
       expect(context).toContain('Examiner report 2024');
-      expect(context.indexOf('Official syllabus')).toBeLessThan(context.indexOf('Examiner report 2024'));
+      expect(context.indexOf('Syllabus (')).toBeLessThan(context.indexOf('Examiner report 2024'));
     });
 
     it('reaches the tutor\'s prompt, introduced without claiming the GCE Board wrote it', () => {

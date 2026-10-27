@@ -26,9 +26,9 @@ describe('syllabus data files', () => {
     expect(missing).toEqual([]);
   });
 
-  it('holds the three syllabuses published by the Board, the Biology syllabus and the Computer Science and ICT syllabuses', () => {
+  it('holds the three syllabuses published by the Board, the Biology, Computer Science and ICT syllabuses, and the O and A Level syllabuses supplied in October 2026', () => {
     const withSyllabus = Object.entries(official as Record<string, { syllabus?: unknown }>).filter(([, v]) => v.syllabus).map(([k]) => k).sort();
-    expect(withSyllabus).toEqual(['A0710', 'A0730', 'A0795', 'A0796', 'O0550', 'O0590', 'O0595']);
+    expect(withSyllabus).toEqual(['A0710', 'A0725', 'A0730', 'A0740', 'A0745', 'A0755', 'A0775', 'A0780', 'A0790', 'A0795', 'A0796', 'O0515', 'O0520', 'O0530', 'O0540', 'O0545', 'O0550', 'O0562', 'O0570', 'O0575', 'O0580', 'O0590', 'O0595']);
   });
 
   it('keeps every path represented in the catalogue', () => {

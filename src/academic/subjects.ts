@@ -47,6 +47,7 @@ const GCE_OL = forPath('GCE_OL', [
   { id: 'ol-addmath', code: '575', name: 'Additional Mathematics', blurb: 'Calculus, algebra, trigonometry & kinematics', key: 'math', icon: 'functions', glyph: '∑ √' },
   { id: 'ol-logic', code: '590', name: 'Logic', blurb: 'Reasoning & argument', key: 'math', icon: 'psychology' },
   { id: 'ol-food', code: '540', name: 'Food and Nutrition', blurb: 'Nutrition, food & health', key: 'biology', icon: 'restaurant' },
+  { id: 'ol-commerce', code: '520', name: 'Commerce', blurb: 'Trade, transport, banking & insurance', key: 'economics', icon: 'storefront' },
   { id: 'ol-citizenship', code: '562', name: 'Citizenship Education', blurb: 'Rights, duties & society', key: 'english', icon: 'volunteer_activism' },
 ]);
 
@@ -62,6 +63,8 @@ const GCE_AL = forPath('GCE_AL', [
   { id: 'al-econ', code: '725', name: 'Economics', blurb: 'Micro & macro economics', key: 'economics', icon: 'trending_up' },
   { id: 'al-english', code: '735', name: 'Literature in English', blurb: 'Prose, poetry & drama', key: 'english', icon: 'menu_book' },
   { id: 'al-geo', code: '750', name: 'Geography', blurb: 'Physical, human & regional geography', key: 'biology', icon: 'public' },
+  { id: 'al-geology', code: '755', name: 'Geology', blurb: 'Rocks, minerals, tectonics & hazards', key: 'biology', icon: 'landscape' },
+  { id: 'al-food', code: '740', name: 'Food Science and Nutrition', blurb: 'Nutrition, food science & community health', key: 'biology', icon: 'restaurant' },
   { id: 'al-accounting', code: '705', name: 'Accounting', blurb: 'Ledgers, statements & analysis', key: 'economics', icon: 'calculate' },
   { id: 'al-english-lang', code: '730', name: 'English Language', blurb: 'Language, comprehension & essays', key: 'english', icon: 'menu_book' },
   { id: 'al-french', code: '745', name: 'French', blurb: 'Grammar, reading & writing', key: 'english', icon: 'translate' },

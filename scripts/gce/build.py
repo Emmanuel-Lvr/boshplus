@@ -43,6 +43,53 @@ CURATED = {
         'Computer Science teaching syllabus for Forms III, IV and V, Inspectorate of Pedagogy in charge of Computer Science, Ministry of Secondary Education, December 2014 (Ordinary Level)',
         'O0595-computer-science-digest.txt',
     ),
+    # The O Level files below were supplied to the project in October 2026, or found the same month on study sites
+    # (kamerpower.com, temovision.com); none is a camgceb.org download. The Board's 2011 syllabuses come first; where a subject has no Board syllabus, a
+    # Ministry teaching syllabus or a scheme of work stands in, and its label says so.
+    '570 Mathematics.pdf': ('O0570', 'Mathematics', 'GCE Board Ordinary Level syllabus 570 Mathematics, April 2011', 'O0570-mathematics-digest.txt'),
+    '575 Additional MATHEMATICS.pdf': ('O0575', 'Additional Mathematics', 'GCE Board Ordinary Level syllabus 575 Additional Mathematics, 2011', 'O0575-additional-mathematics-digest.txt'),
+    '530 ENGLISH LANGUAGE.pdf': ('O0530', 'English Language', 'GCE Board Ordinary Level syllabus 530 English Language, 2011', 'O0530-english-language-digest.txt'),
+    '545 FRENCH.pdf': ('O0545', 'French', 'GCE Board Ordinary Level syllabus 545 French, 2011', 'O0545-french-digest.txt'),
+    '540 FOOD AND NUTRITION.pdf': ('O0540', 'Food and Nutrition', 'GCE Board Ordinary Level syllabus 540 Food and Nutrition, 2011', 'O0540-food-and-nutrition-digest.txt'),
+    'Ordinary Level Commerce Syllabus_rotated.pdf': (
+        'O0520',
+        'Commerce',
+        'GCE Board Ordinary Level Commerce syllabus (May/June 2005 and 2008), with the North West Association of Commerce Teachers scheme of work, Bamenda, September 2010 (scanned copy)',
+        'O0520-commerce-digest.txt',
+    ),
+    'Chemistry 3 4 and 5.pdf': (
+        'O0515',
+        'Chemistry',
+        'Chemistry teaching syllabus for Forms 3, 4 and 5, Inspectorate of Pedagogy in charge of Sciences, Ministry of Secondary Education, December 2014 (Ordinary Level)',
+        'O0515-chemistry-digest.txt',
+    ),
+    '580 PHYSICS ORDINARY LEVEL.docx': ('O0580', 'Physics', 'GCE Board Ordinary Level syllabus 580 Physics (undated copy found online)', 'O0580-physics-digest.txt'),
+    '562 Citizenship Education.docx': ('O0562', 'Citizenship Education', 'GCE Board Ordinary Level syllabus 562 Citizenship Education (the copy found online is headed 2022)', 'O0562-citizenship-digest.txt'),
+    # The A Level files below came the same ways, also in October 2026.
+    '790 Philosophy.pdf': ('A0790', 'Philosophy', 'GCE Board Advanced Level syllabus 790 Philosophy (undated, same series as the 2011 syllabuses)', 'A0790-philosophy-digest.txt'),
+    '745 FRENCH.pdf': ('A0745', 'French', 'GCE Board Advanced Level syllabus 745 French, 2011', 'A0745-french-digest.txt'),
+    '775 Further MATH_2.pdf': ('A0775', 'Further Mathematics', 'GCE Board Advanced Level syllabus 775 Further Mathematics, 2011', 'A0775-further-mathematics-digest.txt'),
+    '740 Food Science and Nutrition.pdf': ('A0740', 'Food Science and Nutrition', 'GCE Board Advanced Level syllabus 740 Food Science and Nutrition, April 2011', 'A0740-food-science-and-nutrition-digest.txt'),
+    '780 PHYSICS.docx': ('A0780', 'Physics', 'GCE Board Advanced Level syllabus 780 Physics (the 2011 Limbe review; undated copy found online)', 'A0780-physics-digest.txt'),
+    'Syllabus-Economics-Second-Cycle.pdf': (
+        'A0725',
+        'Economics',
+        'Economics teaching syllabus for Lower and Upper Sixth Forms, Ministry of Secondary Education (undated copy found online)',
+        'A0725-economics-digest.txt',
+    ),
+    'DRAFT AL GEOLOGY SYLLABUS 2019.pdf': (
+        'A0755',
+        'Geology',
+        'DRAFT Geology syllabus for Lower and Upper Sixth, Inspectorate of Pedagogy in charge of Sciences, Ministry of Secondary Education, February 2019',
+        'A0755-geology-digest.txt',
+    ),
+    # A second text for 0595: the Board's own (older) O Level ICT syllabus, added after the Ministry syllabus above.
+    '595-ordinary-level-gce-ict-syllabus.pdf': (
+        'O0595',
+        'Computer Science',
+        'GCE Board 595 ICT Ordinary Level syllabus (undated, about 2013)',
+        'O0595-ict-board-digest.txt',
+    ),
 }
 # report file -> (level, year)
 REPORTS = {
@@ -154,7 +201,12 @@ def main():
     for f, (key, name, label, digest) in CURATED.items():
         assert os.path.exists(f'{SRC}/{f}'), f'missing source PDF {f}'  # the digest must always sit next to the PDF it summarises
         text = flat(open(f'{SRC}/{digest}', encoding='utf-8').read())
-        out.setdefault(key, {'name': name})['syllabus'] = {'source': label, 'text': text}
+        entry = out.setdefault(key, {'name': name})
+        if 'syllabus' in entry:  # a second document for the same subject: keep both, each named
+            prev = entry['syllabus']
+            entry['syllabus'] = {'source': f"{prev['source']}; and {label}", 'text': f"{prev['text']} {text}"}
+        else:
+            entry['syllabus'] = {'source': label, 'text': text}
     for f, (level, year) in REPORTS.items():
         t = text_of(f'{SRC}/{f}')
         for code, (a, b) in sections(t, O_CODES if level == 'O' else A_CODES).items():
