@@ -1,11 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { UNIT_CATEGORIES } from '@/studytools/units/data';
-import { contentStats, elementsData, formulasData, unitsData } from '@/website/data';
+import { contentStats, elementsData, formulasData, readinessData, unitsData } from '@/website/data';
 
 import content from '../../website/generated/app-content.json';
 import elements from '../../website/generated/elements.json';
 import formulas from '../../website/generated/formulas.json';
+import readiness from '../../website/generated/readiness.json';
 import units from '../../website/generated/units.json';
 
 // JSON has no undefined: compare what a JSON round trip of the live data gives.
@@ -17,6 +18,19 @@ describe("the website's copy of the app's data", () => {
     expect(elements).toEqual(asJson(elementsData()));
     expect(units).toEqual(asJson(unitsData()));
     expect(formulas).toEqual(asJson(formulasData()));
+    expect(readiness).toEqual(asJson(readinessData()));
+  });
+
+  it('gives the readiness check enough questions in every unit, each with a valid answer', () => {
+    const subjects = readinessData();
+    expect(new Set(subjects.map((s) => s.slug)).size).toBe(subjects.length);
+    for (const s of subjects) {
+      expect(s.units.length).toBeGreaterThanOrEqual(2);
+      for (const u of s.units) {
+        expect(u.questions.length).toBeGreaterThanOrEqual(2);
+        for (const q of u.questions) expect(q.options[q.correct]).toBeDefined();
+      }
+    }
   });
 
   it('counts every course once', () => {

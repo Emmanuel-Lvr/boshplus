@@ -146,21 +146,22 @@ function MoreCard({ f, d }: { f: Dict['features']['more'][number]; d: Words }) {
       edge
       lift
       className={cn(
-        'group flex min-h-[200px] flex-col gap-2.5 overflow-hidden p-6 max-sm:min-h-[150px]',
+        // Phones: a compact two-column tile (no picture), except the sync card, which keeps its full width and art.
+        'group flex min-h-[200px] flex-col gap-2.5 overflow-hidden p-6 max-sm:min-h-0 max-sm:gap-2 max-sm:p-4',
         wide && 'sm:col-span-2',
         dark && 'border-hero bg-hero text-white',
-        art && wide && !landscape && 'pr-44 max-sm:pr-6 max-sm:pb-40',
-        art && wide && landscape && 'pr-64 max-sm:pr-6 max-sm:pb-44',
-        art && !wide && (landscape ? 'pb-40' : 'pb-20'),
-        'sync' in f && f.sync && 'sm:flex-row sm:flex-wrap sm:items-center sm:gap-5',
+        art && wide && !landscape && 'sm:pr-44',
+        art && wide && landscape && 'sm:pr-64',
+        art && !wide && (landscape ? 'sm:pb-40' : 'sm:pb-20'),
+        'sync' in f && f.sync && 'max-sm:col-span-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5',
       )}
     >
       <div className={cn('flex flex-col gap-2.5', 'sync' in f && f.sync && 'sm:flex-[1_1_260px]')}>
-        <span style={toneVars(dark ? 'teal' : tone)} className="tone-fill tone-shadow inline-flex h-12 w-12 items-center justify-center rounded-full">
+        <span style={toneVars(dark ? 'teal' : tone)} className="tone-fill tone-shadow inline-flex h-12 w-12 items-center justify-center rounded-full max-sm:h-10 max-sm:w-10">
           <Icon name={f.icon} fill />
         </span>
-        <h3 className={cn('text-lg leading-6 font-extrabold', dark ? 'text-white' : 'text-ink')}>{f.title}</h3>
-        <p className={cn('text-sm leading-5 font-medium', dark ? 'text-[#D9DDFB]' : 'text-ink-muted', !wide && art && 'max-w-[13.2em]')}>{f.body}</p>
+        <h3 className={cn('text-lg leading-6 font-extrabold max-sm:text-[15px] max-sm:leading-5', dark ? 'text-white' : 'text-ink')}>{f.title}</h3>
+        <p className={cn('text-sm leading-5 font-medium max-sm:text-[13px] max-sm:leading-[18px]', dark ? 'text-[#D9DDFB]' : 'text-ink-muted', !wide && art && 'sm:max-w-[13.2em]')}>{f.body}</p>
         {'chips' in f && f.chips ? (
           <ul className="flex flex-wrap gap-1.5" aria-label={d.ui.features.languages}>
             {f.chips.map((c) => (
@@ -180,7 +181,7 @@ function MoreCard({ f, d }: { f: Dict['features']['more'][number]; d: Words }) {
           alt=""
           sizes={landscape ? '240px' : wide ? '180px' : '100px'}
           className={cn(
-            'pointer-events-none absolute h-auto transition-transform duration-500 group-hover:scale-105',
+            'pointer-events-none absolute h-auto transition-transform duration-500 group-hover:scale-105 max-sm:hidden',
             landscape ? 'right-3 bottom-3 w-[230px] max-sm:w-[210px]' : wide ? 'right-2 bottom-0 w-[170px] max-sm:w-[140px]' : '-right-2.5 -bottom-2.5 w-24',
           )}
         />
@@ -219,7 +220,7 @@ export async function Features() {
         <h3 className="text-[22px] leading-7 font-black text-ink">{features.moreTitle}</h3>
         <span aria-hidden className="h-[1.5px] flex-1 bg-line" />
       </div>
-      <div data-reveal-group className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-reveal-group className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {features.more.map((f) => (
           <MoreCard key={f.title} f={f} d={d} />
         ))}

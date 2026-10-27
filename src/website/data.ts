@@ -1,9 +1,12 @@
 /**
- * What the marketing website (website/) shows from the app, as plain JSON-ready data: lesson counts for its stats card and
- * the study tools' data (periodic table, units, formulas) for its free tools pages. scripts/website/export-app-data.mjs
+ * What the marketing website (website/) shows from the app, as plain JSON-ready data: lesson counts for its stats card,
+ * the study tools' data (periodic table, units, formulas) for its free tools pages, and the lesson questions for its GCE
+ * readiness check. scripts/website/export-app-data.mjs
  * writes it into website/generated/, and src/__tests__/website-data.test.ts fails when those files are out of date.
  * Nothing here is used by the app itself.
  */
+import type { AcademicPath } from '@/academic/types';
+import { getCourses } from '@/content';
 import { ELEMENTS, ELEMENT_NOTES, LATIN_NAME, tablePosition } from '@/studytools/chemistry/elements';
 import { shellOccupancy } from '@/studytools/chemistry/shells';
 import { FORMULAS } from '@/studytools/formulas/data';
@@ -56,4 +59,40 @@ export function formulasData() {
       variables: f.variables.map((v) => ({ ...v, symbolTree: parseMarkup(v.symbol), unitTree: v.unit ? parseMarkup(v.unit) : null })),
     })),
   };
+}
+
+/** The GCE levels the readiness check covers, with the start of their URL ("o-level-physics"). */
+const READINESS_LEVELS: { path: AcademicPath; slug: string }[] = [
+  { path: 'GCE_OL', slug: 'o-level' },
+  { path: 'GCE_AL', slug: 'a-level' },
+];
+
+const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/**
+ * The website's GCE readiness check: every O Level and A Level course with its units (the topics a result is broken
+ * into), each unit's lesson names (what to study next) and the lesson practice questions, which are hand-written and
+ * checked (the app's AI-written questions are made per student and are not exported).
+ */
+export function readinessData() {
+  return READINESS_LEVELS.flatMap(({ path, slug }) =>
+    getCourses(path).map((course) => ({
+      slug: `${slug}-${slugify(course.subject)}`,
+      academicPath: path,
+      subjectId: course.subjectId,
+      subject: course.subject,
+      units: course.units.map((unit) => ({
+        id: unit.id,
+        title: unit.title,
+        lessons: unit.lessons.map((l) => l.title),
+        questions: unit.lessons.flatMap((l) =>
+          l.questions.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options, correct: q.correct, explanation: q.explanation, ...(q.tip ? { tip: q.tip } : {}) })),
+        ),
+      })),
+    })),
+  );
 }

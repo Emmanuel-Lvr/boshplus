@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { EmailForm } from '@/components/forms/EmailForm';
 import { Img } from '@/components/ui/Img';
+import { WhatsAppLogo } from '@/components/ui/WhatsAppLogo';
 import { dict } from '@/lib/dict';
 import { localize } from '@/lib/i18n';
 
@@ -24,12 +25,23 @@ export async function Footer() {
           <ul className="flex flex-wrap gap-2">
             {site.social.map((s) => (
               <li key={s.label}>
-                <a
-                  href={s.href}
-                  className="tactile-sm inline-flex h-11 items-center rounded-full border-[1.5px] border-line bg-card px-4 text-sm font-extrabold text-ink no-underline hover:bg-tint"
-                >
-                  {s.label}
-                </a>
+                {/* Until the account exists its address is a "[…]" placeholder: show it as coming soon, not as a broken link. */}
+                {s.href.startsWith('[') ? (
+                  <span className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-dashed border-line px-4 text-sm font-extrabold text-ink-muted">
+                    {s.label}
+                    <span className="label !text-[10px]">{ui.footer.soon}</span>
+                  </span>
+                ) : (
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tactile-sm inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line bg-card px-4 text-sm font-extrabold text-ink no-underline hover:bg-tint"
+                  >
+                    {s.href.includes('wa.me') || s.href.includes('whatsapp.com') ? <WhatsAppLogo size={18} className="text-[#25D366]" /> : null}
+                    {s.label}
+                  </a>
+                )}
               </li>
             ))}
           </ul>

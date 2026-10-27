@@ -9,6 +9,8 @@ import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
 import { isEmail } from '@/lib/email';
 import { AnimatePresence, m } from '@/lib/motion';
+
+import { InviteFriends } from './InviteFriends';
 import type { SignupKind } from '@/lib/validate';
 
 type Status = 'idle' | 'sending' | 'done' | 'error';
@@ -71,23 +73,29 @@ export function EmailForm({
         {status === 'done' ? (
           <m.div
             key="done"
-            role="status"
             initial={{ opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-            className={cn(
-              'flex items-center gap-3.5 rounded-[22px] border-[1.5px] p-3.5 pr-5',
-              onDark ? 'border-white/30 bg-white/15 text-white' : 'border-line bg-card text-ink',
-            )}
+            className="flex flex-col gap-3"
           >
-            <m.span initial={{ rotate: -12, scale: 0.6 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12, delay: 0.1 }}>
-              <Img src={images.mascot.done.src} width={56} height={56} alt="" className="h-14 w-14 object-contain" />
-            </m.span>
-            <span className="flex flex-col">
-              <span className="text-[17px] font-black">{successTitle}</span>
-              {successBody ? <span className={cn('text-sm font-semibold', onDark ? 'text-[#E2DFFF]' : 'text-ink-muted')}>{successBody}</span> : null}
-            </span>
+            <div
+              role="status"
+              className={cn(
+                'flex items-center gap-3.5 rounded-[22px] border-[1.5px] p-3.5 pr-5',
+                onDark ? 'border-white/30 bg-white/15 text-white' : 'border-line bg-card text-ink',
+              )}
+            >
+              <m.span initial={{ rotate: -12, scale: 0.6 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12, delay: 0.1 }}>
+                <Img src={images.mascot.done.src} width={56} height={56} alt="" className="h-14 w-14 object-contain" />
+              </m.span>
+              <span className="flex flex-col">
+                <span className="text-[17px] font-black">{successTitle}</span>
+                {successBody ? <span className={cn('text-sm font-semibold', onDark ? 'text-[#E2DFFF]' : 'text-ink-muted')}>{successBody}</span> : null}
+              </span>
+            </div>
+            {/* Straight after joining is when people share: invite friends (waitlist only). */}
+            {kind === 'waitlist' ? <InviteFriends onDark={onDark} /> : null}
           </m.div>
         ) : (
           <m.form key="form" onSubmit={submit} noValidate exit={{ opacity: 0, y: -6 }} className="flex flex-col gap-2">

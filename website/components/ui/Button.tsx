@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 
 import { Icon } from './Icon';
 
-export type ButtonVariant = 'primary' | 'success' | 'premium' | 'secondary' | 'rose' | 'dark';
+export type ButtonVariant = 'primary' | 'success' | 'premium' | 'secondary' | 'rose' | 'dark' | 'whatsapp';
 type Size = 'sm' | 'md' | 'lg' | 'icon' | 'icon-lg';
 
 const VARIANTS: Record<ButtonVariant, { className: string; edge: string }> = {
@@ -15,6 +15,8 @@ const VARIANTS: Record<ButtonVariant, { className: string; edge: string }> = {
   secondary: { className: 'bg-card text-ink border-[1.5px] border-line', edge: 'var(--bp-line)' },
   rose: { className: 'bg-rose text-night', edge: 'var(--bp-rose-edge)' },
   dark: { className: 'bg-night text-white', edge: '#000000' },
+  // WhatsApp's own green; dark text, since white on it is too faint to read (about 2:1).
+  whatsapp: { className: 'bg-[#25D366] text-night', edge: '#1DA851' },
 };
 
 const SIZES: Record<Size, string> = {

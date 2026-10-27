@@ -16,6 +16,7 @@ export async function ToolHeader({
   title,
   intro,
   art,
+  artOnPhones = true,
   children,
 }: {
   crumbs: { label: string; href: string }[];
@@ -26,9 +27,12 @@ export async function ToolHeader({
   intro?: ReactNode;
   /** Ollie for this tool, shown on the right (below the text on phones). */
   art?: ImageData;
+  /** false: no Ollie on phones, so what the page is for (a tool to start) comes into view sooner. */
+  artOnPhones?: boolean;
   children?: ReactNode;
 }) {
   const { ui } = await dict();
+  const wide = !!art && art.width > art.height * 1.3;
   return (
     <header className="flex flex-wrap items-center justify-between gap-6 border-b-[1.5px] border-line bg-surface px-4 pt-10 pb-10 sm:px-14 sm:pt-12">
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
@@ -52,8 +56,17 @@ export async function ToolHeader({
       {children}
       </div>
       {art ? (
-        <div data-speed="0.12" className="mx-auto shrink-0 sm:mx-0">
-          <Img src={art.src} width={art.width} height={art.height} alt="" sizes="(max-width: 640px) 130px, 220px" loading="eager" className="float h-auto w-[130px] sm:w-[220px]" />
+        <div data-speed="0.12" className={artOnPhones ? 'mx-auto shrink-0 sm:mx-0' : 'mx-auto shrink-0 max-sm:hidden sm:mx-0'}>
+          <Img
+            src={art.src}
+            width={art.width}
+            height={art.height}
+            alt=""
+            sizes={wide ? '(max-width: 640px) 220px, 360px' : '(max-width: 640px) 130px, 220px'}
+            loading="eager"
+            // A wide scene (several characters) gets more room than a single standing Ollie.
+            className={wide ? 'float h-auto w-[220px] sm:w-[360px]' : 'float h-auto w-[130px] sm:w-[220px]'}
+          />
         </div>
       ) : null}
     </header>

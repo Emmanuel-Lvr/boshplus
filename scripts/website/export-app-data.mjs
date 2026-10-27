@@ -1,6 +1,7 @@
 // Writes what the marketing website shows from the app into website/generated/ (see src/website/data.ts):
 //   app-content.json  lesson, unit, course and subject counts (stats card)
 //   elements.json     the periodic table          units.json   the unit converter          formulas.json   formula sheets
+//   readiness.json    the GCE readiness check (O Level and A Level lesson questions, by unit)
 // Run after changing lessons or the study tools' data:
 //   node scripts/website/export-app-data.mjs
 // A Jest test (src/__tests__/website-data.test.ts) fails when any of these files is out of date.
@@ -39,4 +40,7 @@ write('elements.json', data.elementsData());
 write('units.json', data.unitsData());
 const formulas = data.formulasData();
 write('formulas.json', formulas);
-console.log(`Wrote website/generated/: ${stats.lessons} lessons in ${stats.courses} courses; 118 elements; ${formulas.formulas.length} formulas.`);
+const readiness = data.readinessData();
+write('readiness.json', readiness);
+const questions = readiness.reduce((n, c) => n + c.units.reduce((m, u) => m + u.questions.length, 0), 0);
+console.log(`Wrote website/generated/: ${stats.lessons} lessons in ${stats.courses} courses; 118 elements; ${formulas.formulas.length} formulas; ${questions} readiness questions in ${readiness.length} subjects.`);

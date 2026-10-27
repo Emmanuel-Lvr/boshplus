@@ -12,6 +12,10 @@ const EXTRA = [
   'error', 'home', 'light_mode', 'menu', 'person', 'progress_activity', 'radio_button_unchecked', 'school', 'quiz', 'forum',
   'star', 'north_east', 'notifications', 'download', 'favorite', 'add', 'remove', 'swipe_vertical', 'play_arrow',
   'phone_iphone', 'pause', 'qr_code_2', 'arrow_outward', 'south', 'lock', 'sync_alt', 'gavel', 'shield', 'send',
+  // readiness check: subject icons (tools/readiness), the intro's at-a-glance row
+  'code', 'functions', 'bolt', 'science', 'dns', 'psychology', 'schedule', 'menu_book', 'lock_open', 'history',
+  // about / contact / help / download / schools pages (icons named in content lists)
+  'target', 'verified_user', 'translate', 'mail', 'help', 'flag', 'local_fire_department', 'workspace_premium', 'android', 'timer', 'fact_check', 'calculate',
 ];
 
 async function walk(p) {

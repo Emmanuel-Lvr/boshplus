@@ -10,6 +10,7 @@ import { Img } from '@/components/ui/Img';
 import { currentLang, dict } from '@/lib/dict';
 import { fill, localize } from '@/lib/i18n';
 import { alternatesFor } from '@/lib/seo';
+import { readinessSubjects } from '@/lib/readiness';
 import { formulaCount, unitCount, units } from '@/lib/tools';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,12 +21,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** /tools: the free study tools, one card each. */
 export default async function ToolsPage() {
   const { tools, images, lang } = await dict();
-  const art = { 'periodic-table': images.mascot.scientist, 'unit-converter': images.mascot.measure, formulas: images.mascot.formulas } as const;
-  const counts = { units: unitCount(), categories: units(lang).length, formulas: formulaCount() };
+  const art = { 'periodic-table': images.mascot.scientist, 'unit-converter': images.mascot.measure, formulas: images.mascot.formulas, readiness: images.mascot.readiness } as const;
+  const counts = { units: unitCount(), categories: units(lang).length, formulas: formulaCount(), subjects: readinessSubjects(lang).length };
   return (
     <SiteFrame active="tools">
       <ToolHeader crumbs={[]} pill={tools.pill} icon="calculate" tone="teal" title={tools.headline} intro={tools.intro} />
-      <section className="grid gap-5 px-4 py-14 sm:px-14 lg:grid-cols-3">
+      <section className="grid gap-5 px-4 py-14 sm:px-14 md:grid-cols-2 xl:grid-cols-4">
         {tools.hub.map((t) => (
           <Card key={t.id} as="article" tone={t.tone} edge lift className="group relative flex flex-col gap-4 p-7">
             <div className="flex items-start justify-between gap-3">

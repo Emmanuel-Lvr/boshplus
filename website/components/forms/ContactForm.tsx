@@ -12,8 +12,11 @@ import { AnimatePresence, m } from '@/lib/motion';
 
 type Errors = Partial<Record<'name' | 'email' | 'message' | 'form', string>>;
 
-/** Contact form: client + server validation, a honeypot, and Ollie when it's sent. */
-export function ContactForm() {
+/**
+ * Contact form: client + server validation, a honeypot, and Ollie when it's sent. `topic` (a school enquiry, say) is put
+ * at the start of the message, so it stands out in the inbox.
+ */
+export function ContactForm({ topic }: { topic?: string } = {}) {
   const { forms, images, ui } = useDict();
   const id = useId();
   const f = forms.contact;
@@ -32,7 +35,8 @@ export function ContactForm() {
     if (Object.keys(next).length) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const body = topic ? { ...data, message: `[${topic}] ${data.message}`.slice(0, 2000) } : data;
+      const res = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (res.status === 429) throw new Error(forms.rateLimited);
       if (!res.ok) throw new Error(forms.failed);
       setDone(true);

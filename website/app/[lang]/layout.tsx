@@ -12,6 +12,7 @@ import { alternatesFor } from '@/lib/seo';
 import { tokensCss } from '@/lib/tokens-css';
 
 import '../globals.css';
+import { firstPaintScript } from '@/lib/first-paint';
 
 const nunito = Nunito_Sans({ subsets: ['latin'], variable: '--font-nunito', display: 'swap' });
 
@@ -70,6 +71,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={HTML_LANG[lang]} className={`${nunito.variable} ${symbols.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Home page only (it checks the address): lets the first paint skip the sections below the fold. */}
+        <script dangerouslySetInnerHTML={{ __html: firstPaintScript }} />
         <style dangerouslySetInnerHTML={{ __html: tokensCss }} />
       </head>
       <body>

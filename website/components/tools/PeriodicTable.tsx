@@ -30,7 +30,8 @@ export function PeriodicTable({
       <p className="text-sm font-bold text-ink-muted xl:hidden">{legend.scrollHint}</p>
       <div className="no-scrollbar -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
         <ol
-          className="grid min-w-[880px] grid-cols-[repeat(18,minmax(0,1fr))] gap-1 sm:gap-1.5"
+          // Desktop: capped and centred, so the squares stay a comfortable size on wide screens.
+          className="mx-auto grid max-w-[1200px] min-w-[880px] grid-cols-[repeat(18,minmax(0,1fr))] gap-1 sm:gap-1.5"
           style={{ gridTemplateRows: 'repeat(7, auto) 14px auto auto' }}
         >
           {list.map((e) => {
