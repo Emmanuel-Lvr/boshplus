@@ -3,7 +3,7 @@ import { buildTutorContext } from '@/academic/tutor-context';
 import type { AcademicProfile } from '@/academic/types';
 import { plainMaths } from '@/lib/maths-text';
 
-import { gceContextFor } from './syllabus';
+import { gceContextFor, hndExamContentFor } from './syllabus';
 import { generateReply, pickProvider, TutorServerError, type Provider } from './tutor-providers';
 
 export interface PracticeQuestion {
@@ -134,10 +134,12 @@ function writerPrompt(req: PracticeRequest, subjectName: string, want: number): 
   const lang = req.language === 'fr' ? 'French' : 'English';
   const profile = req.profile.path.startsWith('GCE') && req.subjectId ? { ...req.profile, subjects: [req.subjectId] } : req.profile;
   const board = gceContextFor(profile).official;
+  const exam = hndExamContentFor(profile, 3500);
   const system = [
     'You write multiple-choice practice questions for students in Cameroon preparing for their exams.',
     buildTutorContext(profile),
     board ? `Examiners' reports and syllabus text for this subject (use them to set the style and level):\n${board.slice(0, 3500)}` : '',
+    exam ? `${exam}\nUse this to set the level and the kind of knowledge each paper tests, and to favour what carries the most marks.` : '',
     'Rules for every question:',
     '- Exactly 4 options. Exactly ONE is correct. The other three are plausible wrong answers that reflect typical student mistakes. No "all of the above" or "none of the above".',
     '- The question must be fully self-contained: no diagrams, tables or "refer to the passage". It must stay on the topic and at the level of the exam.',

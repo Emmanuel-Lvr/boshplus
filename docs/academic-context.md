@@ -82,6 +82,19 @@ HND and BTS specialties come from the Ministry of Higher Education's harmonised 
 - **Known polish:** BTS field headings and a few names lack accents (the ministry's contents pages are in capitals without accents). Digests are raw extracted text, not structured lessons.
 - **Profiles:** `specialization` is now an official specialty id (e.g. `bts-genie-logiciel`). Old short ids (`software-engineering`, ...) resolve through `resolveSpecialtyId`. Subject lists no longer depend on the specialty.
 
+## HND exam format (CNOEC "new setting")
+
+How each HND paper is set (code, duration, credits, sections and their marks, objectives) comes from the National Committee
+for the Organization of National Exams (CNOEC) "HND paper content, new setting" documents (January 2023; Nursing 2020), one
+PDF per programme. The copies the project has were passed around by third-party study sites (their banners are on every page),
+so they are used as reference only: `scripts/hnd/build-exam.py` removes the banners and page footers, splits each document into
+papers and writes `src/academic/syllabus/hnd-exam.json`, keyed by official HND specialty id (18 programmes; the Computer
+Science and Networks document also holds the Database Management option). `hndExamContentFor()` in `src/server/syllabus.ts`
+gives it to the tutor ("HND EXAM FORMAT") and to the question writer. The PDFs are not in the repo.
+
+- **Regenerate:** `services/hnd-bank/.venv/bin/python scripts/hnd/build-exam.py "<folder with the *_CONTENT*.pdf files>"`.
+  `src/__tests__/hnd-exam-content.test.ts` checks the specialty ids, that no banner text is left, and that the two options stay apart.
+
 ## GCE subject codes (unofficial source)
 
 `Subject.code` in `src/academic/subjects.ts` holds the Cameroon GCE Board subject code where one was found. They were taken from third-party listings (kamerpower.com, open-exam-prep.com), because no official Board download could be found, so they are **unverified**. Confirmed: O/L Mathematics 570, English Language 530, French 545, Physics 580, Geography 550, Additional Mathematics 575, Logic 590, Food and Nutrition 540, Citizenship Education 562; A/L Pure Mathematics with Mechanics 765, with Statistics 770, Further Mathematics 775, Physics 780, Chemistry 715, Biology 710, Computer Science 795, Economics 725, Accounting 705, English Language 730, French 745, Philosophy 790, Religious Studies 785. O/L Chemistry 515, Biology 510, Computer Science 595, Economics 525 and A/L Literature in English 735, Geography 750 were added later from open-exam-prep.com (Biology 510 and Computer Science 595 also appear in kamerpower / Scribd titles; the others are single-source). Everything gathered about GCE aims, exam structures and topic domains is in `docs/gce-syllabuses/` (unofficial). The full GCE topic lists are still missing: they need the Board's syllabus documents.

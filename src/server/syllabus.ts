@@ -1,5 +1,6 @@
 import digests from '@/academic/syllabus/digests.json';
 import official from '@/academic/syllabus/gce-official.json';
+import hndExam from '@/academic/syllabus/hnd-exam.json';
 import outline from '@/academic/syllabus/gce-outline.json';
 import { getSubject } from '@/academic/subjects';
 import { getOfficialSpecialty, resolveSpecialtyId } from '@/academic/syllabus';
@@ -23,6 +24,23 @@ export function officialSyllabusFor(profile: AcademicProfile): string | null {
   return `Official ${profile.path} programme for "${title}" (field: ${specialty.field}), from the Ministry of Higher Education (MINESUP):\n${text.slice(0, MAX_CHARS)}`;
 }
 
+
+type HndExamEntry = { source: string; papers: { title: string; code: string | null; text: string }[] };
+
+/**
+ * How the national HND exam is set for a student's programme: each paper's code, duration, credits, sections with their
+ * marks, and objectives, from the CNOEC "HND paper content, new setting" documents (built by scripts/hnd/build-exam.py).
+ * `maxChars` is shared evenly between the papers, so every paper keeps its format line. Server only.
+ */
+export function hndExamContentFor(profile: AcademicProfile, maxChars = 7000): string | null {
+  if (profile.path !== 'HND') return null;
+  const id = resolveSpecialtyId('HND', profile.specialization);
+  const entry = id ? (hndExam as Record<string, HndExamEntry>)[id] : undefined;
+  if (!entry?.papers.length) return null;
+  const share = Math.floor(maxChars / entry.papers.length);
+  const papers = entry.papers.map((p) => `- ${p.title}${p.code ? ` (${p.code})` : ''}: ${p.text.slice(0, share)}`);
+  return `How the national HND exam is set for this programme (${entry.source}):\n${papers.join('\n')}`;
+}
 
 type OutlineEntry = { name: string; domains?: string[]; topics?: string[]; exam?: string; aims?: string[] };
 type OfficialEntry = {

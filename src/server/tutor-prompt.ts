@@ -3,7 +3,7 @@ import { buildTutorContext } from '@/academic/tutor-context';
 import { isAcademicPath, type AcademicProfile } from '@/academic/types';
 
 import { FOLLOWUP_INSTRUCTION } from './followups';
-import { gceContextFor, officialSyllabusFor } from './syllabus';
+import { gceContextFor, hndExamContentFor, officialSyllabusFor } from './syllabus';
 
 /** What the app sends about the student. Treated as untrusted: everything is validated before it reaches the prompt. */
 export interface TutorProfileInput {
@@ -41,9 +41,13 @@ export function systemPromptFor(profile: AcademicProfile, options: { language?: 
   const { language = 'en', mode = 'guided', focus } = options;
   const syllabus = officialSyllabusFor(profile);
   const gce = gceContextFor(profile);
+  const exam = hndExamContentFor(profile);
   const blocks: string[] = [];
   if (syllabus) {
     blocks.push(`OFFICIAL SYLLABUS. Teach, explain, quiz and set practice questions from the course units and topics below. If the student asks about something that is not in their official programme, say so kindly and steer back to it.\n${syllabus}`);
+  }
+  if (exam) {
+    blocks.push(`HND EXAM FORMAT. The national exam committee's description of each paper of the student's programme: its code, duration, credits, sections, the marks each section carries, and what it tests. Use it to prepare the student for the real exam (spend more time on what carries more marks, and practise the kind of questions each section sets), and answer questions about how the exam works from it. Explain it in your own words; do not paste it.\n${exam}`);
   }
   if (gce.official) {
     blocks.push(`SYLLABUS AND EXAMINER MATERIAL (GCE Board syllabus text and subject reports, and school syllabuses supplied by the BoshPlus team; each item names its source). Stay within this content. Use the examiner observations to spot and fix the mistakes candidates commonly make.\n${gce.official}`);
