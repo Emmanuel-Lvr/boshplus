@@ -60,9 +60,9 @@ const images: Dict['images'] = {
 
 const site: Dict['site'] = {
   ...en.site,
-  tagline: "Des révisions ludiques, fidèles au programme, pour les élèves de l'O Level, de l'A Level et du HND.",
+  tagline: "Des révisions ludiques, fidèles au programme, pour les élèves de l'O Level, de l'A Level, du HND et du BTS.",
   description:
-    "BoshPlus est une appli de révision ludique pour les élèves de l'O Level, de l'A Level et du HND : leçons courtes, quiz et sujets d'entraînement écrits par l'IA, cartes de révision à répétition espacée, un tuteur IA, des séries et de l'XP.",
+    "BoshPlus est une appli de révision ludique pour les élèves de l'O Level, de l'A Level, du HND et du BTS : leçons courtes, quiz et sujets d'entraînement écrits par l'IA, cartes de révision à répétition espacée, un tuteur IA, des séries et de l'XP.",
   locale: 'fr_FR',
   legalUpdated: '12 octobre 2026',
 };
@@ -97,7 +97,7 @@ export const fr: Dict = {
     avatarsLabel: "Avatars que les élèves peuvent choisir dans l'appli",
     ctaLabel: "Obtenir l'appli",
     sub: "Des leçons courtes d'O Level et d'A Level, des quiz écrits par l'IA et des cartes de révision qui reviennent au bon moment. Ollie garde ta série en vie.",
-    chips: ['Gratuit pour commencer', 'O Level · A Level · HND', 'Anglais et français'],
+    chips: ['Gratuit pour commencer', 'O Level · A Level · HND · BTS', 'Anglais et français'],
     badges: { ai: 'Avec IA', streak: 'Série de 12 jours', xp: '+10 XP' },
     scrollCue: 'Fais défiler',
     phone: {
@@ -217,7 +217,7 @@ export const fr: Dict = {
     },
     stepsTitle: 'Comment ça marche',
     steps: [
-      { title: 'Choisis ta filière', body: "Choisis l'O Level, l'A Level ou le HND et tes matières. Ollie apprend ton programme." },
+      { title: 'Choisis ta filière', body: "Choisis l'O Level, l'A Level, le HND ou le BTS et tes matières ou ton programme. Ollie apprend ton programme." },
       { title: 'Apprends et entraîne-toi', body: 'Lis une courte leçon, puis réponds à des questions écrites à partir d’elle, avec des indices si besoin.' },
       { title: 'Corrige tes erreurs', body: 'Tes mauvaises réponses reviennent en révision jusqu’à ce que tu les réussisses. Demande à Ollie pourquoi, à tout moment.' },
     ],
@@ -492,7 +492,7 @@ export const fr: Dict = {
     moreLink: 'Écris-nous',
     items: [
       { id: 'price', q: 'Combien coûte BoshPlus ?', a: "BoshPlus est gratuit : leçons, quiz, cartes de révision, le tuteur IA, le forum et les outils de révision. Premium ajoute plus de sujets d'entraînement et les téléchargements PDF pour [PRIX]. Les paiements ne sont pas encore ouverts ; inscris-toi sur la liste d'attente pour savoir quand ils le seront." },
-      { id: 'subjects', q: 'Quelles matières et quels niveaux ?', a: "O Level : Maths, Physique, Chimie et Informatique ; A Level : Maths, Biologie, Informatique et TIC ; et une banque de questions HND. D'autres matières arrivent." },
+      { id: 'subjects', q: 'Quelles matières et quels niveaux ?', a: "O Level : Maths, Physique, Chimie et Informatique ; A Level : Maths, Biologie, Informatique et TIC ; et une banque de questions HND. Les élèves de BTS choisissent leur programme et ont Ollie et des sujets d'entraînement écrits par l'IA ; il n'y a pas encore de leçons pour le BTS. D'autres matières arrivent." },
       { id: 'offline', q: 'Est-ce que ça marche sans internet ?', a: 'Les leçons et tes cartes de révision marchent sans internet. Les quiz IA, le tuteur IA, le forum, les salles d’étude et la synchronisation ont besoin d’une connexion. [À confirmer avant le lancement.]' },
       { id: 'devices', q: 'Sur quels téléphones ça marche ?', a: "Sur iPhone et Android. Le widget d'écran d'accueil n'existe que sur iPhone pour l'instant. Connecte-toi et ta progression se synchronise entre tes appareils." },
       { id: 'privacy', q: 'Mes données sont-elles protégées ? Et les enfants ?', a: "Nous ne collectons que ce dont l'appli a besoin pour fonctionner, et nous ne vendons jamais tes données ni ne montrons de publicité. BoshPlus te demande ton accord avant d'envoyer quoi que ce soit à l'IA, le forum est modéré, et tu peux supprimer ton compte et ses données depuis l'appli. BoshPlus est fait pour les élèves de 13 ans et plus ; si tu as moins de 18 ans, demande d'abord à un parent ou à un professeur. Lis la politique de confidentialité pour en savoir plus." },
@@ -1065,7 +1065,7 @@ export const fr: Dict = {
 
   meta: {
     title: 'BoshPlus : révise malin, réussis tes examens',
-    ogTagline: 'O Level · A Level · HND · tuteur IA · séries et XP',
+    ogTagline: 'O Level · A Level · HND · BTS · tuteur IA · séries et XP',
     about: { title: 'À propos de BoshPlus', description: 'Pourquoi BoshPlus existe et ce qui compte pour nous : des révisions fidèles au programme pour l’O Level, l’A Level et le HND, gratuites, en anglais et en français.' },
     contact: { title: 'Contact', description: 'Une question, une idée, un bug ou un partenariat avec une école ? Écris à l’équipe BoshPlus.' },
     help: { title: 'Centre d’aide', description: 'Les réponses aux questions fréquentes sur BoshPlus : pour commencer, leçons et quiz, le tuteur IA, les séries, ton compte et Premium.' },

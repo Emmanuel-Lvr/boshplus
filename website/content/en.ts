@@ -70,9 +70,9 @@ const subjectImg = (file: string) => img(`/subjects/${file}`, 320, 320);
 
 export const site = {
   name: 'BoshPlus',
-  tagline: 'Playful, syllabus-first revision for O Level, A Level and HND students.',
+  tagline: 'Playful, syllabus-first revision for O Level, A Level, HND and BTS students.',
   description:
-    'BoshPlus is a gamified study app for O Level, A Level and HND students: short lessons, AI-written quizzes and practice papers, spaced-repetition flashcards, an AI tutor, streaks and XP.',
+    'BoshPlus is a gamified study app for O Level, A Level, HND and BTS students: short lessons, AI-written quizzes and practice papers, spaced-repetition flashcards, an AI tutor, streaks and XP.',
   /** Public URL, used for canonical links, the sitemap and Open Graph. Set NEXT_PUBLIC_SITE_URL in production. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
   locale: 'en_GB',
@@ -123,7 +123,7 @@ export const hero = {
   avatarsLabel: 'Avatars students can pick in the app',
   ctaLabel: 'Get the app',
   sub: 'Bite-size O Level and A Level lessons, AI-written quizzes and flashcards that come back at the right time. Ollie keeps your streak going.',
-  chips: ['Free to start', 'O Level · A Level · HND', 'English & French'],
+  chips: ['Free to start', 'O Level · A Level · HND · BTS', 'English & French'],
   badges: { ai: 'AI Powered', streak: '12-day streak', xp: '+10 XP' },
   scrollCue: 'Scroll down',
   phone: {
@@ -254,7 +254,7 @@ export const tutor = {
   },
   stepsTitle: 'How it works',
   steps: [
-    { title: 'Pick your path', body: 'Choose O Level, A Level or HND and your subjects. Ollie learns your syllabus.' },
+    { title: 'Pick your path', body: 'Choose O Level, A Level, HND or BTS and your subjects or programme. Ollie learns your syllabus.' },
     { title: 'Learn and practise', body: 'Read a short lesson, then answer questions written from it, with hints when you need them.' },
     { title: 'Fix your mistakes', body: 'Wrong answers come back in revision until you get them right. Ask Ollie why at any step.' },
   ],
@@ -583,7 +583,7 @@ export const faq = {
   moreLink: 'Email us',
   items: [
     { id: 'price', q: 'How much does BoshPlus cost?', a: 'BoshPlus is free to use: lessons, quizzes, flashcards, the AI tutor, the forum and the study tools. Premium adds more practice papers and PDF downloads for [PRICE]. Payments are not open yet; join the waitlist to hear when they are.' },
-    { id: 'subjects', q: 'Which subjects and levels are covered?', a: 'O Level Maths, Physics, Chemistry and Computer Science; A Level Maths, Biology, Computer Science and ICT; and an HND question bank. More subjects are on the way.' },
+    { id: 'subjects', q: 'Which subjects and levels are covered?', a: 'O Level Maths, Physics, Chemistry and Computer Science; A Level Maths, Biology, Computer Science and ICT; and an HND question bank. BTS students pick their programme and get Ollie and AI-written practice papers; BTS has no lessons yet. More subjects are on the way.' },
     { id: 'offline', q: 'Can I use it offline?', a: 'Lessons and your flashcards work without internet. AI quizzes, the AI tutor, the forum, study rooms and cloud sync need a connection. [Confirm before launch.]' },
     { id: 'devices', q: 'Which phones does it work on?', a: 'iPhone and Android phones. The home-screen widget is on iPhone for now. Sign in and your progress syncs across devices.' },
     { id: 'privacy', q: 'Is my data safe? What about children?', a: 'We only collect what the app needs to work, and we never sell your data or show ads. BoshPlus asks before it sends anything to the AI, the forum is moderated, and you can delete your account and its data from inside the app. BoshPlus is for students aged 13 and over; if you are under 18, check with a parent or teacher first. Read the Privacy Policy for details.' },
@@ -863,7 +863,7 @@ export const ui = {
 /** Page titles and descriptions (search results, browser tabs, share cards). */
 export const meta = {
   title: 'BoshPlus: study smarter, pass your exams',
-  ogTagline: 'O Level · A Level · HND · AI tutor · streaks & XP',
+  ogTagline: 'O Level · A Level · HND · BTS · AI tutor · streaks & XP',
   about: { title: 'About BoshPlus', description: 'Why BoshPlus exists and what we care about: syllabus-first revision for O Level, A Level and HND students, free to learn, in English and French.' },
   contact: { title: 'Contact', description: 'Questions, ideas, a bug or a school partnership? Write to the BoshPlus team.' },
   help: { title: 'Help centre', description: 'Answers to common questions about BoshPlus: getting started, lessons and quizzes, the AI tutor, streaks, your account and Premium.' },
