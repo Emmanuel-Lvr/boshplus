@@ -35,11 +35,11 @@ function GlassBadge({ icon, tone, label, className, delay }: { icon: string; ton
 export async function Hero() {
   const { hero, images, lang } = await dict();
   return (
-    <section id="top" aria-labelledby="hero-title" className="relative flex flex-col gap-10 px-4 pt-10 pb-16 sm:px-14 sm:pt-14 sm:pb-20 lg:flex-row lg:items-center lg:gap-12 lg:pr-20">
+    <section id="top" aria-labelledby="hero-title" className="relative flex flex-wrap items-center gap-12 px-4 pt-10 pb-16 sm:px-14 sm:pt-14 sm:pb-20 lg:pr-20">
       <div aria-hidden className="pointer-events-none absolute top-16 right-[6%] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(124,77,255,0.28),rgba(61,90,254,0.1)_45%,transparent_70%)]" />
       <div aria-hidden className="pointer-events-none absolute top-[340px] -left-28 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(61,90,254,0.16),transparent_70%)]" />
 
-      <div className="relative z-10 flex min-w-0 flex-col items-start gap-6 lg:flex-1">
+      <div className="relative z-10 flex min-w-0 flex-[1_1_520px] flex-col items-start gap-6">
         <span className="intro label inline-flex items-center gap-2 rounded-full border-[1.5px] border-[color-mix(in_srgb,var(--bp-ai)_25%,transparent)] bg-ai-tint py-2 pr-4 pl-2.5 text-ai-ink">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ai text-white">
             <Icon name="auto_awesome" fill size={16} />
@@ -47,7 +47,7 @@ export async function Hero() {
           {hero.tag}
         </span>
 
-        <h1 id="hero-title" className="max-w-[7.8em] text-display font-black tracking-[-0.03em] text-ink lg:max-xl:text-[length:clamp(2.75rem,calc(7.5vw_-_24px),4.5rem)]">
+        <h1 id="hero-title" className="max-w-[7.8em] text-display font-black tracking-[-0.03em] text-ink">
           <span className="intro-text block" style={d(0.05)}>
             {hero.headline[0]}
           </span>
@@ -92,7 +92,7 @@ export async function Hero() {
         </ul>
       </div>
 
-      <div className="relative z-[1] flex min-w-0 justify-center max-sm:pb-[64px] sm:min-h-[690px] lg:w-[420px] lg:flex-none xl:w-[480px]">
+      <div className="relative z-[1] flex min-h-[600px] min-w-0 flex-[1_1_420px] justify-center sm:min-h-[690px]">
         <div aria-hidden className="absolute inset-x-10 inset-y-16 rounded-full bg-[radial-gradient(circle,rgba(61,90,254,0.3),rgba(124,77,255,0.18)_45%,transparent_72%)]" />
         <div data-speed="0.12" className="relative">
           <Tilt max={8}>
@@ -104,14 +104,14 @@ export async function Hero() {
           </Tilt>
         </div>
 
-        <div data-speed="-0.15" className="absolute bottom-0 left-[max(-4px,calc(50%-330px))] z-30 w-[104px] sm:w-[210px]">
+        <div data-speed="-0.15" className="absolute bottom-0 left-[max(-4px,calc(50%-330px))] z-30 w-[120px] sm:w-[210px]">
           <div className="float" style={{ ...d(0.6), ['--r' as string]: '-3deg' }}>
             <Img
               src={images.mascot.wave.src}
               width={images.mascot.wave.width}
               height={images.mascot.wave.height}
               alt={images.mascot.wave.alt}
-              sizes="(max-width: 640px) 104px, 210px"
+              sizes="(max-width: 640px) 120px, 210px"
               className="pop-in h-auto w-full drop-shadow-[0_16px_20px_rgba(31,38,96,0.22)]"
               style={d(0.6)}
             />
@@ -120,7 +120,7 @@ export async function Hero() {
 
         <GlassBadge icon="auto_awesome" tone="ai" label={hero.badges.ai} delay={0.8} className="top-16 left-[max(0px,calc(50%-300px))] max-sm:hidden" />
         <GlassBadge icon="local_fire_department" tone="streak" label={hero.badges.streak} delay={0.95} className="top-56 right-[max(0px,calc(50%-300px))] max-sm:hidden" />
-        <GlassBadge icon="bolt" tone="xp" label={hero.badges.xp} delay={1.1} className="right-[max(0px,calc(50%-290px))] bottom-28 max-sm:right-0 max-sm:bottom-6" />
+        <GlassBadge icon="bolt" tone="xp" label={hero.badges.xp} delay={1.1} className="right-[max(0px,calc(50%-290px))] bottom-28 max-sm:right-0 max-sm:bottom-20" />
       </div>
 
       <a
