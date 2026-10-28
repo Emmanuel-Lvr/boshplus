@@ -63,3 +63,15 @@ A source yields `{ file, row, ref }` with the manifest's column names (`sources.
 re-typeset by the HND bank pipeline (`services/hnd-bank`): `<exam id>.pdf` made with `hndbank render` (kind `original`) next to
 `<exam id>.json` holding that paper's `hnd_exams` row, plus `--specialty <official id>` because the bank's specialty codes
 are not official ids. Their titles say "(re-typeset)". Like everything else they wait for review, rights included.
+
+### The HND bank's original scans
+
+`export-hnd-scans.py` cuts every paper approved in the HND bank out of its original scan (the scan itself, not re-typeset) and
+writes a manifest for the import:
+
+```bash
+services/hnd-bank/.venv/bin/python -I scripts/papers/export-hnd-scans.py services/hnd-bank/work/library-export
+node scripts/papers/import.mjs --manifest services/hnd-bank/work/library-export/manifest.csv --dir services/hnd-bank/work/library-export
+```
+
+Done on 2026-10-28: 47 papers (2020 to 2025) imported, then published by the owner as free, rights `public`.
