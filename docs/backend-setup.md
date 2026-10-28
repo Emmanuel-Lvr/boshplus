@@ -31,7 +31,7 @@ log-in run, and nothing syncs. With the key, the real screens replace them (the 
 npm run check:setup
 ```
 
-It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0014) have not
+It reads `.env.local` and tells you, with ticks and crosses, which keys are missing and which database migrations (0001 to 0015) have not
 been run on your Supabase, and what to do about each. It only reads (it calls one harmless read-only function per migration) and never
 prints a key.
 
@@ -198,3 +198,26 @@ them, and read them with no connection. Premium papers are protected on the serv
   reader fills it in on first opening.
 - A downloaded Premium file is private to the app, but a rooted phone could copy it. The real protection is that the server only
   hands out links to students with Premium.
+
+## Clearer, branded past papers (the paper worker)
+
+`services/paper-worker` (see its README) makes a clearer copy of every library PDF: scans straightened and evened out,
+faint print darkened, an invisible searchable text layer (Tesseract), the BoshPlus logo as a faint watermark and the footer
+"BoshPlus | Smart Exam Preparation · Page X of Y" on every page. Each copy is validated against its source (same pages,
+print kept, footer and watermark on every page) before students get it; anything doubtful stays on the original and is
+listed for review. Originals are never changed. LaTeX typesetting is available (`latex/`), but only for a paper whose
+structured copy was verified line by line, which none is yet.
+
+**What you need to do**
+
+1. Run `supabase/setup-all.sql` again (it adds `0015_paper_processing.sql`: jobs, the enhanced-copy fields, and queueing of
+   new papers). `npm run check:setup` should then list 0015.
+2. Run the worker once from this computer:
+   `cd services/paper-worker && .venv/bin/python -m paperworker enqueue && .venv/bin/python -m paperworker run`
+   (reports and side-by-side previews land in `services/paper-worker/work/reports/`).
+3. For papers added later, either run `run` again after an import, or host the worker (`Dockerfile`, command `watch`) with
+   `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in its environment.
+4. Progress and retries: the Moderation page in the app (owners in `ADMIN_USER_IDS`), or `python -m paperworker status`.
+
+Phones that already downloaded a paper are offered the new copy (its version goes up); the old file is replaced only after
+the new one has downloaded and its size and MD5 match.

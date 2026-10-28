@@ -59,6 +59,8 @@ export interface LibraryPaper {
   access: 'free' | 'premium';
   version: number;
   publishedAt: string | null;
+  /** True when the file is BoshPlus's clearer, branded copy (services/paper-worker) rather than the original. */
+  enhanced: boolean;
 }
 
 export interface LibraryFacets {
@@ -157,6 +159,7 @@ export function shapePaper(raw: any): LibraryPaper | null {
     access: raw?.access === 'free' ? 'free' : 'premium',
     version: num(raw?.version) ?? 1,
     publishedAt: str(raw?.publishedAt),
+    enhanced: raw?.enhanced === true,
   };
 }
 
@@ -210,12 +213,14 @@ export const linkSeconds = (env: Record<string, string | undefined> = process.en
 
 /** A signed, time-limited link to one object in the private bucket. The path comes from our database, never the app. */
 export async function signObject(path: string, seconds: number, config: DbConfig, bucketName = bucket()): Promise<string> {
-  if (!/^papers\/[a-z0-9][a-z0-9_.-]{2,200}\.pdf$/.test(path)) throw new PaperError('unavailable', 'This paper cannot be downloaded just now.', 503);
+  // An original (papers/...) or the paper worker's enhanced copy (enhanced/...); never a path that climbs out.
+  const safe = /^papers\/[a-z0-9][a-z0-9_.-]{2,200}\.pdf$/.test(path) || (/^enhanced\/[A-Za-z0-9][A-Za-z0-9_./-]{2,300}\.pdf$/.test(path) && !path.includes('..'));
+  if (!safe) throw new PaperError('unavailable', 'This paper cannot be downloaded just now.', 503);
   const headers: Record<string, string> = { 'content-type': 'application/json', apikey: config.key };
   if (config.key.startsWith('eyJ')) headers.authorization = `Bearer ${config.key}`;
   let response: Response;
   try {
-    response = await fetch(`${config.url}/storage/v1/object/sign/${encodeURIComponent(bucketName)}/${path}`, {
+    response = await fetch(`${config.url}/storage/v1/object/sign/${encodeURIComponent(bucketName)}/${path.split('/').map(encodeURIComponent).join('/')}`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ expiresIn: seconds }),

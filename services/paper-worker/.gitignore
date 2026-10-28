@@ -1,0 +1,5 @@
+.venv/
+work/
+tessdata/
+__pycache__/
+.pytest_cache/

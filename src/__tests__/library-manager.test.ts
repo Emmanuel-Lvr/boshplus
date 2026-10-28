@@ -80,7 +80,7 @@ function fakeFiles() {
 
 const paper = (id: string, extra: Partial<LibraryPaper> = {}): LibraryPaper => ({
   id, academicPath: 'GCE_OL', subjectId: 'ol-math', subject: 'Mathematics', subjectCode: '0570', specialtyIds: [], year: 2099, session: 'June', paperNumber: '1',
-  kind: 'question_paper', language: 'en', title: `SYNTHETIC ${id}`, description: null, pages: 8, bytes: 1000, md5: 'a'.repeat(32), access: 'free', version: 1, publishedAt: null, ...extra,
+  kind: 'question_paper', language: 'en', title: `SYNTHETIC ${id}`, description: null, pages: 8, bytes: 1000, md5: 'a'.repeat(32), access: 'free', version: 1, publishedAt: null, enhanced: false, ...extra,
 });
 
 let clock: number;

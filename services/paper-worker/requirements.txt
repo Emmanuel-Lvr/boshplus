@@ -1,0 +1,7 @@
+# The paper worker (services/paper-worker). Python 3.12+. Binary wheels only: pip install --only-binary=:all: -r requirements.txt
+pymupdf==1.28.2
+opencv-python-headless==5.0.0.93
+numpy==2.5.4
+pillow==13.0.0
+pytesseract==0.3.13
+certifi

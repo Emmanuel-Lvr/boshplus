@@ -34,7 +34,7 @@ describe('supabase/setup-all.sql', () => {
       await db.exec(all);
       assert.deepEqual((await db.query("select public.sync_doc_keys() as k")).rows[0].k, ['profile', 'progress', 'mistakes', 'chats', 'settings', 'revision', 'studylog']);
       const { rows } = await db.query("select table_name from information_schema.tables where table_schema = 'public' order by 1");
-      assert.deepEqual(rows.map((r) => r.table_name), ['entitlements', 'forum_likes', 'forum_posts', 'forum_replies', 'forum_reports', 'hnd_assets', 'hnd_documents', 'hnd_exams', 'hnd_pdf_requests', 'hnd_questions', 'notifications', 'past_paper_downloads', 'past_papers', 'push_queue', 'push_tokens', 'study_room_members', 'study_rooms', 'user_data', 'website_donations', 'website_messages', 'website_signups']);
+      assert.deepEqual(rows.map((r) => r.table_name), ['entitlements', 'forum_likes', 'forum_posts', 'forum_replies', 'forum_reports', 'hnd_assets', 'hnd_documents', 'hnd_exams', 'hnd_pdf_requests', 'hnd_questions', 'notifications', 'paper_jobs', 'past_paper_downloads', 'past_papers', 'push_queue', 'push_tokens', 'study_room_members', 'study_rooms', 'user_data', 'website_donations', 'website_messages', 'website_signups']);
     } finally {
       await db.close();
     }

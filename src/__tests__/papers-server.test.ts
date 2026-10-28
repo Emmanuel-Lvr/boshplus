@@ -48,11 +48,13 @@ let logFails = false;
 const summary = (id: string, extra: Record<string, unknown> = {}) => ({
   id, academicPath: 'GCE_OL', subjectId: 'ol-math', subject: 'Mathematics', subjectCode: '0570', specialtyIds: [], year: 2099, session: 'June',
   paperNumber: '1', kind: 'question_paper', language: 'en', title: 'SYNTHETIC Mathematics Paper 1', description: null, pages: 8, bytes: 120000,
-  md5: 'a'.repeat(32), access: 'premium', version: 1, publishedAt: '2099-01-01T00:00:00Z', ...extra,
+  md5: 'a'.repeat(32), access: 'premium', version: 1, publishedAt: '2099-01-01T00:00:00Z', enhanced: false, ...extra,
 });
 const PAPERS: Record<string, any> = {
   pp_ol_free: { paper: summary('pp_ol_free', { access: 'free' }), storagePath: 'papers/ol_free.pdf' },
   pp_ol_premium: { paper: summary('pp_ol_premium'), storagePath: 'papers/ol_premium.pdf' },
+  pp_ol_enhanced: { paper: summary('pp_ol_enhanced', { access: 'free', enhanced: true }), storagePath: 'enhanced/v1/GCE_Ordinary_Level/Mathematics/2099/GCE_OL_Mathematics_2099_BoshPlus.pdf' },
+  pp_ol_sneaky: { paper: summary('pp_ol_sneaky', { access: 'free' }), storagePath: 'enhanced/v1/../../papers/ol_premium.pdf' },
 };
 
 beforeEach(() => {
@@ -225,6 +227,16 @@ describe('POST /api/papers (download link)', () => {
     signStatus = 200;
     logFails = true;
     expect((await post({ path: 'GCE_OL', paperId: 'pp_ol_free' })).status).toBe(200);
+  });
+
+  it('signs the enhanced copy when there is one, and refuses a path that climbs out', async () => {
+    const r = await post({ path: 'GCE_OL', paperId: 'pp_ol_enhanced' });
+    expect(r.status).toBe(200);
+    expect(r.body.url).toBe('https://db.example.test/storage/v1/object/sign/boshplus-papers/enhanced/v1/GCE_Ordinary_Level/Mathematics/2099/GCE_OL_Mathematics_2099_BoshPlus.pdf?token=t0k');
+    expect(r.body.paper.enhanced).toBe(true);
+    calls = [];
+    expect((await post({ path: 'GCE_OL', paperId: 'pp_ol_sneaky' })).status).toBe(503);
+    expect(calls.some((c) => c.url.includes('/object/sign/'))).toBe(false);
   });
 
   it('is rate limited per student', async () => {

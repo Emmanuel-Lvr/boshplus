@@ -25,7 +25,7 @@ jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(),
 
 const paper = (id: string, extra: Partial<LibraryPaper> = {}): LibraryPaper => ({
   id, academicPath: 'GCE_OL', subjectId: 'ol-math', subject: 'Mathematics', subjectCode: '0570', specialtyIds: [], year: 2099, session: 'June', paperNumber: '1',
-  kind: 'question_paper', language: 'en', title: `SYNTHETIC ${id}`, description: null, pages: 8, bytes: 1_200_000, md5: 'a'.repeat(32), access: 'free', version: 1, publishedAt: null, ...extra,
+  kind: 'question_paper', language: 'en', title: `SYNTHETIC ${id}`, description: null, pages: 8, bytes: 1_200_000, md5: 'a'.repeat(32), access: 'free', version: 1, publishedAt: null, enhanced: false, ...extra,
 });
 const local = (p: LibraryPaper, extra: Partial<LocalPaper> = {}): LocalPaper => ({ paper: p, academicPath: 'GCE_OL', fileName: `${p.id}.v${p.version}.pdf`, downloadedAt: 1, lastOpenedAt: null, lastPage: null, pageCount: null, ...extra });
 const queued = (p: LibraryPaper, extra: Partial<QueueItem> = {}): QueueItem => ({ paper: p, academicPath: 'GCE_OL', status: 'queued', attempts: 0, error: null, retryable: true, nextAttemptAt: 0, createdAt: 1, ...extra });
