@@ -6,8 +6,9 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   cacheComponents: true,
   // `npm run dev -- --hostname 0.0.0.0` (launch config "website-lan"): let phones on the home network load the dev
-  // server's scripts. Development only; production is not affected.
-  allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.16.*.*', '*.local'],
+  // server's scripts. Every private range is listed: 172.16 to 172.31 includes the 172.20.10.x network an iPhone's
+  // Personal Hotspot uses. Development only; production is not affected.
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*', ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*.*`), '*.local'],
   partialPrefetching: true,
   // Blog posts are MDX files in content/blog, imported by app/blog/[slug]/page.tsx.
   pageExtensions: ['ts', 'tsx', 'md', 'mdx'],
