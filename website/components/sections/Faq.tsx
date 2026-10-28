@@ -25,7 +25,7 @@ export function Faq() {
   }, [faq.items]);
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="border-y-[1.5px] border-line bg-surface px-4 py-14 sm:px-14 sm:py-20">
+    <section id="faq" aria-labelledby="faq-title" className="border-y-[1.5px] border-line bg-surface px-4 py-20 sm:px-14">
       <div className="grid items-start gap-12 lg:grid-cols-[0.8fr_1.2fr]">
         <div data-reveal className="flex flex-col gap-4 lg:sticky lg:top-28">
           <Pill tone="ai" icon="help" className="self-start">

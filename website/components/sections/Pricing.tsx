@@ -9,7 +9,7 @@ export async function Pricing() {
   const { images, pricing } = await dict();
   const { free, premium } = pricing;
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="flex flex-col gap-10 px-4 py-14 sm:px-14 sm:py-24">
+    <section id="pricing" aria-labelledby="pricing-title" className="flex flex-col gap-10 px-4 py-20 sm:px-14 sm:py-24">
       <SectionHeading id="pricing-title" align="center" pill={pricing.pill} pillIcon="sell" tone="xp" title={pricing.headline} intro={pricing.sub} />
       {/* Phones: the two plans side by side in a row that swipes, Premium peeking in from the right. */}
       <div

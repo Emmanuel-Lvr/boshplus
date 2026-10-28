@@ -7,7 +7,7 @@ import { dict } from '@/lib/dict';
 export async function Testimonials() {
   const { images, testimonials } = await dict();
   return (
-    <section id="voices" aria-labelledby="voices-title" className="flex flex-col gap-8 px-4 py-14 sm:px-14 sm:py-24">
+    <section id="voices" aria-labelledby="voices-title" className="flex flex-col gap-8 px-4 py-20 sm:px-14 sm:py-24">
       <SectionHeading
         id="voices-title"
         pill={testimonials.pill}

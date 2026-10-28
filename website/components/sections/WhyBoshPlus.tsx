@@ -9,7 +9,7 @@ import { dict } from '@/lib/dict';
 export async function WhyBoshPlus() {
   const { images, why } = await dict();
   return (
-    <section id="why" aria-labelledby="why-title" className="flex flex-col gap-10 px-4 py-14 sm:px-14 sm:py-20 sm:pb-24">
+    <section id="why" aria-labelledby="why-title" className="flex flex-col gap-10 px-4 py-20 sm:px-14 sm:pb-24">
       <SectionHeading
         id="why-title"
         pill={why.pill}

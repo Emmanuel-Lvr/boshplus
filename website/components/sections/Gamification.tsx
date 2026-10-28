@@ -22,7 +22,7 @@ export async function Gamification() {
     <section
       id="game"
       aria-labelledby="game-title"
-      className="relative flex flex-col gap-10 overflow-hidden border-y-[1.5px] border-line bg-surface px-4 py-14 sm:px-14 sm:py-20"
+      className="relative flex flex-col gap-10 overflow-hidden border-y-[1.5px] border-line bg-surface px-4 py-20 sm:px-14"
     >
       <SectionHeading id="game-title" align="center" pill={g.pill} pillIcon="sports_esports" tone="streak" title={<span data-split>{g.headline}</span>} />
 
