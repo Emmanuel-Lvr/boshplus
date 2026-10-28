@@ -49,7 +49,7 @@ export async function Footer() {
       </div>
 
       <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-        <nav aria-label={ui.footer.nav} className="grid grid-cols-2 gap-6 sm:grid-cols-3">
+        <nav aria-label={ui.footer.nav} className="grid grid-cols-2 gap-6 sm:grid-cols-4">
           {footer.columns.map((col) => (
             <div key={col.title} className="flex flex-col gap-1">
               <h2 className="mb-1 text-[15px] font-black text-ink">{col.title}</h2>

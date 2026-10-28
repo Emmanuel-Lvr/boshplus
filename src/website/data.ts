@@ -5,8 +5,9 @@
  * writes it into website/generated/, and src/__tests__/website-data.test.ts fails when those files are out of date.
  * Nothing here is used by the app itself.
  */
+import { getSpecializations, getSubjectsForAcademicPath } from '@/academic/subjects';
 import type { AcademicPath } from '@/academic/types';
-import { getCourses } from '@/content';
+import { courseLessons, getCourses } from '@/content';
 import { ELEMENTS, ELEMENT_NOTES, LATIN_NAME, tablePosition } from '@/studytools/chemistry/elements';
 import { shellOccupancy } from '@/studytools/chemistry/shells';
 import { FORMULAS } from '@/studytools/formulas/data';
@@ -95,4 +96,32 @@ export function readinessData() {
       })),
     })),
   );
+}
+
+/** The four exams the website has a page for, with the start of their URL (/exams/o-level). */
+const EXAM_LEVELS: { path: AcademicPath; slug: string }[] = [
+  { path: 'GCE_OL', slug: 'o-level' },
+  { path: 'GCE_AL', slug: 'a-level' },
+  { path: 'HND', slug: 'hnd' },
+  { path: 'BTS', slug: 'bts' },
+];
+
+/**
+ * What the app really has for each exam, for the website's /exams pages: the subjects a student can choose (tutor, AI-written
+ * practice and papers), the courses with full lessons (GCE only so far), and for HND and BTS the official programmes
+ * (MINESUP's harmonised lists) grouped by field of study. The website's own words about each exam are in content/en.ts.
+ */
+export function examLevelsData() {
+  return EXAM_LEVELS.map(({ path, slug }) => {
+    const courses = getCourses(path);
+    const programmes = getSpecializations(path);
+    return {
+      slug,
+      academicPath: path,
+      subjects: getSubjectsForAcademicPath(path).map((s) => s.name),
+      courses: courses.map((c) => ({ subject: c.subject, units: c.units.length, lessons: courseLessons(c).length })),
+      programmes: programmes.length,
+      fields: [...new Set(programmes.map((p) => p.blurb))].sort((a, b) => a.localeCompare(b)),
+    };
+  });
 }

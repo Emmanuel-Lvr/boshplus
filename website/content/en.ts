@@ -639,6 +639,7 @@ export const footer = {
   follow: 'Follow us',
   columns: [
     { title: 'Product', links: [{ label: 'Features', href: '/#features' }, { label: 'AI Tutor', href: '/#tutor' }, { label: 'The App', href: '/#app' }, { label: 'Pricing', href: '/#pricing' }, { label: 'Free study tools', href: '/tools' }, { label: 'Download', href: '/download' }] },
+    { title: 'Exams', links: [{ label: 'O Level', href: '/exams/o-level' }, { label: 'A Level', href: '/exams/a-level' }, { label: 'HND', href: '/exams/hnd' }, { label: 'BTS', href: '/exams/bts' }] },
     { title: 'Company', links: [{ label: 'About', href: '/about' }, { label: 'For schools', href: '/schools' }, { label: 'Blog', href: '/blog' }, { label: 'Support us', href: '/support' }] },
     { title: 'Info', links: [{ label: 'Help centre', href: '/help' }, { label: 'FAQ', href: '/#faq' }, { label: 'Contact', href: '/contact' }, { label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }] },
   ],
@@ -1020,6 +1021,25 @@ export const terms: LegalDoc = {
 
 /* ------------------------------------------------------------------ about, contact, help, download, schools */
 
+
+/** What the website says about one exam (/exams/<slug>); the numbers on the page come from generated/exams.json. */
+export type ExamWords = {
+  name: string;
+  pill: string;
+  title: string;
+  intro: string;
+  metaTitle: string;
+  metaDescription: string;
+  /** What the app gives a student of this exam. */
+  gets: { icon: string; tone: Tone; title: string; body: string }[];
+  /** What it does not have for this exam yet ({n} is filled in with the number of subjects without full lessons). */
+  missing: string[];
+  /** HND and BTS: a note under the programmes. */
+  programmesNote?: string;
+  /** GCE: a link to the free readiness check. */
+  try?: { href: string; label: string };
+};
+
 export const pages = {
   about: {
     pill: 'About us',
@@ -1174,6 +1194,89 @@ export const pages = {
     formTitle: 'Tell us about your school',
     formBody: 'Your name, your school and what you would like. We’ll reply by email.',
     topic: 'School enquiry',
+  },
+  exams: {
+    otherTitle: 'Other exams',
+    chooseTitle: 'Subjects you can choose',
+    chooseBody: '{n} subjects. Ollie, practice questions and practice papers are there for every one of them.',
+    lessonsTitle: 'Full lessons today',
+    lessonsBody: 'These subjects have complete lessons, each with its own questions and flashcards. For the others, Ollie and the AI-written practice help you.',
+    lessonsUnit: '{n} lessons',
+    programmesTitle: 'Pick your own programme',
+    programmesBody: '{n} programmes from the Ministry of Higher Education’s official list, in {m} fields of study. You choose yours when you set up the app.',
+    fieldsTitle: 'Fields of study',
+    getsTitle: 'What you get',
+    missingTitle: 'Not in the app yet',
+    missingLabel: 'Not yet',
+    // English names of the app's subjects and fields of study; content/fr.ts translates them.
+    subjectNames: {} as Record<string, string>,
+    fieldNames: {} as Record<string, string>,
+    levels: {
+      'o-level': {
+        name: 'O Level',
+        pill: 'GCE Ordinary Level',
+        title: 'Revise for O Level, a few minutes a day.',
+        intro: 'Short lessons, practice questions and an AI tutor for the Cameroon GCE Ordinary Level, in English and French. Pick your subjects and BoshPlus shows only O Level.',
+        metaTitle: 'O Level revision with BoshPlus',
+        metaDescription: 'Cameroon GCE O Level revision: short lessons, AI-written practice questions and papers, flashcards and an AI tutor, in English and French. Free readiness check in your browser.',
+        gets: [
+          { icon: 'menu_book', tone: 'primary' as Tone, title: 'Short syllabus lessons', body: 'A few minutes each, with practice questions and flashcards that come back just before you would forget them.' },
+          { icon: 'auto_awesome', tone: 'ai' as Tone, title: 'Practice written for you', body: 'AI-written questions and practice papers for your own subjects, each checked a second time before you see it.' },
+          { icon: 'psychology', tone: 'teal' as Tone, title: 'Ollie, your tutor', body: 'Ask in English or French. Type, speak, or photograph a question and Ollie explains it.' },
+          { icon: 'timer', tone: 'xp' as Tone, title: 'Streaks and study rooms', body: 'Earn XP, keep a daily streak, and focus with friends on one shared timer.' },
+        ],
+        missing: ['Full lessons for the other {n} subjects. Ollie and the practice papers cover them.', 'Real O Level past papers to download. The past-paper library has none for O Level yet.'],
+        try: { href: '/tools/readiness', label: 'Try the free readiness check' },
+      },
+      'a-level': {
+        name: 'A Level',
+        pill: 'GCE Advanced Level',
+        title: 'Revise for A Level, Lower and Upper Sixth.',
+        intro: 'Lessons, practice questions and an AI tutor for the Cameroon GCE Advanced Level, in English and French. Pick your subjects and BoshPlus shows only A Level.',
+        metaTitle: 'A Level revision with BoshPlus',
+        metaDescription: 'Cameroon GCE A Level revision for Lower and Upper Sixth: lessons, AI-written practice questions and papers, flashcards and an AI tutor, in English and French. Free readiness check in your browser.',
+        gets: [
+          { icon: 'menu_book', tone: 'primary' as Tone, title: 'Syllabus lessons', body: 'Lessons that follow the syllabus unit by unit, with practice questions and flashcards that come back just before you would forget them.' },
+          { icon: 'auto_awesome', tone: 'ai' as Tone, title: 'Practice written for you', body: 'AI-written questions and practice papers for your own subjects, each checked a second time before you see it.' },
+          { icon: 'psychology', tone: 'teal' as Tone, title: 'Ollie, your tutor', body: 'Ask in English or French. Type, speak, or photograph a question and Ollie explains it.' },
+          { icon: 'timer', tone: 'xp' as Tone, title: 'Streaks and study rooms', body: 'Earn XP, keep a daily streak, and focus with friends on one shared timer.' },
+        ],
+        missing: ['Full lessons for the other {n} subjects. Ollie and the practice papers cover them.', 'Real A Level past papers to download. The past-paper library has none for A Level yet.'],
+        try: { href: '/tools/readiness', label: 'Try the free readiness check' },
+      },
+      hnd: {
+        name: 'HND',
+        pill: 'Higher National Diploma',
+        title: 'HND revision for your own programme.',
+        intro: 'Choose your programme from the Ministry’s official list, then revise with Ollie, practice papers and real HND past papers.',
+        metaTitle: 'HND revision with BoshPlus',
+        metaDescription: 'Cameroon HND revision for your own programme: an AI tutor that knows your programme, AI-written practice papers and real HND past papers to download and read offline.',
+        gets: [
+          { icon: 'school', tone: 'primary' as Tone, title: 'Your own programme', body: 'Ollie is given your programme’s official outline and, where we have it, how its national paper is set.' },
+          { icon: 'history_edu', tone: 'mint' as Tone, title: 'Real HND past papers', body: 'Scans of the national papers from 2020 to 2025 so far, for Software Engineering and the subjects every programme shares. Download one and read it offline.' },
+          { icon: 'auto_awesome', tone: 'ai' as Tone, title: 'Practice written for you', body: 'AI-written questions and practice papers for your programme, each checked a second time before you see it.' },
+          { icon: 'psychology', tone: 'teal' as Tone, title: 'Ollie, your tutor', body: 'Ask in English or French. Type, speak, or photograph a question and Ollie explains it.' },
+          { icon: 'timer', tone: 'xp' as Tone, title: 'Streaks and study rooms', body: 'Earn XP, keep a daily streak, and focus with friends on one shared timer.' },
+        ],
+        missing: ['Lessons: the app has no HND lesson courses yet. Ollie and the practice papers cover your programme.', 'Past papers for programmes other than Software Engineering.'],
+      },
+      bts: {
+        name: 'BTS',
+        pill: 'Brevet de Technicien Supérieur',
+        title: 'BTS revision for your own programme.',
+        intro: 'Choose your programme from the Ministry’s official list, then revise with Ollie and practice papers written for it, in French or English.',
+        metaTitle: 'BTS revision with BoshPlus',
+        metaDescription: 'Cameroon BTS revision for your own programme: an AI tutor that knows your programme and AI-written practice papers, in French or English.',
+        programmesNote: 'The Ministry’s official programme and field names are in French.',
+        gets: [
+          { icon: 'school', tone: 'primary' as Tone, title: 'Your own programme', body: 'Ollie is given your programme’s official outline, so its answers follow what you study.' },
+          { icon: 'auto_awesome', tone: 'ai' as Tone, title: 'Practice written for you', body: 'AI-written questions and practice papers for your programme, each checked a second time before you see it.' },
+          { icon: 'psychology', tone: 'teal' as Tone, title: 'Ollie, your tutor', body: 'Ask in French or English. Type, speak, or photograph a question and Ollie explains it.' },
+          { icon: 'timer', tone: 'xp' as Tone, title: 'Streaks and study rooms', body: 'Earn XP, keep a daily streak, and focus with friends on one shared timer.' },
+        ],
+        missing: ['Lessons: the app has no BTS lesson courses yet. Ollie and the practice papers cover your programme.', 'Real BTS past papers to download. The past-paper library has none for BTS yet.'],
+      },
+    } as Record<string, ExamWords>,
   },
 };
 

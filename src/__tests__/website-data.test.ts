@@ -1,10 +1,13 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from '@jest/globals';
 
 import { UNIT_CATEGORIES } from '@/studytools/units/data';
-import { contentStats, elementsData, formulasData, readinessData, unitsData } from '@/website/data';
+import { contentStats, elementsData, examLevelsData, formulasData, readinessData, unitsData } from '@/website/data';
 
 import content from '../../website/generated/app-content.json';
 import elements from '../../website/generated/elements.json';
+import exams from '../../website/generated/exams.json';
 import formulas from '../../website/generated/formulas.json';
 import readiness from '../../website/generated/readiness.json';
 import units from '../../website/generated/units.json';
@@ -19,6 +22,7 @@ describe("the website's copy of the app's data", () => {
     expect(units).toEqual(asJson(unitsData()));
     expect(formulas).toEqual(asJson(formulasData()));
     expect(readiness).toEqual(asJson(readinessData()));
+    expect(exams).toEqual(asJson(examLevelsData()));
   });
 
   it('gives the readiness check enough questions in every unit, each with a valid answer', () => {
@@ -59,5 +63,25 @@ describe("the website's copy of the app's data", () => {
   it('places all 118 elements on the table, each in its own cell', () => {
     const cells = new Set(elementsData().map((e) => `${e.row}:${e.column}`));
     expect(cells.size).toBe(118);
+  });
+
+  describe('the /exams pages', () => {
+    const french = readFileSync(new URL('../../website/content/fr.ts', import.meta.url), 'utf8');
+
+    it('cover the four exams, with programmes only for HND and BTS and full lessons only where the app has them', () => {
+      expect(exams.map((e) => e.slug)).toEqual(['o-level', 'a-level', 'hnd', 'bts']);
+      for (const e of exams) {
+        expect(e.subjects.length).toBeGreaterThan(0);
+        expect(e.programmes > 0).toBe(e.slug === 'hnd' || e.slug === 'bts');
+        expect(e.courses.every((c) => c.lessons > 0)).toBe(true);
+      }
+      // The pages say HND and BTS have no lesson courses: this fails the day that stops being true.
+      expect(exams.filter((e) => e.courses.length > 0).map((e) => e.slug)).toEqual(['o-level', 'a-level']);
+    });
+
+    it('have a French name for every subject and field of study they show', () => {
+      const missing = exams.flatMap((e) => [...e.subjects, ...e.fields.filter((f) => e.slug === 'hnd')]).filter((name) => !french.includes(`'${name}': `) && !french.includes(`${name}: `));
+      expect(missing).toEqual([]);
+    });
   });
 });

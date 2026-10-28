@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 
 import { en } from '@/content';
 import elements from '@/generated/elements.json';
+import exams from '@/generated/exams.json';
 import formulas from '@/generated/formulas.json';
 import readiness from '@/generated/readiness.json';
 import { LANGS, localize } from '@/lib/i18n';
@@ -13,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/', priority: 1, changeFrequency: 'weekly' },
     ...['/support', '/privacy', '/terms', '/about', '/contact', '/help', '/download', '/schools'].map((path) => ({ path, priority: 0.6, changeFrequency: 'weekly' as const })),
     { path: '/blog', priority: 0.6, changeFrequency: 'weekly' },
+    ...exams.map((e) => ({ path: `/exams/${e.slug}`, priority: 0.7, changeFrequency: 'monthly' as const })),
     ...blog.posts.map((p) => ({ path: `/blog/${p.slug}`, priority: 0.5, changeFrequency: 'monthly' as const })),
     ...['/tools', '/tools/periodic-table', '/tools/unit-converter', '/tools/formulas', '/tools/readiness'].map((path) => ({ path, priority: 0.7, changeFrequency: 'monthly' as const })),
     ...readiness.map((s) => ({ path: `/tools/readiness/${s.slug}`, priority: 0.6, changeFrequency: 'monthly' as const })),
