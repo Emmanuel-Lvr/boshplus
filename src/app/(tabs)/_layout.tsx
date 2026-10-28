@@ -22,13 +22,13 @@ export default function TabsLayout() {
       <Tabs.Screen name="practice" options={{ title: 'Practice' }} />
       <Tabs.Screen name="past-questions" options={{ title: 'Papers' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-      {/* Community is reached from Profile, so it has no tab of its own. */}
-      <Tabs.Screen name="community" options={{ href: null }} />
-      {/* HND past papers are opened from the Papers tab, which stays selected there. */}
-      <Tabs.Screen name="hnd-papers" options={{ href: null }} />
-      <Tabs.Screen name="hnd-paper" options={{ href: null }} />
-      {/* So is the past-paper PDF library. */}
-      <Tabs.Screen name="paper-library" options={{ href: null }} />
+      {/* Screens without a button of their own: TabBar only draws the five above. Not hidden with href set to null: since SDK 58 that hides the
+          route itself, and the navigator sends anyone who opens it back to Home. Community is opened from Profile; the HND
+          papers and the past-paper PDF library from Papers, which stays selected there. */}
+      <Tabs.Screen name="community" />
+      <Tabs.Screen name="hnd-papers" />
+      <Tabs.Screen name="hnd-paper" />
+      <Tabs.Screen name="paper-library" />
     </Tabs>
   );
 }

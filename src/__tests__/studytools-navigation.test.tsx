@@ -94,16 +94,19 @@ describe('the route structure', () => {
     expect(tabs).not.toMatch(/study-tools|studytools/i);
     const nav = read('src/components/layout/AnimatedPillNavigation.tsx');
     expect(nav).not.toMatch(/study-tools|studytools|Tools/);
-    const screens = [...tabs.matchAll(/<Tabs\.Screen name="([a-z-]+)"([^/]*)\/>/g)].map((m) => ({ name: m[1], hidden: m[2].includes('href: null') }));
-    // Screens without a tab of their own (href: null) do not change the bar.
-    expect(screens.filter((s) => !s.hidden).map((s) => s.name).sort()).toEqual(['index', 'learn', 'past-questions', 'practice', 'profile'].sort());
-    expect(screens.filter((s) => s.hidden).map((s) => s.name).sort()).toEqual(['community', 'hnd-paper', 'hnd-papers', 'paper-library']);
+    const screens = [...tabs.matchAll(/<Tabs\.Screen name="([a-z-]+)"/g)].map((m) => m[1]);
+    expect(screens.sort()).toEqual(['community', 'hnd-paper', 'hnd-papers', 'index', 'learn', 'paper-library', 'past-questions', 'practice', 'profile']);
+    // Since SDK 58, `href: null` hides the route itself and the navigator sends the student back to Home: never use it here.
+    expect(tabs).not.toMatch(/href:\s*null/);
+    // The bar draws only its own five destinations, so the other screens get no button.
+    const bar = read('src/components/layout/TabBar.tsx');
+    expect([...bar.matchAll(/route: '([a-z-]+)'/g)].map((m) => m[1]).sort()).toEqual(['index', 'learn', 'past-questions', 'practice', 'profile']);
   });
 
   it('registers the toolbox once, behind the same sign-in guard as the rest of the app', () => {
     const root = read('src/app/_layout.tsx');
     expect(root.match(/name="study-tools"/g)).toHaveLength(1);
-    const guarded = root.slice(root.indexOf('<Stack.Protected guard={ready}>'), root.indexOf('</Stack.Protected>'));
+    const guarded = root.slice(root.indexOf('<Stack.Protected guard={ready}'), root.indexOf('</Stack.Protected>'));
     expect(guarded).toContain('name="study-tools"');
   });
 
