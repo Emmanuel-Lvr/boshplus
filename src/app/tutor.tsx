@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, Pressable, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 
 import { images } from '@/assets';
@@ -79,7 +79,7 @@ export default function TutorScreen() {
   const [busy, setBusy] = useState(false);
   /** The id of an answer that has just arrived, so it is revealed progressively once. */
   const [freshId, setFreshId] = useState<string | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   // Shown while the student is scrolled well away from the newest message.
   const [farFromEnd, setFarFromEnd] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);

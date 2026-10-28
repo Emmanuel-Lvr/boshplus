@@ -45,9 +45,9 @@ export const expoLibraryFiles: LibraryFiles = {
     const f = fileOf(name);
     return f.exists ? f.size : null;
   },
-  md5: (name) => {
+  md5: async (name) => {
     const f = fileOf(name);
-    return f.exists ? f.md5 : null;
+    return f.exists ? (await f.digest('MD5')).toLowerCase() : null;
   },
   remove: (name) => {
     const f = fileOf(name);

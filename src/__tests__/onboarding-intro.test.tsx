@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
@@ -53,7 +54,9 @@ afterEach(() => {
 
 describe('the onboarding intro', () => {
   it('starts at the Welcome screen', () => {
-    expect(unstable_settings.initialRouteName).toBe('welcome');
+    // A student who is not ready is sent to Welcome by the root layout; Welcome also sits below any later onboarding step.
+    expect(unstable_settings.anchor).toBe('welcome');
+    expect(readFileSync(require.resolve('@/app/_layout'), 'utf8')).toMatch(/<Stack\.Protected guard=\{ready\} redirectTo="\/welcome">/);
   });
 
   it('walks Welcome → quest path → Ollie → streak → "Hi, I\'m Ollie"', () => {

@@ -16,5 +16,5 @@ export function statusBarStyleFor(os: string, insetTop: number, statusBarHeight:
 /** The app's one status bar, with the colour of its icons worked out from where the phone lets the app draw. */
 export function SystemStatusBar() {
   const insets = useSafeAreaInsets();
-  return <StatusBar style={statusBarStyleFor(Platform.OS, insets.top, RNStatusBar.currentHeight)} />;
+  return <StatusBar style={statusBarStyleFor(Platform.OS, insets.top, RNStatusBar.currentHeight ?? undefined)} />;
 }

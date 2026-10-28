@@ -147,7 +147,7 @@ describe('the Settings hub', () => {
   });
 
   it('opens the mail app for "Contact us", or shows the address when none can be opened', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined);
     const r = render(<SettingsHub />);
     run(() => pressableWith(r, 'Contact us').props.onPress());
     expect(open).toHaveBeenCalledWith(`mailto:${LEGAL.contactEmail}`);
@@ -246,7 +246,7 @@ describe('Alerts & reminders', () => {
 
 describe('About', () => {
   it('shows the version and opens the legal pages and the mail app', () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const r = render(<AboutSettings />);
     expect(screenText(r)).toContain('9.9.9');
     run(() => pressableWith(r, 'Privacy Policy').props.onPress());

@@ -1,4 +1,4 @@
-import type { ImageSourcePropType } from 'react-native';
+import type { ImageProps } from 'expo-image';
 
 import { streakPoses } from '@/assets';
 import { STREAK_MILESTONE_STEP } from '@/lib/streak-milestones';
@@ -134,7 +134,7 @@ const CENTURY: MilestoneTheme = {
 };
 
 export interface MilestonePose {
-  source: ImageSourcePropType;
+  source: ImageProps['source'];
   label: string;
 }
 

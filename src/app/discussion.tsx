@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, TextInput, View, type ScrollViewInstance } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
 import { Avatar, BackBar, ForumProblem, LevelBadge, LikeButton, StatusBadge, TopicTag } from '@/components/community/parts';
@@ -105,7 +105,7 @@ export default function DiscussionScreen() {
   const name = useUserStore((s) => s.name);
   const keyboard = useKeyboardHeight();
   const bump = useForumSignal((s) => s.bump);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   // What the server last said about this discussion, kept with the id it answers so a different id shows 'loading' at once.
   const [result, setResult] = useState<{ id: string; data?: Discussion; error?: CommunityError } | null>(null);

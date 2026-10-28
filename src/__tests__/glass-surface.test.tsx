@@ -27,6 +27,8 @@ jest.mock('react-native-gesture-handler', () => {
   };
 });
 jest.mock('expo-blur', () => ({ BlurView: (props: object) => mockElement('BlurView', props) }));
+// The tab icons' font is loaded from the app bundle, which Jest does not have: the icons render as named elements.
+jest.mock('@expo/vector-icons', () => ({ Ionicons: Object.assign((props: object) => mockElement('Ionicons', props), { glyphMap: {} }) }));
 
 const mounted: ReactTestRenderer[] = [];
 async function render(node: React.ReactElement) {

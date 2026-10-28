@@ -4,35 +4,88 @@
     {
       "name": "expo",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--go", "--lan", "--port", "8081"],
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--go",
+        "--lan",
+        "--port",
+        "8081"
+      ],
+      "cwd": "/Users/hugo/learning app",
+      "port": 8081
+    },
+    {
+      "name": "expo-ios",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--go",
+        "--lan",
+        "--port",
+        "8081",
+        "--ios",
+        "--clear"
+      ],
       "cwd": "/Users/hugo/learning app",
       "port": 8081
     },
     {
       "name": "hnd-review",
       "runtimeExecutable": "/Users/hugo/learning app/services/hnd-bank/.venv/bin/python",
-      "runtimeArgs": ["-W", "ignore", "-m", "hndbank", "--work", "/Users/hugo/learning app/services/hnd-bank/work", "review", "--port", "8765"],
+      "runtimeArgs": [
+        "-W",
+        "ignore",
+        "-m",
+        "hndbank",
+        "--work",
+        "/Users/hugo/learning app/services/hnd-bank/work",
+        "review",
+        "--port",
+        "8765"
+      ],
       "cwd": "/Users/hugo/learning app/services/hnd-bank",
       "port": 8765
     },
     {
       "name": "website",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--port", "3100"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3100"
+      ],
       "cwd": "/Users/hugo/learning app/website",
       "port": 3100
     },
     {
       "name": "website-lan",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--hostname", "0.0.0.0", "--port", "3100"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--hostname",
+        "0.0.0.0",
+        "--port",
+        "3100"
+      ],
       "cwd": "/Users/hugo/learning app/website",
       "port": 3100
     },
     {
       "name": "website-prod",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "start", "--", "--port", "3200"],
+      "runtimeArgs": [
+        "run",
+        "start",
+        "--",
+        "--port",
+        "3200"
+      ],
       "cwd": "/Users/hugo/learning app/website",
       "port": 3200
     }

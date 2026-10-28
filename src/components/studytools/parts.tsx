@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle, type ScrollViewInstance } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
@@ -56,7 +56,7 @@ export interface ToolScreenProps {
   /** The same arcade header without a badge beside the title. */
   arcade?: boolean;
   /** Lets a screen scroll its page (to bring a card into view). */
-  scrollRef?: React.Ref<ScrollView>;
+  scrollRef?: React.Ref<ScrollViewInstance>;
 }
 
 /** The frame of every Study Tools screen: back button, title, and room above the keyboard. */

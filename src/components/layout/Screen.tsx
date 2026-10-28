@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NAV_HEIGHT, navBottomOffset } from './AnimatedPillNavigation';
@@ -39,7 +39,7 @@ export interface ScreenProps {
   /** Pauses the page's scrolling while something on it (a graph being dragged) needs the touch. */
   scrollEnabled?: boolean;
   /** Gives a screen control of the scroll view (a chat scrolling to its newest message). */
-  scrollRef?: Ref<ScrollView>;
+  scrollRef?: Ref<ScrollViewInstance>;
   /** Called on every scroll, for a screen that reacts to where it is scrolled to (a "jump to latest" button). */
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }

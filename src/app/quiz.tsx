@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { Redirect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Redirect, useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { useListen } from '@/hooks/use-listen';
@@ -122,31 +122,25 @@ export default function QuizScreen() {
   // slip of the thumb throws the session away. The swipe is switched off on this screen (an iOS swipe cannot be taken back once
   // it starts), and the back button is intercepted. `leaving` lets the screen's own exits (finishing, or "Leave") through.
   const navigation = useNavigation();
-  const leaving = useRef(false);
+  const [leaving, setLeaving] = useState(false);
   const hasProgress = answers.length > 0 || checked;
   const leaveText = reviewMode ? 'Questions you already got right stay cleared.' : paper ? 'Your answers are saved. You can continue this paper later from Past Questions.' : 'Your progress in this session will be lost.';
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: false });
   }, [navigation]);
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (leaving.current || !hasProgress) return;
-        e.preventDefault();
-        Alert.alert(reviewMode ? 'Leave review?' : 'Leave quiz?', leaveText, [
-          { text: 'Stay', style: 'cancel' },
-          {
-            text: 'Leave',
-            style: 'destructive',
-            onPress: () => {
-              leaving.current = true;
-              navigation.dispatch(e.data.action);
-            },
-          },
-        ]);
-      }),
-    [navigation, hasProgress, reviewMode, leaveText],
-  );
+  const allowLeave = usePreventRemove(hasProgress && !leaving, ({ repeat }) => {
+    Alert.alert(reviewMode ? 'Leave review?' : 'Leave quiz?', leaveText, [
+      { text: 'Stay', style: 'cancel' },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: () => {
+          setLeaving(true);
+          repeat();
+        },
+      },
+    ]);
+  });
 
   if (prepared.loading) return <QuizPreparing lesson={!!lessonParam} unit={!!unitParam} />;
 
@@ -221,7 +215,8 @@ export default function QuizScreen() {
     if (selected === null) return;
     const nextAnswers = [...answers, selected];
     if (isLast) {
-      leaving.current = true;
+      setLeaving(true);
+      allowLeave();
       if (reviewMode) {
         const fixed = nextAnswers.filter((a, i) => a === questions[i].correct).length;
         completeSession({ academicPath: path, xp: fixed * 10, answered: questions.length, correct: fixed, source: 'review' });

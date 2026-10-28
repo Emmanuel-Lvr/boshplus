@@ -1,5 +1,5 @@
 import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, Text, TextInput, View, type NativeSyntheticEvent, type TextInputScrollEventData, type TextInputSelectionChangeEventData } from 'react-native';
+import { Platform, ScrollView, Text, TextInput, View, type ScrollEvent, type TextInputInstance, type TextInputSelectionChangeEvent } from 'react-native';
 
 import { autoIndent, autoPair, autoUnpair, insertAt, lineCount, longestLine, normalizeTyped, type SymbolKey } from '@/studytools/code/edit';
 import { tokenize, type TokenKind } from '@/studytools/code/highlight';
@@ -92,7 +92,7 @@ const Chrome = memo(
  * sideways instead of wrapping, so each line number stays beside its line.
  */
 export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEditor({ value, onChangeText, grammar, fontSize, readOnly, accessibilityLabel = 'Code editor', errorLine }, ref) {
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   const chrome = useRef<ChromeHandle>(null);
   const selection = useRef({ start: 0, end: 0 });
   const latest = useRef(value);
@@ -164,13 +164,13 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
     [moveCaret, onChangeText, readOnly],
   );
 
-  const onSelection = (e: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => {
+  const onSelection = (e: TextInputSelectionChangeEvent) => {
     const { start, end } = e.nativeEvent.selection;
     selection.current = { start, end };
     chrome.current?.setCaretLine(caretLine(latest.current, start));
   };
 
-  const onScroll = (e: NativeSyntheticEvent<TextInputScrollEventData>) => chrome.current?.setScroll(e.nativeEvent.contentOffset.y);
+  const onScroll = (e: ScrollEvent) => chrome.current?.setScroll(e.nativeEvent.contentOffset.y);
 
   return (
     <View

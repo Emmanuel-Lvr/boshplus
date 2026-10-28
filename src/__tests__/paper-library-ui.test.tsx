@@ -62,14 +62,14 @@ const mockApi = {
   link: jest.fn(),
 };
 const mockManager = {
-  enqueue: jest.fn(async () => true),
+  enqueue: jest.fn(async (_paper: LibraryPaper, _path: string) => true),
   cancel: jest.fn(async () => undefined),
   retry: jest.fn(async () => undefined),
   remove: jest.fn(async () => undefined),
   local: jest.fn<(path: string, id: string) => Promise<LocalPaper | null>>(),
   fileExists: jest.fn(() => true),
   uri: jest.fn((name: string) => `file:///docs/library/${name}`),
-  opened: jest.fn(async () => undefined),
+  opened: jest.fn(async (_id: string) => undefined),
   savePage: jest.fn(async () => undefined),
 };
 let mockLocal: { ready: boolean; papers: LocalPaper[]; queue: QueueItem[]; error: string | null };

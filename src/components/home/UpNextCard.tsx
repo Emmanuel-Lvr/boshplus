@@ -1,5 +1,5 @@
-import { Image } from 'expo-image';
-import { View, type ImageSourcePropType } from 'react-native';
+import { Image, type ImageProps } from 'expo-image';
+import { View } from 'react-native';
 
 import { images } from '@/assets';
 import { Card } from '@/components/ui/Card';
@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/Text';
 import type { Hero, HeroPose, NextStep } from '@/data/home';
 import { colors } from '@/theme';
 
-const POSES: Record<HeroPose, ImageSourcePropType> = {
+const POSES: Record<HeroPose, ImageProps['source']> = {
   reading: images.reading,
   sleepy: images.sleepy,
   mascot: images.mascot,

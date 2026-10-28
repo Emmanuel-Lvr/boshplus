@@ -33,7 +33,7 @@ export interface LibraryFiles {
   tempName(paperId: string): string;
   exists(name: string): boolean;
   size(name: string): number | null;
-  md5(name: string): string | null;
+  md5(name: string): Promise<string | null>;
   remove(name: string): void;
   /** Renames a finished temporary file into the library, replacing a file of the same name. */
   promote(tempName: string, finalName: string): void;
@@ -145,7 +145,7 @@ export function createDownloadManager(deps: ManagerDeps) {
       });
       if (controller.signal.aborted) throw Object.assign(new Error('Cancelled'), { name: 'AbortError' });
       // Only a complete, unchanged file goes into the library.
-      if (files.size(temp) !== paper.bytes || files.md5(temp) !== paper.md5) {
+      if (files.size(temp) !== paper.bytes || (await files.md5(temp)) !== paper.md5) {
         throw new DownloadFailure('The file arrived damaged. It will try again shortly.', true);
       }
       const finalName = files.finalName(paper.id, paper.version);

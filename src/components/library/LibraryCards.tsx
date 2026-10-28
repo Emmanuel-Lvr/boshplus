@@ -1,6 +1,6 @@
-import { Image } from 'expo-image';
+import { Image, type ImageProps } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, View, type ImageSourcePropType } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
@@ -53,7 +53,7 @@ export function ContinueCard({ paper, answered, onContinue }: { paper: PastPaper
 }
 
 /** A subject in "Your Subjects"; tapping it filters the list. */
-export function SubjectChipCard({ subjectKey, name, icon, art, papers, selected, onPress }: { subjectKey: SubjectKey; name: string; icon: string; /** The subject's illustration; without one the icon is drawn. */ art?: ImageSourcePropType; papers: number; selected: boolean; onPress: () => void }) {
+export function SubjectChipCard({ subjectKey, name, icon, art, papers, selected, onPress }: { subjectKey: SubjectKey; name: string; icon: string; /** The subject's illustration; without one the icon is drawn. */ art?: ImageProps['source']; papers: number; selected: boolean; onPress: () => void }) {
   const c = subjects[subjectKey];
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={`${name}, ${papers} papers`} onPress={onPress}>

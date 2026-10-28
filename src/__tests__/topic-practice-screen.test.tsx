@@ -20,7 +20,7 @@ const mockGenerate = jest.fn<(p: unknown, o: unknown) => Promise<unknown>>();
 const mockConsent = jest.fn<() => Promise<boolean>>();
 const mockOpenTutor = jest.fn();
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }), useNavigation: () => ({ addListener: () => () => undefined, dispatch: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }), usePreventRemove: () => () => undefined }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));

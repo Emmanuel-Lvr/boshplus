@@ -102,7 +102,7 @@ export function readRuntime(engine: string, name: string, offset: number, length
     const handle = file.open(FileMode.ReadOnly);
     try {
       handle.offset = start;
-      return { size: entry.size, data: toBase64(handle.readBytes(count)) };
+      return { size: entry.size, data: toBase64(handle.readBytesSync(count)) };
     } finally {
       handle.close();
     }

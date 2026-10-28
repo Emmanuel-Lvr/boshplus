@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { images } from '@/assets';
 import { ELEMENT_TINT } from '@/components/studytools/elementColors';
@@ -236,7 +236,7 @@ export default function PeriodicTableScreen() {
   useToolUsed('periodic-table');
   const router = useRouter();
   const ready = useAfterFirstPaint();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const seen = useLabStore((s) => s.seenElements);
   const discovered = useMemo(() => new Set(seen), [seen]);
   const [searchOpen, setSearchOpen] = useState(false);

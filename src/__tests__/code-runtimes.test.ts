@@ -41,7 +41,7 @@ jest.mock('expo-file-system', () => {
       const bytes = mockDisk.get(this.uri) as Uint8Array;
       return {
         offset: 0,
-        readBytes(this: { offset: number }, n: number) {
+        readBytesSync(this: { offset: number }, n: number) {
           return bytes.slice(this.offset, this.offset + n);
         },
         close() {},

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useMemo, useRef, useState } from 'react';
-import { LayoutAnimation, Pressable, ScrollView, Text as RNText, View } from 'react-native';
+import { LayoutAnimation, Pressable, Text as RNText, View, type ScrollViewInstance } from 'react-native';
 
 import { images } from '@/assets';
 import { MONO } from '@/components/code/CodeEditor';
@@ -41,7 +41,7 @@ export default function PredictScreen() {
   /** The questions of this round that were answered wrong, with what was picked. */
   const [slips, setSlips] = useState<{ question: PredictQuestion; picked: number }[]>([]);
   const roundNumber = useRef(0);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
 
   const inFilter = (q: PredictQuestion, f: Filter) => f === 'all' || q.language === f;
   const left = (f: Filter) => questions.filter((q) => inFilter(q, f) && answered[q.id] === undefined).length;

@@ -240,7 +240,8 @@ async function requestClip(piece: string, key: string, i: number, who: ClipIdent
   const file = new File(clipFolder(), clipName(key, i, made));
   if (file.exists) file.delete();
   file.create();
-  file.write(base64ToBytes(data.audio));
+  // Written in full before the clip is handed to the player.
+  await file.write(base64ToBytes(data.audio));
   return { ...made, uri: file.uri };
 }
 

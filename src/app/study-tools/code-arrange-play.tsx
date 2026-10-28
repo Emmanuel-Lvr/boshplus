@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Alert, LayoutAnimation, Pressable, ScrollView, Text as RNText, View } from 'react-native';
+import { Alert, LayoutAnimation, Pressable, ScrollView, Text as RNText, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
@@ -66,7 +66,7 @@ function ArrangeScreen({ challenge }: { challenge: Challenge }) {
   const [hint, setHint] = useState<Hint | null>(null);
   const [outcome, setOutcome] = useState<'none' | 'done' | 'shown'>('none');
   const [gain, setGain] = useState(0);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
 
   const pool = remaining(slots, puzzle);
   const complete = isFull(slots);

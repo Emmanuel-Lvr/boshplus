@@ -1,5 +1,4 @@
-// Expo Router 57 bundles its own react-navigation layer; this is a type-only import.
-import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from 'expo-router/tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +17,7 @@ const TABS: (PillNavItem & { route: string })[] = [
 ];
 
 /** Adapts the router's tab state to the reusable floating pill navigation. */
-export function TabBar({ state, navigation }: BottomTabBarProps) {
+export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme();
@@ -35,8 +34,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
     const route = state.routes.find((r) => r.name === TABS[index].route);
     // Tapping the screen you are on does nothing; tapping Profile from Community (highlighted, but a different screen) goes there.
     if (!route || route.key === state.routes[state.index]?.key) return;
-    const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-    if (!event.defaultPrevented) navigation.navigate(route.name);
+    const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+    if (!event.defaultPrevented) navigateToTab(route.key);
   };
 
   return (

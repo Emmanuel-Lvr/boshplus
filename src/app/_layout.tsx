@@ -102,7 +102,8 @@ function RootStack() {
       <View style={{ flex: 1 }} onTouchStart={() => markTouch()}>
       <SystemStatusBar />
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.surface } }}>
-        <Stack.Protected guard={ready}>
+        {/* Not ready (signed out, or no academic profile yet): onboarding, always from its first screen. */}
+        <Stack.Protected guard={ready} redirectTo="/welcome">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="quiz" />
           <Stack.Screen name="lesson" />

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Keyboard, LayoutAnimation, Pressable, ScrollView, Text as RNText, View } from 'react-native';
+import { Alert, AppState, Keyboard, LayoutAnimation, Pressable, ScrollView, Text as RNText, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
@@ -55,7 +55,7 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const editor = useRef<CodeEditorHandle>(null);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const wantScroll = useRef(false);
   const language = challenge.language;
   const languageName = LANGUAGE_NAME[language];

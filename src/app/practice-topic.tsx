@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useNavigation, useRouter } from 'expo-router';
+import { usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
@@ -49,7 +49,6 @@ const asQuiz = (q: PracticeQuestion, i: number): QuizQuestion => ({ id: `ai-${i}
 
 export default function TopicPracticeScreen() {
   const router = useRouter();
-  const navigation = useNavigation();
   const t = useT();
   const language = useSettingsStore((s) => s.language);
   const profile = useAcademicProfile();
@@ -86,16 +85,12 @@ export default function TopicPracticeScreen() {
   useEffect(loadTopics, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Leaving in the middle of a set asks first, because the answers are not saved.
-  useEffect(() => {
-    return navigation.addListener('beforeRemove', (e) => {
-      if (phase !== 'quiz') return;
-      e.preventDefault();
-      Alert.alert(t('practice.exit'), t('practice.exitBody'), [
-        { text: t('practice.stay'), style: 'cancel' },
-        { text: t('practice.leave'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
-      ]);
-    });
-  }, [navigation, phase, t]);
+  usePreventRemove(phase === 'quiz', ({ repeat }) => {
+    Alert.alert(t('practice.exit'), t('practice.exitBody'), [
+      { text: t('practice.stay'), style: 'cancel' },
+      { text: t('practice.leave'), style: 'destructive', onPress: repeat },
+    ]);
+  });
 
   const group = useMemo(() => groups?.find((g) => g.id === groupId) ?? groups?.[0], [groups, groupId]);
   const isGce = profile.path === 'GCE_OL' || profile.path === 'GCE_AL';

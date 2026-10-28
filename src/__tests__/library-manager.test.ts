@@ -41,7 +41,7 @@ function fakeFiles() {
     tempName: (id) => `.partial/${id}.${++state.seq}.part`,
     exists: (n) => store.has(n),
     size: (n) => store.get(n)?.bytes ?? null,
-    md5: (n) => store.get(n)?.md5 ?? null,
+    md5: async (n) => store.get(n)?.md5 ?? null,
     remove: (n) => void store.delete(n),
     promote: (t, f) => {
       const v = store.get(t);

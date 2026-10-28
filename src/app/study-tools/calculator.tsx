@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { pathInfo } from '@/academic';
 import { images } from '@/assets';
@@ -217,7 +217,7 @@ export default function CalculatorScreen() {
   const [showFraction, setShowFraction] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const ctx = useMemo(() => ({ angle }), [angle]);
-  const expressionScroll = useRef<ScrollView>(null);
+  const expressionScroll = useRef<ScrollViewInstance>(null);
   const { copied, copy } = useCopy();
 
   const press = (key: CalcKey, second = false) => {
