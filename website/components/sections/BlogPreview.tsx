@@ -12,7 +12,7 @@ export async function BlogPreview() {
   const { blog, lang } = d;
 
   return (
-    <section id="blog" aria-labelledby="blog-title" className="flex flex-col gap-8 py-20">
+    <section id="blog" aria-labelledby="blog-title" className="flex flex-col gap-8 py-14 sm:py-20">
       <div data-reveal className="flex flex-wrap items-end justify-between gap-4 px-4 sm:px-14">
         <div className="flex flex-col gap-3.5">
           <Pill icon="article" className="self-start">

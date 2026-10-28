@@ -36,21 +36,21 @@ export async function StoreBadges({ className, size = 'lg' }: { className?: stri
     { key: 'apple', url: site.stores.appStore, logo: <AppleLogo />, soon: ui.stores.appleSoon, live: ui.stores.appleLive, name: 'App Store' },
     { key: 'google', url: site.stores.googlePlay, logo: <GooglePlayLogo />, soon: ui.stores.googleSoon, live: ui.stores.googleLive, name: 'Google Play' },
   ];
-  const h = size === 'lg' ? 'h-[60px]' : 'h-14';
+  const h = size === 'lg' ? 'h-[52px] sm:h-[60px]' : 'h-12 sm:h-14';
   return (
-    <div className={cn('flex flex-wrap items-center gap-3', className)}>
+    <div className={cn('flex flex-wrap items-center gap-2 sm:gap-3', className)}>
       {stores.map((s) => (
         <Button
           key={s.key}
           variant="dark"
           href={s.url ?? localize(lang, '/#waitlist')}
           external={Boolean(s.url)}
-          className={cn(h, 'gap-3 rounded-2xl! pr-5 pl-4')}
+          className={cn(h, 'gap-2 rounded-2xl! pr-3.5 pl-3 sm:gap-3 sm:pr-5 sm:pl-4')}
         >
           {s.logo}
           <span className="flex flex-col items-start leading-[1.1]">
-            <span className="text-[11px] font-bold opacity-80">{s.url ? s.live : s.soon}</span>
-            <span className="text-lg font-black">{s.name}</span>
+            <span className="text-[10px] font-bold opacity-80 sm:text-[11px]">{s.url ? s.live : s.soon}</span>
+            <span className="text-base font-black sm:text-lg">{s.name}</span>
           </span>
         </Button>
       ))}

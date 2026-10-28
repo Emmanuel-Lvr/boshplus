@@ -194,7 +194,7 @@ export async function Features() {
   const d = await dict();
   const { features } = d;
   return (
-    <section id="features" aria-labelledby="features-title" className="relative flex flex-col gap-12 px-4 py-20 sm:px-14 sm:py-24">
+    <section id="features" aria-labelledby="features-title" className="relative flex flex-col gap-12 px-4 py-14 sm:px-14 sm:py-24">
       <SectionHeading
         id="features-title"
         align="split"

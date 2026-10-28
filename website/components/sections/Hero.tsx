@@ -35,7 +35,7 @@ function GlassBadge({ icon, tone, label, className, delay }: { icon: string; ton
 export async function Hero() {
   const { hero, images, lang } = await dict();
   return (
-    <section id="top" aria-labelledby="hero-title" className="relative flex flex-col gap-10 px-4 pt-10 pb-16 sm:px-14 sm:pt-14 sm:pb-20 lg:flex-row lg:items-center lg:gap-12 lg:pr-20">
+    <section id="top" aria-labelledby="hero-title" className="relative flex flex-col gap-8 px-4 pt-8 pb-12 sm:gap-10 sm:px-14 sm:pt-14 sm:pb-20 lg:flex-row lg:items-center lg:gap-12 lg:pr-20">
       <div aria-hidden className="pointer-events-none absolute top-16 right-[6%] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(124,77,255,0.28),rgba(61,90,254,0.1)_45%,transparent_70%)]" />
       <div aria-hidden className="pointer-events-none absolute top-[340px] -left-28 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(61,90,254,0.16),transparent_70%)]" />
 
@@ -68,13 +68,13 @@ export async function Hero() {
                 ))}
               </span>
               <span className="pop-in inline-flex" style={d(0.7)}>
-                <Button href={localize(lang, '/#download')} size="icon-lg" icon="arrow_outward" aria-label={hero.ctaLabel} className="max-sm:h-14 max-sm:w-14" />
+                <Button href={localize(lang, '/#download')} size="icon-lg" icon="arrow_outward" aria-label={hero.ctaLabel} className="max-sm:h-12 max-sm:w-12" />
               </span>
             </span>
           </span>
         </h1>
 
-        <p className="intro-text max-w-[30em] text-lg leading-7 font-semibold text-ink-muted" style={d(0.3)}>
+        <p className="intro-text max-w-[30em] text-base leading-6 font-semibold text-ink-muted sm:text-lg sm:leading-7" style={d(0.3)}>
           {hero.sub}
         </p>
 
