@@ -3,6 +3,8 @@ import { forwardRef, useImperativeHandle, useRef, type ComponentType } from 'rea
 import { NativeModules, Platform, TurboModuleRegistry, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
+import { loadNativePdf } from './nativePdf';
+
 /**
  * Shows a PDF that is on the phone.
  *
@@ -10,7 +12,7 @@ import { WebView } from 'react-native-webview';
  * Expo Go). Where it is missing:
  *   - iOS: the system's own PDF view inside a WebView (react-native-webview is in Expo Go). Scrolling and zoom work; page
  *     numbers and "carry on where you stopped" do not.
- *   - Android: Android's WebView cannot show PDFs, so `available()` says so and the screen explains it.
+ *   - Android: Android's WebView cannot show PDFs, so `readerKind()` says "none" and the screen explains it.
  */
 
 export interface PdfReaderHandle {
@@ -37,12 +39,7 @@ function nativePdf(): ComponentType<any> | null {
   // react-native-pdf reads files through react-native-blob-util; without that native module the build predates the reader.
   const blobUtil = (TurboModuleRegistry.get as (name: string) => unknown)('ReactNativeBlobUtil') ?? NativeModules.ReactNativeBlobUtil;
   if (!blobUtil) return cached;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- only loaded where its native code exists
-    cached = (require('react-native-pdf') as { default: ComponentType<any> }).default;
-  } catch {
-    cached = null;
-  }
+  cached = loadNativePdf();
   return cached;
 }
 

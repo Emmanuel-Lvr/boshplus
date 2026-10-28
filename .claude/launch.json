@@ -2,6 +2,13 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "expo",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["expo", "start", "--go", "--lan", "--port", "8081"],
+      "cwd": "/Users/hugo/learning app",
+      "port": 8081
+    },
+    {
       "name": "hnd-review",
       "runtimeExecutable": "/Users/hugo/learning app/services/hnd-bank/.venv/bin/python",
       "runtimeArgs": ["-W", "ignore", "-m", "hndbank", "--work", "/Users/hugo/learning app/services/hnd-bank/work", "review", "--port", "8765"],

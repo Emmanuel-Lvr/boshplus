@@ -4,12 +4,13 @@ import { create } from 'zustand';
 import type { AcademicPath } from '@/academic/types';
 
 import { libraryApi } from './api';
-import { libraryDb, type LocalPaper, type QueueItem, type SqlDb } from './db';
+import { libraryDb, type LocalPaper, type QueueItem } from './db';
 import { createDownloadManager, type DownloadManager, type DownloadProgress } from './manager';
+import { openLibraryDb } from './openDb';
 
 /**
  * The library as the app uses it: one download manager on expo-sqlite and the documents folder, started once, plus a small
- * in-memory store so screens show live progress. expo-sqlite and expo-file-system are only loaded when the library is first
+ * in-memory store so screens show live progress. expo-sqlite (openDb.ts) and expo-file-system are only loaded when the library is first
  * used, so code that merely wipes or switches paths (and the tests that cover it) never opens a database it does not need.
  */
 
@@ -35,20 +36,6 @@ const setProgress = (paperId: string, p: DownloadProgress | null) => {
   });
 };
 
-/** expo-sqlite behind the small adapter the library's SQL is written against. */
-async function openExpoDb(): Promise<SqlDb> {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded on first use, see above
-  const SQLite = require('expo-sqlite') as typeof import('expo-sqlite');
-  const db = await SQLite.openDatabaseAsync('library.db');
-  await db.execAsync('pragma journal_mode = wal');
-  return {
-    exec: (sql) => db.execAsync(sql),
-    run: async (sql, params = []) => ({ changes: (await db.runAsync(sql, params)).changes }),
-    all: (sql, params = []) => db.getAllAsync(sql, params),
-    tx: (fn) => db.withTransactionAsync(fn),
-  };
-}
-
 let starting: Promise<DownloadManager> | null = null;
 
 /** The one download manager, recovered and running. */
@@ -57,7 +44,7 @@ export function libraryManager(): Promise<DownloadManager> {
     starting = (async () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded on first use, see above
       const { expoLibraryFiles } = require('./files') as typeof import('./files');
-      const manager = createDownloadManager({ db: libraryDb(await openExpoDb()), files: expoLibraryFiles, api: libraryApi, onChange: bump, onProgress: setProgress });
+      const manager = createDownloadManager({ db: libraryDb(await openLibraryDb()), files: expoLibraryFiles, api: libraryApi, onChange: bump, onProgress: setProgress });
       await manager.recover();
       return manager;
     })();
