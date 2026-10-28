@@ -57,6 +57,10 @@ select public.paper_withdraw('pp_...', 'asked to remove it');
 Importing a corrected file for a published paper takes it back to review (new version); phones that have the old copy are
 offered the new one.
 
+Every imported paper is also queued for the paper worker by the database (`supabase/migrations/0015`): run
+`services/paper-worker` (`python -m paperworker run`, or a hosted `watch`) to make its clearer, branded copy. Until that copy
+passes validation, students get the original.
+
 ## Other sources
 
 A source yields `{ file, row, ref }` with the manifest's column names (`sources.mjs`). `--hnd-bank <folder>` reads papers
