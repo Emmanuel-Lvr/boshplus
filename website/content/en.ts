@@ -564,9 +564,9 @@ export const blog = {
   placeholderLabel: 'Placeholder posts',
   /** The home row's button and the posts' back link: the blog page (/blog). */
   all: 'All posts',
-  intro: 'Study tips, exam guides and coding for O Level, A Level and HND students.',
+  intro: 'Study tips, exam guides and coding for O Level, A Level, HND and BTS students.',
   keepReading: 'Keep reading',
-  meta: { title: 'Blog', description: 'Study tips, exam guides and coding for O Level, A Level and HND students, from the BoshPlus team.' },
+  meta: { title: 'Blog', description: 'Study tips, exam guides and coding for O Level, A Level, HND and BTS students, from the BoshPlus team.' },
   /** Each slug has a matching content/blog/<slug>.mdx file. */
   posts: [
     { slug: 'revise-in-15-minutes', tag: 'Study tips', title: '[How to revise in 15 minutes a day]', excerpt: '[Short excerpt from the post, one or two lines.]', date: '[Date]', minutes: '[n]', image: 'reading', tone: 'primary' as Tone },
@@ -832,7 +832,7 @@ export const tools = {
     },
   },
   meta: {
-    hub: { title: 'Free study tools', description: 'A free periodic table, unit converter and formula sheets for O Level, A Level and HND students. From the BoshPlus app.' },
+    hub: { title: 'Free study tools', description: 'A free periodic table, unit converter and formula sheets for O Level, A Level, HND and BTS students. From the BoshPlus app.' },
     readiness: { title: 'GCE readiness check', description: 'A free 10-question check for O Level and A Level students: see which topics you know and what to revise first. No account needed.' },
     readinessSubject: { title: '{level} {subject} readiness check', description: 'Ten {level} {subject} questions in about 5 minutes, with explanations, a score by topic and a revision plan. Free, no account needed.' },
     table: { title: 'Periodic table', description: 'Interactive periodic table of all 118 elements, with atomic mass, electron configuration, melting and boiling points.' },
@@ -869,10 +869,10 @@ export const ui = {
 export const meta = {
   title: 'BoshPlus: study smarter, pass your exams',
   ogTagline: 'O Level · A Level · HND · BTS · AI tutor · streaks & XP',
-  about: { title: 'About BoshPlus', description: 'Why BoshPlus exists and what we care about: syllabus-first revision for O Level, A Level and HND students, free to learn, in English and French.' },
+  about: { title: 'About BoshPlus', description: 'Why BoshPlus exists and what we care about: syllabus-first revision for O Level, A Level, HND and BTS students, free to learn, in English and French.' },
   contact: { title: 'Contact', description: 'Questions, ideas, a bug or a school partnership? Write to the BoshPlus team.' },
   help: { title: 'Help centre', description: 'Answers to common questions about BoshPlus: getting started, lessons and quizzes, the AI tutor, streaks, your account and Premium.' },
-  download: { title: 'Download BoshPlus', description: 'BoshPlus is coming to iPhone and Android: lessons, AI-written quizzes, flashcards and an AI tutor for O Level, A Level and HND.' },
+  download: { title: 'Download BoshPlus', description: 'BoshPlus is coming to iPhone and Android: lessons, AI-written quizzes, flashcards and an AI tutor for O Level, A Level, HND and BTS.' },
   schools: { title: 'BoshPlus for schools', description: 'Help a whole class revise for the GCE: free lessons, quizzes, study rooms and a readiness check for every student, and school plans on the way.' },
   privacy: { title: 'Privacy Policy', description: 'What BoshPlus collects, why, who receives it, and the choices you have. In plain words.' },
   terms: { title: 'Terms of Service', description: 'The rules for using BoshPlus and this website, including donations.' },
@@ -1049,7 +1049,7 @@ export const pages = {
   about: {
     pill: 'About us',
     title: 'Helping every GCE student revise with confidence.',
-    intro: 'BoshPlus is a study app for O Level, A Level and HND students: short lessons that follow the syllabus, practice questions, flashcards and an AI tutor, in English and French.',
+    intro: 'BoshPlus is a study app for O Level, A Level, HND and BTS students: short lessons that follow the syllabus, practice questions, flashcards and an AI tutor, in English and French.',
     missionTitle: 'Our mission',
     mission: 'Good revision help should not depend on money or on where you live. BoshPlus keeps everything you need to study free, and turns a few minutes a day into a small game you want to come back to.',
     valuesTitle: 'What we care about',
@@ -1097,7 +1097,7 @@ export const pages = {
         title: 'Getting started',
         items: [
           { q: 'Is BoshPlus available yet?', a: 'Not yet. The app is coming soon to the App Store and Google Play. Join the waitlist and we’ll email you the day it opens.' },
-          { q: 'Which levels and subjects can I study?', a: 'O Level Maths, Physics, Chemistry and Computer Science; A Level Maths, Biology, Computer Science and ICT; and an HND question bank. More subjects are on the way.' },
+          { q: 'Which levels and subjects can I study?', a: 'O Level Maths, Physics, Chemistry and Computer Science; A Level Maths, Biology, Computer Science and ICT; and an HND question bank. BTS students pick their programme and get Ollie and AI-written practice papers; BTS has no lessons yet. More subjects are on the way.' },
           { q: 'Do I need an account?', a: 'You can start learning straight away. Signing in saves your progress online, so it follows you to a new phone. [Confirm before launch.]' },
           { q: 'How do I change my level or subjects?', a: 'In the app, open Profile and choose Change path. [Confirm before launch.]' },
         ],

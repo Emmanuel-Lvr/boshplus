@@ -476,9 +476,9 @@ export const fr: Dict = {
     headline: 'Les dernières nouvelles de BoshPlus',
     placeholderLabel: 'Articles provisoires',
     all: 'Tous les articles',
-    intro: 'Conseils de révision, guides d’examen et code pour les élèves d’O Level, d’A Level et de HND.',
+    intro: 'Conseils de révision, guides d’examen et code pour les élèves d’O Level, d’A Level, de HND et de BTS.',
     keepReading: 'À lire aussi',
-    meta: { title: 'Blog', description: 'Conseils de révision, guides d’examen et code pour les élèves d’O Level, d’A Level et de HND, par l’équipe BoshPlus.' },
+    meta: { title: 'Blog', description: 'Conseils de révision, guides d’examen et code pour les élèves d’O Level, d’A Level, de HND et de BTS, par l’équipe BoshPlus.' },
     posts: [
       { slug: 'revise-in-15-minutes', tag: 'Conseils', title: '[Réviser en 15 minutes par jour]', excerpt: "[Court extrait de l'article, une ou deux lignes.]", date: '[Date]', minutes: '[n]', image: 'reading', tone: 'primary' as Tone },
       { slug: 'o-level-physics-paper-2', tag: "Guide d'examen", title: "[Physique O Level : à quoi s'attendre à l'épreuve 2]", excerpt: "[Court extrait de l'article, une ou deux lignes.]", date: '[Date]', minutes: '[n]', image: 'physics', tone: 'ai' as Tone },
@@ -573,7 +573,7 @@ export const fr: Dict = {
     about: {
       pill: 'À propos',
       title: 'Aider chaque élève du GCE à réviser en confiance.',
-      intro: 'BoshPlus est une appli de révision pour les élèves d’O Level, d’A Level et de HND : de courtes leçons qui suivent le programme, des questions d’entraînement, des cartes de révision et un tuteur IA, en anglais et en français.',
+      intro: 'BoshPlus est une appli de révision pour les élèves d’O Level, d’A Level, de HND et de BTS : de courtes leçons qui suivent le programme, des questions d’entraînement, des cartes de révision et un tuteur IA, en anglais et en français.',
       missionTitle: 'Notre mission',
       mission: 'Une bonne aide pour réviser ne devrait pas dépendre de l’argent ni de l’endroit où tu vis. BoshPlus garde gratuit tout ce qu’il faut pour étudier, et transforme quelques minutes par jour en un petit jeu auquel on a envie de revenir.',
       valuesTitle: 'Ce qui compte pour nous',
@@ -621,7 +621,7 @@ export const fr: Dict = {
           title: 'Pour commencer',
           items: [
             { q: 'BoshPlus est-il déjà disponible ?', a: 'Pas encore. L’appli arrive bientôt sur l’App Store et Google Play. Inscris-toi sur la liste d’attente et nous t’écrirons le jour de l’ouverture.' },
-            { q: 'Quels niveaux et quelles matières puis-je étudier ?', a: 'En O Level : maths, physique, chimie et informatique ; en A Level : maths, biologie, informatique et TIC ; et une banque de questions HND. D’autres matières arrivent.' },
+            { q: 'Quels niveaux et quelles matières puis-je étudier ?', a: 'En O Level : maths, physique, chimie et informatique ; en A Level : maths, biologie, informatique et TIC ; et une banque de questions HND. Les élèves de BTS choisissent leur programme et ont Ollie et des sujets d’entraînement écrits par l’IA ; il n’y a pas encore de leçons pour le BTS. D’autres matières arrivent.' },
             { q: 'Ai-je besoin d’un compte ?', a: 'Tu peux commencer à apprendre tout de suite. Te connecter enregistre ta progression en ligne, pour la retrouver sur un nouveau téléphone. [À confirmer avant le lancement.]' },
             { q: 'Comment changer de niveau ou de matières ?', a: 'Dans l’appli, ouvre Profil et choisis Changer de parcours. [À confirmer avant le lancement.]' },
           ],
@@ -1040,7 +1040,7 @@ export const fr: Dict = {
     meta: {
       readiness: { title: 'Test de préparation au GCE', description: 'Un test gratuit de 10 questions pour les élèves d’O Level et d’A Level : vois les chapitres que tu maîtrises et ce qu’il faut réviser. Sans compte.' },
       readinessSubject: { title: 'Test de préparation {level} {subject}', description: 'Dix questions de {subject} niveau {level} en 5 minutes environ, avec explications, score par chapitre et plan de révision. Gratuit, sans compte.' },
-      hub: { title: 'Outils de révision gratuits', description: "Un tableau périodique, un convertisseur d'unités et des fiches de formules gratuits pour les élèves d'O Level, d'A Level et de HND. Par l'appli BoshPlus." },
+      hub: { title: 'Outils de révision gratuits', description: "Un tableau périodique, un convertisseur d'unités et des fiches de formules gratuits pour les élèves d'O Level, d'A Level, de HND et de BTS. Par l'appli BoshPlus." },
       table: { title: 'Tableau périodique', description: 'Tableau périodique interactif des 118 éléments, avec masse atomique, configuration électronique, points de fusion et d’ébullition.' },
       units: { title: "Convertisseur d'unités", description: 'Convertis longueur, masse, température, énergie, pression, unités électriques et plus, avec la formule de chaque conversion.' },
       formulas: { title: 'Fiches de formules', description: 'Formules de maths, physique, chimie et ingénierie avec leur sens, leurs conditions et des exemples corrigés.' },
@@ -1069,10 +1069,10 @@ export const fr: Dict = {
   meta: {
     title: 'BoshPlus : révise malin, réussis tes examens',
     ogTagline: 'O Level · A Level · HND · BTS · tuteur IA · séries et XP',
-    about: { title: 'À propos de BoshPlus', description: 'Pourquoi BoshPlus existe et ce qui compte pour nous : des révisions fidèles au programme pour l’O Level, l’A Level et le HND, gratuites, en anglais et en français.' },
+    about: { title: 'À propos de BoshPlus', description: 'Pourquoi BoshPlus existe et ce qui compte pour nous : des révisions fidèles au programme pour l’O Level, l’A Level, le HND et le BTS, gratuites, en anglais et en français.' },
     contact: { title: 'Contact', description: 'Une question, une idée, un bug ou un partenariat avec une école ? Écris à l’équipe BoshPlus.' },
     help: { title: 'Centre d’aide', description: 'Les réponses aux questions fréquentes sur BoshPlus : pour commencer, leçons et quiz, le tuteur IA, les séries, ton compte et Premium.' },
-    download: { title: 'Télécharger BoshPlus', description: 'BoshPlus arrive sur iPhone et Android : leçons, quiz écrits par l’IA, cartes de révision et tuteur IA pour l’O Level, l’A Level et le HND.' },
+    download: { title: 'Télécharger BoshPlus', description: 'BoshPlus arrive sur iPhone et Android : leçons, quiz écrits par l’IA, cartes de révision et tuteur IA pour l’O Level, l’A Level, le HND et le BTS.' },
     schools: { title: 'BoshPlus pour les écoles', description: 'Aide toute une classe à réviser pour le GCE : leçons, quiz, salles d’étude et test de préparation gratuits pour chaque élève, et des offres pour les écoles bientôt.' },
     privacy: { title: 'Politique de confidentialité', description: 'Ce que BoshPlus collecte, pourquoi, qui le reçoit, et tes choix. En mots simples.' },
     terms: { title: "Conditions d'utilisation", description: 'Les règles pour utiliser BoshPlus et ce site, dons compris.' },
