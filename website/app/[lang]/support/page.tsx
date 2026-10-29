@@ -5,7 +5,7 @@ import { ContactForm } from '@/components/forms/ContactForm';
 import { SiteFrame } from '@/components/layout/SiteFrame';
 import { CancelledNotice } from '@/components/support/CancelledNotice';
 import { DonationCard } from '@/components/support/DonationCard';
-import { OtherWays, SupportArt, SupportersWall, SupportIntro, WhereMoneyGoes } from '@/components/support/SupportBlocks';
+import { OtherWays, SupportArt, SupportersWall, SupportIntro, unfilled, WhereMoneyGoes } from '@/components/support/SupportBlocks';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { currentLang, dict } from '@/lib/dict';
@@ -34,9 +34,11 @@ export default async function SupportPage() {
         </div>
       </section>
 
-      <section aria-label={support.otherWaysTitle} className="px-4 pb-16 sm:px-14">
-        <OtherWays headingLevel="h2" />
-      </section>
+      {support.otherWays.some((w) => !unfilled(w)) ? (
+        <section aria-label={support.otherWaysTitle} className="px-4 pb-16 sm:px-14">
+          <OtherWays headingLevel="h2" />
+        </section>
+      ) : null}
 
       <section aria-label={support.whereTitle} className="border-y-[1.5px] border-line bg-surface px-4 py-16 sm:px-14">
         <WhereMoneyGoes big />

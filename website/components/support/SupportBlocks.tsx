@@ -44,13 +44,19 @@ export async function SupportNotes() {
   );
 }
 
+/** True while any detail of a way to give is still a [placeholder]: such a card must never be shown to visitors. */
+export const unfilled = (w: { href?: string; rows?: string[][] }) => [w.href ?? '', ...(w.rows ?? []).flat()].some((t) => /\[[^\]]+\]/.test(t));
+
 export async function OtherWays({ headingLevel: H = 'h3' }: { headingLevel?: 'h2' | 'h3' }) {
   const { support } = await dict();
+  // Each card (mobile money, bank transfer, coffee link) appears once its real details are in content/en.ts and fr.ts.
+  const ways = support.otherWays.filter((w) => !unfilled(w));
+  if (ways.length === 0) return null;
   return (
     <div className="flex flex-col gap-4">
       <H className="text-2xl font-extrabold text-ink sm:text-[32px] sm:leading-10">{support.otherWaysTitle}</H>
       <div data-reveal-group className="grid gap-4 md:grid-cols-3">
-        {support.otherWays.map((w) => {
+        {ways.map((w) => {
           const inner = (
             <>
               <IconCircle tone={w.tone} size={48}>

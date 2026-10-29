@@ -23,7 +23,9 @@ export const appIsPublished = Boolean(en.site.stores.appStore || en.site.stores.
  * language's words are sent to the browser, once per page. Server-only parts (legal text, page meta, the stats labels,
  * which are functions) stay out.
  */
-export type ClientDict = Pick<Dict, 'lang' | 'images' | 'site' | 'nav' | 'forms' | 'faq' | 'showcase' | 'subjects' | 'tutor' | 'gamification' | 'support' | 'ui'>;
+export type ClientDict = Pick<Dict, 'lang' | 'images' | 'site' | 'nav' | 'forms' | 'faq' | 'showcase' | 'subjects' | 'tutor' | 'gamification' | 'ui'> & {
+  support: Omit<Dict['support'], 'otherWays'>;
+};
 
 export const pickClientDict = (d: Dict): ClientDict => ({
   lang: d.lang,
@@ -36,6 +38,7 @@ export const pickClientDict = (d: Dict): ClientDict => ({
   subjects: d.subjects,
   tutor: d.tutor,
   gamification: d.gamification,
-  support: d.support,
+  // The ways to give (server-rendered) hold details still to be filled in; the browser never needs them.
+  support: Object.fromEntries(Object.entries(d.support).filter(([k]) => k !== 'otherWays')) as ClientDict['support'],
   ui: d.ui,
 });
