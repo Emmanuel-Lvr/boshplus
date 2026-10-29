@@ -62,7 +62,7 @@ const site: Dict['site'] = {
   ...en.site,
   tagline: "Des révisions ludiques, fidèles au programme, pour les élèves de l'O Level, de l'A Level, du HND et du BTS.",
   description:
-    "BoshPlus est une appli de révision ludique pour les élèves de l'O Level, de l'A Level, du HND et du BTS : leçons courtes, quiz et sujets d'entraînement écrits par l'IA, cartes de révision à répétition espacée, un tuteur IA, des séries et de l'XP.",
+    "Une appli de révision ludique pour l’O Level, l’A Level, le HND et le BTS : leçons courtes, quiz et sujets écrits par l’IA, tuteur IA, séries et XP.",
   locale: 'fr_FR',
   legalUpdated: '12 octobre 2026',
 };
@@ -807,7 +807,7 @@ export const fr: Dict = {
           title: 'Révise pour l’O Level, quelques minutes par jour.',
           intro: 'De courtes leçons, des questions d’entraînement et un tuteur IA pour le GCE Ordinary Level du Cameroun, en français et en anglais. Choisis tes matières et BoshPlus n’affiche que l’O Level.',
           metaTitle: 'Révision de l’O Level avec BoshPlus',
-          metaDescription: 'Révision du GCE O Level du Cameroun : courtes leçons, questions et sujets d’entraînement écrits par l’IA, cartes de révision et tuteur IA, en français et en anglais. Test de préparation gratuit dans ton navigateur.',
+          metaDescription: 'Révision du GCE O Level du Cameroun : courtes leçons, questions et sujets écrits par l’IA, cartes de révision et tuteur IA, en français et en anglais.',
           gets: [
             { icon: 'menu_book', tone: 'primary' as Tone, title: 'De courtes leçons du programme', body: 'Quelques minutes chacune, avec des questions d’entraînement et des cartes de révision qui reviennent juste avant que tu les oublies.' },
             { icon: 'auto_awesome', tone: 'ai' as Tone, title: 'Un entraînement écrit pour toi', body: 'Des questions et des sujets d’entraînement écrits par l’IA pour tes matières, chacun vérifié une seconde fois avant que tu le voies.' },
@@ -823,7 +823,7 @@ export const fr: Dict = {
           title: 'Révise pour l’A Level, Lower et Upper Sixth.',
           intro: 'Des leçons, des questions d’entraînement et un tuteur IA pour le GCE Advanced Level du Cameroun, en français et en anglais. Choisis tes matières et BoshPlus n’affiche que l’A Level.',
           metaTitle: 'Révision de l’A Level avec BoshPlus',
-          metaDescription: 'Révision du GCE A Level du Cameroun pour la Lower et la Upper Sixth : leçons, questions et sujets d’entraînement écrits par l’IA, cartes de révision et tuteur IA, en français et en anglais. Test de préparation gratuit dans ton navigateur.',
+          metaDescription: 'Révision du GCE A Level du Cameroun (Lower et Upper Sixth) : leçons, sujets écrits par l’IA, cartes de révision et tuteur IA, en français et en anglais.',
           gets: [
             { icon: 'menu_book', tone: 'primary' as Tone, title: 'Des leçons du programme', body: 'Des leçons qui suivent le programme chapitre par chapitre, avec des questions d’entraînement et des cartes de révision qui reviennent juste avant que tu les oublies.' },
             { icon: 'auto_awesome', tone: 'ai' as Tone, title: 'Un entraînement écrit pour toi', body: 'Des questions et des sujets d’entraînement écrits par l’IA pour tes matières, chacun vérifié une seconde fois avant que tu le voies.' },
@@ -839,7 +839,7 @@ export const fr: Dict = {
           title: 'Révise ton HND, dans ton propre programme.',
           intro: 'Choisis ton programme dans la liste officielle du ministère, puis révise avec Ollie, des sujets d’entraînement et de vrais anciens sujets du HND.',
           metaTitle: 'Révision du HND avec BoshPlus',
-          metaDescription: 'Révision du HND du Cameroun dans ton propre programme : un tuteur IA qui connaît ton programme, des sujets d’entraînement écrits par l’IA et de vrais anciens sujets du HND à télécharger et à lire hors connexion.',
+          metaDescription: 'Révision du HND du Cameroun dans ton programme : un tuteur IA qui le connaît, des sujets écrits par l’IA et de vrais anciens sujets à lire hors connexion.',
           gets: [
             { icon: 'school', tone: 'primary' as Tone, title: 'Ton propre programme', body: 'Ollie reçoit le plan officiel de ton programme et, quand nous l’avons, la façon dont son épreuve nationale est construite.' },
             { icon: 'history_edu', tone: 'mint' as Tone, title: 'De vrais anciens sujets du HND', body: 'Des scans des épreuves nationales de 2020 à 2025 pour l’instant, pour le génie logiciel et les matières communes à tous les programmes. Télécharge-en un et lis-le hors connexion.' },
@@ -855,7 +855,7 @@ export const fr: Dict = {
           title: 'Révise ton BTS, dans ton propre programme.',
           intro: 'Choisis ton programme dans la liste officielle du ministère, puis révise avec Ollie et des sujets d’entraînement écrits pour lui, en français ou en anglais.',
           metaTitle: 'Révision du BTS avec BoshPlus',
-          metaDescription: 'Révision du BTS du Cameroun dans ton propre programme : un tuteur IA qui connaît ton programme et des sujets d’entraînement écrits par l’IA, en français ou en anglais.',
+          metaDescription: 'Révision du BTS du Cameroun dans ton programme : un tuteur IA qui le connaît et des sujets d’entraînement écrits par l’IA, en français ou en anglais.',
           programmesNote: 'Les noms officiels des programmes et des domaines sont ceux du ministère.',
           gets: [
             { icon: 'school', tone: 'primary' as Tone, title: 'Ton propre programme', body: 'Ollie reçoit le plan officiel de ton programme, pour que ses réponses suivent ce que tu étudies.' },
@@ -1040,7 +1040,7 @@ export const fr: Dict = {
     meta: {
       readiness: { title: 'Test de préparation au GCE', description: 'Un test gratuit de 10 questions pour les élèves d’O Level et d’A Level : vois les chapitres que tu maîtrises et ce qu’il faut réviser. Sans compte.' },
       readinessSubject: { title: 'Test de préparation {level} {subject}', description: 'Dix questions de {subject} niveau {level} en 5 minutes environ, avec explications, score par chapitre et plan de révision. Gratuit, sans compte.' },
-      hub: { title: 'Outils de révision gratuits', description: "Un tableau périodique, un convertisseur d'unités et des fiches de formules gratuits pour les élèves d'O Level, d'A Level, de HND et de BTS. Par l'appli BoshPlus." },
+      hub: { title: 'Outils de révision gratuits', description: "Un tableau périodique, un convertisseur d’unités et des fiches de formules gratuits pour les élèves d’O Level, d’A Level, de HND et de BTS." },
       table: { title: 'Tableau périodique', description: 'Tableau périodique interactif des 118 éléments, avec masse atomique, configuration électronique, points de fusion et d’ébullition.' },
       units: { title: "Convertisseur d'unités", description: 'Convertis longueur, masse, température, énergie, pression, unités électriques et plus, avec la formule de chaque conversion.' },
       formulas: { title: 'Fiches de formules', description: 'Formules de maths, physique, chimie et ingénierie avec leur sens, leurs conditions et des exemples corrigés.' },
@@ -1069,14 +1069,14 @@ export const fr: Dict = {
   meta: {
     title: 'BoshPlus : révise malin, réussis tes examens',
     ogTagline: 'O Level · A Level · HND · BTS · tuteur IA · séries et XP',
-    about: { title: 'À propos de BoshPlus', description: 'Pourquoi BoshPlus existe et ce qui compte pour nous : des révisions fidèles au programme pour l’O Level, l’A Level, le HND et le BTS, gratuites, en anglais et en français.' },
+    about: { title: 'À propos de BoshPlus', description: 'Pourquoi BoshPlus existe : des révisions gratuites, fidèles au programme de l’O Level, l’A Level, le HND et le BTS, en anglais et en français.' },
     contact: { title: 'Contact', description: 'Une question, une idée, un bug ou un partenariat avec une école ? Écris à l’équipe BoshPlus.' },
     help: { title: 'Centre d’aide', description: 'Les réponses aux questions fréquentes sur BoshPlus : pour commencer, leçons et quiz, le tuteur IA, les séries, ton compte et Premium.' },
     download: { title: 'Télécharger BoshPlus', description: 'BoshPlus arrive sur iPhone et Android : leçons, quiz écrits par l’IA, cartes de révision et tuteur IA pour l’O Level, l’A Level, le HND et le BTS.' },
-    schools: { title: 'BoshPlus pour les écoles', description: 'Aide toute une classe à réviser pour le GCE : leçons, quiz, salles d’étude et test de préparation gratuits pour chaque élève, et des offres pour les écoles bientôt.' },
+    schools: { title: 'BoshPlus pour les écoles', description: 'Aide toute une classe à réviser pour le GCE : leçons, quiz, salles d’étude et test de préparation gratuits, et des offres pour les écoles bientôt.' },
     privacy: { title: 'Politique de confidentialité', description: 'Ce que BoshPlus collecte, pourquoi, qui le reçoit, et tes choix. En mots simples.' },
     terms: { title: "Conditions d'utilisation", description: 'Les règles pour utiliser BoshPlus et ce site, dons compris.' },
-    support: { title: 'Soutenir BoshPlus', description: "Aide à garder BoshPlus gratuit pour chaque élève. Les dons sont volontaires, passent par un paiement sécurisé hébergé et paient les serveurs, de nouvelles leçons et l'accès gratuit." },
+    support: { title: 'Soutenir BoshPlus', description: "Aide à garder BoshPlus gratuit. Les dons sont volontaires, passent par un paiement sécurisé et paient les serveurs, de nouvelles leçons et l’accès gratuit." },
     thanks: { title: 'Merci' },
     notFound: { title: 'Page introuvable' },
   },

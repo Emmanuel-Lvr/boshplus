@@ -72,7 +72,7 @@ export const site = {
   name: 'BoshPlus',
   tagline: 'Playful, syllabus-first revision for O Level, A Level, HND and BTS students.',
   description:
-    'BoshPlus is a gamified study app for O Level, A Level, HND and BTS students: short lessons, AI-written quizzes and practice papers, spaced-repetition flashcards, an AI tutor, streaks and XP.',
+    'A gamified study app for O Level, A Level, HND and BTS: short lessons, AI-written quizzes and papers, flashcards, an AI tutor, streaks and XP.',
   /** Public URL, used for canonical links, the sitemap and Open Graph. Set NEXT_PUBLIC_SITE_URL in production. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
   locale: 'en_GB',
@@ -1223,7 +1223,7 @@ export const pages = {
         title: 'Revise for O Level, a few minutes a day.',
         intro: 'Short lessons, practice questions and an AI tutor for the Cameroon GCE Ordinary Level, in English and French. Pick your subjects and BoshPlus shows only O Level.',
         metaTitle: 'O Level revision with BoshPlus',
-        metaDescription: 'Cameroon GCE O Level revision: short lessons, AI-written practice questions and papers, flashcards and an AI tutor, in English and French. Free readiness check in your browser.',
+        metaDescription: 'Cameroon GCE O Level revision: short lessons, AI-written practice and papers, flashcards and an AI tutor, in English and French.',
         gets: [
           { icon: 'menu_book', tone: 'primary' as Tone, title: 'Short syllabus lessons', body: 'A few minutes each, with practice questions and flashcards that come back just before you would forget them.' },
           { icon: 'auto_awesome', tone: 'ai' as Tone, title: 'Practice written for you', body: 'AI-written questions and practice papers for your own subjects, each checked a second time before you see it.' },
@@ -1239,7 +1239,7 @@ export const pages = {
         title: 'Revise for A Level, Lower and Upper Sixth.',
         intro: 'Lessons, practice questions and an AI tutor for the Cameroon GCE Advanced Level, in English and French. Pick your subjects and BoshPlus shows only A Level.',
         metaTitle: 'A Level revision with BoshPlus',
-        metaDescription: 'Cameroon GCE A Level revision for Lower and Upper Sixth: lessons, AI-written practice questions and papers, flashcards and an AI tutor, in English and French. Free readiness check in your browser.',
+        metaDescription: 'Cameroon GCE A Level revision for Lower and Upper Sixth: lessons, AI-written practice and papers, flashcards and an AI tutor, in English and French.',
         gets: [
           { icon: 'menu_book', tone: 'primary' as Tone, title: 'Syllabus lessons', body: 'Lessons that follow the syllabus unit by unit, with practice questions and flashcards that come back just before you would forget them.' },
           { icon: 'auto_awesome', tone: 'ai' as Tone, title: 'Practice written for you', body: 'AI-written questions and practice papers for your own subjects, each checked a second time before you see it.' },
@@ -1255,7 +1255,7 @@ export const pages = {
         title: 'HND revision for your own programme.',
         intro: 'Choose your programme from the Ministry’s official list, then revise with Ollie, practice papers and real HND past papers.',
         metaTitle: 'HND revision with BoshPlus',
-        metaDescription: 'Cameroon HND revision for your own programme: an AI tutor that knows your programme, AI-written practice papers and real HND past papers to download and read offline.',
+        metaDescription: 'Cameroon HND revision for your own programme: an AI tutor that knows it, AI-written practice papers and real HND past papers to read offline.',
         gets: [
           { icon: 'school', tone: 'primary' as Tone, title: 'Your own programme', body: 'Ollie is given your programme’s official outline and, where we have it, how its national paper is set.' },
           { icon: 'history_edu', tone: 'mint' as Tone, title: 'Real HND past papers', body: 'Scans of the national papers from 2020 to 2025 so far, for Software Engineering and the subjects every programme shares. Download one and read it offline.' },

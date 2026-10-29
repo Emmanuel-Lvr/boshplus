@@ -54,7 +54,7 @@ export async function Footer() {
             <div key={col.title} className="flex flex-col gap-1">
               <h2 className="mb-1 text-[15px] font-black text-ink">{col.title}</h2>
               {col.links.map((l) => (
-                <Link key={l.label} href={l.href} className="py-1.5 text-[15px] font-semibold text-ink-muted no-underline hover:text-ink">
+                <Link key={l.label} href={l.href} className="py-1.5 text-[15px] font-semibold text-ink-muted no-underline hover:text-ink max-lg:flex max-lg:min-h-11 max-lg:items-center">
                   {l.label}
                 </Link>
               ))}
