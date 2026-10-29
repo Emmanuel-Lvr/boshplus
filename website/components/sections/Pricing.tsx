@@ -53,8 +53,10 @@ export async function Pricing() {
               <Icon name="workspace_premium" fill size={18} />
               {premium.name}
             </h3>
-            <span className="text-4xl leading-none font-black text-ink sm:text-5xl">{premium.price}</span>
-            <span className="text-sm font-semibold text-ink-muted">{premium.note}</span>
+            <span className={pricing.billingLive ? 'text-4xl leading-none font-black text-ink sm:text-5xl' : 'text-2xl leading-none font-black whitespace-nowrap text-ink sm:text-4xl'}>
+              {pricing.billingLive ? premium.price : premium.soonPrice}
+            </span>
+            {pricing.billingLive ? <span className="text-sm font-semibold text-ink-muted">{premium.note}</span> : null}
           </div>
           <ul className="flex flex-col gap-2.5">
             {premium.features.map((f, i) => (

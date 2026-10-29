@@ -176,7 +176,7 @@ export const fr: Dict = {
       { tone: 'primary' as Tone, icon: 'timer', title: 'Salles d’étude', body: 'Retrouve tes amis avec un code de salle et concentrez-vous ensemble sur un même minuteur. Ou travaille seul.', art: 'studyRoom', wide: true },
       { tone: 'teal' as Tone, icon: 'calculate', title: 'Outils de révision', body: 'Calculatrice, tableau périodique, convertisseur d’unités, fiches de formules et traceur de courbes.' },
       { tone: 'hero' as Tone, icon: 'code', title: 'Bac à sable de code et défis', body: 'Écris et lance du vrai code JavaScript, Python et web sur ton téléphone, puis relève des défis de code corrigés pour gagner de l’XP.', art: 'coding', wide: true, chips: ['JS', 'Python', 'HTML/CSS'] },
-      { tone: 'ai' as Tone, icon: 'workspace_premium', title: 'Banque de questions HND', body: 'Des questions de HND des années passées, vérifiées et prêtes pour t’entraîner.', art: 'exam' },
+      { tone: 'ai' as Tone, icon: 'workspace_premium', title: 'De vrais anciens sujets du HND', body: 'Des scans des épreuves nationales du HND, de 2020 à 2025 pour l’instant. Parcours les questions vérifiées, ou télécharge un sujet et lis-le hors connexion.', art: 'exam' },
       { tone: 'xp' as Tone, icon: 'widgets', title: "Widget d'écran d'accueil", body: "Ollie et ta série, directement sur l'écran d'accueil de ton iPhone." },
       { tone: 'rose' as Tone, icon: 'notifications_active', title: 'Notifications', body: 'Un petit rappel avant la fin de ta série, et les réponses du forum dans une seule boîte de réception.' },
       { tone: 'primary' as Tone, icon: 'cloud_sync', title: 'Synchronisation entre appareils', body: 'Connecte-toi et ta progression, ta série et tes cartes te suivent sur n’importe quel téléphone.', wide: true, sync: true },
@@ -381,14 +381,16 @@ export const fr: Dict = {
         "Forum, salles d'étude et ligue de la semaine",
         'Outils de révision et bac à sable de code',
         "Le premier sujet d'entraînement de chaque matière",
+        'De vrais anciens sujets du HND à télécharger et à lire hors connexion',
       ],
       cta: { label: 'Commencer gratuitement', href: h('/#download') },
     },
     premium: {
       name: 'Premium',
+      soonPrice: 'Bientôt',
       price: '[PRIX]',
       note: '[par mois]',
-      features: ['Tout ce qui est dans Gratuit', "Plus de sujets d'entraînement IA dans chaque matière", 'Les sujets en PDF, avec le corrigé'],
+      features: ['Tout ce qui est dans Gratuit', "Plus de sujets d'entraînement IA dans chaque matière", 'Tes sujets d’entraînement en PDF, avec le corrigé'],
       soon: "Paiements bientôt disponibles. Inscris-toi sur la liste d'attente et on te prévient quand Premium ouvre.",
       cta: { label: 'Préviens-moi', href: h('/#waitlist') },
     },
@@ -458,6 +460,7 @@ export const fr: Dict = {
   },
 
   testimonials: {
+    real: en.testimonials.real,
     pill: 'Les élèves en parlent',
     headline: "Ce qu'en pensent les élèves.",
     sampleLabel: 'Cartes exemples · à remplacer par de vrais avis, avec accord',
@@ -491,7 +494,7 @@ export const fr: Dict = {
     more: 'Tu ne trouves pas la tienne ?',
     moreLink: 'Écris-nous',
     items: [
-      { id: 'price', q: 'Combien coûte BoshPlus ?', a: "BoshPlus est gratuit : leçons, quiz, cartes de révision, le tuteur IA, le forum et les outils de révision. Premium ajoute plus de sujets d'entraînement et les téléchargements PDF pour [PRIX]. Les paiements ne sont pas encore ouverts ; inscris-toi sur la liste d'attente pour savoir quand ils le seront." },
+      { id: 'price', q: 'Combien coûte BoshPlus ?', a: "BoshPlus est gratuit : leçons, quiz, cartes de révision, le tuteur IA, le forum et les outils de révision. Premium ajoute plus de sujets d'entraînement et leur téléchargement en PDF. Les paiements ne sont pas encore ouverts ; inscris-toi sur la liste d'attente pour savoir quand ils le seront." },
       { id: 'subjects', q: 'Quelles matières et quels niveaux ?', a: "O Level : Maths, Physique, Chimie et Informatique ; A Level : Maths, Biologie, Informatique et TIC ; et une banque de questions HND. Les élèves de BTS choisissent leur programme et ont Ollie et des sujets d'entraînement écrits par l'IA ; il n'y a pas encore de leçons pour le BTS. D'autres matières arrivent." },
       { id: 'offline', q: 'Est-ce que ça marche sans internet ?', a: 'Les leçons et tes cartes de révision marchent sans internet. Les quiz IA, le tuteur IA, le forum, les salles d’étude et la synchronisation ont besoin d’une connexion. [À confirmer avant le lancement.]' },
       { id: 'devices', q: 'Sur quels téléphones ça marche ?', a: "Sur iPhone et Android. Le widget d'écran d'accueil n'existe que sur iPhone pour l'instant. Connecte-toi et ta progression se synchronise entre tes appareils." },
@@ -666,7 +669,7 @@ export const fr: Dict = {
           icon: 'workspace_premium',
           title: 'Premium et paiements',
           items: [
-            { q: 'Qu’ajoute Premium ?', a: 'Plus de sujets d’entraînement écrits par l’IA dans chaque matière, et des sujets à télécharger en PDF avec le barème. Tout ce qu’il faut pour réviser reste gratuit.' },
+            { q: 'Qu’ajoute Premium ?', a: 'Plus de sujets d’entraînement écrits par l’IA dans chaque matière, et tes sujets d’entraînement en PDF avec le barème. Tout ce qu’il faut pour réviser reste gratuit.' },
             { q: 'Comment payer ?', a: 'Les paiements ne sont pas encore ouverts. Inscris-toi sur la liste d’attente pour savoir quand Premium ouvre. [Ajouter les moyens de paiement quand ils seront prêts.]' },
           ],
         },

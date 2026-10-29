@@ -6,6 +6,8 @@ import { dict } from '@/lib/dict';
 
 export async function Testimonials() {
   const { images, testimonials } = await dict();
+  // Placeholder cards are never shown to visitors: the section appears once the quotes are real (content/en.ts).
+  if (!testimonials.real) return null;
   return (
     <section id="voices" aria-labelledby="voices-title" className="flex flex-col gap-8 px-4 py-20 sm:px-14 sm:py-24">
       <SectionHeading

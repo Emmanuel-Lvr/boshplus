@@ -211,7 +211,7 @@ export const features = {
     { tone: 'primary' as Tone, icon: 'timer', title: 'Study rooms', body: 'Join friends with a room code and focus together on one shared timer. Or go solo.', art: 'studyRoom', wide: true },
     { tone: 'teal' as Tone, icon: 'calculate', title: 'Study tools', body: 'Calculator, periodic table, unit converter, formula sheets and a graph plotter.' },
     { tone: 'hero' as Tone, icon: 'code', title: 'Code playground and challenges', body: 'Write and run real JavaScript, Python and web code on your phone, then try checked coding challenges for XP.', art: 'coding', wide: true, chips: ['JS', 'Python', 'HTML/CSS'] },
-    { tone: 'ai' as Tone, icon: 'workspace_premium', title: 'HND question bank', body: 'Past HND questions, reviewed and ready to practise.', art: 'exam' },
+    { tone: 'ai' as Tone, icon: 'workspace_premium', title: 'Real HND past papers', body: 'Scans of the national HND papers, 2020 to 2025 so far. Browse the reviewed questions, or download a paper and read it offline.', art: 'exam' },
     { tone: 'xp' as Tone, icon: 'widgets', title: 'Home-screen widget', body: 'Ollie and your streak, right on your iPhone home screen.' },
     { tone: 'rose' as Tone, icon: 'notifications_active', title: 'Notifications', body: 'A friendly nudge before your streak ends, plus replies from the forum in one inbox.' },
     { tone: 'primary' as Tone, icon: 'cloud_sync', title: 'Cloud sync across devices', body: 'Sign in and your progress, streak and flashcards follow you to any phone.', wide: true, sync: true },
@@ -450,14 +450,17 @@ export const pricing = {
       'Forum, study rooms and weekly league',
       'Study tools and code playground',
       'First practice paper of each subject',
+      'Real HND past papers to download and read offline',
     ],
     cta: { label: 'Start free', href: '/#download' },
   },
   premium: {
     name: 'Premium',
+    // Shown instead of the price until payments exist (billingLive). Set price and note when they do.
+    soonPrice: 'Coming soon',
     price: '[PRICE]',
     note: '[per month]',
-    features: ['Everything in Free', 'More AI practice papers in every subject', 'Download papers as PDF, with the marking scheme'],
+    features: ['Everything in Free', 'More AI practice papers in every subject', 'Download your practice papers as PDF, with the marking scheme'],
     soon: "Payments coming soon. Join the waitlist and we'll tell you when Premium opens.",
     cta: { label: "Tell me when it's ready", href: '/#waitlist' },
   },
@@ -541,6 +544,8 @@ export const support = {
 /* ------------------------------------------------------------------ testimonials (sample) */
 
 export const testimonials = {
+  /** The section stays hidden until the cards below are real, consented quotes: replace them, then set this to true. */
+  real: false,
   pill: 'Students say',
   headline: 'What students think.',
   sampleLabel: 'Sample cards · replace with real, consented quotes',
@@ -582,7 +587,7 @@ export const faq = {
   more: "Can't find yours?",
   moreLink: 'Email us',
   items: [
-    { id: 'price', q: 'How much does BoshPlus cost?', a: 'BoshPlus is free to use: lessons, quizzes, flashcards, the AI tutor, the forum and the study tools. Premium adds more practice papers and PDF downloads for [PRICE]. Payments are not open yet; join the waitlist to hear when they are.' },
+    { id: 'price', q: 'How much does BoshPlus cost?', a: 'BoshPlus is free to use: lessons, quizzes, flashcards, the AI tutor, the forum and the study tools. Premium adds more practice papers and PDF downloads of them. Payments are not open yet; join the waitlist to hear when they are.' },
     { id: 'subjects', q: 'Which subjects and levels are covered?', a: 'O Level Maths, Physics, Chemistry and Computer Science; A Level Maths, Biology, Computer Science and ICT; and an HND question bank. BTS students pick their programme and get Ollie and AI-written practice papers; BTS has no lessons yet. More subjects are on the way.' },
     { id: 'offline', q: 'Can I use it offline?', a: 'Lessons and your flashcards work without internet. AI quizzes, the AI tutor, the forum, study rooms and cloud sync need a connection. [Confirm before launch.]' },
     { id: 'devices', q: 'Which phones does it work on?', a: 'iPhone and Android phones. The home-screen widget is on iPhone for now. Sign in and your progress syncs across devices.' },
@@ -1140,7 +1145,7 @@ export const pages = {
         icon: 'workspace_premium',
         title: 'Premium and payments',
         items: [
-          { q: 'What does Premium add?', a: 'More AI practice papers in every subject, and papers you can download as PDF with the marking scheme. Everything you need to study stays free.' },
+          { q: 'What does Premium add?', a: 'More AI practice papers in every subject, and your practice papers as PDF with the marking scheme. Everything you need to study stays free.' },
           { q: 'How do I pay?', a: 'Payments are not open yet. Join the waitlist to hear when Premium opens. [Add the payment methods when they are ready.]' },
         ],
       },
