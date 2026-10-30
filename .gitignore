@@ -1,0 +1,68 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+example
+
+# generated native folders
+/ios
+/android
+
+# Official GCE Board PDFs (large; re-download with docs/gce-syllabuses/official/README.md)
+docs/gce-syllabuses/official/*.pdf
+# ...except the syllabuses supplied to the project (they cannot be re-downloaded), so git must keep them.
+!docs/gce-syllabuses/official/0710-BIOLOGY-Lower-and-Upper-Sixth-Syllabus.pdf
+!docs/gce-syllabuses/official/CSC HS Syllabus 8.pdf
+!docs/gce-syllabuses/official/ICT_HS-Syllabus-WSS -Buea.pdf
+!docs/gce-syllabuses/official/Computer Science Syllabus F3_4_5.pdf
+!docs/gce-syllabuses/official/530 ENGLISH LANGUAGE.pdf
+!docs/gce-syllabuses/official/540 FOOD AND NUTRITION.pdf
+!docs/gce-syllabuses/official/545 FRENCH.pdf
+!docs/gce-syllabuses/official/570 Mathematics.pdf
+!docs/gce-syllabuses/official/575 Additional MATHEMATICS.pdf
+!docs/gce-syllabuses/official/595-ordinary-level-gce-ict-syllabus.pdf
+!docs/gce-syllabuses/official/Chemistry 3 4 and 5.pdf
+!docs/gce-syllabuses/official/Ordinary Level Commerce Syllabus_rotated.pdf
+!docs/gce-syllabuses/official/790 Philosophy.pdf
+!docs/gce-syllabuses/official/745 FRENCH.pdf
+!docs/gce-syllabuses/official/775 Further MATH_2.pdf
+!docs/gce-syllabuses/official/740 Food Science and Nutrition.pdf
+!docs/gce-syllabuses/official/DRAFT AL GEOLOGY SYLLABUS 2019.pdf
+!docs/gce-syllabuses/official/Syllabus-Economics-Second-Cycle.pdf
+
+# Production export (expo export)
+/dist

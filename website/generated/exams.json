@@ -1,0 +1,173 @@
+[
+  {
+    "slug": "o-level",
+    "academicPath": "GCE_OL",
+    "subjects": [
+      "Mathematics",
+      "English Language",
+      "French",
+      "Physics",
+      "Chemistry",
+      "Biology",
+      "Computer Science",
+      "Economics",
+      "Geography",
+      "Additional Mathematics",
+      "Logic",
+      "Food and Nutrition",
+      "Commerce",
+      "Citizenship Education"
+    ],
+    "courses": [
+      {
+        "subject": "Computer Science",
+        "units": 3,
+        "lessons": 7
+      },
+      {
+        "subject": "Mathematics",
+        "units": 3,
+        "lessons": 6
+      },
+      {
+        "subject": "Physics",
+        "units": 3,
+        "lessons": 6
+      },
+      {
+        "subject": "Chemistry",
+        "units": 3,
+        "lessons": 6
+      }
+    ],
+    "programmes": 0,
+    "fields": []
+  },
+  {
+    "slug": "a-level",
+    "academicPath": "GCE_AL",
+    "subjects": [
+      "Pure Mathematics with Mechanics",
+      "Pure Mathematics with Statistics",
+      "Further Mathematics",
+      "Physics",
+      "Chemistry",
+      "Biology",
+      "Computer Science",
+      "Information and Communication Technology",
+      "Economics",
+      "Literature in English",
+      "Geography",
+      "Geology",
+      "Food Science and Nutrition",
+      "Accounting",
+      "English Language",
+      "French",
+      "Philosophy",
+      "Religious Studies"
+    ],
+    "courses": [
+      {
+        "subject": "Mathematics",
+        "units": 4,
+        "lessons": 12
+      },
+      {
+        "subject": "Computer Science",
+        "units": 11,
+        "lessons": 19
+      },
+      {
+        "subject": "Information and Communication Technology",
+        "units": 5,
+        "lessons": 8
+      },
+      {
+        "subject": "Biology",
+        "units": 6,
+        "lessons": 12
+      }
+    ],
+    "programmes": 0,
+    "fields": []
+  },
+  {
+    "slug": "hnd",
+    "academicPath": "HND",
+    "subjects": [
+      "Computer Science",
+      "Database Systems",
+      "Computer Networks",
+      "Financial Accounting",
+      "Marketing Principles",
+      "Management Principles",
+      "Business Mathematics & Statistics",
+      "Communication Skills"
+    ],
+    "courses": [],
+    "programmes": 137,
+    "fields": [
+      "Agricultural and Food Sciences",
+      "Arts and Culture",
+      "Biological Engineering",
+      "Business and Finance",
+      "Chemical Engineering",
+      "Civil and Structural Engineering",
+      "Civil Engineering",
+      "Communication",
+      "Computer Engineering",
+      "Education",
+      "Electrical and Electronic Engineering",
+      "Environmental Sciences",
+      "Home Economics and Social Work",
+      "Legal Careers",
+      "Management",
+      "Mechanical Engineering",
+      "Medical and Biomedical Sciences",
+      "Networks and Telecommunications",
+      "Petroleum and Mining Engineering",
+      "Thermal and Energy Engineering",
+      "Tourism and Hotel Management",
+      "Water Engineering and Management"
+    ]
+  },
+  {
+    "slug": "bts",
+    "academicPath": "BTS",
+    "subjects": [
+      "Computer Science",
+      "Accounting & Finance",
+      "Business Law",
+      "International Trade",
+      "Marketing",
+      "Applied Mathematics",
+      "English for Professionals"
+    ],
+    "courses": [],
+    "programmes": 121,
+    "fields": [
+      "Agriculture et Élevage",
+      "Arts et Métiers de la Culture",
+      "Carrières Juridiques",
+      "Chimie, Génie Chimique et des Procédés",
+      "Commerce-vente",
+      "Économie Sociale et Familiale",
+      "Études Médico-sanitaires",
+      "Génie Biologique",
+      "Génie Civil",
+      "Génie Électrique",
+      "Génie Géologique et Pétrolier",
+      "Génie Informatique",
+      "Génie Mécanique et Productique",
+      "Génie Thermique",
+      "Gestion",
+      "Information et Communication",
+      "Métiers de l'eau",
+      "Réseaux et Télécommunications",
+      "Sciences de l'éducation",
+      "Sciences Environnementales",
+      "Sciences et Techniques Biomédicales",
+      "Tourisme, Hôtellerie et Restauration"
+    ]
+  }
+]

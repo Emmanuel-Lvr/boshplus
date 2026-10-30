@@ -1,0 +1,929 @@
+{
+ "collected": "2026-10-06",
+ "status": "UNOFFICIAL. Collected from public web pages, not from Cameroon GCE Board documents. Do not present as official without checking against the Board syllabus.",
+ "sources": [
+  {
+   "name": "kamerpower.com syllabus pages",
+   "note": "Summaries of the Board syllabuses (introduction, aims, objectives, sometimes assessment scheme). Full topic lists are in Word documents on personal Dropbox links, which were NOT downloaded.",
+   "urls": [
+    "https://kamerpower.com/tag/cameroon-gce-syllabus-a-level-o-level-pdf/"
+   ]
+  },
+  {
+   "name": "open-exam-prep.com",
+   "note": "Independent prep site, states it is not endorsed by the Board; topic domains and weights are its own framework; exam structures disagree between pages in places.",
+   "urls": [
+    "https://open-exam-prep.com/exams/academic/cm-gce-o-level",
+    "https://open-exam-prep.com/exams/academic/cm-gce-a-level"
+   ]
+  }
+ ],
+ "failures": [
+  "open-exam-prep A Level Biology and O Level Economics pages timed out",
+  "open-exam-prep A Level Physics page returned generic headings, no real topics",
+  "sabiecole-info.lovable.app study guide: connection reset",
+  "gceb.cm and cameroongceboard.org do not exist; no official Board site was found",
+  "No syllabus pages found for Chemistry, Biology, Economics, Computer Science, Literature, History, Commerce or the A Level sciences on kamerpower"
+ ],
+ "conflicts": [
+  "open-exam-prep gives A Level paper durations differently on different pages (for example Pure Maths with Mechanics Paper 2/3 as 2h30 or 3h)",
+  "Subject codes: open-exam-prep writes four digits (0570), kamerpower three (570); they are the same number",
+  "kamerpower says O Level Geography Paper 2 'answer 5 of 11'; the Board's own 2022 review says answer 4 (Map Reading compulsory). The Board's document is correct.",
+  "kamerpower describes A Level English Language 730 as two papers (MCQ 30% + essay 70%); the Board's own reviewed syllabus (docs/gce-syllabuses/official) has THREE papers (Paper 1 50 MCQ 1h30; Paper 2 composition, prescribed texts, creative writing 2h15; Paper 3 summary, reconstruction, editing 2h15). Prefer the Board's document."
+ ],
+ "subject_codes": {
+  "O": [
+   {
+    "code": "505",
+    "name": "Accounting",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "510",
+    "name": "Biology",
+    "confirmed_by": "open-exam-prep + kamerpower past-paper title (\"Biology 510 GCE Board\")"
+   },
+   {
+    "code": "515",
+    "name": "Chemistry",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "520",
+    "name": "Commerce",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "525",
+    "name": "Economics",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "530",
+    "name": "English Language",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "535",
+    "name": "Literature in English",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "540",
+    "name": "Food and Nutrition",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "545",
+    "name": "French",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "550",
+    "name": "Geography",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "555",
+    "name": "Geology",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "560",
+    "name": "History",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "562",
+    "name": "Citizenship Education",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "565",
+    "name": "Human Biology",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "570",
+    "name": "Mathematics",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "575",
+    "name": "Additional Mathematics",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "580",
+    "name": "Physics",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "585",
+    "name": "Religious Studies",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "590",
+    "name": "Logic",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "595",
+    "name": "Computer Science",
+    "confirmed_by": "open-exam-prep + a Scribd title (\"595 Computer Science\")"
+   }
+  ],
+  "A": [
+   {
+    "code": "705",
+    "name": "Accounting",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "710",
+    "name": "Biology",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "715",
+    "name": "Chemistry",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "725",
+    "name": "Economics",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "730",
+    "name": "English Language",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "735",
+    "name": "Literature in English",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "740",
+    "name": "Food Science and Nutrition",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "745",
+    "name": "French",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "746",
+    "name": "Special Bilingual Education French",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "750",
+    "name": "Geography",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "755",
+    "name": "Geology",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "760",
+    "name": "History",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "765",
+    "name": "Pure Mathematics with Mechanics",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "770",
+    "name": "Pure Mathematics with Statistics",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "775",
+    "name": "Further Mathematics",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "780",
+    "name": "Physics",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "785",
+    "name": "Religious Studies",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "790",
+    "name": "Philosophy",
+    "confirmed_by": "kamerpower + open-exam-prep"
+   },
+   {
+    "code": "795",
+    "name": "Computer Science",
+    "confirmed_by": "open-exam-prep only"
+   },
+   {
+    "code": "796",
+    "name": "ICT",
+    "confirmed_by": "open-exam-prep only"
+   }
+  ]
+ },
+ "subjects": [
+  {
+   "level": "O",
+   "code": "570",
+   "name": "Mathematics",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Understand the nature, reasoning and purpose of learning mathematics",
+    "Apply mathematics to other disciplines and real life",
+    "Keep interest in inquiry and investigation",
+    "Meet the demands of competitive examinations"
+   ],
+   "assessment_objectives": [
+    "Recall, apply and interpret knowledge in context",
+    "Calculate using combined skills with clear presentation",
+    "Organise and present information in written, tabular, graphical and diagram form",
+    "Transform mathematical statements in words or symbols",
+    "Recognise patterns and make logical deductions"
+   ],
+   "exam_structure": {
+    "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+    "paper_1": "50 compulsory MCQ, 1h30, 40%",
+    "paper_2": "2h30, 60%; Section A 10 structural questions, Section B 4 essay-type"
+   },
+   "topic_domains": [
+    {
+     "domain": "Numbers, Sets & Logic",
+     "weight": 28,
+     "subtopics": "place value, sets, fractions, standard form, indices, base-10 logarithms, number bases, Venn diagrams, logic"
+    },
+    {
+     "domain": "Algebra & Functions",
+     "weight": 20,
+     "subtopics": "expressions, factorisation, linear and quadratic equations, simultaneous equations, inequalities, sequences, variation, functions"
+    },
+    {
+     "domain": "Euclidean Geometry, Mensuration & Trigonometry",
+     "weight": 24,
+     "subtopics": "circle theorems, polygon angles, congruence, similarity, perimeter, area, volume, Pythagoras, trigonometric ratios, bearings"
+    },
+    {
+     "domain": "Coordinate Geometry, Vectors, Matrices & Networks",
+     "weight": 20,
+     "subtopics": "Cartesian plane, gradient, vectors, matrices, determinants, transformations, networks"
+    },
+    {
+     "domain": "Statistics & Probability",
+     "weight": 8,
+     "subtopics": "data representation, averages, cumulative frequency, probability"
+    }
+   ]
+  },
+  {
+   "level": "O",
+   "code": "575",
+   "name": "Additional Mathematics",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links) + open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "aims": [
+    "For students with high aptitude progressing to A Level Mathematics (765/770)",
+    "Apply mathematics to sciences and technology",
+    "Develop logical reasoning and problem solving",
+    "Recognise patterns in mathematical concepts"
+   ],
+   "assessment_weighting": "AO1 knowledge 30%, AO2 understanding 40%, AO3 application 20%, AO4 higher abilities 5%",
+   "exam_structure": {
+    "kamerpower": "Paper 1: about 50 MCQ, 1.5 h, 40%, Pure Maths only. Paper 2: 2.5 h, 60%: Section A Pure Maths (compulsory); Section B three Mechanics questions (do 2); Section C three Statistics/Probability questions (do 2); choose B or C, not both. Non-programmable calculators and formula booklets allowed.",
+    "open-exam-prep": "Paper 1: 50 MCQ, 1h30. Paper 2: 2h30 structured."
+   },
+   "topic_domains": [
+    {
+     "domain": "Algebra & Functions",
+     "weight": 25,
+     "subtopics": "quadratics, discriminant, polynomial division, remainder/factor theorems, indices, surds, logarithms, composite and inverse functions"
+    },
+    {
+     "domain": "Coordinate Geometry & Vectors",
+     "weight": 20,
+     "subtopics": "straight lines, circles, tangents and normals, vectors, dot product"
+    },
+    {
+     "domain": "Trigonometry",
+     "weight": 20,
+     "subtopics": "radians, arc length, sector area, ratios, identities, equations"
+    },
+    {
+     "domain": "Calculus",
+     "weight": 25,
+     "subtopics": "differentiation rules, tangents/normals, optimisation, integration, area under curves"
+    },
+    {
+     "domain": "Mechanics & Statistics",
+     "weight": 10,
+     "subtopics": "kinematics, permutations, combinations, probability"
+    }
+   ]
+  },
+  {
+   "level": "O",
+   "code": "580",
+   "name": "Physics",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links) + open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "course": "3 years, about 204 hours",
+   "aims": [
+    "Spirit of inquiry, critical thinking, problem solving, self-reliance",
+    "Preparation for further education, employment and lifelong learning",
+    "Practical, investigation-based teaching"
+   ],
+   "syllabus_composition": "pure science about 80%, applications and technology about 10%, social and economic issues about 10%",
+   "assessment_objectives": [
+    "AO1 knowledge: principles, terminology, laws, definitions, units",
+    "AO2 comprehension: use formulas, describe experiments, read graphs, explain principles",
+    "AO3 higher abilities: multi-step problems, unfamiliar phenomena, link to everyday life"
+   ],
+   "exam_structure": {
+    "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+    "paper_1": "50 compulsory MCQ, 1h30",
+    "paper_2": "2h30 theory, Section I compulsory, Section II alternatives",
+    "note": "The Board does not publish per-paper weightings (as stated by the site)"
+   },
+   "topic_domains": [
+    {
+     "domain": "Mechanics & General Physics",
+     "weight": 25,
+     "subtopics": "SI units, measurement, scalars/vectors, equations of motion, Newton laws, momentum, density, moments, work/energy/power, pressure"
+    },
+    {
+     "domain": "Thermal Physics",
+     "weight": 20,
+     "subtopics": "kinetic theory, expansion, temperature, gas laws, heat capacity, latent heat, heat transfer"
+    },
+    {
+     "domain": "Waves, Sound & Optics",
+     "weight": 20,
+     "subtopics": "wave properties, reflection/refraction, Snell law, lenses, eye, sound, echoes"
+    },
+    {
+     "domain": "Electricity & Magnetism",
+     "weight": 20,
+     "subtopics": "electrostatics, current, Ohm law, circuits, power, domestic electricity, magnetism, induction, transformers, semiconductors"
+    },
+    {
+     "domain": "Atomic & Nuclear Physics",
+     "weight": 15,
+     "subtopics": "atomic model, isotopes, radiation types, half-life, fission/fusion, uses"
+    }
+   ]
+  },
+  {
+   "level": "O",
+   "code": "530",
+   "name": "English Language",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Integrated teaching of the four skills",
+    "Communicate in speech and writing",
+    "Extensive reading and listening with varied responses"
+   ],
+   "exam_structure": {
+    "paper_1": "MCQ, 30%: A Listening comprehension (25 min, 9 marks, text 400-500 words), B Reading comprehension (35 min, 17 marks, passages 750-1000 words), C Grammar (10 min, 12 marks), D Vocabulary (10 min, 12 marks)",
+    "paper_2": "60%: A Directed writing (1 h, 30 marks: letters, reports, speeches, articles, minutes), B Composition (1 h, 40 marks, narrative/descriptive/expository/argumentative, min 450 words)",
+    "paper_3": "10%: C Spoken English / school projects (5-10 min, 40 marks, continuous assessment)"
+   },
+   "content_areas": {
+    "grammar": "parts of speech, tenses, clauses, word order, punctuation",
+    "vocabulary": "word choice, expressions, figurative language, spelling, word formation"
+   }
+  },
+  {
+   "level": "O",
+   "code": "545",
+   "name": "French",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Test linguistic competence at the end of five years of secondary school, in line with the bilingual policy",
+    "Assess receptive and productive skills (reading, speaking, writing)"
+   ],
+   "note": "Scheme of assessment and topics are only in the linked document."
+  },
+  {
+   "level": "O",
+   "code": "550",
+   "name": "Geography",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Systematic themes, concepts, skills and techniques",
+    "Interpret geographical processes and patterns on the earth's surface",
+    "Foundation for advanced study",
+    "Problem solving at national, regional and global levels",
+    "Positive attitudes to the relevance of geography"
+   ],
+   "assessment_objectives": [
+    "Identify and interpret geographical information, concepts and principles",
+    "Illustrate answers with annotated sketch maps and diagrams"
+   ],
+   "changes_from_previous_syllabus": {
+    "added": [
+     "Geography of Cameroon (human and physical)",
+     "Basic modelling concepts bridging O and A Level",
+     "Global warming, desertification, internet communication, poverty",
+     "Subject areas: hydrology, meteorology, geomorphology, biogeography, economic activities, population, settlement, human-environment interaction",
+     "Impact assessment and mitigation"
+    ],
+    "removed": [
+     "Fieldwork (large classes, subjective school assessment)"
+    ],
+    "papers": "Paper 1 reduced from 60 to 50 MCQ; Paper 2 now 2.5 h (was 2.25 h), 11 essay questions, answer 5 (was 4); LEDC/MEDC case studies merged [SUPERSEDED: the Board's own 2022 syllabus review (docs/gce-syllabuses/official) says Paper 2 is 2h30, 65%, answer 4 questions, with Map Reading compulsory (25% of the total marks)]"
+   }
+  },
+  {
+   "level": "O",
+   "code": "540",
+   "name": "Food and Nutrition",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Appreciate food and nutrition for health and well-being",
+    "Family and community interdependence",
+    "Adapt to technological change",
+    "Stimulate career interest",
+    "Informed decisions about food"
+   ],
+   "assessment_objectives": [
+    "AO1 knowledge and understanding",
+    "AO2 application (dietary knowledge, meal planning)",
+    "AO3 analysis and evaluation",
+    "AO4 planning, evidence, analysis and evaluation in practical work"
+   ],
+   "exam_structure": {
+    "paper_1": "50 MCQ, 1.5 h, 50 marks, 40%",
+    "paper_2": "essay/problem solving, answer 4 of 6, 2 h, 100 marks, 30%",
+    "paper_3A": "written preparation test, 2 h, 20 marks (with 3B = 30%)",
+    "paper_3B": "practical cookery test, 40 marks",
+    "notes": "recipe books allowed in practicals, textbooks not; Cameroonian foods and equipment"
+   }
+  },
+  {
+   "level": "O",
+   "code": "562",
+   "name": "Citizenship Education",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Knowledge of Cameroon's social and institutional environment",
+    "Positive attitudes and values in family and society",
+    "Take part in nation building",
+    "Democratic values: human rights, justice, tolerance, peace",
+    "Patriotism, civic responsibility, national unity",
+    "Apply knowledge to personal and social problems"
+   ],
+   "assessment_objectives": [
+    "AO1 knowledge",
+    "AO2 comprehension",
+    "AO3 application to daily life",
+    "AO4 interpret and analyse source material"
+   ],
+   "note": "Scheme of assessment is only in the linked document."
+  },
+  {
+   "level": "O",
+   "code": "590",
+   "name": "Logic",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Critical thinking",
+    "Central logic concepts",
+    "Build coherent arguments and spot fallacies",
+    "Introduce symbolic logic"
+   ],
+   "assessment_weighting": "knowledge 35%, understanding 35%, application 25%, higher abilities 5%",
+   "exam_structure": {
+    "paper_1": "50 MCQ, 1.5 h, 40%, 1 mark each",
+    "paper_2": "structured, 8 questions (4 per section), 2.5 h, 60%, answer 5 (at least 2 per section), 20 marks each"
+   },
+   "topics": [
+    "Introduction to logic",
+    "Terms",
+    "Propositions",
+    "Language",
+    "Definition and logical division",
+    "Immediate inference",
+    "Mediate inference (syllogism)",
+    "Other argument types",
+    "Fallacies",
+    "Introduction to symbolic logic (negation, conjunction, disjunction, material implication, bi-conditional)"
+   ],
+   "textbooks": "Copi, Layman, Moore/Parker"
+  },
+  {
+   "level": "O",
+   "code": "515",
+   "name": "Chemistry",
+   "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "exam_structure": {
+    "paper_1": "50 compulsory MCQ, 1h30",
+    "paper_2": "2h30 theory/structured"
+   },
+   "topic_domains": [
+    {
+     "domain": "Matter, Atomic Structure & Chemical Bonding",
+     "weight": 20,
+     "subtopics": "kinetic particle theory, state changes, diffusion, purity, separation, atomic structure, isotopes, bonding"
+    },
+    {
+     "domain": "Stoichiometry, Formulae & Equations",
+     "weight": 20,
+     "subtopics": "valency, balancing, mole, empirical/molecular formulae, gas volumes, concentration, titrations"
+    },
+    {
+     "domain": "Acids, Bases, Salts & Qualitative Analysis",
+     "weight": 20,
+     "subtopics": "pH, neutralisation, salt preparation, cation/anion tests, gas tests"
+    },
+    {
+     "domain": "Periodicity, Metals & Reactivity Series",
+     "weight": 20,
+     "subtopics": "periodic trends, alkali metals, halogens, noble gases, reactivity series, metallurgy, corrosion, redox"
+    },
+    {
+     "domain": "Organic Chemistry, Energetics & Reaction Rates",
+     "weight": 20,
+     "subtopics": "homologous series, functional groups, isomerism, alkanes/alkenes, crude oil, alcohols, acids, polymers, thermochemistry, collision theory"
+    }
+   ]
+  },
+  {
+   "level": "O",
+   "code": "510",
+   "name": "Biology",
+   "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "exam_structure": {
+    "paper_1": "50 compulsory MCQ, 1h30",
+    "paper_2": "2h30 theory/structured",
+    "practical": "none"
+   },
+   "topic_domains": [
+    {
+     "domain": "Living Organisms, Cell Structure & Organisation",
+     "weight": 20,
+     "subtopics": "cell ultrastructure, classification, nomenclature, diffusion, osmosis, active transport"
+    },
+    {
+     "domain": "Plant Nutrition & Transport",
+     "weight": 20,
+     "subtopics": "photosynthesis, leaf anatomy, mineral nutrition, xylem/phloem, transpiration"
+    },
+    {
+     "domain": "Animal Nutrition, Respiration & Circulation",
+     "weight": 25,
+     "subtopics": "digestion, breathing, respiration, heart, blood"
+    },
+    {
+     "domain": "Excretion, Homeostasis & Coordination",
+     "weight": 15,
+     "subtopics": "kidney, thermoregulation, nervous system, eye/ear, hormones"
+    },
+    {
+     "domain": "Reproduction, Genetics & Ecology",
+     "weight": 20,
+     "subtopics": "reproduction, Mendelian genetics, ecosystems, food webs, cycles"
+    }
+   ]
+  },
+  {
+   "level": "O",
+   "code": "595",
+   "name": "Computer Science",
+   "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "exam_structure": {
+    "paper_1": "50 compulsory MCQ, 1h30",
+    "paper_2": "2h theory/structured",
+    "paper_3": "separate practical: spreadsheets, databases, programming"
+   },
+   "topic_domains": [
+    {
+     "domain": "Computer Fundamentals & Hardware",
+     "weight": 25,
+     "subtopics": "CPU, registers, storage, peripherals, motherboard interfaces"
+    },
+    {
+     "domain": "Data Representation & Logic Gates",
+     "weight": 20,
+     "subtopics": "number systems, character encoding, logic circuits, Boolean algebra"
+    },
+    {
+     "domain": "Software & Operating Systems",
+     "weight": 20,
+     "subtopics": "OS functions, software classification, language generations"
+    },
+    {
+     "domain": "Algorithms & Programming Concepts",
+     "weight": 20,
+     "subtopics": "flowcharts, pseudocode, control structures, arrays, searching"
+    },
+    {
+     "domain": "Networks, Internet & Society",
+     "weight": 15,
+     "subtopics": "topologies, protocols, cybersecurity, ethics"
+    }
+   ]
+  },
+  {
+   "level": "A",
+   "code": "765",
+   "name": "Pure Mathematics with Mechanics",
+   "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "exam_structure": {
+    "paper_1": "50 compulsory MCQ, 1h30",
+    "paper_2": "structured Pure Mathematics (the site gives both 2h30 and 3h on different pages)",
+    "paper_3": "structured Mechanics (2h30 or 3h, same inconsistency)",
+    "weighting": "one search snippet says the three papers weigh one third each; the site says the Board publishes no per-paper weights",
+    "grades": "A-E pass, O subsidiary pass, F fail (as stated by the site)"
+   },
+   "topic_domains": [
+    {
+     "domain": "Pure Mathematics: Algebra & Functions",
+     "weight": 20,
+     "subtopics": "polynomials, partial fractions, exponentials/logs, AP/GP, binomial theorem, functions"
+    },
+    {
+     "domain": "Pure Mathematics: Trigonometry & Vectors",
+     "weight": 15,
+     "subtopics": "compound angles, harmonic form, 3D vectors, dot/cross product, lines and planes"
+    },
+    {
+     "domain": "Pure Mathematics: Calculus",
+     "weight": 25,
+     "subtopics": "first principles, product/quotient/chain, implicit and parametric differentiation, integration techniques, Taylor/Maclaurin, differential equations"
+    },
+    {
+     "domain": "Mechanics: Kinematics & Dynamics",
+     "weight": 20,
+     "subtopics": "constant acceleration, projectiles, Newton laws, friction, connected particles, collisions, circular motion, SHM"
+    },
+    {
+     "domain": "Mechanics: Statics & Energy",
+     "weight": 20,
+     "subtopics": "equilibrium, moments, centre of mass, Hooke law, elastic energy, work-energy, power"
+    }
+   ]
+  },
+  {
+   "level": "A",
+   "code": "770",
+   "name": "Pure Mathematics with Statistics",
+   "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "exam_structure": {
+    "paper_1": "50 MCQ, 1h30",
+    "paper_2": "Pure Mathematics structured, 3 h",
+    "paper_3": "Applied Statistics, 3 h"
+   },
+   "topic_domains": [
+    {
+     "domain": "Algebra, Series & Functions",
+     "weight": 20,
+     "subtopics": "polynomial theorems, partial fractions, progressions, binomial expansion, composition and inverses"
+    },
+    {
+     "domain": "Calculus & Coordinate Geometry",
+     "weight": 30,
+     "subtopics": "differentiation, integration (substitution, parts), differential equations, lines, circles"
+    },
+    {
+     "domain": "Trigonometry & Vectors",
+     "weight": 10,
+     "subtopics": "identities, addition/double angle, vector operations, dot product"
+    },
+    {
+     "domain": "Data Representation & Probability",
+     "weight": 20,
+     "subtopics": "summary statistics, counting, probability rules, conditional probability, Bayes"
+    },
+    {
+     "domain": "Distributions & Inference",
+     "weight": 20,
+     "subtopics": "discrete/continuous distributions, Normal, sampling distributions, hypothesis testing"
+    }
+   ]
+  },
+  {
+   "level": "A",
+   "code": "775",
+   "name": "Further Mathematics",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links) + open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "aims": [
+    "For candidates with higher mathematical aptitude and higher-education needs",
+    "Deeper mathematical reasoning and links between areas",
+    "Foundation for advanced study"
+   ],
+   "exam_structure": {
+    "open-exam-prep": "Paper 1: 50 MCQ 1h30; Paper 2: 3 h; Paper 3: 2h30"
+   },
+   "topic_domains": [
+    {
+     "domain": "Advanced Pure Mathematics",
+     "weight": 20,
+     "subtopics": "complex numbers, hyperbolic functions, matrices, series, differential equations, polar coordinates, 3D vector geometry, reduction formulae"
+    },
+    {
+     "domain": "Further Mechanics",
+     "weight": 20,
+     "subtopics": "resisting media, circular motion, rigid body rotation, harmonic oscillation, rolling, centre of mass"
+    },
+    {
+     "domain": "Further Probability & Statistics",
+     "weight": 20,
+     "subtopics": "continuous and discrete models, bivariate distributions, generating functions, sampling, hypothesis tests, chi-squared"
+    }
+   ]
+  },
+  {
+   "level": "A",
+   "code": "780",
+   "name": "Physics",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "course": "two years; 6 theory + 2 practical hours a week for students with O Level Physics",
+   "aims": [
+    "Observational and practical skills",
+    "Apply physics in technology with awareness of social, economic and environmental implications",
+    "Fieldwork and experimentation",
+    "Skills for the job market"
+   ],
+   "exam_structure": {
+    "open-exam-prep": "Paper 1: 50 MCQ 1h30; Paper 2: 3 h theory; Paper 3: practical (the page for this subject had unusable topic data)"
+   }
+  },
+  {
+   "level": "A",
+   "code": "715",
+   "name": "Chemistry",
+   "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "exam_structure": {
+    "paper_1": "50 MCQ, 1h30",
+    "paper_2": "3 h theory/structured",
+    "paper_3": "practical"
+   },
+   "topic_domains": [
+    {
+     "domain": "Atomic Structure, Bonding & Intermolecular Forces",
+     "weight": 15
+    },
+    {
+     "domain": "Chemical Energetics & Thermodynamics",
+     "weight": 15
+    },
+    {
+     "domain": "Chemical & Ionic Equilibria",
+     "weight": 10
+    },
+    {
+     "domain": "Reaction Kinetics & Electrochemistry",
+     "weight": 10
+    },
+    {
+     "domain": "Inorganic Periodicity & s-Block Elements",
+     "weight": 12
+    },
+    {
+     "domain": "Halogens & Transition Metal Chemistry",
+     "weight": 13
+    },
+    {
+     "domain": "Fundamental Organic Chemistry & Hydrocarbons",
+     "weight": 15
+    },
+    {
+     "domain": "Carbonyls, Nitrogen Compounds, Polymers & Spectroscopy",
+     "weight": 10
+    }
+   ]
+  },
+  {
+   "level": "A",
+   "code": "795",
+   "name": "Computer Science",
+   "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "exam_structure": {
+    "paper_1": "50 MCQ, 1h30",
+    "paper_2": "2h30 theory/structured",
+    "paper_3": "practical programming"
+   },
+   "topic_domains": [
+    {
+     "domain": "Computer Systems, Architecture & Low-Level Operations",
+     "weight": 20,
+     "subtopics": "CPU units, fetch-decode-execute, memory hierarchy, assembly, Boolean logic, circuits"
+    },
+    {
+     "domain": "Data Structures & Algorithms",
+     "weight": 25,
+     "subtopics": "arrays, linked lists, stacks, queues, trees, graphs, searching, sorting, Big-O"
+    },
+    {
+     "domain": "Software Engineering & Programming Paradigms",
+     "weight": 20,
+     "subtopics": "SDLC, Waterfall/Agile/Spiral, OOP, testing, compiler phases"
+    },
+    {
+     "domain": "Systems Software, Operating Systems & Networks",
+     "weight": 20,
+     "subtopics": "processes, scheduling, memory management, OSI/TCP-IP, IPv4/IPv6, network security, cryptography"
+    },
+    {
+     "domain": "Databases & Social/Legal Implications",
+     "weight": 15,
+     "subtopics": "relational model, ER, normalisation to BCNF, SQL, Cameroon Law No. 2010/012"
+    }
+   ]
+  },
+  {
+   "level": "A",
+   "code": "725",
+   "name": "Economics",
+   "source": "open-exam-prep.com (independent prep site, \"not endorsed\" by the Board; topic domains and weights are its own framework)",
+   "exam_structure": {
+    "paper_1": "50 MCQ, 1h30",
+    "paper_2": "3 h data-response and structured essays",
+    "paper_3": "1h45 written"
+   },
+   "topic_domains": [
+    {
+     "domain": "Price Theory, Consumer Behaviour & Elasticities",
+     "weight": 25,
+     "subtopics": "demand and supply, price controls, elasticity, utility, indifference curves"
+    },
+    {
+     "domain": "Theory of Production, Cost & Market Structures",
+     "weight": 25,
+     "subtopics": "production functions, cost curves, competition, monopoly, price discrimination, oligopoly, market failure"
+    },
+    {
+     "domain": "National Income, Employment & Inflation",
+     "weight": 25,
+     "subtopics": "circular flow, GDP, Keynesian model, multiplier, unemployment, inflation, Phillips curve"
+    },
+    {
+     "domain": "Monetary, Fiscal & International Economics",
+     "weight": 25,
+     "subtopics": "money supply, BEAC, fiscal policy, trade theory, balance of payments, exchange rates, CEMAC"
+    }
+   ]
+  },
+  {
+   "level": "A",
+   "code": "730",
+   "name": "English Language",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Integrated development of listening, speaking, reading, writing",
+    "Critical thinking and analysis",
+    "English as a national and international language"
+   ],
+   "exam_structure": {
+    "paper_1": "50 MCQ, 1h30, 50 marks, 30%: reading comprehension 16 questions (1000-1500 words), grammar 22, vocabulary 12",
+    "paper_2": "essay type, 2h30, 50 marks, 70%: summary and text reconstruction 30 marks (2 questions), composition 20 marks (1 of 6, min 450 words), prescribed texts 20 marks (1 of 4)",
+    "continuous": "school-based projects and spoken English"
+   },
+   "prescribed_texts_mentioned": "Lake God by Bole Butake, plus collections of essays, poems, short stories, science fiction (full list not on page)"
+  },
+  {
+   "level": "A",
+   "code": "745",
+   "name": "French",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "aims": [
+    "Extend learning beyond Ordinary Level",
+    "Linguistic and study skills for personal, vocational and higher-education purposes",
+    "Listening, reading, writing and translation",
+    "Literary text analysis and contemporary topics (culture, music, arts, architecture)"
+   ]
+  },
+  {
+   "level": "A",
+   "code": "790",
+   "name": "Philosophy",
+   "source": "kamerpower.com syllabus summary page (third party; full documents are on personal Dropbox links)",
+   "assessment_weighting": "knowledge/understanding 20%, application 35%, analysis/synthesis 35%, evaluation 10%",
+   "exam_structure": {
+    "paper_1": "50 MCQ, 1.5 h, 34%",
+    "paper_2": "essays, 12 questions answer 4, 3 h, 33%",
+    "paper_3": "logic and textual analysis, 7 questions answer 4, 3 h, 33%"
+   },
+   "topics": [
+    "Logic (immediate/mediate inference, fallacies, symbolic logic)",
+    "Western philosophy (Pre-Socratics to Existentialism)",
+    "African philosophy (metaphysics, religion, historical issues)",
+    "Textual study (Descartes, Discourse on Method)",
+    "Philosophical problems (knowledge, ethics, politics, religion)"
+   ],
+   "entry_requirements": "O Level Logic pass; at least 4 subjects passed"
+  }
+ ]
+}

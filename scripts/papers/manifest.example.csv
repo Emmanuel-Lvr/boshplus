@@ -1,0 +1,4 @@
+file,path,subject_id,subject_name,subject_code,specialty_ids,year,session,paper_number,kind,language,title,description,access,source_ref
+EXAMPLE-ol-maths-2023-p1.pdf,GCE_OL,ol-math,,0570,,2023,June,1,question_paper,en,,,free,example only
+EXAMPLE-ol-maths-2023-p1-guide.pdf,GCE_OL,ol-math,,0570,,2023,June,1,marking_scheme,en,,,premium,example only
+EXAMPLE-hnd-law-2022.pdf,HND,,Law and Citizenship Education,,hnd-computer-engineering-software-engineering,2022,,1,question_paper,en,,,premium,example only

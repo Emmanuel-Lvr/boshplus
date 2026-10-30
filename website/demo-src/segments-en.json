@@ -1,0 +1,44 @@
+[
+ {
+  "file": "take1.mp4",
+  "start": 10.0,
+  "duration": 5.5,
+  "kicker": "1 · Learn",
+  "caption": "Short lessons that follow your syllabus"
+ },
+ {
+  "file": "take1.mp4",
+  "start": 34.0,
+  "duration": 3.0,
+  "kicker": "2 · Practise",
+  "caption": "Ollie writes your quiz"
+ },
+ {
+  "file": "take1.mp4",
+  "start": 70.0,
+  "duration": 7.0,
+  "kicker": "2 · Practise",
+  "caption": "Instant feedback and XP"
+ },
+ {
+  "file": "take1.mp4",
+  "start": 100.5,
+  "duration": 2.5,
+  "kicker": "3 · Progress",
+  "caption": "Every lesson moves you forward"
+ },
+ {
+  "file": "take2.mp4",
+  "start": 1.5,
+  "duration": 9.0,
+  "kicker": "4 · Ask Ollie",
+  "caption": "Stuck? Get step-by-step help"
+ },
+ {
+  "file": "take1.mp4",
+  "start": 104.0,
+  "duration": 3.0,
+  "kicker": "5 · Keep going",
+  "caption": "Build your streak every day"
+ }
+]

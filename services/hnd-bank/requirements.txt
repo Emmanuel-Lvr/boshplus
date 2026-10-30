@@ -1,0 +1,6 @@
+# Runtime (extraction, review website, publishing, PDF service). Python 3.11+.
+pymupdf==1.28.2
+reportlab==5.0.1
+jsonschema==4.26.0
+httpx==0.28.1
+ziamath==0.13

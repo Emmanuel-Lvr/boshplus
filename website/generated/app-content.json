@@ -1,0 +1,10 @@
+{
+  "courses": 8,
+  "subjects": 6,
+  "units": 38,
+  "lessons": 76,
+  "levels": [
+    "O Level",
+    "A Level"
+  ]
+}

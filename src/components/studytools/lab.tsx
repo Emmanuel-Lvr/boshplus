@@ -1,0 +1,136 @@
+import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
+import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Polygon } from 'react-native-svg';
+
+import { Icon } from '@/components/ui/Icon';
+import { DropIn, PopIn } from '@/components/ui/motion';
+import { Text } from '@/components/ui/Text';
+import { haptic } from '@/lib/haptics';
+import { dayKey, liveStreak } from '@/lib/progress';
+import { playSound } from '@/lib/sounds';
+import { useUserStore } from '@/store/user';
+import { dayFor, discoveries, questsFinished, questsFor, rankFor, type Celebration } from '@/studytools/game/lab';
+import { labStateOf, useLabStore } from '@/studytools/game/store';
+import { colors, game } from '@/theme';
+
+/** Everything the Lab screens need about today, worked out from the saved state. */
+export function useLab() {
+  const store = useLabStore();
+  const state = labStateOf(store);
+  const today = dayKey();
+  const day = dayFor(state, today);
+  const quests = questsFor(today);
+  return { state, today, day, quests, rank: rankFor(discoveries(state)), allDone: questsFinished(day, quests) === quests.length };
+}
+
+/** The streak the student has on the Home screen (a trial counts towards it, a calculation does not). */
+export function useStreak(): number {
+  return useUserStore((s) => liveStreak(s.streak, s.lastActive, dayKey(), s.frozenDays));
+}
+
+/* ------------------------------------------------------------------ toasts */
+
+const TOAST_TONE: Record<Celebration['kind'], { bg: string; fg: string }> = {
+  discovery: { bg: colors['primary-fixed'], fg: colors.primary },
+  quest: { bg: 'rgba(34,197,94,0.18)', fg: game['mint-edge'] },
+  'chest-ready': { bg: 'rgba(255,201,60,0.3)', fg: game['yellow-edge'] },
+  chest: { bg: 'rgba(255,201,60,0.3)', fg: game['yellow-edge'] },
+  badge: { bg: colors['tertiary-fixed'], fg: colors.tertiary },
+  rank: { bg: colors['tertiary-fixed'], fg: colors.tertiary },
+  level: { bg: 'rgba(255,143,31,0.2)', fg: game['orange-edge'] },
+};
+
+/**
+ * Shows what the Lab just noticed (a new element, a finished quest, a badge) as a small card that drops in at the top of
+ * whichever tool is open, one at a time. Mounted once in the Study Tools layout.
+ */
+export function LabToastHost() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const current = useLabStore((s) => s.celebrations[0]);
+  const dismiss = useLabStore((s) => s.dismissCelebration);
+  const id = current?.id;
+  const kind = current?.kind;
+
+  useEffect(() => {
+    if (!id || !kind) return;
+    if (kind === 'discovery') haptic.tap();
+    else haptic.success();
+    if (kind === 'quest') playSound('correct');
+    else if (kind === 'badge' || kind === 'chest' || kind === 'chest-ready') playSound('complete');
+    else if (kind === 'rank' || kind === 'level') playSound('levelUp');
+    const timer = setTimeout(dismiss, kind === 'discovery' ? 2200 : 3200);
+    return () => clearTimeout(timer);
+  }, [id, kind, dismiss]);
+
+  if (!current) return null;
+  const tone = TOAST_TONE[current.kind];
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 12, right: 12, zIndex: 50 }}>
+      <DropIn key={current.id}>
+        <Pressable
+          accessibilityRole="alert"
+          accessibilityLabel={`${current.title}. ${current.detail}`}
+          onPress={() => {
+            dismiss();
+            if (current.kind === 'chest-ready') router.push('/study-tools/lab');
+          }}
+          className="flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-2.5 pr-4"
+          style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}, 0 10px 24px rgba(20,20,43,0.16)`, borderWidth: 1, borderColor: colors['outline-variant'] }}
+        >
+          <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: tone.bg }}>
+            <Icon name={current.icon} size={26} color={tone.fg} />
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text variant="label-md" weight="900" numberOfLines={2}>
+              {current.title}
+            </Text>
+            <Text variant="label-sm" numberOfLines={1} className="text-on-surface-variant">
+              {current.detail}
+            </Text>
+          </View>
+        </Pressable>
+      </DropIn>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ pieces */
+
+/**
+ * Stars out of three, drawn filled: the app's icon font only has an outlined star, which makes an earned star hard to tell from an
+ * empty one. An earned star is gold, an empty one is the quiet line colour.
+ */
+export function Stars({ count, size = 22 }: { count: number; size?: number }) {
+  return (
+    <View className="flex-row gap-0.5" accessible accessibilityLabel={`${count} of 3 stars`}>
+      {[1, 2, 3].map((n) => (
+        <Svg key={n} width={size} height={size} viewBox="0 0 24 24">
+          <Polygon
+            points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"
+            fill={n <= count ? game.yellow : colors['surface-container-high']}
+            stroke={n <= count ? game['yellow-edge'] : colors['outline-variant']}
+            strokeWidth={1.4}
+            strokeLinejoin="round"
+          />
+        </Svg>
+      ))}
+    </View>
+  );
+}
+
+/** Shown on a tool the first time something in it is found: a small pop that says it is new. */
+export function NewBadge({ label = 'New!' }: { label?: string }) {
+  return (
+    <PopIn>
+      <View className="flex-row items-center gap-1 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(255,201,60,0.3)' }}>
+        <Icon name="bolt" size={14} color={game['yellow-edge']} />
+        <Text variant="label-sm" weight="900" style={{ color: game.ink }}>
+          {label}
+        </Text>
+      </View>
+    </PopIn>
+  );
+}
