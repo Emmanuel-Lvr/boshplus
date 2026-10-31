@@ -1,0 +1,6 @@
+.env*
+!.env.example
+.next
+node_modules
+# Raw recordings and scripts for the demo video; the site only uses the exported files in public/.
+demo-src
