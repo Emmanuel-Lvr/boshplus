@@ -50,14 +50,14 @@ type AsButton = Common & { href?: undefined } & Omit<ComponentProps<'button'>, '
 
 /**
  * The BoshPlus tactile button: a solid edge under the face that shrinks as the button is pressed, and a springy
- * lift on hover / sink on tap. All of it is CSS (.tactile + .tactile-lift in globals.css), so the button is a
+ * lift on hover / sink on tap (a right-hand icon nudges forward on hover). All of it is CSS (.tactile + .tactile-lift in globals.css), so the button is a
  * server component, costs nothing to hydrate and works before JavaScript loads. Reduced motion keeps it still.
  */
 export function Button(props: AsLink | AsButton) {
   const { variant = 'primary', size = 'md', icon, iconRight, iconFill, className, children } = props;
   const v = VARIANTS[variant];
   const classes = cn(
-    'tactile tactile-lift relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-extrabold no-underline',
+    'group/btn tactile tactile-lift relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-extrabold no-underline',
     'disabled:cursor-not-allowed disabled:opacity-60',
     v.className,
     SIZES[size],
@@ -69,7 +69,7 @@ export function Button(props: AsLink | AsButton) {
     <>
       {icon ? <Icon name={icon} fill={iconFill} size={iconSize} /> : null}
       {children}
-      {iconRight ? <Icon name={iconRight} size={iconSize} /> : null}
+      {iconRight ? <Icon name={iconRight} size={iconSize} className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/btn:translate-x-0.5" /> : null}
     </>
   );
 

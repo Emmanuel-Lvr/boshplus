@@ -46,7 +46,9 @@ export async function Pricing() {
           className="flex flex-col gap-5 overflow-hidden border-2 border-xp bg-[color-mix(in_srgb,var(--bp-xp)_12%,var(--bp-card))] p-8 max-md:w-[84%] max-md:shrink-0 max-md:snap-start max-md:p-6"
           aria-labelledby="plan-premium"
         >
-          <Img src={images.mascot.premium.src} width={images.mascot.premium.width} height={images.mascot.premium.height} alt="" sizes="130px" className="float absolute top-3 right-3 h-auto w-[84px] sm:w-[130px]" />
+          <span data-ollie className="absolute top-3 right-3">
+            <Img src={images.mascot.premium.src} width={images.mascot.premium.width} height={images.mascot.premium.height} alt="" sizes="130px" className="float block h-auto w-[84px] sm:w-[130px]" />
+          </span>
           {/* Room on the right for Ollie, so a long price never runs under him. */}
           <div className="flex flex-col gap-1.5 pr-[88px] sm:pr-[136px]">
             <h3 id="plan-premium" className="label inline-flex items-center gap-1.5 text-xp-ink">

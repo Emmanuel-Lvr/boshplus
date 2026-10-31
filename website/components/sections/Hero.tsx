@@ -106,6 +106,7 @@ export async function Hero() {
 
         <div data-speed="-0.15" className="absolute bottom-0 left-[max(-4px,calc(50%-330px))] z-30 w-[120px] sm:w-[210px]">
           <div className="float" style={{ ...d(0.6), ['--r' as string]: '-3deg' }}>
+            <span data-ollie className="block">
             <Img
               src={images.mascot.wave.src}
               width={images.mascot.wave.width}
@@ -115,6 +116,7 @@ export async function Hero() {
               className="pop-in h-auto w-full drop-shadow-[0_16px_20px_rgba(31,38,96,0.22)]"
               style={d(0.6)}
             />
+            </span>
           </div>
         </div>
 

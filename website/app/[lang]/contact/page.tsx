@@ -22,7 +22,7 @@ export default async function ContactPage() {
   return (
     <SiteFrame>
       <ToolHeader crumbs={[]} pill={p.pill} icon="mail" tone="primary" title={p.title} intro={p.intro} art={images.mascot.mail} artOnPhones={false} />
-      <div className="grid items-start gap-8 px-4 py-12 sm:px-14 lg:grid-cols-[1fr_1.3fr]">
+      <div data-reveal-group className="grid items-start gap-8 px-4 py-12 sm:px-14 lg:grid-cols-[1fr_1.3fr]">
         <div className="flex flex-col gap-4">
           <ul className="flex flex-col gap-3">
             {p.channels.map((c) => {

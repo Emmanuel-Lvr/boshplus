@@ -47,7 +47,9 @@ export default async function PostPage({ params }: Params) {
           {blog.all}
         </Link>
         <div style={toneVars(post.tone)} className="tone-tint flex items-center justify-center rounded-card py-10">
-          <Img src={art.src} width={160} height={160} alt="" className="float h-40 w-40 object-contain" />
+          <span data-ollie className="block">
+            <Img src={art.src} width={160} height={160} alt="" className="float h-40 w-40 object-contain" />
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <Pill tone={post.tone}>{post.tag}</Pill>
@@ -64,8 +66,10 @@ export default async function PostPage({ params }: Params) {
 
       {/* After the post: a next step (the readiness check), then other posts. */}
       <aside className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 pb-16 sm:px-8">
-        <div className="flex flex-wrap items-center gap-5 rounded-card border-2 border-xp bg-[color-mix(in_srgb,var(--bp-xp)_14%,var(--bp-card))] p-6 sm:p-8">
-          <Img src={images.mascot.readiness.src} width={images.mascot.readiness.width} height={images.mascot.readiness.height} alt="" sizes="96px" className="h-auto w-20 shrink-0 sm:w-24" />
+        <div data-reveal className="flex flex-wrap items-center gap-5 rounded-card border-2 border-xp bg-[color-mix(in_srgb,var(--bp-xp)_14%,var(--bp-card))] p-6 sm:p-8">
+          <span data-ollie className="shrink-0">
+            <Img src={images.mascot.readiness.src} width={images.mascot.readiness.width} height={images.mascot.readiness.height} alt="" sizes="96px" className="h-auto w-20 sm:w-24" />
+          </span>
           <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-1.5">
             <h2 className="text-2xl font-black text-ink">{tools.readiness.teaser.title}</h2>
             <p className="text-[15px] leading-[22px] font-semibold text-ink-muted">{tools.readiness.teaser.body}</p>
@@ -78,7 +82,7 @@ export default async function PostPage({ params }: Params) {
           <h2 id="keep-reading" className="text-2xl font-black text-ink">
             {blog.keepReading}
           </h2>
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul data-reveal-group className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {blog.posts
               .filter((p) => p.slug !== slug)
               .slice(0, 3)

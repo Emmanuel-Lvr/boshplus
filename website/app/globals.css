@@ -330,6 +330,36 @@
 .sync-pulse {
   animation: bp-pulse 2s ease-out infinite;
 }
+/* Ollie says hi: a little wiggle from the feet up when hovered (mouse/pen) or tapped (components/motion/OllieWave.tsx
+   adds .is-waving). Put data-ollie on a wrapper of its own: an animation here replaces any other on the same element. */
+@keyframes bp-wiggle {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: rotate(-7deg) scale(1.04);
+  }
+  45% {
+    transform: rotate(6deg) scale(1.04);
+  }
+  70% {
+    transform: rotate(-3deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ollie] {
+    transform-origin: 50% 90%;
+  }
+  [data-ollie].is-waving {
+    animation: bp-wiggle 0.7s ease-in-out;
+  }
+  @media (hover: hover) {
+    [data-ollie]:hover {
+      animation: bp-wiggle 0.7s ease-in-out;
+    }
+  }
+}
 
 /* With reduced motion every animation collapses to its end state. */
 @media (prefers-reduced-motion: reduce) {

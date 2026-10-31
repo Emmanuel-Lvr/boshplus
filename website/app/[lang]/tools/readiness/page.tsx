@@ -40,7 +40,7 @@ export default async function ReadinessPage() {
             <h3 id={`level-${path}`} className="label text-ink-muted">
               {w.levels[path]}
             </h3>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div data-reveal-group className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {subjects
                 .filter((s) => s.academicPath === path)
                 .map((s) => (
