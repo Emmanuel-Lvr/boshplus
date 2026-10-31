@@ -126,7 +126,7 @@ export default async function ExamPage({ params }: Params) {
           </h2>
           <span className="label rounded-full border-[1.5px] border-dashed border-xp-edge bg-[color-mix(in_srgb,var(--bp-xp)_20%,var(--bp-card))] px-3 py-1.5 text-ink">{w.missingLabel}</span>
         </div>
-        <ul className="flex flex-col gap-3">
+        <ul data-reveal-group className="flex flex-col gap-3">
           {words.missing.map((m) => (
             <li key={m} className="flex items-start gap-2.5 text-[16px] leading-6 font-semibold text-ink">
               <Icon name="schedule" className="text-xp-ink" />

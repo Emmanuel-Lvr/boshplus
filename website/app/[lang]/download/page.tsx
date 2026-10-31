@@ -27,7 +27,7 @@ export default async function DownloadPage() {
         <StoreBadges />
       </ToolHeader>
 
-      <div className="grid items-start gap-6 px-4 py-12 sm:px-14 lg:grid-cols-2">
+      <div data-reveal-group className="grid items-start gap-6 px-4 py-12 sm:px-14 lg:grid-cols-2">
         <Card tone="primary" edge className="flex flex-col gap-4 p-6 sm:p-8">
           <h2 className="text-2xl font-black text-ink">{p.whatTitle}</h2>
           <ul className="flex flex-col gap-3">
@@ -64,10 +64,10 @@ export default async function DownloadPage() {
             <ul className="flex flex-col gap-2">
               {p.try.map((t) => (
                 <li key={t.href}>
-                  <Link href={localize(lang, t.href)} className="flex min-h-12 items-center gap-3 rounded-2xl border-[1.5px] border-line px-4 text-[15px] font-extrabold text-ink no-underline hover:border-primary hover:bg-tint">
+                  <Link href={localize(lang, t.href)} className="group flex min-h-12 items-center gap-3 rounded-2xl border-[1.5px] border-line px-4 text-[15px] font-extrabold text-ink no-underline transition-colors duration-200 hover:border-primary hover:bg-tint">
                     <Icon name={t.icon} size={22} className="text-primary" />
                     <span className="flex-1">{t.label}</span>
-                    <Icon name="arrow_forward" size={20} className="text-primary" />
+                    <Icon name="arrow_forward" size={20} className="text-primary transition-transform duration-200 group-hover:translate-x-1" />
                   </Link>
                 </li>
               ))}

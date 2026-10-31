@@ -34,7 +34,7 @@ export default async function FormulasPage() {
       <ToolHeader crumbs={[{ label: tools.crumbs.tools, href: localize(lang, '/tools') }]} pill={tools.pill} icon="functions" tone="ai" title={w.title} intro={w.intro} art={images.mascot.formulas}>
         {w.englishOnly ? <p className="self-start rounded-full bg-[color-mix(in_srgb,var(--bp-xp)_24%,var(--bp-card))] px-3 py-1.5 text-sm font-bold text-ink">{w.englishOnly}</p> : null}
       </ToolHeader>
-      <section className="grid gap-5 px-4 py-12 sm:grid-cols-2 sm:px-14 lg:grid-cols-3">
+      <section data-reveal-group className="grid gap-5 px-4 py-12 sm:grid-cols-2 sm:px-14 lg:grid-cols-3">
         {formulaSubjects().map((s) => {
           const look = LOOK[s] ?? { icon: 'functions', tone: 'primary' as Tone };
           return (
@@ -47,7 +47,7 @@ export default async function FormulasPage() {
                   {w.subjects[s]}
                 </Link>
               </h2>
-              <span className="label tone-ink">{fill(w.count, { n: formulasOf(s).length })}</span>
+              <span data-count-up className="label tone-ink self-start tabular-nums">{fill(w.count, { n: formulasOf(s).length })}</span>
               <p className="text-sm leading-5 font-semibold text-ink-muted" lang="en">
                 {topicsOf(s).join(' · ')}
               </p>

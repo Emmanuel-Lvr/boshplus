@@ -18,7 +18,9 @@ export async function WhyBoshPlus() {
         title={why.headline}
         aside={
           <div data-speed="0.2" className="max-sm:hidden">
-            <Img src={images.mascot.reading.src} width={images.mascot.reading.width} height={images.mascot.reading.height} alt={images.mascot.reading.alt} sizes="150px" className="float h-auto w-[130px] sm:w-[150px]" />
+            <span data-ollie className="block">
+              <Img src={images.mascot.reading.src} width={images.mascot.reading.width} height={images.mascot.reading.height} alt={images.mascot.reading.alt} sizes="150px" className="float h-auto w-[130px] sm:w-[150px]" />
+            </span>
           </div>
         }
       />
@@ -35,7 +37,9 @@ export async function WhyBoshPlus() {
       </div>
       <div data-reveal className="flex flex-wrap items-center gap-6 rounded-card border-[1.5px] border-line bg-tint px-7 py-6">
         <div className="flex flex-[1_1_220px] items-center gap-3.5">
-          <Img src={images.mascot.parents.src} width={images.mascot.parents.width} height={images.mascot.parents.height} alt="" sizes="96px" className="-my-3 h-auto w-20 shrink-0 sm:w-24" />
+          <span data-ollie className="-my-3 shrink-0">
+            <Img src={images.mascot.parents.src} width={images.mascot.parents.width} height={images.mascot.parents.height} alt="" sizes="96px" className="block h-auto w-20 sm:w-24" />
+          </span>
           <h3 className="text-[22px] leading-7 font-black text-ink">{why.parents.title}</h3>
         </div>
         <ul className="flex flex-[3_1_560px] flex-wrap gap-2.5">

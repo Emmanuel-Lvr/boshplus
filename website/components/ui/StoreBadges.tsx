@@ -6,7 +6,8 @@ import { Button } from './Button';
 
 /**
  * App Store / Google Play buttons. While the app isn't published the store URLs in content/en.ts are null, so the
- * badges say "Coming soon" and point to the waitlist instead. The logos are the stores' own marks, drawn inline.
+ * badges say "Coming soon" and point to the waitlist instead. The logos are the stores' own marks, drawn inline, and
+ * tip over a little on hover (on top of the button's own lift).
  */
 
 /** The Apple logo, in the text colour. */
@@ -47,7 +48,9 @@ export async function StoreBadges({ className, size = 'lg' }: { className?: stri
           external={Boolean(s.url)}
           className={cn(h, 'gap-3 rounded-2xl! pr-5 pl-4')}
         >
-          {s.logo}
+          <span className="inline-flex shrink-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.3,1.5,0.55,1)] motion-safe:group-hover/btn:-rotate-8 motion-safe:group-hover/btn:scale-110">
+            {s.logo}
+          </span>
           <span className="flex flex-col items-start leading-[1.1]">
             <span className="text-[11px] font-bold opacity-80">{s.url ? s.live : s.soon}</span>
             <span className="text-lg font-black">{s.name}</span>

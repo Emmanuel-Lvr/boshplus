@@ -19,7 +19,9 @@ export async function ReadinessTeaser() {
         data-reveal
         className="relative flex flex-wrap items-center gap-8 overflow-hidden rounded-[32px] border-2 border-xp bg-[color-mix(in_srgb,var(--bp-xp)_14%,var(--bp-card))] p-6 sm:p-10"
       >
-        <Img src={images.mascot.readiness.src} width={images.mascot.readiness.width} height={images.mascot.readiness.height} alt="" sizes="170px" className="float h-auto w-[84px] shrink-0 max-sm:absolute max-sm:top-4 max-sm:right-4 sm:w-[170px]" />
+        <span data-ollie className="shrink-0 max-sm:absolute max-sm:top-4 max-sm:right-4">
+          <Img src={images.mascot.readiness.src} width={images.mascot.readiness.width} height={images.mascot.readiness.height} alt="" sizes="170px" className="float block h-auto w-[84px] sm:w-[170px]" />
+        </span>
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3.5">
           <Pill tone="xp" icon="fact_check" className="self-start">
             {w.teaser.pill}

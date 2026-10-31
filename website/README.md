@@ -78,7 +78,9 @@ the browser (no flash on load).
   word-by-word headlines (SplitText), parallax (`data-speed`), the velocity-reactive subjects marquee, the pinned
   app tour on desktop, the AI-tutor chat sequence (TextPlugin typing), the gamification count-ups and confetti,
   and the scroll progress bar. Page-wide effects are driven by data attributes in `components/motion/ScrollFx.tsx`:
-  `data-reveal`, `data-reveal-group`, `data-split`, `data-speed`. Components use `useLazyGSAP` (same idea as
+  `data-reveal`, `data-reveal-group`, `data-split`, `data-speed`, and `data-count-up` (the first number in an element's
+  text counts up from zero when it scrolls into view, e.g. the tools hub's "118 elements"; numbers already on screen
+  keep their value). Inner pages use the same attributes on their card grids and lists. Components use `useLazyGSAP` (same idea as
   `useGSAP`); effects for server-rendered sections are small client components that find their DOM by id or data
   attribute (`GamificationFx`, `ScrollFx`).
 - **Plain CSS** for the tactile buttons (`.tactile` edge + `.tactile-lift` spring lift/press in `globals.css`), so
@@ -87,7 +89,11 @@ the browser (no flash on load).
   sliding active pill, the mobile menu sheet, the theme toggle, showcase tabs and screen swaps (and swipe on
   phones), the quiz chips, the FAQ accordion, the donation card's chips and toggle, and form success states.
   The hero's pointer tilt (`Tilt`) is a few lines of spring physics with the same settings.
-- **First paint is plain CSS** (the hero rises in without waiting for JavaScript, which keeps it fast).
+- **First paint is plain CSS** (the hero rises in without waiting for JavaScript, which keeps it fast). The top of
+  every inner page (`ToolHeader`) does the same: the title and intro slide in, and Ollie pops in.
+- **Ollie wiggles** when hovered (mouse/pen) or tapped: put `data-ollie` on a wrapper of its own around the picture
+  (an animation there replaces any other on the same element). Hover is CSS; the tap is one page-wide listener
+  (`components/motion/OllieWave.tsx`).
 - **Reduced motion:** with `prefers-reduced-motion` nothing moves: GSAP effects are skipped
   (`gsap.matchMedia`), Motion is told to respect it (`MotionConfig reducedMotion="user"`), and CSS animations
   collapse to their end state. All real values (streak, XP) are in the HTML, so nothing is lost.

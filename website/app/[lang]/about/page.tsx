@@ -65,7 +65,7 @@ export default async function AboutPage() {
         <div className="flex flex-col gap-4">
           <h2 className="text-[22px] leading-7 font-black text-ink">{p.teamTitle}</h2>
           <Img src={images.mascot.team.src} width={images.mascot.team.width} height={images.mascot.team.height} alt="" sizes="(max-width: 1024px) 90vw, 420px" className="h-auto w-full max-w-[420px]" />
-          <ul className="flex flex-col gap-3">
+          <ul data-reveal-group className="flex flex-col gap-3">
             {p.team.map((m) => (
               <li key={m.name} className="flex items-center gap-3.5 rounded-card border-[1.5px] border-line bg-card p-4">
                 <Img src={images.mascot.avatar.src} width={56} height={56} alt="" className="h-14 w-14 rounded-full bg-tint object-cover" />

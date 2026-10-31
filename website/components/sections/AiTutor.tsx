@@ -36,6 +36,7 @@ export async function AiTutor() {
               ))}
             </ul>
             <div data-speed="0.15" className="max-sm:hidden">
+              <span data-ollie className="block">
               <Img
                 src={images.mascot.tutor.src}
                 width={images.mascot.tutor.width}
@@ -44,6 +45,7 @@ export async function AiTutor() {
                 sizes="200px"
                 className="float mt-2 h-auto w-[170px] drop-shadow-[0_16px_24px_rgba(0,0,0,0.3)] sm:w-[200px]"
               />
+              </span>
             </div>
           </div>
           <TutorChat />

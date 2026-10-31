@@ -18,14 +18,14 @@ export default async function BlogPage() {
   return (
     <SiteFrame>
       <header className="flex flex-col gap-4 border-b-[1.5px] border-line bg-surface px-4 py-12 sm:px-14">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="intro flex flex-wrap items-center gap-2.5">
           <Pill icon="article">{blog.pill}</Pill>
           <span className="label rounded-full border-[1.5px] border-dashed border-line px-3 py-1.5 text-ink-muted">{blog.placeholderLabel}</span>
         </div>
-        <h1 className="text-[clamp(2.1rem,1.5rem+2.4vw,3.4rem)] leading-[1.06] font-black tracking-[-0.03em] text-ink">{blog.headline}</h1>
-        <p className="max-w-[36em] text-[17px] leading-[26px] font-semibold text-ink-muted">{blog.intro}</p>
+        <h1 style={{ ['--d' as string]: '0.06s' }} className="intro-text text-[clamp(2.1rem,1.5rem+2.4vw,3.4rem)] leading-[1.06] font-black tracking-[-0.03em] text-ink">{blog.headline}</h1>
+        <p style={{ ['--d' as string]: '0.12s' }} className="intro-text max-w-[36em] text-[17px] leading-[26px] font-semibold text-ink-muted">{blog.intro}</p>
       </header>
-      <ul className="grid gap-5 px-4 py-12 sm:grid-cols-2 sm:px-14 lg:grid-cols-3">
+      <ul data-reveal-group className="grid gap-5 px-4 py-12 sm:grid-cols-2 sm:px-14 lg:grid-cols-3">
         {blog.posts.map((p) => (
           <li key={p.slug}>
             <PostCard post={p} d={d} />

@@ -36,6 +36,7 @@ function whenIdle(steps: Array<() => void>, budgetMs = 8) {
  *   data-reveal-group    its direct children reveal one after another
  *   data-split           a headline that rises in line by line, each word sliding up out of a mask
  *   data-speed="0.2"     parallax: moves slower (positive) or faster (negative) than the page
+ *   data-count-up        the first number in its text counts up from zero when it comes into view
  *
  * GSAP loads after hydration, and the set-up runs in short slices of idle time (keeps the main thread free while
  * the page loads).
@@ -50,6 +51,8 @@ export function ScrollFx() {
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, (context) => {
         const splits: SplitText[] = [];
+        // Count-ups write into the text; the real text goes back when they finish or are torn down.
+        const counted = new Map<HTMLElement, string>();
         // Each step runs inside the matchMedia context (context.add), so mm.revert() still undoes it.
         const steps: Array<() => void> = [];
         const step = (fn: () => void) => steps.push(() => context.add(fn));
@@ -107,6 +110,39 @@ export function ScrollFx() {
               }),
             );
 
+          step(() => {
+            const locale = document.documentElement.lang || undefined;
+            gsap.utils
+              .toArray<HTMLElement>('[data-count-up]')
+              // Only numbers still off screen: one already in sight keeps its value rather than dropping to zero.
+              .filter((el) => el.getBoundingClientRect().top > window.innerHeight)
+              .forEach((el) => {
+                const text = el.textContent ?? '';
+                const match = text.match(/\d+(?:[.,\s\u00a0\u202f]\d{3})*/);
+                if (!match) return;
+                const to = Number(match[0].replace(/\D/g, ''));
+                const show = (n: number) => void (el.textContent = text.replace(match[0], Math.round(n).toLocaleString(locale)));
+                const restore = () => {
+                  el.textContent = text;
+                  el.style.minWidth = '';
+                  counted.delete(el);
+                };
+                counted.set(el, text);
+                // Hold the final width, so the text around it never moves while the digits change.
+                el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+                const counter = { n: 0 };
+                show(0);
+                gsap.to(counter, {
+                  n: to,
+                  duration: 1.2,
+                  ease: 'power2.out',
+                  onUpdate: () => show(counter.n),
+                  onComplete: restore,
+                  scrollTrigger: { trigger: el, start: 'top 92%', once: true },
+                });
+              });
+          });
+
           step(() =>
             gsap.utils.toArray<HTMLElement>('[data-speed]').forEach((el) => {
               const speed = Number(el.dataset.speed) || 0;
@@ -122,6 +158,10 @@ export function ScrollFx() {
         return () => {
           cancel();
           splits.forEach((s) => s.revert());
+          counted.forEach((text, el) => {
+            el.textContent = text;
+            el.style.minWidth = '';
+          });
         };
       });
 

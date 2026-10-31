@@ -25,7 +25,9 @@ export default async function NotFound() {
             404
           </span>
           <div className="float -mt-16 sm:-mt-24" style={{ ['--r' as string]: '-3deg' }}>
-            <Image src={images.mascot.oops.src} width={images.mascot.oops.width} height={images.mascot.oops.height} alt={images.mascot.oops.alt} priority sizes="240px" className="h-auto w-[200px] sm:w-[240px]" />
+            <span data-ollie className="block">
+              <Image src={images.mascot.oops.src} width={images.mascot.oops.width} height={images.mascot.oops.height} alt={images.mascot.oops.alt} priority sizes="240px" className="h-auto w-[200px] sm:w-[240px]" />
+            </span>
           </div>
         </div>
         <div className="relative flex max-w-[480px] flex-col gap-4.5">

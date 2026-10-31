@@ -31,7 +31,7 @@ export default async function HelpPage() {
         </nav>
       </ToolHeader>
 
-      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-12 px-4 py-12 sm:px-8">
+      <div data-reveal-group className="mx-auto flex w-full max-w-[880px] flex-col gap-12 px-4 py-12 sm:px-8">
         {p.topics.map((t) => (
           <section key={t.id} id={t.id} aria-labelledby={`${t.id}-title`} className="flex scroll-mt-28 flex-col gap-4">
             <h2 id={`${t.id}-title`} className="flex items-center gap-3 text-[24px] leading-8 font-black text-ink">
