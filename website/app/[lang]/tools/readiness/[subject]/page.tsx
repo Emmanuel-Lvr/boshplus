@@ -58,7 +58,7 @@ export default async function ReadinessSubjectPage({ params }: Params) {
         <ReadinessCheck
           art={{ ready: images.mascot.resultReady, onway: images.mascot.resultOnway, build: images.mascot.resultBuild }}
           slug={slug}
-          subject={s.name} level={s.level} units={s.units} words={w} shareUrl={new URL(here, site.url).href} otherHref={localize(lang, '/tools/readiness')} />
+          subject={s.name} level={s.level} units={s.units} words={w} shareUrl={new URL(here, site.url).href} cardUrl={`${here}/card`} otherHref={localize(lang, '/tools/readiness')} />
       </section>
     </SiteFrame>
   );
