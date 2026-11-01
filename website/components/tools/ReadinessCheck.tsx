@@ -305,15 +305,20 @@ export function ReadinessCheck({
         <Card ref={resultCard} tone="primary" edge className="flex flex-wrap items-center gap-6 overflow-hidden p-6 sm:p-8">
           <ScoreRing score={result.score} total={asked.length} />
           {/* Phones: Ollie beside the ring and the words below; wider: ring, words, Ollie. */}
-          <Img
-            src={art[result.mood].src}
-            width={art[result.mood].width}
-            height={art[result.mood].height}
-            alt=""
-            sizes="160px"
-            loading="eager"
-            className="float h-auto w-[110px] shrink-0 sm:order-last sm:w-[150px]"
-          />
+          {/* Ollie reacts to the result (globals.css: .ollie-ready / -onway / -build), then floats; tap him for a wiggle. */}
+          <span className={cn('shrink-0 sm:order-last', `ollie-${result.mood}`)}>
+            <span data-ollie className="block">
+              <Img
+                src={art[result.mood].src}
+                width={art[result.mood].width}
+                height={art[result.mood].height}
+                alt=""
+                sizes="160px"
+                loading="eager"
+                className="float block h-auto w-[110px] sm:w-[150px]"
+              />
+            </span>
+          </span>
           <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
             <span className="label text-primary">{words.resultPill}</span>
             <h2 ref={heading} tabIndex={-1} className="text-3xl leading-9 font-black text-ink outline-none">
