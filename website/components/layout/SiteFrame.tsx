@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { OllieWave } from '@/components/motion/OllieWave';
+import { PageEnter } from '@/components/motion/PageEnter';
 import { ScrollFx } from '@/components/motion/ScrollFx';
 import { SmoothAnchors } from '@/components/motion/SmoothAnchors';
 
@@ -27,6 +28,7 @@ export function SiteFrame({ children, active, getAppBar = false }: { children: R
       <ScrollFx />
       <SmoothAnchors />
       <OllieWave />
+      <PageEnter />
     </>
   );
 }

@@ -1,12 +1,13 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
+import { confetti } from '@/lib/confetti';
 import { isEmail } from '@/lib/email';
 import { AnimatePresence, m } from '@/lib/motion';
 
@@ -17,7 +18,8 @@ type Status = 'idle' | 'sending' | 'done' | 'error';
 
 /**
  * One email field + button, used for the waitlist, the newsletter and "tell me when donations open".
- * Validates on the client (same zod rule as the server), has a honeypot, and shows Ollie when it worked.
+ * Validates on the client (same zod rule as the server), has a honeypot, and shows Ollie when it worked: he hops in and
+ * does a little happy dance, with a burst of confetti for the waitlist and donations (none of it with reduced motion).
  */
 export function EmailForm({
   kind,
@@ -36,6 +38,8 @@ export function EmailForm({
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
   const onDark = variant === 'onDark';
+  const host = useRef<HTMLDivElement>(null);
+  const ollie = useRef<HTMLSpanElement>(null);
   const label = buttonLabel ?? (kind === 'newsletter' ? forms.newsletter.button : forms.waitlist.button);
   const sending = kind === 'newsletter' ? forms.newsletter.sending : forms.waitlist.sending;
 
@@ -64,11 +68,23 @@ export function EmailForm({
     }
   }
 
+  // Joining the waitlist (or the donations list) is the moment to celebrate; confetti bursts from Ollie.
+  useEffect(() => {
+    if (status !== 'done' || kind === 'newsletter' || !host.current) return;
+    const t = setTimeout(() => {
+      const h = host.current?.getBoundingClientRect();
+      const o = ollie.current?.getBoundingClientRect();
+      if (!host.current || !h) return;
+      confetti(host.current, { x: o ? o.left - h.left + o.width / 2 : 40, y: o ? o.top - h.top + o.height / 2 : 40, count: 40, power: 1 });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [status, kind]);
+
   const successTitle = kind === 'newsletter' ? forms.newsletter.success : forms.waitlist.successTitle;
   const successBody = kind === 'newsletter' ? '' : kind === 'donations' ? forms.donations.success : forms.waitlist.success;
 
   return (
-    <div className={cn('relative', className)}>
+    <div ref={host} className={cn('relative', className)}>
       <AnimatePresence mode="wait" initial={false}>
         {status === 'done' ? (
           <m.div
@@ -86,7 +102,13 @@ export function EmailForm({
                 onDark ? 'border-white/30 bg-white/15 text-white' : 'border-line bg-card text-ink',
               )}
             >
-              <m.span initial={{ rotate: -12, scale: 0.6 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 12, delay: 0.1 }}>
+              <m.span
+                ref={ollie}
+                initial={{ rotate: -12, scale: 0.6, y: 0 }}
+                animate={{ rotate: [-12, 10, -8, 6, 0], scale: [0.6, 1.12, 1, 1.05, 1], y: [0, -10, 0, -5, 0] }}
+                transition={{ duration: 0.9, ease: 'easeOut', delay: 0.1 }}
+                className="shrink-0"
+              >
                 <Img src={images.mascot.done.src} width={56} height={56} alt="" className="h-14 w-14 object-contain" />
               </m.span>
               <span className="flex flex-col">

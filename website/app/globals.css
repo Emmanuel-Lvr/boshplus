@@ -361,6 +361,89 @@
   }
 }
 
+/* Ollie reacting to a readiness result (ReadinessCheck), once when it appears: a jump for joy (8 or more right), an
+   encouraging nod (5 or more), a gentle "we've got this" bounce (below 5). */
+@keyframes bp-cheer {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.7);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1.05);
+  }
+  50% {
+    transform: none;
+  }
+  65% {
+    transform: translateY(-10px) rotate(-4deg);
+  }
+  80% {
+    transform: none;
+  }
+  90% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes bp-nod {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+  65% {
+    transform: rotate(5deg);
+  }
+  80% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes bp-encourage {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  60% {
+    transform: scale(0.97);
+  }
+  78% {
+    transform: translateY(-6px) scale(1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+.ollie-ready,
+.ollie-onway,
+.ollie-build {
+  transform-origin: 50% 90%;
+}
+.ollie-ready {
+  animation: bp-cheer 1.1s cubic-bezier(0.3, 0.7, 0.3, 1) 0.2s both;
+}
+.ollie-onway {
+  animation: bp-nod 1s ease-out 0.2s both;
+}
+.ollie-build {
+  animation: bp-encourage 0.9s ease-out 0.2s both;
+}
+
 /* With reduced motion every animation collapses to its end state. */
 @media (prefers-reduced-motion: reduce) {
   html {
