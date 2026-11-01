@@ -26,6 +26,15 @@ const nextConfig: NextConfig = {
   // /en/... is the same page as /...: send people (and search engines) to the one real address.
   async redirects() {
     return [
+      // The site's address is boshplus.vercel.app (NEXT_PUBLIC_SITE_URL); the project's first address still works and
+      // forwards there, path and query kept. Not /api/ (webhooks don't follow redirects) or /_next/ (files of pages
+      // already open).
+      {
+        source: '/:path((?!api/|_next/).*)',
+        has: [{ type: 'host', value: 'boshplus-website.vercel.app' }],
+        destination: 'https://boshplus.vercel.app/:path',
+        permanent: true,
+      },
       { source: '/en', destination: '/', permanent: true },
       // …except the share image, which the page's own metadata links to as /en/opengraph-image (crawlers want no redirect).
       { source: '/en/:path((?!opengraph-image).*)', destination: '/:path', permanent: true },

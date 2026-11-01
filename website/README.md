@@ -225,6 +225,8 @@ Things that matter on this site:
 1. Import the repo in Vercel and set **Root Directory** to `website`.
 2. Framework preset: Next.js (build `npm run build`, output is automatic).
 3. Add the environment variables above (Production and Preview).
-4. Deploy, then point your domain at it and set `NEXT_PUBLIC_SITE_URL` to that domain.
+4. Deploy, then point your domain at it and set `NEXT_PUBLIC_SITE_URL` to that domain. Now: `https://boshplus.vercel.app`;
+   the project's first address, `boshplus-website.vercel.app`, forwards there (`next.config.ts`, except `/api/`). With
+   your own domain later, add it to the project, set `NEXT_PUBLIC_SITE_URL`, and point that redirect at it.
 5. When donations open: create a Stripe webhook to `https://<your-domain>/api/webhooks/payments` for
    `checkout.session.completed`, add its secret, and set `NEXT_PUBLIC_DONATIONS_LIVE=true`.
