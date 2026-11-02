@@ -6,10 +6,13 @@ import { AccessibilityInfo, BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConfettiRain } from '@/components/game/ConfettiRain';
+import { StreakShareCard } from '@/components/share/ShareCard';
+import { ShareCardButton } from '@/components/share/ShareCardButton';
 import { MilestoneAnimation } from '@/components/game/MilestoneAnimation';
 import { Rise } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { milestoneCopy, milestonePose, milestoneTheme, milestoneTier } from '@/data/streak-milestones';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
@@ -26,6 +29,7 @@ const DISMISS_LOCK_MS = 900;
 export default function StreakCelebrationScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const { days: daysParam } = useLocalSearchParams<{ days?: string }>();
   const days = Number(daysParam);
   const valid = isStreakMilestone(days);
@@ -97,7 +101,21 @@ export default function StreakCelebrationScreen() {
         </Rise>
       </ScrollView>
 
-      <View className="px-margin" style={{ paddingBottom: insets.bottom + 20 }}>
+      <View className="gap-space-sm px-margin" style={{ paddingBottom: insets.bottom + 20 }}>
+        {/* Quieter than Keep Going, which stays the one main button. */}
+        <ShareCardButton
+          label={t('share.streak')}
+          size="md"
+          height={44}
+          edgeSize={3}
+          radius={16}
+          labelWeight="800"
+          bgColor="rgba(255,255,255,0.14)"
+          fgColor="#FFFFFF"
+          edgeColor="rgba(0,0,0,0.25)"
+          card={<StreakShareCard days={days} />}
+          cardLabel={t('share.streak.a11y', { n: days })}
+        />
         <TactileButton
           label="Keep Going"
           size="md"
