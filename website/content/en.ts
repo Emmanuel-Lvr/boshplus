@@ -822,6 +822,16 @@ export const tools = {
     other: 'Try another subject',
     share: 'Share on WhatsApp',
     shareText: 'I scored {score}/{total} on the BoshPlus {subject} readiness check. How ready are you?',
+    // The result card: a picture of the result for WhatsApp status (app/[lang]/tools/readiness/[subject]/card).
+    card: {
+      title: 'Your result card',
+      body: 'A picture of your result for your WhatsApp status or to send to friends.',
+      alt: 'Your result card: {score} out of {total}, {band}',
+      share: 'Share the picture',
+      save: 'Save the picture',
+      loading: 'Making your card…',
+      cta: 'How ready are you? Check free at',
+    },
     appTitle: 'Turn your plan into daily practice',
     appBody: 'BoshPlus gives you short lessons, AI-written quizzes and flashcards for your weak topics, every day. Join the waitlist to hear when it opens.',
     teaser: {

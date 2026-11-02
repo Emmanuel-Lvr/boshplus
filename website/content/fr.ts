@@ -1028,6 +1028,15 @@ export const fr: Dict = {
       other: 'Essayer une autre matière',
       share: 'Partager sur WhatsApp',
       shareText: 'J’ai eu {score}/{total} au test de préparation BoshPlus en {subject}. Et toi, tu es prêt ?',
+      card: {
+        title: 'Ta carte résultat',
+        body: 'Une image de ton résultat pour ton statut WhatsApp ou à envoyer à tes amis.',
+        alt: 'Ta carte résultat : {score} sur {total}, {band}',
+        share: 'Partager l’image',
+        save: 'Enregistrer l’image',
+        loading: 'Ta carte arrive…',
+        cta: 'Et toi, tu es prêt ? Teste-toi gratuitement sur',
+      },
       appTitle: 'Transforme ton plan en entraînement quotidien',
       appBody: 'BoshPlus te donne chaque jour de courtes leçons, des quiz écrits par l’IA et des cartes de révision sur tes chapitres faibles. Inscris-toi sur la liste d’attente pour savoir quand l’appli ouvre.',
       teaser: {

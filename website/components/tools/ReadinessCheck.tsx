@@ -12,6 +12,7 @@ import type { Dict } from '@/content';
 import { cn } from '@/lib/cn';
 import { confetti } from '@/lib/confetti';
 import { fill } from '@/lib/i18n';
+import { READINESS_LENGTH } from '@/lib/readiness-length';
 import { saveLastScore, useLastScore } from '@/lib/readiness-memory';
 
 type Words = Dict['tools']['readiness'];
@@ -22,7 +23,7 @@ type Unit = { id: string; title: string; lessons: string[]; questions: Question[
 /** One question as asked: its unit, the order its options are shown in, and the answer given (an option index). */
 type Asked = { unit: number; q: Question; order: number[]; chosen?: number };
 
-export const READINESS_LENGTH = 10;
+export { READINESS_LENGTH };
 
 function shuffle<T>(list: readonly T[]): T[] {
   const a = [...list];
@@ -116,7 +117,8 @@ function Explanation({ parts }: { parts: Segment[] }) {
 /**
  * The GCE readiness check for one subject: an intro, ten questions answered one at a time (each explained right after),
  * then a result with a score, a breakdown by topic, a revision plan from the app's lessons, the mistakes explained, a
- * WhatsApp share and the waitlist. Everything runs in the browser; nothing is sent anywhere except a waitlist sign-up.
+ * WhatsApp share, a result card (a picture of the result for WhatsApp status) and the waitlist. The check runs in the
+ * browser; only the score goes to the site, to draw the card (`cardUrl`, nothing kept), and a waitlist sign-up.
  */
 export function ReadinessCheck({
   slug,
@@ -125,6 +127,7 @@ export function ReadinessCheck({
   units,
   words,
   shareUrl,
+  cardUrl,
   otherHref,
   art,
 }: {
@@ -136,6 +139,8 @@ export function ReadinessCheck({
   units: Unit[];
   words: Words;
   shareUrl: string;
+  /** The result card's address, without the score (app/[lang]/tools/readiness/[subject]/card). */
+  cardUrl: string;
   otherHref: string;
 }) {
   const [asked, setAsked] = useState<Asked[] | null>(null);
@@ -223,6 +228,7 @@ export function ReadinessCheck({
     if (asked.filter(isRight).length / asked.length >= 0.8) confetti(resultCard.current, { y: 90, count: 60, power: 1.2 });
   }, [done, asked]);
 
+  const [card, setCard] = useState<{ file: File; canShare: boolean } | null>(null);
   const result = useMemo(() => {
     if (!asked || !done) return null;
     const score = asked.filter(isRight).length;
@@ -238,6 +244,42 @@ export function ReadinessCheck({
     const mood: 'ready' | 'onway' | 'build' = band.min >= 8 ? 'ready' : band.min >= 5 ? 'onway' : 'build';
     return { score, topics, weak, band, mood, mistakes: asked.filter((a) => !isRight(a)) };
   }, [asked, done, units, words.bands]);
+
+  // The result card is fetched as soon as the result shows, so Share opens the share sheet straight from the tap
+  // (Safari refuses navigator.share once the tap is a network request old).
+  const cardSrc = result && asked ? `${cardUrl}?score=${result.score}&total=${asked.length}` : null;
+  useEffect(() => {
+    if (!cardSrc) return;
+    const ctrl = new AbortController();
+    fetch(cardSrc, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((blob) => {
+        const file = new File([blob], `boshplus-${slug}-${cardSrc.split('score=')[1].replace('&total=', '-of-')}.png`, { type: 'image/png' });
+        setCard({ file, canShare: Boolean(navigator.canShare?.({ files: [file] })) });
+      })
+      .catch(() => {});
+    return () => {
+      ctrl.abort();
+      setCard(null);
+    };
+  }, [cardSrc, slug]);
+
+  function saveCard() {
+    if (!card) return;
+    const href = URL.createObjectURL(card.file);
+    const a = Object.assign(document.createElement('a'), { href, download: card.file.name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+
+  async function shareCard(text: string) {
+    if (!card) return;
+    try {
+      await navigator.share({ files: [card.file], text });
+    } catch {
+      // The visitor closed the share sheet.
+    }
+  }
 
   const covers = (
     <ul className="flex flex-wrap gap-2" aria-label={words.covers}>
@@ -399,6 +441,33 @@ export function ReadinessCheck({
                 </li>
               ))}
             </ul>
+          </Card>
+        ) : null}
+
+        {cardSrc ? (
+          <Card tone="ai" tinted className="flex flex-wrap items-center gap-5 p-5 sm:p-6">
+            {/* eslint-disable-next-line @next/next/no-img-element -- drawn on request by the card route, nothing to optimise */}
+            <img
+              src={cardSrc}
+              width={108}
+              height={192}
+              alt={fill(words.card.alt, { score: result.score, total: asked.length, band: result.band.title })}
+              className="h-48 w-27 shrink-0 rounded-xl bg-hero object-cover shadow-soft"
+            />
+            <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-3">
+              <h3 className="text-xl font-black text-ink">{words.card.title}</h3>
+              <p className="text-[15px] leading-[22px] font-semibold text-ink-muted">{words.card.body}</p>
+              <div className="flex flex-wrap gap-2.5">
+                {card?.canShare ? (
+                  <Button onClick={() => shareCard(shareText)} icon="ios_share">
+                    {words.card.share}
+                  </Button>
+                ) : null}
+                <Button onClick={saveCard} disabled={!card} variant={card?.canShare ? 'secondary' : 'primary'} icon={card ? 'download' : 'progress_activity'} className={cn(!card && '[&_.ms]:animate-spin')}>
+                  {card ? words.card.save : words.card.loading}
+                </Button>
+              </div>
+            </div>
           </Card>
         ) : null}
 
