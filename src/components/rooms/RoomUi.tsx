@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeInDown, FadeOutUp, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -98,11 +98,11 @@ export function PlayerBadge({ player, size = 44 }: { player: Pick<Player, 'avata
 }
 
 /** A room in Explore: what it is, who is in it, and a Join button. */
-export function RoomCardView({ card, onJoin, busy, language }: { card: RoomCard; onJoin: () => void; busy: boolean; language: string }) {
+export function RoomCardView({ card, onJoin, busy, language, nowMs }: { card: RoomCard; onJoin: () => void; busy: boolean; language: string; nowMs: number }) {
   const t = useT();
   const full = card.players >= card.maxPlayers;
   const playing = card.status !== 'waiting';
-  const startsIn = card.startsAt ? Math.max(0, Math.round((Date.parse(card.startsAt) - Date.now()) / 1000)) : null;
+  const startsIn = card.startsAt ? Math.max(0, Math.round((Date.parse(card.startsAt) - nowMs) / 1000)) : null;
   const meta = [levelLabel(card.level), subjectName(card.subject), topicLabel(t, card.topic)].join(' · ');
   return (
     <View
@@ -298,19 +298,21 @@ export function eventText(t: Translate, e: RoomEvent, players: Player[], youPid:
 /** Short messages that come and go at the top of the room (also read out by screen readers). */
 export function Toasts({ events, players, youPid }: { events: RoomEvent[]; players: Player[]; youPid: string | null }) {
   const t = useT();
-  const [shown, setShown] = useState<{ id: number; text: string }[]>([]);
-  const seen = useRef(new Set<number>());
-  const items = useMemo(() => events.filter((e) => !seen.current.has(e.id)), [events]);
+  // Events up to this id have had their moment.
+  const [hiddenUpTo, setHiddenUpTo] = useState(0);
+  const shown = events
+    .filter((e) => e.id > hiddenUpTo)
+    .map((e) => ({ id: e.id, text: eventText(t, e, players, youPid) }))
+    .filter((x): x is { id: number; text: string } => x.text !== null)
+    .slice(-3);
+  const newest = events.length ? events[events.length - 1].id : 0;
+  const spoken = shown.map((s) => s.text).join('. ');
   useEffect(() => {
-    const fresh = items.map((e) => ({ id: e.id, text: eventText(t, e, players, youPid) })).filter((x): x is { id: number; text: string } => x.text !== null);
-    for (const e of items) seen.current.add(e.id);
-    if (!fresh.length) return;
-    setShown((s) => [...s, ...fresh].slice(-3));
-    AccessibilityInfo.announceForAccessibility(fresh.map((f) => f.text).join('. '));
-    const ids = fresh.map((f) => f.id);
-    const timer = setTimeout(() => setShown((s) => s.filter((x) => !ids.includes(x.id))), 3200);
+    if (!spoken) return undefined;
+    AccessibilityInfo.announceForAccessibility(spoken);
+    const timer = setTimeout(() => setHiddenUpTo(newest), 3200);
     return () => clearTimeout(timer);
-  }, [items, players, t, youPid]);
+  }, [spoken, newest]);
   if (!shown.length) return null;
   return (
     <View pointerEvents="none" className="absolute left-0 right-0 top-2 z-10 items-center gap-1.5 px-gutter">

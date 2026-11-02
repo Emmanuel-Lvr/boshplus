@@ -319,3 +319,10 @@ export interface ExploreFilters {
   free?: boolean;
   sort?: 'popular' | 'newest' | 'soon' | 'players';
 }
+
+/** The top of the Study Rooms home: counted on the server, never invented. */
+export interface LiveStats {
+  students: number;
+  rooms: number;
+  countries: number;
+}

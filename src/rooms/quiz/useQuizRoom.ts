@@ -54,7 +54,7 @@ export function useQuizRoom(roomId: string, api: QuizRoomApi = quizRoomApi, init
   const [error, setError] = useState<string | null>(null);
   const [goneReason, setGoneReason] = useState<string | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
-  const [sending, setSending] = useState<number | null>(null);
+  const [sendingFor, setSendingFor] = useState<{ key: string; choice: number } | null>(null);
   const [events, setEvents] = useState<RoomEvent[]>([]);
   const [tick, setTick] = useState(() => Date.now());
   const [active, setActive] = useState(isFront(AppState.currentState));
@@ -98,7 +98,9 @@ export function useQuizRoom(roomId: string, api: QuizRoomApi = quizRoomApi, init
   const roomStatus = state?.room.status ?? null;
   const phaseEndsAt = state?.room.phaseEndsAt ?? null;
 
-  // Read the room now, and again after a pause that suits the phase (sooner when the phase is about to end).
+  // Read the room now (on opening, coming back to the app, or a refresh), and again after a pause that suits the phase
+  // (sooner when the phase is about to end). A new phase only reschedules: the read that brought it is fresh.
+  const lastTrigger = useRef('');
   useEffect(() => {
     if (!active || status === 'gone' || roomStatus === 'closed') return undefined;
     let stopped = false;
@@ -122,9 +124,14 @@ export function useQuizRoom(roomId: string, api: QuizRoomApi = quizRoomApi, init
         if (!stopped) schedule();
       }, Math.max(250, wait));
     };
-    void read().then(() => {
-      if (!stopped) schedule();
-    });
+    const trigger = `${roomId}:${active}:${kick}`;
+    const immediate = lastTrigger.current !== trigger;
+    lastTrigger.current = trigger;
+    if (immediate) {
+      void read().then(() => {
+        if (!stopped) schedule();
+      });
+    } else schedule();
     return () => {
       stopped = true;
       clearTimeout(timer);
@@ -138,9 +145,9 @@ export function useQuizRoom(roomId: string, api: QuizRoomApi = quizRoomApi, init
     return () => clearInterval(id);
   }, [fast]);
 
-  // A new question: nothing has been sent for it yet.
+  // What this phone sent belongs to one question: a new question starts with nothing sent.
   const questionKey = `${state?.room.sessionId}:${state?.question?.index}`;
-  useEffect(() => setSending(null), [questionKey]);
+  const sending = sendingFor?.key === questionKey ? sendingFor.choice : null;
 
   const run = useCallback(
     async (call: () => Promise<StateAnswer>): Promise<boolean> => {
@@ -164,10 +171,10 @@ export function useQuizRoom(roomId: string, api: QuizRoomApi = quizRoomApi, init
       answer: async (choice) => {
         const index = state?.question?.index;
         if (index === undefined || sending !== null || (state?.question?.yourChoice ?? null) !== null) return;
-        setSending(choice);
+        setSendingFor({ key: questionKey, choice });
         const ok = await run(() => api.answer(roomId, index, choice));
         // Refused (too late, for one): the choice is not shown as sent.
-        if (!ok) setSending(null);
+        if (!ok) setSendingFor(null);
       },
       ready: async (ready) => void (await run(() => api.ready(roomId, ready))),
       start: async () => void (await run(() => api.start(roomId))),
@@ -197,7 +204,7 @@ export function useQuizRoom(roomId: string, api: QuizRoomApi = quizRoomApi, init
       clearError: () => setError(null),
       refresh: () => setKick((k) => k + 1),
     }),
-    [api, roomId, run, sending, state?.question?.index, state?.question?.yourChoice],
+    [api, roomId, run, sending, questionKey, state?.question?.index, state?.question?.yourChoice],
   );
 
   return { status, state, nowMs: tick + offsetMs, reconnecting, error, goneReason, sending, events, actions };

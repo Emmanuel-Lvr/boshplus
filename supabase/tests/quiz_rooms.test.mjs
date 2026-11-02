@@ -11,8 +11,8 @@ const MIGRATION = read('0016_quiz_rooms.sql');
 
 let db;
 const call = async (fn, ...args) => {
-  const marks = args.map((a, i) => (a !== null && typeof a === 'object' && !Array.isArray(a) ? `$${i + 1}::jsonb` : `$${i + 1}`)).join(',');
-  const values = args.map((a) => (a !== null && typeof a === 'object' && !Array.isArray(a) ? JSON.stringify(a) : a));
+  const marks = args.map((a, i) => (a !== null && typeof a === 'object' ? `$${i + 1}::jsonb` : `$${i + 1}`)).join(',');
+  const values = args.map((a) => (a !== null && typeof a === 'object' ? JSON.stringify(a) : a));
   return (await db.query(`select public.${fn}(${marks}) as r`, values)).rows[0].r;
 };
 const one = async (sql, args = []) => (await db.query(sql, args)).rows[0];
@@ -578,6 +578,15 @@ describe('quick match and explore', () => {
     await call('qr_ready', 'user_me0001', made.room.id, true);
     const go = await call('qr_ready', 'user_ben002', made.room.id, true);
     assert.equal(go.room.status, 'countdown');
+  });
+
+  it('counts students here now, open rooms and the countries students chose to show', async () => {
+    const a = await create('user_host01', { visibility: 'public' }, QUESTIONS(3), 'CM');
+    await join('user_ben002', a.room.code, { country: 'NG' });
+    await join('user_cy0003', a.room.code);
+    await create('user_host02', { visibility: 'private' });
+    await db.query("update public.quiz_room_players set last_seen = now() - interval '5 minutes' where user_id = 'user_host02'");
+    assert.deepEqual(await call('qr_live_stats'), { ok: true, students: 3, rooms: 2, countries: 2 });
   });
 
   it('lists public rooms with filters and sorts, and flags only from students who share them', async () => {

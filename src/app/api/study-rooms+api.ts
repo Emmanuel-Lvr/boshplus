@@ -32,6 +32,7 @@ import type { NewRoomInput, RoomState } from '@/rooms/quiz/types';
  *   GET  ?view=explore&q=&level=&subject=&topic=&difficulty=&language=&status=&free=1&sort=   public rooms
  *   GET  ?view=peek&code=BOSH-7K9P              what the join screen needs to know first
  *   GET  ?view=mine                             the room the student is in now
+ *   GET  ?view=live                             students in rooms now, open rooms, countries shown
  *   GET  ?view=history | ?view=game&session=<id> | ?view=rewards
  *   POST { action: 'create', settings, country? }                 -> state
  *   POST { action: 'quick', prefs, country? }                     -> state (an open room, or a new waiting one)
@@ -141,6 +142,8 @@ export async function GET(request: Request) {
       }
       case 'mine':
         return json({ room: await db.mine(who.userId) });
+      case 'live':
+        return json(await db.live());
       case 'history':
         return json({ games: await db.history(who.userId) });
       case 'game': {

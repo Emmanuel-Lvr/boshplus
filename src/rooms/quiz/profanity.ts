@@ -37,9 +37,12 @@ export function hasProfanity(text: string): boolean {
   // Single letters run together ("f u c k", "f.u.c.k") are read as one word too.
   const glued = clean.replace(/\b(\p{L})[^\p{L}]+(?=\p{L}\b)/gu, '$1');
   const all = new Set([...words, ...glued.split(/[^\p{L}]+/u).filter(Boolean)]);
+  // A typed word is also read with doubled letters made single, so "fuuuck" and "fuuck" meet "fuck". The list itself is
+  // never squeezed: "nigg" would become "nig" and catch "night" and "Nigeria".
+  const single = (x: string) => x.replace(/(\p{L})\1+/gu, '$1');
   for (const w of all) {
     if (WORDS.includes(w)) return true;
-    if (STEMS.some((s) => (s.length <= 3 ? w === s : w.startsWith(s)))) return true;
+    if (STEMS.some((s) => (s.length <= 3 ? w === s : w.startsWith(s) || single(w).startsWith(s)))) return true;
   }
   const spaced = ` ${words.join(' ')} `;
   return WORDS.some((w) => w.includes(' ') && spaced.includes(` ${w} `));

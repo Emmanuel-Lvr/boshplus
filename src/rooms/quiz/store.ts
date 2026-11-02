@@ -68,7 +68,15 @@ export function sharedCountry(): string | null {
  * reward this phone already added is acknowledged again but never paid again; one the server has already marked is never
  * sent. Returns the XP and coins added now.
  */
-export async function claimRewards(api: QuizRoomApi): Promise<{ xp: number; coins: number; summary: RewardsSummary }> {
+export function claimRewards(api: QuizRoomApi): Promise<{ xp: number; coins: number; summary: RewardsSummary }> {
+  // Two screens asking at once share one claim, so the same reward cannot be added twice in a race.
+  if (!inflight) inflight = claimOnce(api).finally(() => (inflight = null));
+  return inflight;
+}
+
+let inflight: Promise<{ xp: number; coins: number; summary: RewardsSummary }> | null = null;
+
+async function claimOnce(api: QuizRoomApi): Promise<{ xp: number; coins: number; summary: RewardsSummary }> {
   const summary = await api.rewards();
   const prefs = useQuizRoomPrefs.getState();
   prefs.setSummary(summary);

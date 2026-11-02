@@ -38,6 +38,7 @@ import type {
   FinalResults,
   GameDetail,
   HistoryGame,
+  LiveStats,
   NewRoomInput,
   OpenQuestion,
   Player,
@@ -680,6 +681,10 @@ export const db = {
   explore: async (userId: string, filters: ExploreFilters, config?: DbConfig | null) => {
     const raw = await rpc<any>('qr_explore', { p_user: userId, p_filters: filters }, config);
     return { now: iso(raw?.now) ?? new Date().toISOString(), rooms: shapeCards(raw) };
+  },
+  live: async (config?: DbConfig | null): Promise<LiveStats> => {
+    const raw = await rpc<any>('qr_live_stats', {}, config);
+    return { students: num(raw?.students), rooms: num(raw?.rooms), countries: num(raw?.countries) };
   },
   mine: async (userId: string, config?: DbConfig | null): Promise<{ id: string; status: RoomStatus; name: string } | null> => {
     const raw = await rpc<any>('qr_mine', { p_user: userId }, config);

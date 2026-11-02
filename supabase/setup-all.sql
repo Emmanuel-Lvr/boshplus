@@ -4866,6 +4866,19 @@ begin
 end;
 $$;
 
+-- What the Study Rooms home shows at the top, counted from the rooms themselves: students in a room whose phone checked in
+-- during the last minute, open public and private rooms with someone in them, and how many countries students chose to show.
+create or replace function public.qr_live_stats() returns jsonb language sql stable as $$
+  select jsonb_build_object(
+    'ok', true,
+    'students', (select count(distinct p.user_id) from public.quiz_room_players p join public.quiz_rooms r on r.id = p.room_id
+                  where p.status = 'active' and r.status not in ('finished', 'closed') and p.last_seen > now() - interval '60 seconds'),
+    'rooms', (select count(*) from public.quiz_rooms r where r.status not in ('finished', 'closed') and r.active_at > now() - interval '2 minutes'),
+    'countries', (select count(distinct p.country) from public.quiz_room_players p join public.quiz_rooms r on r.id = p.room_id
+                   where p.status = 'active' and p.country is not null and r.status not in ('finished', 'closed') and p.last_seen > now() - interval '60 seconds')
+  )
+$$;
+
 -- The room the student is in now (waiting or playing), so the app can take them back to it.
 create or replace function public.qr_mine(p_user text) returns jsonb language sql stable as $$
   select coalesce((select jsonb_build_object('id', r.id, 'status', r.status, 'name', r.name)
@@ -4943,11 +4956,15 @@ create or replace function public.qr_rewards(p_user text) returns jsonb language
 $$;
 
 -- The phone added these rewards: they are never handed out again.
-create or replace function public.qr_rewards_ack(p_user text, p_ids uuid[]) returns jsonb language plpgsql as $$
+-- `p_ids` is a JSON array of reward ids (JSON rather than uuid[] so every caller, PostgREST or not, can send it).
+drop function if exists public.qr_rewards_ack(text, uuid[]);
+create or replace function public.qr_rewards_ack(p_user text, p_ids jsonb) returns jsonb language plpgsql as $$
 declare
   n integer;
 begin
-  update public.quiz_room_rewards set claimed_at = now() where user_id = p_user and id = any (coalesce(p_ids, '{}')) and claimed_at is null;
+  update public.quiz_room_rewards set claimed_at = now()
+   where user_id = p_user and claimed_at is null
+     and id::text in (select jsonb_array_elements_text(case when jsonb_typeof(p_ids) = 'array' then p_ids else '[]'::jsonb end));
   get diagnostics n = row_count;
   return jsonb_build_object('ok', true, 'claimed', n);
 end;

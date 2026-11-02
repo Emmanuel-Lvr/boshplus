@@ -7,6 +7,7 @@ import type {
   ExploreFilters,
   GameDetail,
   HistoryGame,
+  LiveStats,
   NewRoomInput,
   QuickMatchInput,
   RematchKind,
@@ -60,6 +61,7 @@ export interface QuizRoomApi {
   explore(filters: ExploreFilters): Promise<{ rooms: RoomCard[]; offsetMs: number }>;
   peek(code: string): Promise<RoomPeek>;
   mine(): Promise<{ id: string; status: string; name: string } | null>;
+  live(): Promise<LiveStats>;
   history(): Promise<HistoryGame[]>;
   game(session: string): Promise<GameDetail>;
   rewards(): Promise<RewardsSummary>;
@@ -142,6 +144,7 @@ export function createQuizRoomApi(getToken: () => Promise<string | null> = curre
     },
     peek: async (code) => (await get(q({ view: 'peek', code }))).data.room as RoomPeek,
     mine: async () => (await get('view=mine')).data.room ?? null,
+    live: async () => (await get('view=live')).data as LiveStats,
     history: async () => (await get('view=history')).data.games ?? [],
     game: async (session) => (await get(q({ view: 'game', session }))).data.game as GameDetail,
     rewards: async () => (await get('view=rewards')).data as RewardsSummary,
