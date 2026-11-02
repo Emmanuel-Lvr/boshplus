@@ -219,14 +219,15 @@ export default function ProfileScreen() {
             </Text>
             <View className="flex-row gap-2 pt-1">
               {badges.map((b) => (
-                <View key={b.label} accessible accessibilityLabel={`${b.label}. ${b.status}`} className="flex-1 items-center gap-1" style={{ opacity: b.locked ? 0.75 : 1 }}>
-                  <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: b.bg, boxShadow: `0 3px 0 0 ${b.edge}` }}>
+                // Only the tile is dimmed while locked: the name and the progress stay readable (4.5:1).
+                <View key={b.label} accessible accessibilityLabel={`${b.label}. ${b.status}`} className="flex-1 items-center gap-1">
+                  <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: b.bg, boxShadow: `0 3px 0 0 ${b.edge}`, opacity: b.locked ? 0.75 : 1 }}>
                     <Icon name={b.icon} size={26} color={b.fg} />
                   </View>
-                  <Text variant="label-sm" weight="700" className="mt-1 text-center" style={{ lineHeight: 14, color: b.locked ? colors.outline : colors['on-surface'] }}>
+                  <Text variant="label-sm" weight="700" className="mt-1 text-center" style={{ lineHeight: 15, color: b.locked ? colors['on-surface-variant'] : colors['on-surface'] }}>
                     {b.label}
                   </Text>
-                  <Text variant="label-sm" weight="900" style={{ fontSize: 10, color: b.statusColor }}>
+                  <Text variant="label-sm" weight="900" style={{ fontSize: 12, color: b.statusColor }}>
                     {b.status}
                   </Text>
                 </View>

@@ -11,19 +11,13 @@ import { PressScale, Reveal } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
-import { getActiveCourse } from '@/content';
 import { resolveMistakes } from '@/data/mistakes';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { dayKey } from '@/lib/progress';
-import { revisionDeck } from '@/srs/deck';
-import { buildQueue } from '@/srs/schedule';
+import { useRevisionSummary } from '@/srs/summary';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
-import { useQuestionBank } from '@/store/question-bank';
-import { useRevisionStore } from '@/store/revision';
-import { useSettingsStore } from '@/store/settings';
-import { useProgress, useUserStore } from '@/store/user';
+import { useProgress } from '@/store/user';
 import { colors, game, shadowSm } from '@/theme';
 
 /** One thing that is due, with its count chip: the whole row opens it. */
@@ -83,16 +77,7 @@ export default function PracticeScreen() {
   const info = pathInfo(profile.path);
   const mistakeItems = useMistakesStore((m) => m.items);
   // Revision cards come from the lessons finished; what is due depends on how each card was answered.
-  const lessonsDone = useUserStore((s) => s.lessonsDone);
-  const cardStates = useRevisionStore((s) => s.cards);
-  const banks = useQuestionBank((s) => s.banks);
-  const language = useSettingsStore((s) => s.language);
-  const revision = useMemo(() => {
-    const course = getActiveCourse(profile.path, profile.subjects);
-    const cards = course ? revisionDeck({ course, path: profile.path, language, doneLessonIds: lessonsDone, banks, scheduled: cardStates }) : [];
-    const q = buildQueue(cards, cardStates, dayKey());
-    return { total: cards.length, due: q.dueTotal, fresh: q.fresh.length };
-  }, [profile.path, profile.subjects, language, lessonsDone, cardStates, banks]);
+  const revision = useRevisionSummary();
   const { mistakeCount, weakest } = useMemo(() => {
     const entries = resolveMistakes(profile.path, mistakeItems);
     const counts = new Map<string, number>();

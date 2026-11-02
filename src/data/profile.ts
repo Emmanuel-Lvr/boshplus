@@ -93,7 +93,7 @@ export function badgeList(p: Progress) {
       fg: earned ? b.fg : colors.outline,
       edge: earned ? b.edge : colors['outline-variant'],
       status: earned ? 'EARNED' : `${value(p)}/${target}`,
-      statusColor: earned ? liftOnDark('#775a00') : colors.outline,
+      statusColor: earned ? liftOnDark('#775a00') : colors['on-surface-variant'],
       locked: !earned,
     };
   }).sort((a, b) => Number(a.locked) - Number(b.locked));
