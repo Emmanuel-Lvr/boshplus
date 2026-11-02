@@ -1,4 +1,5 @@
 import type { AcademicPath } from '@/academic/types';
+import { t } from '@/i18n';
 
 import { LibraryError, type LibraryApi, type LibraryPaper } from './api';
 import type { LibraryDb, LocalPaper, QueueItem } from './db';
@@ -81,21 +82,21 @@ export function describeFailure(error: unknown): { message: string; retryable: b
   if (error instanceof LibraryError) {
     switch (error.code) {
       case 'premium_required':
-        return { message: 'This paper is part of Premium.', retryable: false };
+        return { message: t('library.fail.premium'), retryable: false };
       case 'not_found':
-        return { message: 'This paper is no longer in the library.', retryable: false };
+        return { message: t('library.fail.notFound'), retryable: false };
       case 'unauthorized':
-        return { message: 'Please sign in again, then retry.', retryable: false };
+        return { message: t('library.fail.signIn'), retryable: false };
       case 'offline':
-        return { message: 'Waiting for a connection.', retryable: true };
+        return { message: t('library.fail.offline'), retryable: true };
       case 'rate_limited':
-        return { message: 'Too many downloads at once. It will try again shortly.', retryable: true };
+        return { message: t('library.fail.rateLimited'), retryable: true };
       default:
-        return { message: error.status >= 500 ? 'The library is busy. It will try again shortly.' : error.message, retryable: error.status >= 500 };
+        return { message: error.status >= 500 ? t('library.fail.busy') : error.message, retryable: error.status >= 500 };
     }
   }
-  if (error instanceof Error && error.name === 'AbortError') return { message: 'Cancelled.', retryable: false };
-  return { message: 'The download stopped. It will try again shortly.', retryable: true };
+  if (error instanceof Error && error.name === 'AbortError') return { message: t('library.fail.cancelled'), retryable: false };
+  return { message: t('library.fail.stopped'), retryable: true };
 }
 
 export function createDownloadManager(deps: ManagerDeps) {
@@ -175,7 +176,7 @@ export function createDownloadManager(deps: ManagerDeps) {
           const { message, retryable } = describeFailure(error);
           const delay = RETRY_DELAYS_MS[item.attempts];
           const retryAt = retryable && delay !== undefined ? now() + delay : null;
-          await db.markFailed(item.paper.id, retryable && retryAt === null ? 'Could not download. Check your connection and retry.' : message, retryable, retryAt);
+          await db.markFailed(item.paper.id, retryable && retryAt === null ? t('library.fail.retry') : message, retryable, retryAt);
         }
       } finally {
         active = null;

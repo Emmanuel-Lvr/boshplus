@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import type { HndQuestion, PaperSummary } from '@/hnd/api';
+import { useT, type Translate } from '@/i18n';
 import { plainMaths } from '@/lib/maths-text';
 import { usePremium } from '@/premium/store';
 import { colors } from '@/theme';
@@ -22,12 +23,13 @@ import { colors } from '@/theme';
 /** Stitch flow header: a square back button, title and subtitle, and the Premium pill when the student has it. */
 export function HndHeader({ title, subtitle, onBack }: { title: string; subtitle: string; onBack: () => void }) {
   const premium = usePremium();
+  const t = useT();
   return (
     <View className="flex-row items-center justify-between gap-2">
       <View className="min-w-0 flex-1 flex-row items-center gap-space-sm">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t('tutor.back')}
           onPress={onBack}
           className="h-10 w-10 items-center justify-center rounded-xl bg-surface-container active:translate-y-[3px]"
           style={{ boxShadow: '0 3px 0 0 #c5c5d9' }}
@@ -118,11 +120,11 @@ export function SubjectTile({ subject, size = 48 }: { subject: string | null; si
 
 /* ------------------------------------------------------------------------------------------------ paper card */
 
-const hours = (p: Pick<PaperSummary, 'duration' | 'durationMinutes'>) => {
+const hours = (p: Pick<PaperSummary, 'duration' | 'durationMinutes'>, t: Translate) => {
   if (p.durationMinutes) {
     const h = Math.floor(p.durationMinutes / 60);
     const m = p.durationMinutes % 60;
-    return h ? `${h} hour${h > 1 ? 's' : ''}${m ? ` ${m} min` : ''}` : `${m} min`;
+    return h ? `${h > 1 ? t('hnd.hours', { n: h }) : t('hnd.hourOne')}${m ? ` ${m} min` : ''}` : `${m} min`;
   }
   return p.duration;
 };
@@ -148,10 +150,12 @@ export function MetaRow({ items }: { items: (string | null | undefined)[] }) {
 }
 
 export function PaperCard({ paper, onPress }: { paper: PaperSummary; onPress: () => void }) {
+  const t = useT();
+  const subject = paper.subject ?? t('hnd.paper');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`HND ${paper.year ?? ''} ${paper.subject ?? 'paper'}, ${paper.questionCount} questions`}
+      accessibilityLabel={t('hnd.cardA11y', { year: paper.year ?? '', subject, n: paper.questionCount })}
       onPress={onPress}
       className="rounded-[20px] bg-surface-container-lowest p-space-md active:translate-y-[3px]"
       style={{ boxShadow: '0 4px 0 0 #e2dfff' }}
@@ -160,9 +164,9 @@ export function PaperCard({ paper, onPress }: { paper: PaperSummary; onPress: ()
         <SubjectTile subject={paper.subject} />
         <View className="min-w-0 flex-1">
           <Text variant="headline-sm" className="text-on-surface" numberOfLines={2}>
-            HND {paper.year ?? ''} · {paper.subject ?? 'Paper'}
+            HND {paper.year ?? ''} · {subject}
           </Text>
-          <MetaRow items={[`${paper.questionCount} questions`, hours(paper), paper.paperNumber ? `Paper ${paper.paperNumber}` : null]} />
+          <MetaRow items={[t('hnd.questionCount', { n: paper.questionCount }), hours(paper, t), paper.paperNumber ? t('library.paperN', { n: paper.paperNumber }) : null]} />
         </View>
         <View className="h-8 w-8 items-center justify-center rounded-full bg-surface-container-low">
           <Icon name="chevron_right" size={20} color={colors['on-surface-variant']} />
@@ -183,7 +187,8 @@ const marksText = (t: string) => plainMaths(t.includes('\\') && !t.includes('$')
 const longMarks = (part: Part) => (part.marksText?.length ?? 0) > 18;
 
 function Marks({ part, small }: { part: Part; small?: boolean }) {
-  const text = (part.marksText ? marksText(part.marksText) : null) ?? (part.marks != null ? `(${part.marks} mark${part.marks === 1 ? '' : 's'})` : null);
+  const t = useT();
+  const text = (part.marksText ? marksText(part.marksText) : null) ?? (part.marks != null ? (part.marks === 1 ? t('hnd.markOne', { n: 1 }) : t('hnd.marks', { n: part.marks })) : null);
   if (!text) return null;
   return (
     <Text variant={small ? 'body-md' : 'headline-sm'} weight="700" className="shrink-0 text-on-surface" style={small ? undefined : { fontSize: 15 }}>
@@ -193,6 +198,7 @@ function Marks({ part, small }: { part: Part; small?: boolean }) {
 }
 
 function Body({ part }: { part: Part }) {
+  const t = useT();
   return (
     <>
       {part.options.length ? (
@@ -231,12 +237,12 @@ function Body({ part }: { part: Part }) {
               {f.caption}
             </Text>
           ) : null}
-          <Image source={{ uri: f.url }} contentFit="contain" style={{ width: '100%', height: 150, backgroundColor: '#fff', borderRadius: 8 }} accessibilityLabel={f.caption ?? 'Figure from the paper'} />
+          <Image source={{ uri: f.url }} contentFit="contain" style={{ width: '100%', height: 150, backgroundColor: '#fff', borderRadius: 8 }} accessibilityLabel={f.caption ?? t('hnd.figureA11y')} />
         </View>
       ))}
       {part.figures > part.figureImages.length ? (
         <Text variant="body-sm" className="mt-1 italic text-on-surface-variant">
-          {part.figures - part.figureImages.length === 1 ? '1 figure' : `${part.figures - part.figureImages.length} figures`} in the PDF
+          {part.figures - part.figureImages.length === 1 ? t('hnd.figureOne') : t('hnd.figures', { n: part.figures - part.figureImages.length })}
         </Text>
       ) : null}
       {part.parts.length ? (
@@ -269,9 +275,10 @@ function Body({ part }: { part: Part }) {
 
 /** A question as a card with its tick box (Stitch Paper Detail). `source` adds where it comes from (search results). */
 export function QuestionCard({ q, checked, onToggle, source }: { q: HndQuestion; checked: boolean; onToggle: () => void; source?: string }) {
+  const t = useT();
   return (
     <View className="flex-row items-start gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: '0 3px 0 0 #e2dfff' }}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={`Choose question ${q.number}`} onPress={onToggle} hitSlop={10} className="h-12 w-10 items-center pt-0.5">
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={t('hnd.choose', { n: q.number })} onPress={onToggle} hitSlop={10} className="h-12 w-10 items-center pt-0.5">
         <View
           className={`h-7 w-7 items-center justify-center rounded-lg ${checked ? 'bg-tertiary' : 'bg-surface-container-high'}`}
           style={{ boxShadow: `0 2px 0 0 ${checked ? '#4f00d0' : '#c5c5d9'}` }}
@@ -306,6 +313,7 @@ export function QuestionCard({ q, checked, onToggle, source }: { q: HndQuestion;
 /* ------------------------------------------------------------------------------------------------ selection bar */
 
 export function SelectionBar({ count, papers, onClear, onMake }: { count: number; papers: number; onClear: () => void; onMake: () => void }) {
+  const t = useT();
   return (
     <View className="mx-margin flex-row items-center justify-between gap-space-sm rounded-2xl bg-surface-container-lowest px-space-md py-space-sm" style={{ boxShadow: '0 -8px 20px rgba(25,25,48,0.08), 0 3px 0 0 #e2dfff' }}>
       <View className="min-w-0 flex-1 flex-row items-center gap-space-xs">
@@ -314,16 +322,16 @@ export function SelectionBar({ count, papers, onClear, onMake }: { count: number
         </View>
         <View className="min-w-0 flex-1">
           <Text variant="label-md" weight="700" className="text-on-surface" numberOfLines={1}>
-            {count} question{count === 1 ? '' : 's'} chosen{papers > 1 ? ` from ${papers} papers` : ''}
+            {count === 1 ? t('hnd.chosenOne') : papers > 1 ? t('hnd.chosenFrom', { n: count, papers }) : t('hnd.chosen', { n: count })}
           </Text>
           <Pressable accessibilityRole="button" onPress={onClear} hitSlop={8}>
             <Text variant="label-sm" weight="700" className="text-primary">
-              Clear
+              {t('hnd.clear')}
             </Text>
           </Pressable>
         </View>
       </View>
-      <TactileButton label={`Make PDF (${count})`} size="sm" bgColor={colors.tertiary} edgeColor="#4f00d0" flex onPress={onMake} />
+      <TactileButton label={t('hnd.makePdf', { n: count })} size="sm" bgColor={colors.tertiary} edgeColor="#4f00d0" flex onPress={onMake} />
     </View>
   );
 }
@@ -331,8 +339,9 @@ export function SelectionBar({ count, papers, onClear, onMake }: { count: number
 /* ------------------------------------------------------------------------------------------------ states */
 
 export function SkeletonCards() {
+  const t = useT();
   return (
-    <View className="gap-3" accessibilityLabel="Loading papers">
+    <View className="gap-3" accessibilityLabel={t('hnd.loadingPapers')}>
       {[0, 1, 2].map((i) => (
         <View key={i} className="rounded-[20px] bg-surface-container-lowest p-space-md" style={{ boxShadow: '0 4px 0 0 #e2dfff' }}>
           <View className="flex-row items-center gap-3">

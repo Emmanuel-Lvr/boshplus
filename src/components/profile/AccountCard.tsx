@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 
 import { deleteAccount, logOut } from '@/auth/accountActions';
 import { ActionRow, Group, InfoRow, ToggleRow } from '@/components/settings/SettingsParts';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { useSettingsStore } from '@/store/settings';
 import { useTutorStore } from '@/store/tutor';
@@ -31,6 +32,7 @@ const hasChats = () => Object.values(useTutorStore.getState().chats).some((list)
 /** The signed-in student's account: how safe their progress is, the chat backup, logging out, and deleting everything. */
 export function AccountCard() {
   const { user } = useUser();
+  const t = useT();
   const email = useUserStore((s) => s.email) ?? user?.primaryEmailAddress?.emailAddress ?? null;
   const syncChats = useSettingsStore((s) => s.syncChats);
   const status = useSyncStore((s) => s.status);
@@ -47,12 +49,12 @@ export function AccountCard() {
     setBusy(false);
     if (outcome === 'not-saved') {
       haptic.warning();
-      Alert.alert('Your latest progress is not backed up', 'You may be offline, or the backup did not work. If you log out now, what you did since the last backup will be lost from your account.', [
-        { text: 'Stay logged in', style: 'cancel' },
-        { text: 'Log out anyway', style: 'destructive', onPress: () => void runLogOut(true) },
+      Alert.alert(t('account.notSavedTitle'), t('account.notSavedBody'), [
+        { text: t('account.stayLoggedIn'), style: 'cancel' },
+        { text: t('account.logOutAnyway'), style: 'destructive', onPress: () => void runLogOut(true) },
       ]);
     } else if (outcome === 'failed') {
-      Alert.alert('Could not log out', 'Please try again.');
+      Alert.alert(t('account.logOutFailed'), t('account.tryAgain'));
     }
   };
 
@@ -60,13 +62,11 @@ export function AccountCard() {
     haptic.warning();
     const chatsStayHere = hasChats() && !syncChats;
     Alert.alert(
-      'Log out?',
-      chatsStayHere
-        ? 'Your progress is saved to your account. Your AI chats are only on this phone, so they will be deleted when you log out. Turn on "Back up my chats" first to keep them.'
-        : 'Your progress is saved to your account. Log back in on any phone to continue.',
+      t('account.logOutTitle'),
+      chatsStayHere ? t('account.logOutChats') : t('account.logOutBody'),
       [
-        { text: 'Stay', style: 'cancel' },
-        { text: 'Log out', style: 'destructive', onPress: () => void runLogOut(false) },
+        { text: t('account.stay'), style: 'cancel' },
+        { text: t('account.logOut'), style: 'destructive', onPress: () => void runLogOut(false) },
       ],
     );
   };
@@ -76,30 +76,31 @@ export function AccountCard() {
     const outcome = await deleteAccount({ deleteLogin: user ? () => user.delete() : undefined });
     setBusy(false);
     if (!outcome.ok) {
-      Alert.alert(outcome.reason === 'offline' ? 'No connection' : 'Could not delete your account', outcome.reason === 'offline' ? 'Connect to the internet and try again. Nothing was deleted.' : 'Nothing was deleted. Please try again in a moment.');
+      const offline = outcome.reason === 'offline';
+      Alert.alert(offline ? t('account.noConnection') : t('account.deleteFailed'), offline ? t('account.deleteOffline') : t('account.deleteRetry'));
     } else if (outcome.loginRemoved) {
-      Alert.alert('Account deleted', 'Your account and everything saved in it have been deleted.');
+      Alert.alert(t('account.deleted'), t('account.deletedBody'));
     } else {
-      Alert.alert('Your data is deleted', 'Everything saved in your account has been deleted. Your login (email address) could not be removed automatically; contact support to have it removed too.');
+      Alert.alert(t('account.dataDeleted'), t('account.dataDeletedBody'));
     }
   };
 
   const confirmDelete = () => {
     haptic.warning();
-    Alert.alert('Delete your account?', 'This permanently deletes your account and all your progress, mistakes and backed-up chats, from our servers and from this phone. This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete my account', style: 'destructive', onPress: () => void runDelete() },
+    Alert.alert(t('account.deleteTitle'), t('account.deleteBody'), [
+      { text: t('account.cancel'), style: 'cancel' },
+      { text: t('account.delete'), style: 'destructive', onPress: () => void runDelete() },
     ]);
   };
 
   return (
     <>
-      <Group label="Backup" note="Your progress is saved to your account, so it comes with you to a new phone." index={0}>
-        {email ? <InfoRow title="Signed in as" value={email} /> : null}
+      <Group label={t('account.backup')} note={t('account.backupNote')} index={0}>
+        {email ? <InfoRow title={t('account.signedInAs')} value={email} /> : null}
         <ActionRow
           icon={problem ? 'cloud_off' : working ? 'cloud_sync' : 'cloud_done'}
-          title="Back up now"
-          detail={describeBackup(status, lastSyncedAt, now)}
+          title={t('account.backUpNow')}
+          detail={describeBackup(status, lastSyncedAt, now, t)}
           disabled={working}
           onPress={() => {
             haptic.tap();
@@ -109,19 +110,19 @@ export function AccountCard() {
         <ToggleRow
           icon="chat"
           tone="tertiary"
-          title="Back up my chats"
-          help="Keeps your Professor Ollie chats in your account so they come with you to a new phone. Chats can hold personal details, so this stays off unless you turn it on."
+          title={t('account.backUpChats')}
+          help={t('account.backUpChatsHelp')}
           value={syncChats}
           onChange={(value) => useSettingsStore.getState().setSyncChats(value)}
         />
       </Group>
 
-      <Group label="Session" index={1}>
-        <ActionRow icon="logout" title={busy ? 'Please wait...' : 'Log out'} disabled={busy} onPress={confirmLogOut} />
+      <Group label={t('account.session')} index={1}>
+        <ActionRow icon="logout" title={busy ? t('account.wait') : t('account.logOut')} disabled={busy} onPress={confirmLogOut} />
       </Group>
 
-      <Group label="Danger zone" note="Deleting removes your account and everything saved in it, from our servers and from this phone. This cannot be undone." index={2}>
-        <ActionRow icon="delete_forever" title="Delete my account" danger disabled={busy} onPress={confirmDelete} />
+      <Group label={t('account.danger')} note={t('account.dangerNote')} index={2}>
+        <ActionRow icon="delete_forever" title={t('account.delete')} danger disabled={busy} onPress={confirmDelete} />
       </Group>
     </>
   );

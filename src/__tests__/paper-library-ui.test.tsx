@@ -8,6 +8,7 @@ import type { LocalPaper, QueueItem } from '@/library/db';
 import { canRead, rowState } from '@/library/state';
 import { usePremiumStore } from '@/premium/store';
 import { useAcademicStore } from '@/store/academic';
+import { useSettingsStore } from '@/store/settings';
 
 // All papers here are SYNTHETIC test data.
 
@@ -114,6 +115,7 @@ afterEach(() => {
   act(() => tree?.unmount());
   tree = null;
   jest.useRealTimers();
+  useSettingsStore.setState({ language: 'en' });
 });
 
 describe('the library screen', () => {
@@ -128,6 +130,19 @@ describe('the library screen', () => {
     expect(t).toContain('SYNTHETIC pp_free_1');
     expect(t).toContain('SYNTHETIC premium');
     expect(t).toContain('More papers');
+  });
+
+  it('is in French when the app is in French, down to each paper\'s line and button', async () => {
+    useSettingsStore.setState({ language: 'fr' });
+    await act(async () => {
+      tree = create(<LibraryScreen />);
+    });
+    await flush();
+    const t = texts(tree!.root);
+    for (const french of ['Anciennes épreuves', 'Bibliothèque', 'Sur ce téléphone', 'Toutes les matières', 'Année :', 'Les plus récentes d’abord', 'Plus d’épreuves', 'Premium']) expect(t).toContain(french);
+    expect(t.some((line) => line.includes('Mathematics 0570 · Épreuve 1 · June 2099'))).toBe(true);
+    expect(byLabel(tree!.root, 'Télécharger').length).toBeGreaterThan(0);
+    for (const english of ['Past exam papers', 'Library', 'On this phone', 'All subjects', 'Year:', 'Newest first', 'More papers']) expect(t).not.toContain(english);
   });
 
   it('downloads a free paper, and sends a free student to Premium for a Premium one', async () => {

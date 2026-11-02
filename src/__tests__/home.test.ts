@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { getActiveCourse } from '@/content';
 import { dailyChallengeFor, examDaysLeft, firstSentence, heroFor, hrefKey, levelTitle, missionTasks, nextStepFor, recommendationsFor, resetLabel, resumeFor, streakNote, type HomeHref } from '@/data/home';
 import type { PastPaper } from '@/data/past-questions';
+import { translate } from '@/i18n';
 import { useAiPapers } from '@/store/ai-papers';
+
+const fr = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate('fr', key, vars);
 
 // Wednesday 7 October 2026, mid-afternoon.
 const NOW = new Date(2026, 9, 7, 15, 0, 0);
@@ -285,5 +288,26 @@ describe('nextStepFor', () => {
   it("puts the next item of today's study plan first, with the day's minutes as its progress", () => {
     const plan = { item: { kind: 'review' as const, subjectId: null, subject: null, minutes: 10 }, label: 'Review cards', href: { pathname: '/revise' }, studied: 15, target: 60 };
     expect(nextStepFor({ ...base, tasks: quests(0, 0), plan })).toMatchObject({ kind: 'plan', title: 'Review cards', progress: 25, progressLabel: '15 / 60 min today', href: { pathname: '/revise' } });
+  });
+});
+
+describe('in French', () => {
+  it('words the quests, Ollie and the next step in the language it is given, and English by default', () => {
+    const tasks = missionTasks({ xp: 0, questions: 3, lessons: 0 }, true, true, { streak: 4, goal: 10, t: fr });
+    expect(tasks.map((task) => task.title)).toEqual(['Termine 1 leçon', 'Réponds à 10 questions', 'Protège ta flamme de 4 jours']);
+    expect(tasks[1].detail).toBe('Encore 7');
+    expect(tasks[2].status).toEqual({ kind: 'done', statusLabel: 'C’est bon' });
+    expect(heroFor({ streak: 4, longestStreak: 4, activeToday: true, hasLessons: true, tasks }, fr)).toMatchObject({ badge: 'Sur ta lancée', message: 'Bon début ! Encore 2 quêtes aujourd’hui.' });
+    expect(streakNote(0, false, fr)).toBe('Commence aujourd’hui');
+    expect(dailyChallengeFor({ path: 'GCE_AL', subjects: ['al-math'] }, 30, fr)).toMatchObject({ title: '10 questions · Entraînement varié', description: expect.stringContaining('tes 30 questions du jour') });
+    const step = nextStepFor({ tasks, lesson: null, lessonsDone: 0, goal: 10, answered: 3, pathShort: 'GCE A/L', plan: null, due: 0, mistakeCount: 0 }, fr);
+    expect(step).toMatchObject({ tag: 'Entraînement du jour · GCE A/L', title: 'Réponds à 7 questions de plus', reward: 'Jusqu’à +70 XP', cta: 'Répondre aux questions' });
+    expect(missionTasks(undefined, false, false)[0].title).toBe('Answer 10 practice questions');
+  });
+
+  it('names the mistakes card and the lesson card in French', () => {
+    expect(recommendationsFor({ path: 'GCE_AL', doneIds: [], scores: {}, subjectIds: [], best: {}, mistakeCount: 3, t: fr })[0]).toMatchObject({ subject: 'Erreurs', tag: 'Points faibles', title: 'Corrige tes 3 erreurs' });
+    const course = getActiveCourse('GCE_AL', ['al-math'])!;
+    expect(resumeFor(course, [], fr)).toMatchObject({ cta: 'Continuer', subtitle: expect.stringMatching(/ · Leçon 1 sur \d+$/) });
   });
 });
