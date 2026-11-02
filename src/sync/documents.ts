@@ -8,6 +8,7 @@ import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
 import { MAX_INTERVAL, MIN_EASE, type CardState } from '@/srs/schedule';
 import { useRevisionStore } from '@/store/revision';
+import { useQuizRoomPrefs } from '@/rooms/quiz/store';
 import { useRoomStats } from '@/rooms/store';
 import { KEEP_DAYS, MAX_DAY_MINUTES, MAX_NOTE, useStudyLog, type StudyDay } from '@/store/studyLog';
 import { useTopicPractice } from '@/store/topicPractice';
@@ -341,6 +342,8 @@ export function wipeLocalAccountData(): void {
   useTopicPractice.getState().reset();
   // And the minutes they focused in study rooms.
   useRoomStats.getState().reset();
+  // Quiz battles: the flag choice and the rewards this phone already added.
+  useQuizRoomPrefs.getState().reset();
   // Which replies a student has looked at is theirs too.
   useSeenStore.getState().reset();
   // Downloaded past papers (Premium ones among them) belong to the account too.

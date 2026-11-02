@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'quizRoom' | 'quizRoomAi' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -37,6 +37,10 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   forumWrite: { perMinute: 4, perDay: 40 },
   // A study room is polled every few seconds by each member (the poll is also how a phone says it is here), so it needs room.
   room: { perMinute: 40, perDay: 8000 },
+  // A quiz battle is read about once a second during a question (the server keeps the time), so it needs more room still.
+  quizRoom: { perMinute: 150, perDay: 30000 },
+  // A quiz room whose questions Professor Ollie writes: two model requests per room (see practice).
+  quizRoomAi: { perMinute: 3, perDay: 20 },
   // Browsing the HND past-question bank: filter chips and pages of results, no AI.
   hnd: { perMinute: 60, perDay: 3000 },
   // An HND PDF is typeset on our PDF service (CPU and storage, no AI): a few at a time.
@@ -48,7 +52,7 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
 };
 
 /** Kinds that cost us no AI request, so they do not count towards the global AI budget. */
-const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room', 'hnd', 'hndPdf', 'papers', 'paperDownload'];
+const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room', 'quizRoom', 'hnd', 'hndPdf', 'papers', 'paperDownload'];
 
 /** Requests allowed across all students per day; keeps a bug or an attack from running up a bill. */
 const GLOBAL_DAILY_BUDGET = Number(process.env.AI_DAILY_BUDGET ?? 20000);
