@@ -12,7 +12,7 @@ import { useT } from '@/i18n';
 import { subjectName } from '@/rooms/quiz/bank';
 import { quizRoomApi } from '@/rooms/quiz/api';
 import type { GameDetail, GameQuestion } from '@/rooms/quiz/types';
-import { colors, game } from '@/theme';
+import { colors, game, isDark } from '@/theme';
 
 const LETTERS = 'ABCDEF';
 
@@ -140,7 +140,7 @@ function QuestionReview({ q }: { q: GameQuestion }) {
             accessible
             accessibilityLabel={`${LETTERS[i]}: ${o}${isRight ? `, ${t('qr.correctAnswer')}` : ''}${mine ? `, ${t('qr.yourAnswer')}` : ''}`}
             className="min-h-[44px] flex-row items-center gap-2 rounded-xl px-3 py-2"
-            style={{ backgroundColor: isRight ? colors['secondary-fixed'] : mine ? '#ffe4ea' : colors['surface-container'] }}
+            style={{ backgroundColor: isRight ? (isDark() ? '#10281a' : '#eafaf1') : mine ? (isDark() ? '#2a1219' : '#ffe4ea') : colors['surface-container'] }}
           >
             <Text variant="label-md" weight="900">
               {LETTERS[i]}
@@ -148,7 +148,7 @@ function QuestionReview({ q }: { q: GameQuestion }) {
             <Text variant="body-sm" weight="700" className="flex-1">
               {o}
             </Text>
-            {isRight ? <Icon name="check" size={18} color={colors['on-secondary-fixed']} /> : mine ? <Icon name="close" size={18} color="#9f1239" /> : null}
+            {isRight ? <Icon name="check" size={18} color={game['mint-edge']} /> : mine ? <Icon name="close" size={18} color="#9f1239" /> : null}
           </View>
         );
       })}

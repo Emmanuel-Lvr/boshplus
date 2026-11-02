@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
 import { Chips, ToolScreen } from '@/components/studytools/parts';
@@ -34,6 +35,7 @@ export default function QuickMatch() {
   const remember = useQuizRoomPrefs((s) => s.setLastQuick);
   const profile = useAcademicStore((s) => s.profile);
   const appLanguage = useSettingsStore((s) => s.language);
+  const insets = useSafeAreaInsets();
 
   const [level, setLevel] = useState<RoomLevel>(last?.level ?? (profile?.path as RoomLevel | undefined) ?? 'GCE_OL');
   const subjects = useMemo(() => roomSubjects(level).filter((s) => s.official), [level]);
@@ -96,7 +98,7 @@ export default function QuickMatch() {
     const created = found?.match?.created === true;
     const room = found?.state.room;
     return (
-      <View className="flex-1 px-gutter pb-space-xl pt-16" style={{ backgroundColor: colors.hero }}>
+      <View className="flex-1 px-gutter" style={{ backgroundColor: colors.hero, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }}>
         <Text variant="label-md" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.85)' }}>
           {t('qr.quick')}
         </Text>

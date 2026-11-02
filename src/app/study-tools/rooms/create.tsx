@@ -306,9 +306,11 @@ export default function CreateRoom() {
               {visibility === 'private' ? (
                 <View className="gap-space-sm rounded-3xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
                   <SectionTitle>{t('qr.privateRoom')}</SectionTitle>
-                  <Text variant="body-sm" className="text-on-surface-variant">
-                    {t('qr.codeExplain')}
-                  </Text>
+                  {editing ? null : (
+                    <Text variant="body-sm" className="text-on-surface-variant">
+                      {t('qr.codeExplain')}
+                    </Text>
+                  )}
                   <Input label={t('qr.passwordOptional')} value={password} onChange={setPassword} placeholder={t('qr.passwordOptional')} max={PASSWORD_MAX} secure />
                   <View className="min-h-[52px] flex-row items-center gap-space-sm">
                     <View className="min-w-0 flex-1">

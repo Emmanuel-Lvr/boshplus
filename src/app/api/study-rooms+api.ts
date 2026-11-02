@@ -196,7 +196,7 @@ export async function POST(request: Request) {
         if (joined.refusal !== 'full') break;
       }
       // Nothing fits: a public waiting room of our own (the database looks once more, under a lock, before making it).
-      const s = parseSettings({ name: 'Quick Match', visibility: 'public', mode: 'classic', ...prefs, questionCount: 10, timePerQuestion: 20, maxPlayers: 8, source: 'official' }, { quick: true });
+      const s = parseSettings({ name: prefs.language === 'fr' ? 'Match rapide' : 'Quick Match', visibility: 'public', mode: 'classic', ...prefs, questionCount: 10, timePerQuestion: 20, maxPlayers: 8, source: 'official' }, { quick: true });
       if (failed(s)) return bad(s.error);
       const set = await questionsFor(s, seedOf(userId));
       if (set.questions.length === 0) return refuse('no_questions');

@@ -270,6 +270,19 @@ describe('the state machine', () => {
     assert.equal(last.room.status, 'locked');
   });
 
+  it('changes no score or rank while answers are locked: they move only at the reveal', async () => {
+    const s = await create();
+    await join('user_ben002', s.room.code);
+    await startGame('user_host01', s.room.id);
+    await answer('user_host01', s.room.id, 0, 1);
+    const locked = await answer('user_ben002', s.room.id, 0, 0);
+    assert.equal(locked.room.status, 'locked');
+    assert.deepEqual(locked.players.map((p) => [p.score, p.rank]), [[0, null], [0, null]]);
+    assert.equal(locked.reveal, null);
+    const shown = await stepTo('user_host01', s.room.id, 'results');
+    assert.ok(shown.players.find((p) => p.you).score >= 100);
+  });
+
   it('takes an answer in the grace after the end, and not after it', async () => {
     const s = await create();
     await join('user_ben002', s.room.code);
@@ -293,7 +306,7 @@ describe('the state machine', () => {
     await join('user_ben002', s.room.code);
     await startGame('user_host01', s.room.id);
     await answer('user_host01', s.room.id, 0, 1);
-    await step('user_host01', s.room.id); // locked
+    await stepTo('user_host01', s.room.id, 'results');
     const r = await one("select choice, response_ms, points from public.quiz_room_answers where user_id = 'user_ben002'");
     assert.deepEqual(r, { choice: null, response_ms: 20_000, points: 0 });
     const p = await one("select unanswered_count, wrong_count from public.quiz_room_players where user_id = 'user_ben002'");
@@ -354,7 +367,7 @@ describe('scoring and ranking', () => {
     await db.query(`update public.quiz_room_players set score = v.score, correct_count = v.c, total_response_ms = v.t
                       from (values ('user_host01', 300, 3, 9000), ('user_ben002', 300, 3, 7000), ('user_cy0003', 300, 2, 1000), ('user_dee004', 300, 3, 7000)) as v(u, score, c, t)
                      where user_id = v.u`);
-    await step('user_host01', s.room.id); // scored: nobody answered, so totals grow by 20 s each, ties stay ties
+    await stepTo('user_host01', s.room.id, 'results'); // scored: nobody answered, so totals grow by 20 s each, ties stay ties
     const ranks = Object.fromEntries((await db.query("select user_id, rank from public.quiz_room_players")).rows.map((r) => [r.user_id, r.rank]));
     assert.deepEqual(ranks, { user_ben002: 1, user_dee004: 1, user_host01: 3, user_cy0003: 4 });
   });

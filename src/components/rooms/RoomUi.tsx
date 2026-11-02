@@ -298,6 +298,7 @@ export function eventText(t: Translate, e: RoomEvent, players: Player[], youPid:
 /** Short messages that come and go at the top of the room (also read out by screen readers). */
 export function Toasts({ events, players, youPid }: { events: RoomEvent[]; players: Player[]; youPid: string | null }) {
   const t = useT();
+  const insets = useSafeAreaInsets();
   // Events up to this id have had their moment.
   const [hiddenUpTo, setHiddenUpTo] = useState(0);
   const shown = events
@@ -315,7 +316,7 @@ export function Toasts({ events, players, youPid }: { events: RoomEvent[]; playe
   }, [spoken, newest]);
   if (!shown.length) return null;
   return (
-    <View pointerEvents="none" className="absolute left-0 right-0 top-2 z-10 items-center gap-1.5 px-gutter">
+    <View pointerEvents="none" className="absolute left-0 right-0 z-10 items-center gap-1.5 px-gutter" style={{ top: insets.top + 8 }}>
       {shown.map((s) => (
         <Animated.View key={s.id} entering={FadeInDown.duration(220)} exiting={FadeOutUp.duration(200)} className="rounded-full px-4 py-2" style={{ backgroundColor: colors['inverse-surface'] }}>
           <Text variant="label-md" weight="800" style={{ color: colors['inverse-on-surface'] }}>

@@ -3290,6 +3290,9 @@ end $$;
 --
 --       waiting -> countdown (3, 2, 1, GO) -> question -> locked -> results -> next -> question ... -> finished
 --
+--   A question is scored when it moves from locked to results (the reveal), so nothing on screen changes while answers
+--   are locked.
+--
 --   (spec names: WAITING, COUNTDOWN, QUESTION_ACTIVE, ANSWER_LOCKED, QUESTION_RESULTS, NEXT_QUESTION, FINISHED; a room can
 --   also be `closed`: ended by its host, abandoned, or left without a host). Each phase ends at a time worked out from the
 --   previous phase's end, never from when somebody happened to poll, so a slow phone or a gap in polling changes nothing:
@@ -4041,10 +4044,12 @@ begin
       elsif r.status = 'countdown' then
         perform public.qr_start_question(p_room, 0, r.phase_ends_at);
       elsif r.status = 'question' then
-        perform public.qr_score(p_room);
         update public.quiz_rooms set status = 'locked', phase_ends_at = r.phase_ends_at + public.qr_ms(public.qr_rule('lock_ms')), updated_at = now() where id = p_room;
         perform public.qr_emit(p_room, 'question_ended', jsonb_build_object('index', r.current_index));
       elsif r.status = 'locked' then
+        -- Scored at the reveal, not at the lock: a score that moved while answers are locked would tell a student
+        -- whether they were right before everyone sees the answer.
+        perform public.qr_score(p_room);
         update public.quiz_rooms set status = 'results', phase_ends_at = r.phase_ends_at + public.qr_ms(public.qr_rule('results_ms')), updated_at = now() where id = p_room;
         perform public.qr_emit(p_room, 'results_revealed', jsonb_build_object('index', r.current_index));
         perform public.qr_emit(p_room, 'leaderboard_updated', jsonb_build_object('index', r.current_index));

@@ -92,7 +92,7 @@ export default function StudyRoomsHome() {
             </Text>
             {data?.live ? (
               <View className="mt-2 flex-row flex-wrap gap-2">
-                <HeroPill icon="radio_button_checked" text={t('qr.liveRooms', { n: data.live.rooms })} dot={game.mint} />
+                <HeroPill icon="radio_button_checked" text={t(data.live.rooms === 1 ? 'qr.liveRoomsOne' : 'qr.liveRooms', { n: data.live.rooms })} dot={game.mint} />
                 {data.live.countries > 0 ? <HeroPill icon="public" text={t('qr.countries', { n: data.live.countries })} /> : null}
               </View>
             ) : account && !data ? (

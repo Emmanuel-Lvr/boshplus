@@ -11,9 +11,13 @@ import { useT } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
 import { movement, type Award, type Team } from '@/rooms/quiz/rules';
 import type { Player, Reveal, Standing } from '@/rooms/quiz/types';
-import { colors, game } from '@/theme';
+import { colors, game, isDark } from '@/theme';
 
 import { FlagPill, OllieLine } from './RoomUi';
+
+/** The light tint behind a right answer (the yellow `secondary-fixed` is for XP, not for "correct"). */
+const rightTint = () => (isDark() ? '#10281a' : '#eafaf1');
+const rightInk = () => (isDark() ? '#86efac' : '#15803d');
 
 /** The pieces of a quiz battle on screen: countdown, question, answers, reveal, leaderboard and podium. */
 
@@ -101,7 +105,7 @@ export function AnswerOption({ letter, text, state, disabled, onPress }: { lette
   const t = useT();
   const pop = usePop(state === 'correct' || state === 'chosen' ? state : null, 1.03);
   const border = state === 'correct' ? game['mint-edge'] : state === 'wrong' ? game['rose-edge'] : state === 'chosen' ? colors['primary-container'] : colors['outline-variant'];
-  const bg = state === 'correct' ? colors['secondary-fixed'] : state === 'chosen' ? colors['primary-fixed'] : colors['surface-container-lowest'];
+  const bg = state === 'correct' ? rightTint() : state === 'chosen' ? colors['primary-fixed'] : colors['surface-container-lowest'];
   const status = state === 'correct' ? t('qr.correctAnswer') : state === 'wrong' ? t('qr.yourAnswerWrong') : state === 'chosen' ? t('qr.yourAnswer') : '';
   return (
     <Animated.View style={pop}>
@@ -184,12 +188,12 @@ export function RevealCard({ reveal, options, spectator }: { reveal: Reveal; opt
       <Rise>
         <View
           className="gap-space-sm rounded-3xl p-space-md"
-          style={{ backgroundColor: right ? colors['secondary-fixed'] : colors['surface-container-lowest'], borderWidth: 2, borderColor: right ? game['mint-edge'] : colors['outline-variant'] }}
+          style={{ backgroundColor: right ? rightTint() : colors['surface-container-lowest'], borderWidth: 2, borderColor: right ? game['mint-edge'] : colors['outline-variant'] }}
         >
           <View className="flex-row items-center gap-space-sm">
             <Icon name={right ? 'check_circle' : 'lightbulb'} size={30} color={right ? game['mint-edge'] : colors.primary} />
             <View className="min-w-0 flex-1">
-              <Text variant="label-md" weight="900" className="uppercase tracking-wider" style={{ color: right ? colors['on-secondary-fixed'] : colors['on-surface-variant'] }}>
+              <Text variant="label-md" weight="900" className="uppercase tracking-wider" style={{ color: right ? rightInk() : colors['on-surface-variant'] }}>
                 {spectator || !y ? t('qr.correctAnswer') : y.choice === null ? t('qr.notAnswered') : right ? t('qr.youGotIt') : t('qr.notQuite')}
               </Text>
               <Text variant="headline-sm" weight="900">
@@ -307,7 +311,7 @@ function LeaderRow({ player: p }: { player: Player }) {
         {moveText ? (
           <View className="flex-row items-center gap-0.5">
             <Icon name={move === 'up' ? 'arrow_upward' : 'arrow_downward'} size={15} color={move === 'up' ? game['mint-edge'] : colors.error} />
-            <Text variant="label-md" weight="900" style={{ color: move === 'up' ? colors['on-secondary-fixed'] : colors.error }}>
+            <Text variant="label-md" weight="900" style={{ color: move === 'up' ? rightInk() : colors.error }}>
               {moveText}
             </Text>
           </View>
@@ -375,11 +379,14 @@ export function Podium({ standings, language }: { standings: Standing[]; languag
           </View>
         </PopIn>
       ) : null}
-      <View className="w-full items-center rounded-t-2xl pt-1" style={{ height, backgroundColor: fill }}>
-        <Text weight="900" style={{ fontSize: 28, lineHeight: 34, color: ink }} maxFontSizeMultiplier={1.1}>
-          {s ? place : ''}
-        </Text>
-      </View>
+      {/* No block for a place nobody took (a game of two has no third). */}
+      {s ? (
+        <View className="w-full items-center rounded-t-2xl pt-1" style={{ height, backgroundColor: fill }}>
+          <Text weight="900" style={{ fontSize: 28, lineHeight: 34, color: ink }} maxFontSizeMultiplier={1.1}>
+            {place}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
   return (
