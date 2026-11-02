@@ -8,14 +8,16 @@ import { Pill } from '@/components/ui/Pill';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useCountdown } from '@/hooks/use-countdown';
+import { useT } from '@/i18n';
 import { secondsUntilMidnight } from '@/data/home';
 import { colors } from '@/theme';
 
 /** The ticking clock is its own component, so each second re-renders this one line and not the whole Home screen. */
 function ChallengeTimer() {
+  const t = useT();
   const countdown = useCountdown(secondsUntilMidnight());
   return (
-    <View accessible accessibilityLabel={`New boss quiz in ${countdown}`} className="flex-row items-center gap-0.5">
+    <View accessible accessibilityLabel={t('home.boss.timer', { time: countdown })} className="flex-row items-center gap-0.5">
       <Icon name="timer" size={15} color={colors.tertiary} />
       <Text variant="label-md" weight="800" className="text-tertiary">
         {countdown}
@@ -31,18 +33,22 @@ export interface ChallengeCardProps {
   onAccept: () => void;
 }
 
-/** Today's mixed-practice quiz, dressed as a boss to beat: one row saying what it is and what it pays, and one button. */
+/**
+ * Today's mixed-practice quiz, dressed as a boss to beat: one row saying what it is and what it pays, and one button. The
+ * button is tinted, not filled: Up next above it holds Home's one filled call to action, and the boss is the daily extra.
+ */
 export function ChallengeCard({ title, xp, onAccept }: ChallengeCardProps) {
+  const t = useT();
   return (
     <Card lip={colors['tertiary-fixed-dim']} radius={24} className="gap-3 px-space-md py-3.5">
       <View className="flex-row items-center gap-3">
-        <Image source={images.boss} contentFit="contain" style={{ width: 64, height: 58 }} accessibilityLabel="Professor Ollie ready for the boss" />
+        <Image source={images.boss} contentFit="contain" style={{ width: 64, height: 58 }} accessibilityLabel={t('home.boss.art')} />
         <View className="min-w-0 flex-1 gap-1">
           <View className="flex-row flex-wrap items-center justify-between gap-1.5">
             <Pill
               icon="psychology"
               iconColor={colors['on-tertiary-fixed']}
-              label="Daily Boss Quiz"
+              label={t('home.boss.pill')}
               weight="900"
               uppercase
               className="gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1"
@@ -54,11 +60,21 @@ export function ChallengeCard({ title, xp, onAccept }: ChallengeCardProps) {
             {title}
           </Text>
           <Text variant="label-md" weight="700" className="text-on-surface-variant" style={{ fontSize: 12 }}>
-            {`Up to +${xp} XP · keeps your streak alive`}
+            {t('home.boss.reward', { xp })}
           </Text>
         </View>
       </View>
-      <TactileButton label="Take on the Boss" leadingIcon="swords" tone="tertiary" size="md" height={44} labelWeight="800" onPress={onAccept} />
+      <TactileButton
+        label={t('home.boss.cta')}
+        leadingIcon="swords"
+        tone="soft"
+        bgColor={colors['tertiary-fixed']}
+        fgColor={colors['on-tertiary-fixed']}
+        edgeColor={colors['tertiary-fixed-dim']}
+        size="md"
+        labelWeight="800"
+        onPress={onAccept}
+      />
     </Card>
   );
 }

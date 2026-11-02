@@ -13,9 +13,9 @@ import { haptic } from '@/lib/haptics';
 import { addDays, dayKey } from '@/lib/progress';
 import { heldFreezes } from '@/lib/streak-freeze';
 import { minutesOf } from '@/lib/study-time';
-import { dueCount, hasReport, reportLine, todayPlan, weeklyReport } from '@/lib/today';
+import { hasReport, reportLine, todayPlan, weeklyReport } from '@/lib/today';
+import { useRevisionSummary } from '@/srs/summary';
 import { useExamPlan } from '@/lib/useExamPlan';
-import { useRevisionStore } from '@/store/revision';
 import { minutesByDay, secOf, useStudyLog } from '@/store/studyLog';
 import { useUserStore } from '@/store/user';
 import { colors, liftOnDark } from '@/theme';
@@ -97,7 +97,7 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
   const t = useT();
   const days = useStudyLog((s) => s.days);
   const weeklyGoal = useStudyLog((s) => s.weeklyGoal);
-  const cards = useRevisionStore((s) => s.cards);
+  const due = useRevisionSummary().due;
   const today = dayKey();
   const frozenDays = useUserStore((s) => s.frozenDays);
   const freezes = useUserStore((s) => heldFreezes(s.freezesEarned, s.frozenDays));
@@ -105,7 +105,7 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
   // Shown until the student studies again: a freeze covered yesterday.
   const savedYesterday = frozenDays.includes(addDays(today, -1)) && lastActive !== today;
 
-  const plan = todayPlan({ minutesToday: minutesOf(secOf(days[today])), weeklyGoal, due: dueCount(cards, today), examDays: null });
+  const plan = todayPlan({ minutesToday: minutesOf(secOf(days[today])), weeklyGoal, due, examDays: null });
   const report = weeklyReport(today, minutesByDay(days), weeklyGoal);
   const last = reportLine(report, { up: t('today.up', { n: '{n}' }), down: t('today.down', { n: '{n}' }), same: t('today.same') });
   // With an exam date the link opens the study plan; without one, the study time.

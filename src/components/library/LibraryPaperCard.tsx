@@ -5,6 +5,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { examLabel } from '@/data/library';
+import { useT } from '@/i18n';
 import { getPaperSubject, type PastPaper } from '@/data/past-questions';
 import { formatBytes } from '@/lib/pdf';
 import { colors, subjects } from '@/theme';
@@ -33,6 +34,7 @@ const gold = () => ({ bg: colors['secondary-fixed'], fg: colors['on-secondary-fi
 
 /** One paper in the exam library: badges, title, progress, and the Practice / PDF actions. */
 export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pdf, downloadPct, downloadBytes, onPractice, onToggleSaved, onPdf, onMore }: LibraryPaperCardProps) {
+  const t = useT();
   const subject = getPaperSubject(paper);
   const accent = subjects[subject.key];
   const started = progress > 0;
@@ -54,18 +56,18 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
         <View className="flex-row items-center gap-1 rounded-md bg-tertiary-fixed px-2 py-1">
           {paper.ai ? <Icon name="auto_awesome" size={12} color={colors.tertiary} /> : null}
           <Text variant="label-sm" weight="900" className="text-tertiary" style={{ letterSpacing: 0.6 }}>
-            {paper.ai ? 'AI-WRITTEN' : String(paper.year)}
+            {paper.ai ? t('papers.aiWritten') : String(paper.year)}
           </Text>
         </View>
         <Text variant="label-sm" weight="800" numberOfLines={1} className="flex-1 text-on-surface-variant" style={{ letterSpacing: 0.4 }}>
           {paper.label}
         </Text>
         {pdf === 'downloaded' ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={onMore} hitSlop={8} className="h-8 w-8 items-center justify-center">
+          <Pressable accessibilityRole="button" accessibilityLabel={t('papers.moreOptions')} onPress={onMore} hitSlop={8} className="h-8 w-8 items-center justify-center">
             <Icon name="more_vert" size={22} color={colors['on-surface-variant']} />
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save paper'} accessibilityState={{ selected: saved }} onPress={onToggleSaved} hitSlop={8} className="h-8 w-8 items-center justify-center">
+        <Pressable accessibilityRole="button" accessibilityLabel={saved ? t('papers.unsave') : t('papers.save')} accessibilityState={{ selected: saved }} onPress={onToggleSaved} hitSlop={8} className="h-8 w-8 items-center justify-center">
           <Icon name={saved ? 'bookmark_added' : 'bookmark'} size={24} color={saved ? colors.primary : colors['on-surface-variant']} />
         </Pressable>
       </View>
@@ -76,7 +78,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
         </Text>
         <View className="mt-1 flex-row flex-wrap items-center gap-x-2 gap-y-1">
           <Text variant="body-sm" className="text-on-surface-variant">
-            {paper.questions.length} Questions • {Math.floor(paper.durationMin / 60) ? `${Math.floor(paper.durationMin / 60)}h ` : ''}
+            {t('papers.questionsMeta', { n: paper.questions.length })} • {Math.floor(paper.durationMin / 60) ? `${Math.floor(paper.durationMin / 60)}h ` : ''}
             {String(paper.durationMin % 60).padStart(2, '0')}m • {paper.title}
           </Text>
           {paperLocked ? (
@@ -94,7 +96,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
         <View className="mt-3 flex-row items-center gap-1.5 self-start rounded-lg bg-primary-fixed px-2.5 py-1.5">
           <Icon name="check_circle" size={16} color={colors.primary} />
           <Text variant="label-sm" weight="800" className="text-on-primary-fixed" style={{ letterSpacing: 0.2 }}>
-            Downloaded{downloadBytes ? ` (${formatBytes(downloadBytes)})` : ''} · Offline ready
+            {t('papers.downloaded', { size: downloadBytes ? ` (${formatBytes(downloadBytes)})` : '' })}
           </Text>
         </View>
       ) : null}
@@ -103,7 +105,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
         <View className="mt-3 gap-1.5 pl-1">
           <View className="flex-row items-center justify-between">
             <Text variant="label-sm" weight="800" className="text-tertiary">
-              Downloading PDF...
+              {t('papers.downloading')}
             </Text>
             <Text variant="label-sm" weight="900" className="text-tertiary">
               {downloadPct}%
@@ -115,10 +117,10 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
         <View className="mt-3 gap-1.5 pl-1">
           <View className="flex-row items-center justify-between">
             <Text variant="label-sm" weight="800" className="text-on-surface-variant">
-              Progress
+              {t('papers.progress')}
             </Text>
             <Text variant="label-sm" weight="900" className="text-primary">
-              {progress}% completed
+              {t('papers.completed', { n: progress })}
             </Text>
           </View>
           <ProgressBar value={progress} height={8} />
@@ -127,7 +129,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
         <View className="mt-3 gap-1.5 pl-1">
           <View className="flex-row items-center justify-between">
             <Text variant="label-sm" weight="800" className="text-on-surface-variant">
-              Best score
+              {t('papers.bestScore')}
             </Text>
             <Text variant="label-sm" weight="900" style={{ color: '#16A34A' }}>
               {bestPct}%
@@ -139,7 +141,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
 
       <View className="mt-3.5 flex-row gap-space-sm">
         <TactileButton
-          label={started ? 'Continue' : best ? 'Retry' : 'Practice'}
+          label={started ? t('papers.continue') : best ? t('papers.retry') : t('papers.practice')}
           size="md"
           height={44}
           radius={12}
@@ -164,7 +166,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
             onPress={onPdf}
           />
         ) : pdf === 'ready' ? (
-          <TactileButton label="Download PDF" size="md" height={44} radius={12} flex leadingIcon="download" tone="soft" labelWeight="800" onPress={onPdf} />
+          <TactileButton label={t('papers.downloadPdf')} size="md" height={44} radius={12} flex leadingIcon="download" tone="soft" labelWeight="800" onPress={onPdf} />
         ) : pdf === 'downloading' ? (
           <TactileButton
             label={`${downloadPct}%`}
@@ -180,7 +182,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
             disabled={false}
           />
         ) : (
-          <TactileButton label="Open PDF" size="md" height={44} radius={12} flex leadingIcon="description" tone="soft" labelWeight="800" onPress={onPdf} />
+          <TactileButton label={t('papers.openPdf')} size="md" height={44} radius={12} flex leadingIcon="description" tone="soft" labelWeight="800" onPress={onPdf} />
         )}
       </View>
     </View>

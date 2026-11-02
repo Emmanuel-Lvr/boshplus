@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
 export interface NewPaperOption {
@@ -23,6 +24,7 @@ export interface NewPaperCardProps {
 
 /** Asks Ollie to write a new exam-style paper for one of the student's subjects. */
 export function NewPaperCard({ options, writing, onWrite }: NewPaperCardProps) {
+  const t = useT();
   const busy = writing !== null;
   const active = options.find((o) => o.subjectId === writing);
   return (
@@ -33,19 +35,19 @@ export function NewPaperCard({ options, writing, onWrite }: NewPaperCardProps) {
         </View>
         <View className="min-w-0 flex-1">
           <Text variant="headline-sm" weight="800">
-            Write me a new paper
+            {t('papers.newTitle')}
           </Text>
           <Text variant="body-sm" className="text-on-surface-variant">
-            A set of exam-style questions from across your syllabus, each one checked a second time.
+            {t('papers.newBody')}
           </Text>
         </View>
       </View>
 
       {busy ? (
-        <View accessibilityRole="progressbar" accessibilityLabel={`Professor Ollie is writing your ${active?.name ?? ''} paper`} className="flex-row items-center gap-3 rounded-2xl bg-surface-container-low p-3">
+        <View accessibilityRole="progressbar" accessibilityLabel={t('papers.writingA11y', { subject: active?.name ?? '' })} className="flex-row items-center gap-3 rounded-2xl bg-surface-container-low p-3">
           <ActivityIndicator color={colors.tertiary} />
           <Text variant="label-md" weight="700" className="min-w-0 flex-1">
-            {`Ollie is writing your ${active?.name ?? ''} paper. This takes about 20 seconds.`}
+            {t('papers.writing', { subject: active?.name ?? '' })}
           </Text>
         </View>
       ) : (
@@ -54,13 +56,13 @@ export function NewPaperCard({ options, writing, onWrite }: NewPaperCardProps) {
             <Pressable
               key={o.subjectId}
               accessibilityRole="button"
-              accessibilityLabel={`Write ${o.name} Practice Paper ${o.number}${o.locked ? ', needs Premium' : ''}`}
+              accessibilityLabel={t(o.locked ? 'papers.writeA11yLocked' : 'papers.writeA11y', { subject: o.name, n: o.number })}
               onPress={() => onWrite(o)}
               className="flex-row items-center gap-1.5 rounded-full bg-tertiary-fixed px-3.5 py-2"
             >
               <Icon name={o.locked ? 'lock' : 'add'} size={16} color={colors.tertiary} />
               <Text variant="label-md" weight="800" numberOfLines={1} className="shrink text-tertiary">
-                {`${o.name} · Paper ${o.number}`}
+                {t('papers.paperN', { subject: o.name, n: o.number })}
               </Text>
             </Pressable>
           ))}

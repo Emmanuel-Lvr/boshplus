@@ -20,6 +20,7 @@ import { pathInfo } from '@/academic';
 import { subjectArt } from '@/academic/subject-art';
 import { continuePaper, LIBRARY_CHIPS, librarySubjects, papersForChip, progressPct, type LibraryChip, type LibraryContext } from '@/data/library';
 import { searchContent } from '@/content/search';
+import { useT } from '@/i18n';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
 import { ensureAiConsent } from '@/lib/consent';
 import { nextPaperNumber, paperSubjects, writePaper } from '@/papers/write';
@@ -36,6 +37,7 @@ import { colors, FONT_SCALE_CAP } from '@/theme';
 
 export default function PastQuestionsScreen() {
   const router = useRouter();
+  const t = useT();
   const progress = useProgress();
   const premium = usePremium();
 
@@ -117,7 +119,7 @@ export default function PastQuestionsScreen() {
       usePapersStore.getState().addDownload(paper.id, bytes);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
-      Alert.alert('Download failed', 'We could not create this PDF. Please try again.');
+      Alert.alert(t('papers.downloadFailed'), t('papers.downloadFailedBody'));
     } finally {
       clearInterval(timers.current[paper.id]);
       setDownloading(({ [paper.id]: _done, ...rest }) => rest);
@@ -128,7 +130,7 @@ export default function PastQuestionsScreen() {
     const ok = await openPdf(paper.id);
     if (!ok) {
       usePapersStore.getState().removeDownload(paper.id);
-      Alert.alert('PDF not found', 'This download is no longer on your device. Download it again to read offline.');
+      Alert.alert(t('papers.pdfMissing'), t('papers.pdfMissingBody'));
     }
   };
 
@@ -140,17 +142,17 @@ export default function PastQuestionsScreen() {
   };
 
   const onMore = (paper: PastPaper) =>
-    Alert.alert(`${paper.subject} · ${paper.label}`, 'Downloaded PDF', [
-      { text: 'Open', onPress: () => open(paper) },
+    Alert.alert(`${paper.subject} · ${paper.label}`, t('papers.downloadedPdf'), [
+      { text: t('papers.open'), onPress: () => open(paper) },
       {
-        text: 'Delete download',
+        text: t('papers.deleteDownload'),
         style: 'destructive',
         onPress: () => {
           deletePdf(paper.id);
           usePapersStore.getState().removeDownload(paper.id);
         },
       },
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('papers.cancel'), style: 'cancel' },
     ]);
 
   const upgrade = () => {
@@ -175,12 +177,8 @@ export default function PastQuestionsScreen() {
         router.push({ pathname: '/quiz', params: { paper: result.paper.id } });
       } else {
         Alert.alert(
-          result.status === 'offline' ? 'No internet' : 'Ollie could not write that paper',
-          result.status === 'offline'
-            ? 'Papers are written when you ask for them, so they need an internet connection. Try again when you are online.'
-            : result.status === 'too-few'
-              ? 'Not enough of the questions passed Ollie\'s second check. Please try again.'
-              : (result.message ?? 'Something went wrong. Please try again in a moment.'),
+          result.status === 'offline' ? t('papers.offlineTitle') : t('papers.writeFailedTitle'),
+          result.status === 'offline' ? t('papers.offlineBody') : result.status === 'too-few' ? t('papers.tooFewBody') : (result.message ?? t('papers.genericError')),
         );
       }
     } finally {
@@ -193,32 +191,33 @@ export default function PastQuestionsScreen() {
     router.push({ pathname: '/quiz', params: { mode: 'mistakes' } });
   };
 
-  const sectionTitle = searching ? `${list.length} ${list.length === 1 ? 'result' : 'results'}` : chip === 'for-you' ? 'Recommended for You' : LIBRARY_CHIPS.find((c) => c.id === chip)!.label;
-  const sectionSub = searching ? `Matching "${query.trim()}"` : chip === 'for-you' ? 'Based on your learning progress' : `${list.length} ${list.length === 1 ? 'paper' : 'papers'}`;
+  const chipLabel = (id: LibraryChip) => t(`papers.chip.${id}`);
+  const sectionTitle = searching ? (list.length === 1 ? t('papers.resultOne') : t('papers.results', { n: list.length })) : chip === 'for-you' ? t('papers.recommended') : chipLabel(chip);
+  const sectionSub = searching ? t('papers.matching', { q: query.trim() }) : chip === 'for-you' ? t('papers.basedOn') : list.length === 1 ? t('papers.countOne') : t('papers.count', { n: list.length });
   const showExtras = !searching && (chip === 'for-you' || chip === 'all');
 
   return (
-    <Screen header={<AppHeader streak={progress.streak} level={progress.level} />} bottomPad={24}>
+    <Screen header={<AppHeader streak={progress.streak} level={progress.level} showStats={false} />} bottomPad={24}>
       <View className="gap-space-md px-margin pt-space-md">
         <View className="flex-row items-center gap-3">
           <View className="min-w-0 flex-1">
             <View className="flex-row items-center gap-2">
-              <Text variant="headline-lg-mobile" className="tracking-tight">
-                Practice Papers
+              <Text variant="headline-lg-mobile" className="tracking-tight" accessibilityRole="header">
+                {t('papers.title')}
               </Text>
               {premium ? <Icon name="workspace_premium" size={22} color={colors.secondary} /> : null}
             </View>
           </View>
         </View>
         <Text variant="body-md" className="-mt-2 text-on-surface-variant">
-          Exam-style {info.short} papers, written by Ollie from your syllabus and checked twice.
+          {t('papers.intro', { short: info.short })}
         </Text>
 
         <View className="flex-row gap-2">
           <View className="flex-row items-center gap-1.5 rounded-full bg-surface-container px-3 py-1.5">
             <Icon name="local_fire_department" size={18} color="#FF8F1F" />
             <Text variant="label-md" weight="800">
-              {progress.streak} day streak
+              {t('papers.streak', { n: progress.streak })}
             </Text>
           </View>
           <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-fixed px-3 py-1.5">
@@ -234,14 +233,14 @@ export default function PastQuestionsScreen() {
           <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search papers or topics"
+            placeholder={t('papers.search')}
             placeholderTextColor={colors.outline}
             returnKeyType="search"
             autoCorrect={false}
             style={{ flex: 1, fontFamily: 'NunitoSans_600SemiBold', fontSize: 15, color: colors['on-surface'] }}
           />
           {searching ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('papers.clearSearch')} onPress={() => setQuery('')} hitSlop={8}>
               <Icon name="close" size={22} color={colors['on-surface-variant']} />
             </Pressable>
           ) : null}
@@ -264,7 +263,7 @@ export default function PastQuestionsScreen() {
                 style={{ backgroundColor: on ? colors['primary-container'] : colors['surface-container'], boxShadow: on ? `0 3px 0 0 ${colors.primary}` : undefined }}
               >
                 <Text variant="label-md" weight="800" style={{ color: on ? '#ffffff' : colors['on-surface'] }}>
-                  {c.label}
+                  {chipLabel(c.id)}
                 </Text>
               </Pressable>
             );
@@ -278,11 +277,11 @@ export default function PastQuestionsScreen() {
         {!searching && subjectCards.length ? (
           <View className="gap-space-sm">
             <View className="flex-row items-center justify-between">
-              <Text variant="headline-sm">{info.family === 'GCE' ? 'Your Subjects' : 'Your Programme'}</Text>
+              <Text variant="headline-sm">{info.family === 'GCE' ? t('papers.yourSubjects') : t('papers.yourProgramme')}</Text>
               {subjectFilter ? (
                 <Pressable accessibilityRole="button" onPress={() => setSubjectFilter(null)}>
                   <Text variant="label-md" weight="800" className="text-primary">
-                    Clear filter
+                    {t('papers.clearFilter')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -307,10 +306,10 @@ export default function PastQuestionsScreen() {
                 </View>
                 <View className="min-w-0 flex-1">
                   <Text variant="body-lg" weight="800">
-                    Past exam papers (PDF)
+                    {t('papers.originalsTitle')}
                   </Text>
                   <Text variant="body-sm" className="text-on-surface-variant">
-                    Real {info.short} papers. Download them once, read them with no connection.
+                    {t('papers.originalsBody', { short: info.short })}
                   </Text>
                 </View>
                 <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
@@ -328,10 +327,10 @@ export default function PastQuestionsScreen() {
                 </View>
                 <View className="min-w-0 flex-1">
                   <Text variant="body-lg" weight="800">
-                    Real HND past papers
+                    {t('papers.typedTitle')}
                   </Text>
                   <Text variant="body-sm" className="text-on-surface-variant">
-                    Checked against the originals. Download a paper or build a revision PDF.
+                    {t('papers.typedBody')}
                   </Text>
                 </View>
                 <Icon name="chevron_right" size={24} color={colors['on-surface-variant']} />
@@ -405,17 +404,18 @@ export default function PastQuestionsScreen() {
 }
 
 function EmptyState({ shortLabel, searching, query, chip, onClear }: { shortLabel: string; searching: boolean; query: string; chip: LibraryChip; onClear: () => void }) {
+  const t = useT();
   const copy = searching
-    ? { icon: 'search_off', mascot: true, title: 'No papers found', body: `We couldn't find anything for "${query}". Try a subject name or "Paper 2". Only ${shortLabel} papers are shown.` }
+    ? { icon: 'search_off', mascot: true, title: t('papers.emptySearchTitle'), body: t('papers.emptySearchBody', { q: query, short: shortLabel }) }
     : chip === 'saved'
-      ? { icon: 'bookmark', title: 'Nothing saved yet', body: 'Tap the bookmark on any paper to keep it here for quick access.' }
+      ? { icon: 'bookmark', title: t('papers.emptySavedTitle'), body: t('papers.emptySavedBody') }
       : chip === 'downloaded'
-        ? { icon: 'download', title: 'No downloads yet', body: 'Premium members can download papers as PDFs and read them offline.' }
-        : { icon: 'library_books', mascot: true, title: 'No papers yet', body: 'Ask Ollie to write your first paper above. It takes about 20 seconds.' };
+        ? { icon: 'download', title: t('papers.emptyDownloadsTitle'), body: t('papers.emptyDownloadsBody') }
+        : { icon: 'library_books', mascot: true, title: t('papers.emptyTitle'), body: t('papers.emptyBody') };
   return (
     <View className="items-center gap-2 rounded-3xl bg-surface-container-lowest p-space-lg" style={{ borderWidth: 2, borderColor: colors['surface-container-high'] }}>
       {copy.mascot ? (
-        <Image source={images.thinking} contentFit="contain" style={{ width: 118, height: 128 }} accessibilityLabel="Ollie is thinking" />
+        <Image source={images.thinking} contentFit="contain" style={{ width: 118, height: 128 }} accessibilityLabel={t('papers.ollieThinking')} />
       ) : (
         <View className="h-16 w-16 items-center justify-center rounded-3xl bg-primary-fixed">
           <Icon name={copy.icon} size={34} color={colors.primary} />
@@ -427,7 +427,7 @@ function EmptyState({ shortLabel, searching, query, chip, onClear }: { shortLabe
       </Text>
       <Pressable accessibilityRole="button" onPress={onClear} className="mt-1 h-11 items-center justify-center rounded-full bg-surface-container px-5">
         <Text variant="label-md" weight="800" className="text-primary">
-          {searching ? 'Clear search' : 'Show everything'}
+          {searching ? t('papers.clearSearch') : t('papers.showEverything')}
         </Text>
       </Pressable>
     </View>

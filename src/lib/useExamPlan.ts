@@ -7,11 +7,10 @@ import { resolveMistakes } from '@/data/mistakes';
 import { subjectProgress } from '@/data/profile';
 import { buildExamPlan, type ExamPlan, type PlanItem, type PlanSubject } from '@/lib/exam-plan';
 import { dayKey } from '@/lib/progress';
-import { dueCount } from '@/lib/today';
+import { useRevisionSummary } from '@/srs/summary';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
-import { useRevisionStore } from '@/store/revision';
 import { minutesByDay, useStudyLog } from '@/store/studyLog';
 import { useProgress } from '@/store/user';
 
@@ -24,7 +23,8 @@ export function useExamPlan(): ExamPlan | null {
   const progress = useProgress();
   const best = usePapersStore((s) => s.best);
   const mistakeItems = useMistakesStore((s) => s.items);
-  const cards = useRevisionStore((s) => s.cards);
+  // Review cards due on this path (the count Home and Practice show), not schedules kept from another path.
+  const due = useRevisionSummary().due;
   const days = useStudyLog((s) => s.days);
   const weeklyGoal = useStudyLog((s) => s.weeklyGoal);
   const today = dayKey();
@@ -50,11 +50,11 @@ export function useExamPlan(): ExamPlan | null {
       weeklyGoal,
       minutesByDay: minutesByDay(days),
       subjects,
-      dueCards: dueCount(cards, today),
+      dueCards: due,
       mistakeCount: resolveMistakes(profile.path, mistakeItems).length,
       hasPapers: getPastPapers(profile.path).length > 0,
     });
-  }, [profile, best, mistakeItems, cards, days, weeklyGoal, progress.lessonIds, progress.scores, today]);
+  }, [profile, best, mistakeItems, due, days, weeklyGoal, progress.lessonIds, progress.scores, today]);
 }
 
 /** Where an item of the plan opens. Null for items with nowhere to go (the exam itself). */

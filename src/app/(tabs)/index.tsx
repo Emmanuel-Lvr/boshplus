@@ -35,13 +35,12 @@ import { useT } from '@/i18n';
 import { nextItem } from '@/lib/exam-plan';
 import { planItemLabel } from '@/lib/plan-labels';
 import { dayKey } from '@/lib/progress';
-import { dueCount } from '@/lib/today';
+import { useRevisionSummary } from '@/srs/summary';
 import { planItemHref, useExamPlan } from '@/lib/useExamPlan';
 import { useGoalCelebration } from '@/lib/useGoalCelebration';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
-import { useRevisionStore } from '@/store/revision';
 import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
 
@@ -61,7 +60,8 @@ export default function HomeScreen() {
   const bestScores = usePapersStore((st) => st.best);
   const sessions = usePapersStore((st) => st.sessions);
   const mistakeItems = useMistakesStore((m) => m.items);
-  const cards = useRevisionStore((s) => s.cards);
+  // The review cards Revise can open on this path (the same count Practice shows).
+  const revision = useRevisionSummary();
   const examPlan = useExamPlan();
 
   const today = todayFor(progress.daily[dayKey()], profile.path);
@@ -91,7 +91,7 @@ export default function HomeScreen() {
     answered: today?.questions ?? 0,
     pathShort: info.short,
     plan: planNext && planHref && examPlan?.today ? { item: planNext, label: planItemLabel(planNext, t), href: planHref, studied: examPlan.today.studied, target: examPlan.today.target } : null,
-    due: dueCount(cards, dayKey()),
+    due: revision.due,
     mistakeCount,
   });
   const openLesson = () => router.push(lesson?.href ?? '/learn');

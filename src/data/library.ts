@@ -5,12 +5,8 @@ import type { PaperDownload, PaperSession } from '@/store/papers';
 /** Filters inside the library. The library is already limited to the student's academic path, so there is no GCE / HND chip. */
 export type LibraryChip = 'for-you' | 'all' | 'saved' | 'downloaded';
 
-export const LIBRARY_CHIPS: { id: LibraryChip; label: string }[] = [
-  { id: 'for-you', label: 'For You' },
-  { id: 'all', label: 'All Papers' },
-  { id: 'saved', label: 'Saved' },
-  { id: 'downloaded', label: 'Downloaded' },
-];
+/** In display order. Their names are in src/i18n/strings.ts (`papers.chip.<id>`). */
+export const LIBRARY_CHIPS: { id: LibraryChip }[] = [{ id: 'for-you' }, { id: 'all' }, { id: 'saved' }, { id: 'downloaded' }];
 
 export interface LibraryContext {
   /** Every list in the library is built from this path's papers only. */

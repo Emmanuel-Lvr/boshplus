@@ -12,6 +12,9 @@ import { useStudyLog } from '@/store/studyLog';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
+// Which cards are in the student's deck is decided by the deck builder (tested on its own): set it directly here. The schedule is real.
+const mockDeck: string[] = [];
+jest.mock('@/srs/deck', () => ({ revisionDeck: () => mockDeck.map((id) => ({ id })) }));
 
 const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
 const mounted: ReactTestRenderer[] = [];
@@ -34,6 +37,7 @@ const card = (due: string) => ({ due, interval: 1, ease: 2.5, reps: 1, lapses: 0
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockDeck.length = 0;
   useStudyLog.getState().reset();
   useRevisionStore.getState().reset();
   useSettingsStore.setState({ language: 'en' });
@@ -66,8 +70,17 @@ describe('the Today card', () => {
   });
 
   it('counts the review cards that are due, and ignores cards not due yet', () => {
+    mockDeck.push('a', 'b', 'c');
     useRevisionStore.setState({ cards: { a: card('2026-01-01'), b: card('2026-01-02'), c: card('2999-01-01') } });
     expect(textOf(render().root)).toContain('2 to review');
+  });
+
+  it('ignores schedules kept from another path: only cards Revise can open are counted', () => {
+    mockDeck.push('a');
+    useRevisionStore.setState({ cards: { a: card('2026-01-01'), old1: card('2026-01-01'), old2: card('2026-01-02') } });
+    expect(textOf(render().root)).toContain('1 to review');
+    mockDeck.length = 0;
+    expect(textOf(render().root)).not.toContain('to review');
   });
 
   it('celebrates a met target', () => {
