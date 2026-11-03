@@ -1,7 +1,7 @@
 import { eraseForum } from './community';
 import { eraseNotifications } from './notifications';
 import { erasePush } from './push';
-import { eraseRooms } from './room';
+import { eraseQuizRooms, eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
 import { eraseHndPdfs } from './hnd';
 import { erasePaperDownloads } from './papers';
@@ -113,6 +113,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] study room membership could not be removed (is supabase/migrations/0007_study_rooms.sql applied?)');
+  }
+  // Their quiz battles: rooms they host pass on, and their games, rewards, chat, blocks and reports are removed.
+  try {
+    await eraseQuizRooms(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] quiz rooms could not be removed (is supabase/migrations/0016_quiz_rooms.sql applied?)');
   }
   // The list of HND PDFs they asked for. (The PDFs themselves hold only public bank content.)
   try {

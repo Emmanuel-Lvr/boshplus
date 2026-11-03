@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import ProfileScreen from '@/app/(tabs)/profile';
@@ -112,8 +112,9 @@ describe('the route structure', () => {
 
   it('has a screen for every tool, with no duplicates', () => {
     for (const tool of TOOLS) {
-      const file = `src/app/study-tools/${tool.href.replace('/study-tools/', '')}.tsx`;
-      expect(() => readFileSync(file, 'utf8')).not.toThrow();
+      const name = tool.href.replace('/study-tools/', '');
+      // A tool is one screen (calculator.tsx) or a folder of them (rooms/index.tsx).
+      expect(existsSync(`src/app/study-tools/${name}.tsx`) || existsSync(`src/app/study-tools/${name}/index.tsx`)).toBe(true);
     }
     const layout = read('src/app/study-tools/_layout.tsx');
     expect(layout).toContain('Stack');
