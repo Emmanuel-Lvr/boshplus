@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { deleteAccount, logOut, type AccountDeps } from '@/auth/accountActions';
+import { translate } from '@/i18n';
 import { SyncHttpError } from '@/sync/api';
 import { describeBackup } from '@/sync/describe';
 
@@ -105,5 +106,11 @@ describe('describeBackup', () => {
 
   it('does not go negative if the phone clock moved back', () => {
     expect(describeBackup('idle', now + 60_000, now)).toBe('Backed up just now');
+  });
+
+  it('speaks the language it is given', () => {
+    const fr = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate('fr', key, vars);
+    expect(describeBackup('idle', now - 5 * 60_000, now, fr)).toBe('Sauvegardé il y a 5 min');
+    expect(describeBackup('idle', now - 72 * 3_600_000, now, fr)).toBe('Sauvegardé il y a 3 jours');
   });
 });

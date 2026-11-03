@@ -10,7 +10,8 @@ import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { hndApi, type HndFacets, type HndFilters, type HndQuestion, type PaperSummary } from '@/hnd/api';
-import { paperCount, toChosen, useHndSelection } from '@/hnd/selection';
+import { MAX_CHOSEN, paperCount, toChosen, useHndSelection } from '@/hnd/selection';
+import { t as tNow, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { colors, FONT_SCALE_CAP } from '@/theme';
 
@@ -27,10 +28,11 @@ interface Loaded<T> {
   error: string | null;
 }
 
-const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not load.');
+const message = (e: unknown) => (e instanceof Error ? e.message : tNow('library.loadFailed'));
 
 export default function HndPapersScreen() {
   const router = useRouter();
+  const t = useT();
   const [facets, setFacets] = useState<HndFacets | null>(null);
   const [subject, setSubject] = useState<string | undefined>();
   const [year, setYear] = useState<number | undefined>();
@@ -97,7 +99,7 @@ export default function HndPapersScreen() {
         setPapers((p) => ({ ...p, items: [...p.items, ...page.items], next: page.next }));
       }
     } catch (e) {
-      Alert.alert('HND past papers', message(e));
+      Alert.alert(t('hnd.title'), message(e));
     } finally {
       setMoreBusy(false);
     }
@@ -105,17 +107,19 @@ export default function HndPapersScreen() {
 
   const tick = (q: HndQuestion) => {
     haptic.select();
-    if (!toggle(toChosen(q, { subject: q.paper?.subject ?? null, year: q.paper?.year ?? null }))) Alert.alert('HND past papers', 'At most 100 questions in one PDF.');
+    if (!toggle(toChosen(q, { subject: q.paper?.subject ?? null, year: q.paper?.year ?? null }))) Alert.alert(t('hnd.title'), t('hnd.max', { n: MAX_CHOSEN }));
   };
 
   const total = facets ? facets.subjects.reduce((n, s) => n + s.papers, 0) : 0;
   const years = facets?.years ?? [];
   const list = searching ? found : papers;
+  const shown = `${list.items.length}${list.next ? '+' : ''}`;
+  const countLabel = searching ? t('hnd.found', { n: shown }) : shown === '1' ? t('papers.resultOne') : t('papers.results', { n: shown });
 
   return (
     <Screen
       headerPadding={16}
-      header={<HndHeader title="HND past papers" subtitle="National exams · Cameroon" onBack={() => (router.canGoBack() ? router.back() : router.navigate('/past-questions'))} />}
+      header={<HndHeader title={t('hnd.title')} subtitle={t('hnd.subtitle')} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/past-questions'))} />}
       overlay={chosen.length ? <SelectionBar count={chosen.length} papers={paperCount(chosen)} onClear={clear} onMake={() => setSheet({ mode: { kind: 'builder' }, n: Date.now() })} /> : undefined}
       bottomPad={chosen.length ? 110 : 24}
     >
@@ -130,13 +134,14 @@ export default function HndPapersScreen() {
             </View>
             <View className="min-w-0 flex-1">
               <Text variant="body-md" weight="700" className="text-on-surface">
-                Real HND papers, typed up from the scanned originals.
+                {t('hnd.intro')}
               </Text>
               {total ? (
                 <View className="mt-1 flex-row items-center gap-1.5">
                   <Icon name="check_circle" size={16} color={colors.primary} />
                   <Text variant="body-sm" weight="600" className="text-on-surface-variant" numberOfLines={1}>
-                    {total} papers{years.length ? ` · ${Math.min(...years)}–${Math.max(...years)}` : ''}
+                    {total === 1 ? t('papers.countOne') : t('papers.count', { n: total })}
+                    {years.length ? ` · ${Math.min(...years)}–${Math.max(...years)}` : ''}
                   </Text>
                 </View>
               ) : null}
@@ -149,15 +154,15 @@ export default function HndPapersScreen() {
           <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search questions, e.g. BCD"
+            placeholder={t('hnd.search')}
             placeholderTextColor={colors['outline-variant']}
             returnKeyType="search"
             className="ml-2 flex-1 text-on-surface"
             style={{ fontSize: 16 }}
-            accessibilityLabel="Search questions"
+            accessibilityLabel={t('hnd.searchA11y')}
           />
           {query ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('papers.clearSearch')} onPress={() => setQuery('')} hitSlop={8}>
               <Icon name="close" size={20} color={colors['on-surface-variant']} />
             </Pressable>
           ) : null}
@@ -166,13 +171,13 @@ export default function HndPapersScreen() {
         {facets ? (
           <View className="gap-1">
             <ChipRow>
-              <Chip label="All" on={!subject} onPress={() => setSubject(undefined)} />
+              <Chip label={t('hnd.allSubjects')} on={!subject} onPress={() => setSubject(undefined)} />
               {facets.subjects.map((s) => (
                 <Chip key={s.name} label={s.name} on={subject === s.name} onPress={() => setSubject(subject === s.name ? undefined : s.name)} />
               ))}
             </ChipRow>
-            <ChipRow label="Year:">
-              <Chip small label="All" on={!year} onPress={() => setYear(undefined)} />
+            <ChipRow label={t('library.year')}>
+              <Chip small label={t('library.allYears')} on={!year} onPress={() => setYear(undefined)} />
               {facets.years.map((y) => (
                 <Chip small key={y} label={String(y)} on={year === y} onPress={() => setYear(year === y ? undefined : y)} />
               ))}
@@ -185,28 +190,27 @@ export default function HndPapersScreen() {
             <View className="flex-row items-center justify-between pt-1">
               <View className="flex-row items-center gap-2">
                 <Text variant="label-lg" className="text-on-surface">
-                  {searching ? 'Matching questions' : 'Exam papers'}
+                  {searching ? t('hnd.matching') : t('hnd.papers')}
                 </Text>
                 <View className="rounded-full bg-surface-container-highest px-2 py-0.5">
                   <Text variant="label-sm" weight="800" className="text-primary">
-                    {list.items.length}
-                    {list.next ? '+' : ''} {searching ? 'found' : 'results'}
+                    {countLabel}
                   </Text>
                 </View>
               </View>
               <Text variant="label-sm" className="text-outline">
-                Newest first
+                {t('library.newest')}
               </Text>
             </View>
           ) : null}
 
           {loading ? <SkeletonCards /> : null}
-          {!loading && error ? <StateCard image={images.offline} title={error} action="Try again" onAction={() => setRetry((n) => n + 1)} /> : null}
+          {!loading && error ? <StateCard image={images.offline} title={error} action={t('library.tryAgain')} onAction={() => setRetry((n) => n + 1)} /> : null}
           {!loading && !error && list.items.length === 0 ? (
             <StateCard
               image={images.thinking}
-              title={searching ? `No questions match “${search}”.` : 'No papers match these filters yet.'}
-              action="Clear filters"
+              title={searching ? t('hnd.noMatchSearch', { q: search }) : t('hnd.noMatch')}
+              action={t('library.clearFilters')}
               onAction={() => {
                 setSubject(undefined);
                 setYear(undefined);
@@ -225,12 +229,12 @@ export default function HndPapersScreen() {
                   q={q}
                   checked={chosen.some((c) => c.id === q.id)}
                   onToggle={() => tick(q)}
-                  source={`HND ${q.paper?.year ?? ''} · ${q.paper?.subject ?? 'Paper'} · Q${q.number}`}
+                  source={`HND ${q.paper?.year ?? ''} · ${q.paper?.subject ?? t('hnd.paper')} · Q${q.number}`}
                 />
               ))
             : null}
 
-          {!loading && list.next ? <TactileButton label={moreBusy ? 'Loading…' : searching ? 'More questions' : 'More papers'} tone="outline" size="sm" disabled={moreBusy} onPress={more} /> : null}
+          {!loading && list.next ? <TactileButton label={moreBusy ? t('library.loading') : searching ? t('hnd.moreQuestions') : t('library.more')} tone="outline" size="sm" disabled={moreBusy} onPress={more} /> : null}
         </View>
       </View>
       {sheet ? <PdfSheet key={sheet.n} mode={sheet.mode} onClose={() => setSheet(null)} /> : null}

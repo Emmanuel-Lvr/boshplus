@@ -4,7 +4,8 @@ import { getSubject } from '@/academic';
 import { MetaRow } from '@/components/hnd/HndUi';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { formatSize, KIND_LABEL, paperLine, type LibraryPaper } from '@/library/api';
+import { useT, type StringKey, type Translate } from '@/i18n';
+import { formatSize, KIND_KEY, paperLine, type LibraryPaper } from '@/library/api';
 import type { RowState } from '@/library/state';
 import { colors } from '@/theme';
 
@@ -54,45 +55,49 @@ function StateButton({ state, onPress, label }: { state: RowState; onPress: () =
   );
 }
 
-const BUTTON_LABEL: Record<RowState['kind'], string> = {
-  download: 'Download',
-  locked: 'Premium paper: see Premium',
-  read: 'Read',
-  update: 'Download the newer copy',
-  expired: 'Premium has ended',
-  downloading: 'Cancel download',
-  waiting: 'Cancel download',
-  failed: 'Retry download',
+const BUTTON_LABEL: Record<RowState['kind'], StringKey> = {
+  download: 'library.btn.download',
+  locked: 'library.btn.locked',
+  read: 'library.btn.read',
+  update: 'library.btn.update',
+  expired: 'library.btn.expired',
+  downloading: 'library.btn.cancel',
+  waiting: 'library.btn.cancel',
+  failed: 'library.btn.retry',
 };
 
-function statusLine(state: RowState): { text: string; tone: 'muted' | 'good' | 'warn' } | null {
+function statusLine(state: RowState, t: Translate): { text: string; tone: 'muted' | 'good' | 'warn' } | null {
   switch (state.kind) {
-    case 'read':
-      return { text: state.local.lastPage ? `On this phone · page ${state.local.lastPage}${state.local.pageCount ? ` of ${state.local.pageCount}` : ''}` : 'On this phone', tone: 'good' };
+    case 'read': {
+      const { lastPage, pageCount } = state.local;
+      return { text: lastPage ? (pageCount ? t('library.status.pageOf', { page: lastPage, total: pageCount }) : t('library.status.page', { page: lastPage })) : t('library.onPhone'), tone: 'good' };
+    }
     case 'update':
-      return { text: 'On this phone · a corrected copy is available', tone: 'warn' };
+      return { text: t('library.status.update'), tone: 'warn' };
     case 'expired':
-      return { text: 'On this phone · opens again with Premium', tone: 'warn' };
+      return { text: t('library.status.expired'), tone: 'warn' };
     case 'downloading':
-      return { text: `Downloading… ${state.pct}%`, tone: 'muted' };
+      return { text: t('library.status.downloading', { n: state.pct }), tone: 'muted' };
     case 'waiting':
-      return { text: state.note ?? 'Waiting to download', tone: 'muted' };
+      return { text: state.note ?? t('library.status.waiting'), tone: 'muted' };
     case 'failed':
       return { text: state.message, tone: 'warn' };
     case 'locked':
-      return { text: 'Premium', tone: 'muted' };
+      return { text: t('profile.premium'), tone: 'muted' };
     default:
       return null;
   }
 }
 
 export function LibraryPaperRow({ paper, state, onPress, onAction, onLongPress }: { paper: LibraryPaper; state: RowState; onPress: () => void; onAction: () => void; onLongPress?: () => void }) {
-  const status = statusLine(state);
+  const t = useT();
+  const status = statusLine(state, t);
+  const button = t(BUTTON_LABEL[state.kind]);
   const pct = state.kind === 'downloading' ? state.pct : null;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${paper.title}. ${BUTTON_LABEL[state.kind]}`}
+      accessibilityLabel={`${paper.title}. ${button}`}
       onPress={onPress}
       onLongPress={onLongPress}
       className="rounded-[20px] bg-surface-container-lowest p-space-md active:translate-y-[3px]"
@@ -104,7 +109,7 @@ export function LibraryPaperRow({ paper, state, onPress, onAction, onLongPress }
           <Text variant="body-lg" weight="800" className="text-on-surface" numberOfLines={2}>
             {paper.title}
           </Text>
-          <MetaRow items={[paperLine(paper), paper.kind !== 'question_paper' ? KIND_LABEL[paper.kind] : null, paper.pages ? `${paper.pages} pages` : null, formatSize(paper.bytes)]} />
+          <MetaRow items={[paperLine(paper, t), paper.kind !== 'question_paper' ? t(KIND_KEY[paper.kind]) : null, paper.pages ? (paper.pages === 1 ? t('library.pageOne') : t('library.pages', { n: paper.pages })) : null, formatSize(paper.bytes)]} />
           {status ? (
             <View className="mt-1 flex-row items-center gap-1">
               {state.kind === 'locked' ? <Icon name="workspace_premium" size={14} color={colors.secondary} /> : null}
@@ -115,7 +120,7 @@ export function LibraryPaperRow({ paper, state, onPress, onAction, onLongPress }
             </View>
           ) : null}
         </View>
-        <StateButton state={state} onPress={onAction} label={BUTTON_LABEL[state.kind]} />
+        <StateButton state={state} onPress={onAction} label={button} />
       </View>
       {pct !== null ? (
         <View className="mt-3 h-2 overflow-hidden rounded-full bg-surface-container" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>

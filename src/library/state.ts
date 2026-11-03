@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 import type { LibraryPaper } from './api';
 import type { LocalPaper, QueueItem } from './db';
 import type { DownloadProgress } from './manager';
@@ -21,7 +23,7 @@ export function rowState(paper: LibraryPaper, local: LocalPaper | undefined, que
     return { kind: 'downloading', pct };
   }
   if (queued?.status === 'queued') return { kind: 'waiting', note: queued.attempts > 0 ? queued.error : null };
-  if (queued?.status === 'failed') return { kind: 'failed', message: queued.error ?? 'The download failed.', retryable: queued.retryable };
+  if (queued?.status === 'failed') return { kind: 'failed', message: queued.error ?? t('library.fail.failed'), retryable: queued.retryable };
   if (local) {
     if (local.paper.access === 'premium' && !premium) return { kind: 'expired', local };
     return paper.version > local.paper.version ? { kind: 'update', local } : { kind: 'read', local };

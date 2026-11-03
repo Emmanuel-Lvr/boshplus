@@ -11,6 +11,7 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { HndError, hndApi, type PdfLink, type PdfRequest } from '@/hnd/api';
 import { MAX_CHOSEN, useHndSelection } from '@/hnd/selection';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { colors, FONT_SCALE_CAP } from '@/theme';
 
@@ -57,6 +58,7 @@ function RadioCard({ title, body, on, onPress }: { title: string; body: string; 
 export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const t = useT();
   const chosen = useHndSelection((s) => s.chosen);
   const remove = useHndSelection((s) => s.remove);
   const moveUp = useHndSelection((s) => s.moveUp);
@@ -83,7 +85,7 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
       setPhase({ kind: 'ready', link });
     } catch (e) {
       if (e instanceof HndError && e.code === 'premium_required') setPhase({ kind: 'premium', message: e.message });
-      else setPhase({ kind: 'error', message: e instanceof Error ? e.message : 'The PDF could not be made. Please try again.' });
+      else setPhase({ kind: 'error', message: e instanceof Error ? e.message : t('pdf.failed') });
     }
   };
 
@@ -98,12 +100,12 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
   }, []);
   const visible = mode !== null;
 
-  const heading = mode?.kind === 'original' ? mode.title : 'Your revision PDF';
+  const heading = mode?.kind === 'original' ? mode.title : t('pdf.heading');
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
       <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(20,20,43,0.5)' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.close')} onPress={close} style={{ flex: 1 }} />
         <View className="max-h-[88%] rounded-t-[28px] bg-surface-container-lowest pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) + 8, boxShadow: '0 -12px 32px rgba(20,20,43,0.12)' }}>
           <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-surface-container-highest" />
           <View className="flex-row items-center gap-2 px-margin">
@@ -114,7 +116,7 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
               {heading}
             </Text>
             {phase.kind !== 'making' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} className="h-10 w-10 items-center justify-center rounded-full bg-surface-container">
+              <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.close')} onPress={close} className="h-10 w-10 items-center justify-center rounded-full bg-surface-container">
                 <Icon name="close" size={22} color={colors['on-surface']} />
               </Pressable>
             ) : null}
@@ -124,53 +126,53 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
             {phase.kind === 'form' && mode?.kind === 'builder' ? (
               <>
                 <Text variant="body-md" className="text-on-surface-variant">
-                  Put the questions you chose into one printable PDF.
+                  {t('pdf.intro')}
                 </Text>
                 <View className="gap-1.5">
                   <Text variant="label-md" weight="700">
-                    Title <Text variant="label-sm" className="text-on-surface-variant">(optional)</Text>
+                    {t('pdf.titleLabel')} <Text variant="label-sm" className="text-on-surface-variant">{t('pdf.optional')}</Text>
                   </Text>
                   <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
                     value={title}
                     onChangeText={setTitle}
                     maxLength={80}
-                    placeholder="e.g. Digital Electronics mock"
+                    placeholder={t('pdf.titlePlaceholder')}
                     placeholderTextColor={colors.outline}
                     className="rounded-2xl bg-surface-container-low px-4 py-3.5 text-on-surface"
                     style={{ fontSize: 16 }}
                   />
                 </View>
                 <Text variant="label-md" weight="700">
-                  How to arrange them
+                  {t('pdf.arrange')}
                 </Text>
                 <RadioCard
-                  title="Revision compilation"
-                  body="Grouped by paper. Every question shows where it comes from (e.g. HND 2024 · Digital Electronics · Question 14)."
+                  title={t('pdf.compilation')}
+                  body={t('pdf.compilationBody')}
                   on={style === 'compilation'}
                   onPress={() => setStyle('compilation')}
                 />
-                <RadioCard title="Selected questions" body="In the order below, each with where it comes from." on={style === 'selection'} onPress={() => setStyle('selection')} />
+                <RadioCard title={t('pdf.selection')} body={t('pdf.selectionBody')} on={style === 'selection'} onPress={() => setStyle('selection')} />
                 <View className="flex-row items-start gap-2 rounded-2xl p-space-md" style={{ backgroundColor: '#fff4dc', borderWidth: 1, borderColor: '#f3c76b' }}>
                   <Icon name="info" size={20} color={colors['on-secondary-container']} />
                   <Text variant="body-md" className="min-w-0 flex-1" style={{ color: '#6f5400' }}>
                     <Text variant="body-md" weight="800" style={{ color: '#6f5400' }}>
-                      Not an official exam paper:{' '}
+                      {t('pdf.notOfficial')}{' '}
                     </Text>
-                    questions chosen from past HND papers for revision. No answers or marking schemes are included.
+                    {t('pdf.notOfficialBody')}
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between">
                   <Text variant="label-md" weight="700">
-                    Chosen questions ({chosen.length})
+                    {t('pdf.chosen', { n: chosen.length })}
                   </Text>
                   <Text variant="label-sm" className="text-on-surface-variant">
-                    Max {MAX_CHOSEN}
+                    {t('pdf.max', { n: MAX_CHOSEN })}
                   </Text>
                 </View>
                 <View className="gap-2">
                   {chosen.map((c, i) => (
                     <View key={c.id} className="flex-row items-center gap-2 rounded-xl bg-surface-container-lowest p-2.5" style={{ boxShadow: '0 2px 0 0 #e2dfff' }}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Move question ${c.number} up`} disabled={i === 0} onPress={() => moveUp(c.id)} hitSlop={6} className="h-9 w-9 items-center justify-center" style={{ opacity: i === 0 ? 0.3 : 1 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.moveUp', { n: c.number })} disabled={i === 0} onPress={() => moveUp(c.id)} hitSlop={6} className="h-9 w-9 items-center justify-center" style={{ opacity: i === 0 ? 0.3 : 1 }}>
                         <Icon name="arrow_upward" size={20} color={colors['on-surface-variant']} />
                       </Pressable>
                       <View className="min-w-0 flex-1">
@@ -183,16 +185,16 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                           </Text>
                         </View>
                       </View>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Remove question ${c.number}`} onPress={() => remove(c.id)} className="h-10 w-10 items-center justify-center rounded-xl bg-surface-container-low">
+                      <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.remove', { n: c.number })} onPress={() => remove(c.id)} className="h-10 w-10 items-center justify-center rounded-xl bg-surface-container-low">
                         <Icon name="close" size={20} color={colors['on-surface']} />
                       </Pressable>
                     </View>
                   ))}
                 </View>
-                <TactileButton label="Make my PDF" leadingIcon="bolt" disabled={!chosen.length} onPress={make} />
+                <TactileButton label={t('pdf.make')} leadingIcon="bolt" disabled={!chosen.length} onPress={make} />
                 <Pressable accessibilityRole="button" onPress={close} className="items-center py-2">
                   <Text variant="label-lg" weight="700" className="text-primary">
-                    Keep choosing questions
+                    {t('pdf.keepChoosing')}
                   </Text>
                 </Pressable>
               </>
@@ -203,9 +205,9 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                 <View className="h-28 w-28 items-center justify-center rounded-full border-[6px] border-primary">
                   <Image source={images.thinking} contentFit="contain" style={{ width: 80, height: 80 }} />
                 </View>
-                <Text variant="headline-sm">Making your PDF…</Text>
+                <Text variant="headline-sm">{t('pdf.making')}</Text>
                 <Text variant="body-md" className="text-center text-on-surface-variant">
-                  This takes a few seconds.
+                  {t('pdf.seconds')}
                 </Text>
                 <ActivityIndicator color={colors.primary} />
               </View>
@@ -217,7 +219,7 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                   <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: '#dcf5e6' }}>
                     <Icon name="check_circle" size={24} color="#0b8a52" />
                   </View>
-                  <Text variant="headline-sm">Your PDF is ready ✓</Text>
+                  <Text variant="headline-sm">{t('pdf.ready')}</Text>
                 </View>
                 <View className="flex-row items-center gap-3 rounded-2xl bg-surface-container-low p-space-md">
                   <View className="h-12 w-12 items-center justify-center rounded-xl bg-white">
@@ -229,17 +231,17 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                     </Text>
                     {phase.link.pages ? (
                       <Text variant="body-sm" className="text-on-surface-variant">
-                        {phase.link.pages} page{phase.link.pages === 1 ? '' : 's'}
+                        {phase.link.pages === 1 ? t('library.pageOne') : t('library.pages', { n: phase.link.pages })}
                       </Text>
                     ) : null}
                   </View>
                 </View>
-                <TactileButton label="Open PDF" trailingIcon="description" bgColor="#0b8a52" edgeColor="#06603a" onPress={() => WebBrowser.openBrowserAsync(phase.link.url)} />
-                <TactileButton label="Share link" trailingIcon="ios_share" tone="soft" onPress={() => Share.share({ message: phase.link.url, url: phase.link.url })} />
+                <TactileButton label={t('papers.openPdf')} trailingIcon="description" bgColor="#0b8a52" edgeColor="#06603a" onPress={() => WebBrowser.openBrowserAsync(phase.link.url)} />
+                <TactileButton label={t('pdf.share')} trailingIcon="ios_share" tone="soft" onPress={() => Share.share({ message: phase.link.url, url: phase.link.url })} />
                 <View className="flex-row items-start gap-1.5">
                   <Icon name="schedule" size={16} color={colors['on-surface-variant']} />
                   <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant">
-                    The link works for {minutesLeft(phase.link.expiresAt)} minutes. Make it again any time.
+                    {t('pdf.expires', { n: minutesLeft(phase.link.expiresAt) })}
                   </Text>
                 </View>
               </View>
@@ -251,7 +253,7 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                   <Image source={images.premium} contentFit="contain" style={{ width: 56, height: 56 }} />
                   <View className="min-w-0 flex-1">
                     <Text variant="label-sm" weight="800" className="uppercase tracking-wide" style={{ color: '#6f5400' }}>
-                      BoshPlus Premium
+                      {t('premium.name')}
                     </Text>
                     <Text variant="body-lg" weight="700">
                       {phase.message}
@@ -262,22 +264,22 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                   <Icon name="check_circle" size={20} color="#0b8a52" />
                   <Text variant="body-md" className="min-w-0 flex-1">
                     <Text variant="body-md" weight="700">
-                      Always free:{' '}
+                      {t('pdf.free')}{' '}
                     </Text>
-                    reading every question of every paper here in the app.
+                    {t('pdf.freeBody')}
                   </Text>
                 </View>
                 <View className="flex-row items-start gap-2 rounded-2xl p-space-md" style={{ backgroundColor: '#fff8e8' }}>
                   <Icon name="star" size={20} color={colors['on-secondary-container']} />
                   <Text variant="body-md" className="min-w-0 flex-1">
                     <Text variant="body-md" weight="700">
-                      With Premium:{' '}
+                      {t('pdf.withPremium')}{' '}
                     </Text>
-                    download whole papers and your own revision PDFs, ready to print.
+                    {t('pdf.withPremiumBody')}
                   </Text>
                 </View>
                 <TactileButton
-                  label="See Premium"
+                  label={t('papers.seePremium')}
                   tone="reward"
                   trailingIcon="rocket_launch"
                   onPress={() => {
@@ -287,7 +289,7 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                 />
                 <Pressable accessibilityRole="button" onPress={close} className="items-center py-2">
                   <Text variant="label-lg" weight="700" className="text-on-surface-variant">
-                    Not now
+                    {t('tutor.notNow')}
                   </Text>
                 </Pressable>
               </View>
@@ -299,7 +301,7 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
                 <Text variant="body-lg" weight="700" className="text-center">
                   {phase.message}
                 </Text>
-                <TactileButton label="Try again" tone="outline" size="sm" onPress={make} />
+                <TactileButton label={t('library.tryAgain')} tone="outline" size="sm" onPress={make} />
               </View>
             ) : null}
           </ScrollView>

@@ -1,4 +1,5 @@
 import type { HndFilters, HndQuestion, PaperSummary, PdfLink, PdfRequest } from '@/server/hnd';
+import { t } from '@/i18n';
 import { currentToken } from '@/sync/auth';
 
 export type { HndFilters, HndQuestion, PaperSummary, PdfLink, PdfRequest };
@@ -52,14 +53,14 @@ export function filterQuery(filters: HndFilters): string {
 export function createHndApi(getToken: () => Promise<string | null> = currentToken, fetchImpl: typeof fetch = fetch): HndApi {
   async function call<T>(path: string, init: RequestInit = {}, timeout = TIMEOUT_MS): Promise<T> {
     const token = await getToken();
-    if (!token) throw new HndError(401, 'unauthorized', 'Please sign in to see HND past papers.');
+    if (!token) throw new HndError(401, 'unauthorized', t('hnd.signIn'));
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     let response: Response;
     try {
       response = await fetchImpl(path, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), authorization: `Bearer ${token}` }, signal: controller.signal });
     } catch {
-      throw new HndError(0, 'offline', 'Could not reach the server. Check your connection.');
+      throw new HndError(0, 'offline', t('library.unreachable'));
     } finally {
       clearTimeout(timer);
     }
@@ -70,7 +71,7 @@ export function createHndApi(getToken: () => Promise<string | null> = currentTok
       // handled below
     }
     if (!response.ok) {
-      throw new HndError(response.status, typeof data?.error === 'string' ? data.error : 'server', typeof data?.message === 'string' ? data.message : 'Something went wrong.');
+      throw new HndError(response.status, typeof data?.error === 'string' ? data.error : 'server', typeof data?.message === 'string' ? data.message : t('library.wentWrong'));
     }
     return data as T;
   }
