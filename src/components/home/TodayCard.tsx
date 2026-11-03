@@ -37,13 +37,14 @@ const FLAME = { tile: 'rgba(255,143,31,0.16)', ink: '#C25E00' };
 
 /** One daily quest as a compact row: done (ticked and dimmed) or open (a button that starts it). */
 function QuestRow({ task, onPress }: { task: MissionTask; onPress?: () => void }) {
+  const t = useT();
   const done = task.status.kind === 'done';
   const tone = task.flame ? FLAME : done ? MINT : null;
   const ink = tone ? liftOnDark(tone.ink, 0.45) : colors.primary;
   const current = task.status.kind === 'progress' ? task.status.current : 0;
   const total = task.status.kind === 'progress' ? task.status.total : 0;
-  const chip = task.status.kind === 'done' ? task.status.statusLabel : current === 0 ? 'Start' : total > 1 ? `${current} / ${total}` : 'Continue';
-  const label = `${task.title}. ${task.status.kind === 'done' ? task.status.statusLabel : total > 1 ? `${current} of ${total} done` : 'Not done yet'}. ${task.detail}`;
+  const chip = task.status.kind === 'done' ? task.status.statusLabel : current === 0 ? t('quest.start') : total > 1 ? `${current} / ${total}` : t('quest.continue');
+  const label = `${task.title}. ${task.status.kind === 'done' ? task.status.statusLabel : total > 1 ? t('quest.countDone', { current, total }) : t('quest.notDone')}. ${task.detail}`;
   const open = !done && !!onPress;
 
   const row = (

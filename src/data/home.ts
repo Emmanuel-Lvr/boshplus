@@ -5,6 +5,7 @@ import { getPastPapers, getPaperSubject, type PastPaper } from '@/data/past-ques
 import type { PaperResult, PaperSession } from '@/store/papers';
 import type { PlanItem, PlanItemKind } from '@/lib/exam-plan';
 import type { DayLog } from '@/store/user';
+import { english, type Translate } from '@/i18n';
 
 /** Where a quest stands: done (with the word for it) or counted. */
 export type TaskStatus = { kind: 'done'; statusLabel: string } | { kind: 'progress'; current: number; total: number };
@@ -34,10 +35,10 @@ export interface MissionTask {
 /**
  * Today's quests, scored from what the student has actually done today. Paths without lessons yet
  * have no lesson quest: their mission is the questions and the streak. `lessonDetail` names the lesson
- * the student is up to; `streak` is their live streak, which the last quest protects.
+ * the student is up to; `streak` is their live streak, which the last quest protects. `t` words the quests.
  */
-export function missionTasks(today: DayLog | undefined, activeToday: boolean, hasLessons: boolean, opts: { streak?: number; lessonDetail?: string; goal?: number } = {}): MissionTask[] {
-  const { streak = 0, lessonDetail = 'Pick up where you left off', goal = MISSION_QUESTIONS } = opts;
+export function missionTasks(today: DayLog | undefined, activeToday: boolean, hasLessons: boolean, opts: { streak?: number; lessonDetail?: string; goal?: number; t?: Translate } = {}): MissionTask[] {
+  const { streak = 0, t = english, lessonDetail = t('quest.lessonDetail'), goal = MISSION_QUESTIONS } = opts;
   const lessons = today?.lessons ?? 0;
   const questions = Math.min(today?.questions ?? 0, goal);
   const left = goal - questions;
@@ -47,9 +48,9 @@ export function missionTasks(today: DayLog | undefined, activeToday: boolean, ha
         {
           id: 'lesson',
           icon: 'menu_book',
-          title: 'Complete 1 lesson',
-          detail: lessonDone ? 'Lesson complete!' : lessonDetail,
-          status: lessonDone ? { kind: 'done', statusLabel: 'Done' } : { kind: 'progress', current: 0, total: 1 },
+          title: t('quest.lesson'),
+          detail: lessonDone ? t('quest.lessonDone') : lessonDetail,
+          status: lessonDone ? { kind: 'done', statusLabel: t('quest.done') } : { kind: 'progress', current: 0, total: 1 },
         },
       ]
     : [];
@@ -58,17 +59,17 @@ export function missionTasks(today: DayLog | undefined, activeToday: boolean, ha
     {
       id: 'questions',
       icon: 'rocket_launch',
-      title: `Answer ${goal} practice questions`,
-      detail: left === 0 ? 'All answered!' : questions === 0 ? 'Mixed practice from your subjects' : questions >= goal / 2 ? `Almost there! Only ${left} left` : `${left} to go`,
-      status: left === 0 ? { kind: 'done', statusLabel: 'Done' } : { kind: 'progress', current: questions, total: goal },
+      title: t('quest.questions', { n: goal }),
+      detail: left === 0 ? t('quest.allAnswered') : questions === 0 ? t('quest.mixed') : questions >= goal / 2 ? t('quest.almost', { n: left }) : t('quest.toGo', { n: left }),
+      status: left === 0 ? { kind: 'done', statusLabel: t('quest.done') } : { kind: 'progress', current: questions, total: goal },
     },
     {
       id: 'streak',
       icon: 'shield',
-      title: streak > 0 ? `Protect ${streak}-day flame` : 'Start a streak',
-      detail: activeToday ? 'Flame protected today!' : 'Any lesson or question counts',
+      title: streak > 0 ? t('quest.protect', { n: streak }) : t('quest.startStreak'),
+      detail: activeToday ? t('quest.protected') : t('quest.anyCounts'),
       flame: true,
-      status: activeToday ? { kind: 'done', statusLabel: 'Locked in' } : { kind: 'progress', current: 0, total: 1 },
+      status: activeToday ? { kind: 'done', statusLabel: t('quest.lockedIn') } : { kind: 'progress', current: 0, total: 1 },
     },
   ];
 }
@@ -86,30 +87,29 @@ export interface Hero {
   message: string;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /**
  * What Ollie says at the top of Home: one sentence that fits the student's day (their first visit, a streak about
  * to break, a mission half done, a mission finished), the badge that goes with it, and the pose he takes.
  */
-export function heroFor(input: { streak: number; longestStreak: number; activeToday: boolean; hasLessons: boolean; tasks: MissionTask[] }): Hero {
+export function heroFor(input: { streak: number; longestStreak: number; activeToday: boolean; hasLessons: boolean; tasks: MissionTask[] }, t: Translate = english): Hero {
   const { streak, longestStreak, activeToday, hasLessons, tasks } = input;
   const left = tasks.filter((t) => t.status.kind !== 'done').length;
   if (longestStreak === 0 && !activeToday) {
     return {
       mood: 'new',
       pose: 'reading',
-      badge: 'Welcome',
-      message: hasLessons ? 'Your first lesson takes just a few minutes. Ready?' : 'A quick practice quiz is the best way to start.',
+      badge: t('hero.welcome'),
+      message: hasLessons ? t('hero.newLesson') : t('hero.newQuiz'),
     };
   }
-  if (left === 0) return { mood: 'done', pose: 'trophy', badge: 'Quests done', message: `Mission complete! Come back tomorrow to make it a ${streak + 1}-day streak.` };
-  if (!activeToday && streak > 0) return { mood: 'atRisk', pose: 'sleepy', badge: 'Streak at risk', message: `Your ${streak}-day streak is at risk. One task keeps it alive!` };
-  if (!activeToday) return { mood: 'lapsed', pose: 'mascot', badge: 'Welcome back', message: 'One short session starts a new streak.' };
-  return { mood: 'going', pose: 'streak', badge: 'On a roll', message: `Nice start! ${plural(left, 'quest')} left on today's board.` };
+  if (left === 0) return { mood: 'done', pose: 'trophy', badge: t('hero.doneBadge'), message: t('hero.done', { n: streak + 1 }) };
+  if (!activeToday && streak > 0) return { mood: 'atRisk', pose: 'sleepy', badge: t('hero.riskBadge'), message: t('hero.risk', { n: streak }) };
+  if (!activeToday) return { mood: 'lapsed', pose: 'mascot', badge: t('hero.backBadge'), message: t('hero.back') };
+  return { mood: 'going', pose: 'streak', badge: t('hero.goingBadge'), message: left === 1 ? t('hero.goingOne') : t('hero.going', { n: left }) };
 }
 
-/** The title that goes with a level: a little rank to climb, shown on the level card and the rank tile. */
+/** The title that goes with a level: a little rank to climb, shown on the level card and the rank tile. The title is also
+ * the rank's id (its emblem in src/ranks.ts); its words are `rank.<title>` in src/i18n/strings.ts. */
 const LEVEL_TITLES: readonly { from: number; title: string; icon: string }[] = [
   { from: 1, title: 'Rookie', icon: 'eco' },
   { from: 3, title: 'Learner', icon: 'menu_book' },
@@ -126,10 +126,10 @@ export function levelTitle(level: number): { title: string; icon: string } {
 }
 
 /** The line under the streak count: it says what the streak needs, not just how long it is. */
-export function streakNote(streak: number, activeToday: boolean): string {
-  if (streak === 0) return 'Start today';
-  if (!activeToday) return 'Keep it alive';
-  return streak >= 3 ? 'Blazing!' : 'Nice start!';
+export function streakNote(streak: number, activeToday: boolean, t: Translate = english): string {
+  if (streak === 0) return t('streak.start');
+  if (!activeToday) return t('streak.keep');
+  return streak >= 3 ? t('streak.blazing') : t('streak.nice');
 }
 
 /** Hours and minutes until the daily quests reset, for example "4h 32m". */
@@ -167,6 +167,8 @@ export interface Resume {
   tip?: string;
   /** XP the lesson pays the first time it is finished. */
   xp?: number;
+  /** A paper the student has already started (the card says Continue). */
+  started?: boolean;
 }
 
 /** The first sentence of a text, cut at a word boundary if even that is long, so a tip never stops mid-word. */
@@ -177,19 +179,19 @@ export function firstSentence(text: string, max = 130): string {
 }
 
 /** The "Next Story Quest" card for a path that has a course: the lesson the student is up to. */
-export function resumeFor(course: Course, doneIds: string[]): Resume {
+export function resumeFor(course: Course, doneIds: string[], t: Translate = english): Resume {
   const stats = courseStats(course, doneIds, {});
   const next = currentLesson(course, doneIds);
   const ref = findLesson(course.academicPath, next?.id);
   const base = { subjectLabel: `${course.subject} · ${course.levelTag}`, icon: course.icon, accent: course.theme.accent, tintBg: '#e8ebff', tintText: course.theme.ink, progress: stats.percent };
-  if (!ref) return { ...base, title: `${course.subject} complete`, subtitle: 'You finished every lesson. Revise with practice quizzes.', minutesLeft: 0, cta: 'Browse', href: { pathname: '/learn' } };
+  if (!ref) return { ...base, title: t('resume.complete', { subject: course.subject }), subtitle: t('resume.completeBody'), minutesLeft: 0, cta: t('resume.browse'), href: { pathname: '/learn' } };
   const takeaway = ref.lesson.blocks.find((b) => b.type === 'takeaway');
   return {
     ...base,
     title: ref.lesson.title,
-    subtitle: `${ref.unit.title} · Lesson ${ref.number} of ${stats.total}`,
+    subtitle: t('resume.lessonOf', { unit: ref.unit.title, n: ref.number, total: stats.total }),
     minutesLeft: ref.lesson.minutes,
-    cta: 'Continue',
+    cta: t('resume.continue'),
     href: { pathname: '/lesson', params: { id: ref.lesson.id } },
     xp: ref.lesson.xp,
     tip: takeaway?.type === 'takeaway' ? firstSentence(takeaway.text.replace(/\*\*/g, '')) : undefined,
@@ -204,7 +206,7 @@ export function studentPapers(path: AcademicPath, subjectIds: readonly string[])
 }
 
 /** The "Next Story Quest" card for a path with no lessons yet: the paper in progress, or the next paper to try. */
-export function resumeFromPapers(path: AcademicPath, subjectIds: readonly string[], sessions: Record<string, PaperSession>, best: Record<string, PaperResult>): Resume | null {
+export function resumeFromPapers(path: AcademicPath, subjectIds: readonly string[], sessions: Record<string, PaperSession>, best: Record<string, PaperResult>, t: Translate = english): Resume | null {
   const papers = studentPapers(path, subjectIds);
   const started = papers.filter((p) => sessions[p.id]).sort((a, b) => sessions[b.id].at - sessions[a.id].at)[0];
   const paper = started ?? papers.find((p) => p.free && !best[p.id]) ?? papers[0];
@@ -220,9 +222,10 @@ export function resumeFromPapers(path: AcademicPath, subjectIds: readonly string
     tintText: '#183ce6',
     progress: Math.round((answered / paper.questions.length) * 100),
     title: `${subject.name} · ${paper.label}`,
-    subtitle: `Practice paper · ${paper.questions.length} questions`,
+    subtitle: t('resume.paper', { n: paper.questions.length }),
     minutesLeft: paper.durationMin,
-    cta: started ? 'Continue' : 'Start',
+    cta: started ? t('resume.continue') : t('resume.start'),
+    started: !!started,
     href: { pathname: '/quiz', params: { paper: paper.id } },
   };
 }
@@ -246,6 +249,8 @@ export const hrefKey = (href: AnyHref) => `${href.pathname}?${Object.entries(hre
 
 const REC_PALETTE = { bg: '#e8ebff', fg: '#183ce6' };
 
+const fixTitle = (mistakes: number, t: Translate) => (mistakes === 1 ? t('rec.fixOne') : t('rec.fixMany', { n: mistakes }));
+
 /**
  * Mistakes to fix and weak lessons to revisit first, then the next lesson, then past papers from the student's subjects.
  * Everything comes from the student's own academic path. Anything already offered elsewhere on Home
@@ -262,24 +267,25 @@ export function recommendationsFor(opts: {
   /** How many mistakes the student has to fix; when there are some, fixing them comes first. */
   mistakeCount?: number;
   exclude?: AnyHref[];
+  t?: Translate;
 }): Recommendation[] {
-  const { path, course, doneIds, scores, subjectIds, best, mistakeCount = 0, exclude = [] } = opts;
+  const { path, course, doneIds, scores, subjectIds, best, mistakeCount = 0, exclude = [], t = english } = opts;
   const palette = course ? { bg: '#e8ebff', fg: course.theme.ink } : REC_PALETTE;
   const weak = course
     ? courseLessons(course)
         .filter((l) => doneIds.includes(l.id) && (scorePct(scores[lessonScoreKey(l.id)]) ?? 100) < 70)
         .slice(0, 2)
-        .map<Recommendation>((l) => ({ id: `review-${l.id}`, subject: 'Review', tag: 'Weak area', ...palette, xp: 0, title: l.title, minutes: l.minutes, href: { pathname: '/lesson', params: { id: l.id } }, weak: true }))
+        .map<Recommendation>((l) => ({ id: `review-${l.id}`, subject: t('rec.review'), tag: t('rec.weakArea'), ...palette, xp: 0, title: l.title, minutes: l.minutes, href: { pathname: '/lesson', params: { id: l.id } }, weak: true }))
     : [];
   const next = course ? currentLesson(course, doneIds) : undefined;
-  const upNext: Recommendation[] = course && next ? [{ id: `next-${next.id}`, subject: course.subject, tag: 'Up next', ...palette, xp: next.xp, title: next.title, minutes: next.minutes, href: { pathname: '/lesson', params: { id: next.id } } }] : [];
+  const upNext: Recommendation[] = course && next ? [{ id: `next-${next.id}`, subject: course.subject, tag: t('rec.upNext'), ...palette, xp: next.xp, title: next.title, minutes: next.minutes, href: { pathname: '/lesson', params: { id: next.id } } }] : [];
   const papers = studentPapers(path, subjectIds)
     .filter((p) => p.free && !best[p.id])
     .slice(0, course ? 1 : 2)
     .map<Recommendation>((p) => ({
       id: `paper-${p.id}`,
       subject: getPaperSubject(p).name,
-      tag: 'Practice paper',
+      tag: t('rec.paper'),
       ...palette,
       xp: p.questions.length * 10,
       title: p.label,
@@ -292,11 +298,11 @@ export function recommendationsFor(opts: {
       ? [
           {
             id: 'mistakes',
-            subject: 'Mistakes',
-            tag: 'Weak spots',
+            subject: t('rec.mistakes'),
+            tag: t('home.weakSpots'),
             ...palette,
             xp: batch * 10,
-            title: `Fix your ${plural(mistakeCount, 'mistake')}`,
+            title: fixTitle(mistakeCount, t),
             minutes: Math.max(2, Math.round(batch * 0.7)),
             href: { pathname: '/quiz', params: { mode: 'mistakes' } },
             weak: true,
@@ -319,12 +325,11 @@ export function secondsUntilMidnight(now = new Date()): number {
  * the most a round can pay: each correct answer earns 10. When the student's daily goal is more than one round, the
  * card says each round counts toward it.
  */
-export function dailyChallengeFor(profile: AcademicProfile, goal: number = MISSION_QUESTIONS) {
+export function dailyChallengeFor(profile: AcademicProfile, goal: number = MISSION_QUESTIONS, t: Translate = english) {
   const info = pathInfo(profile.path);
-  const rounds = goal > DAILY_ROUND ? ` Every round counts toward today's ${goal} questions.` : '';
   return {
-    title: `${DAILY_ROUND} Questions · Mixed Practice`,
-    description: `${info.short} questions drawn from your subjects.${rounds} Beat the boss to keep your streak burning!`,
+    title: t('boss.title', { n: DAILY_ROUND }),
+    description: goal > DAILY_ROUND ? t('boss.descriptionRounds', { short: info.short, goal }) : t('boss.description', { short: info.short }),
     xp: DAILY_ROUND * 10,
   };
 }
@@ -380,7 +385,7 @@ export function nextStepFor(input: {
   plan: { item: PlanItem; label: string; href: AnyHref; studied: number; target: number } | null;
   due: number;
   mistakeCount: number;
-}): NextStep {
+}, t: Translate = english): NextStep {
   const { tasks, lesson, lessonsDone, goal, pathShort, plan, due, mistakeCount } = input;
   const open = (id: MissionTask['id']) => tasks.some((t) => t.id === id && t.status.kind !== 'done');
 
@@ -389,14 +394,14 @@ export function nextStepFor(input: {
     return {
       kind: 'plan',
       icon: PLAN_ICONS[item.kind],
-      tag: item.subject ? `Study plan · ${item.subject}` : 'Study plan',
+      tag: item.subject ? t('next.planTag', { subject: item.subject }) : t('plan.title'),
       title: plan.label,
-      subtitle: `Next on today's plan · ${item.minutes} min`,
+      subtitle: t('next.planSub', { n: item.minutes }),
       progress: plan.target > 0 ? Math.min(100, Math.round((plan.studied / plan.target) * 100)) : null,
-      progressLabel: `${plan.studied} / ${plan.target} min today`,
+      progressLabel: t('next.planProgress', { done: plan.studied, target: plan.target }),
       minutes: item.minutes,
       reward: null,
-      cta: 'Start',
+      cta: t('plan.start'),
       href: plan.href,
     };
   }
@@ -410,11 +415,11 @@ export function nextStepFor(input: {
       title: lesson.title,
       subtitle: lesson.subtitle,
       progress: lesson.progress,
-      progressLabel: lessonsDone === 0 ? 'First lesson' : `${lesson.progress}% of course`,
+      progressLabel: lessonsDone === 0 ? t('next.firstLesson') : t('next.ofCourse', { n: lesson.progress }),
       minutes: lesson.minutesLeft,
       reward: lesson.xp ? `+${lesson.xp} XP` : null,
       tip: lesson.tip,
-      cta: lessonsDone === 0 ? 'Start lesson' : 'Continue lesson',
+      cta: lessonsDone === 0 ? t('next.startLesson') : t('next.continueLesson'),
       href: lesson.href,
     };
   }
@@ -425,14 +430,14 @@ export function nextStepFor(input: {
     return {
       kind: 'questions',
       icon: 'rocket_launch',
-      tag: `Daily practice · ${pathShort}`,
-      title: answered === 0 ? `Answer ${goal} practice questions` : `Answer ${left} more ${left === 1 ? 'question' : 'questions'}`,
-      subtitle: `Mixed practice from your subjects · ${answered} of ${goal} done`,
+      tag: t('next.dailyTag', { short: pathShort }),
+      title: answered === 0 ? t('quest.questions', { n: goal }) : left === 1 ? t('next.moreOne') : t('next.more', { n: left }),
+      subtitle: t('next.mixedSub', { done: answered, goal }),
       progress: Math.round((answered / goal) * 100),
       progressLabel: `${answered} / ${goal}`,
       minutes: null,
-      reward: `Up to +${left * 10} XP`,
-      cta: 'Answer questions',
+      reward: t('next.upTo', { n: left * 10 }),
+      cta: t('next.answer'),
       href: { pathname: '/quiz' },
     };
   }
@@ -441,13 +446,13 @@ export function nextStepFor(input: {
     return {
       kind: 'review',
       icon: 'style',
-      tag: 'Revision',
-      title: due === 1 ? 'Review 1 card' : `Review ${due} cards`,
-      subtitle: 'Flashcards from your finished lessons, due today',
+      tag: t('next.revision'),
+      title: due === 1 ? t('today.reviewOne') : t('today.reviewMany', { n: due }),
+      subtitle: t('next.reviewSub'),
       progress: null,
       minutes: null,
       reward: null,
-      cta: 'Start review',
+      cta: t('next.startReview'),
       href: { pathname: '/revise' },
     };
   }
@@ -457,13 +462,13 @@ export function nextStepFor(input: {
     return {
       kind: 'mistakes',
       icon: 'replay',
-      tag: 'Bonus · weak spots',
-      title: `Fix your ${plural(mistakeCount, 'mistake')}`,
-      subtitle: 'Questions you missed before, most-missed first',
+      tag: t('next.bonusWeak'),
+      title: fixTitle(mistakeCount, t),
+      subtitle: t('next.mistakesSub'),
       progress: null,
       minutes: Math.max(2, Math.round(batch * 0.7)),
-      reward: `Up to +${batch * 10} XP`,
-      cta: 'Fix mistakes',
+      reward: t('next.upTo', { n: batch * 10 }),
+      cta: t('next.fixMistakes'),
       href: { pathname: '/quiz', params: { mode: 'mistakes' } },
     };
   }
@@ -471,13 +476,13 @@ export function nextStepFor(input: {
   return {
     kind: 'practice',
     icon: 'bolt',
-    tag: 'Bonus',
-    title: 'Keep practising',
-    subtitle: 'Pick a topic or a past paper on Practice',
+    tag: t('next.bonus'),
+    title: t('next.keepTitle'),
+    subtitle: t('next.keepSub'),
     progress: null,
     minutes: null,
     reward: null,
-    cta: 'Open Practice',
+    cta: t('next.openPractice'),
     href: { pathname: '/(tabs)/practice' },
   };
 }

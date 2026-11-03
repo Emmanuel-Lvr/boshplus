@@ -35,7 +35,9 @@ function GlassBadge({ icon, tone, label, className, delay }: { icon: string; ton
 export async function Hero() {
   const { hero, images, lang } = await dict();
   return (
-    <section id="top" aria-labelledby="hero-title" className="relative flex flex-wrap items-center gap-12 px-4 pt-10 pb-16 sm:px-14 sm:pt-14 sm:pb-20 lg:pr-20">
+    // On a computer the hero fills the window under the nav (84 px), so the next section starts just below the fold instead
+    // of peeking in under the phone. Phones and tablets keep their natural height.
+    <section id="top" aria-labelledby="hero-title" className="relative flex flex-wrap items-center gap-12 px-4 pt-10 pb-16 sm:px-14 sm:pt-14 sm:pb-20 lg:min-h-[calc(100svh-84px)] lg:pr-20">
       <div aria-hidden className="pointer-events-none absolute top-16 right-[6%] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(124,77,255,0.28),rgba(61,90,254,0.1)_45%,transparent_70%)]" />
       <div aria-hidden className="pointer-events-none absolute top-[340px] -left-28 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(61,90,254,0.16),transparent_70%)]" />
 

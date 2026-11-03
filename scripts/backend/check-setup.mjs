@@ -24,6 +24,7 @@ export const MIGRATIONS = [
   { file: '0013_website_stats.sql', what: "the website's live numbers (students, questions answered)", fn: 'website_stats', args: {} },
   { file: '0014_past_papers.sql', what: 'the past-paper PDF library', fn: 'paper_facets', args: { p_path: 'GCE_OL' } },
   { file: '0015_paper_processing.sql', what: 'clearer, branded past-paper PDFs (the paper worker)', fn: 'paper_processing_summary', args: {} },
+  { file: '0016_quiz_rooms.sql', what: 'Study Rooms quiz battles', fn: 'qr_live_stats', args: {} },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */

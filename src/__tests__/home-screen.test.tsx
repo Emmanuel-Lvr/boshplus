@@ -71,7 +71,7 @@ describe('Home', () => {
   it('leads with one next step: a new student starts the first lesson', () => {
     const r = render(<HomeScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('UP NEXT');
+    expect(text).toContain('Up next');
     expect(text).toContain('Start lesson');
     press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes('Start lesson'));
     expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/lesson' }));
@@ -110,5 +110,15 @@ describe('Home', () => {
     expect(text).toContain(label);
     press(r, (n) => n.props.accessibilityRole === 'button' && !n.props.accessibilityLabel && textOf(n).startsWith('Start') && !textOf(n).includes('Start lesson'));
     expect(mockPush).toHaveBeenCalledWith(planItemHref(next));
+  });
+
+  it('is all in French when the app is in French (lesson titles and subject names stay as they are)', () => {
+    useSettingsStore.setState({ language: 'fr' });
+    useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: inDays(30) });
+    const text = textOf(render(<HomeScreen />).root);
+    for (const french of ['30 jours avant ton examen GCE A/L', 'À suivre', 'Termine 1 leçon', 'Lance une série', 'Niv. 1', 'Bienvenue']) expect(text).toContain(french);
+    for (const english of ['Good morning', 'Good afternoon', 'Good evening', 'days to your', 'Up next', 'Start', 'Complete 1 lesson', 'Mixed practice', 'Mixed Practice', 'Any lesson', "Ollie's tip", 'Lvl', 'today', 'Welcome', 'Answer']) {
+      expect({ english, found: text.includes(english) }).toEqual({ english, found: false });
+    }
   });
 });

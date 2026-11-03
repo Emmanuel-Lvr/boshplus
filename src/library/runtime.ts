@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 
 import type { AcademicPath } from '@/academic/types';
+import { t } from '@/i18n';
 
 import { libraryApi } from './api';
 import { libraryDb, type LocalPaper, type QueueItem } from './db';
@@ -84,7 +85,7 @@ export function useLocalLibrary(path: AcademicPath): { ready: boolean; papers: L
         const [papers, queue] = await Promise.all([m.listLocal(path), m.queue(path)]);
         if (live) setState({ ready: true, papers, queue, error: null });
       })
-      .catch(() => live && setState((s) => ({ ...s, ready: true, error: 'Downloads could not be opened on this phone.' })));
+      .catch(() => live && setState((s) => ({ ...s, ready: true, error: t('library.downloadsBroken') })));
     return () => {
       live = false;
     };

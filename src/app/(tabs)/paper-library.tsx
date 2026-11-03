@@ -11,8 +11,9 @@ import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { t as tNow, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { formatSize, KIND_LABEL, libraryApi, LibraryError, type LibraryFacets, type LibraryFilters, type LibraryPaper, type PaperCheck } from '@/library/api';
+import { formatSize, KIND_KEY, libraryApi, LibraryError, type LibraryFacets, type LibraryFilters, type LibraryPaper, type PaperCheck } from '@/library/api';
 import { libraryManager, useLibraryLive, useLocalLibrary } from '@/library/runtime';
 import { rowState, type RowState } from '@/library/state';
 import { usePremium } from '@/premium/store';
@@ -32,10 +33,11 @@ interface Loaded {
   error: LibraryError | null;
 }
 
-const asError = (e: unknown) => (e instanceof LibraryError ? e : new LibraryError(0, 'server', 'Could not load.'));
+const asError = (e: unknown) => (e instanceof LibraryError ? e : new LibraryError(0, 'server', tNow('library.loadFailed')));
 
 export default function PaperLibraryScreen() {
   const router = useRouter();
+  const t = useT();
   const profile = useAcademicProfile();
   const path = profile.path;
   const info = pathInfo(path);
@@ -106,7 +108,7 @@ export default function PaperLibraryScreen() {
   const withManager = (fn: (m: Awaited<ReturnType<typeof libraryManager>>) => Promise<unknown>) =>
     libraryManager()
       .then(fn)
-      .catch(() => Alert.alert('Downloads', 'Downloads could not be opened on this phone.'));
+      .catch(() => Alert.alert(t('library.downloads'), t('library.downloadsBroken')));
 
   const openReader = (p: LibraryPaper) => router.push({ pathname: '/paper-reader', params: { id: p.id } });
 
@@ -142,9 +144,9 @@ export default function PaperLibraryScreen() {
   const askDelete = (p: LibraryPaper) => {
     if (!localById.has(p.id)) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert(p.title, 'Delete this paper from your phone? You can download it again later.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => void withManager((m) => m.remove(p.id)) },
+    Alert.alert(p.title, t('library.deleteBody'), [
+      { text: t('papers.cancel'), style: 'cancel' },
+      { text: t('library.delete'), style: 'destructive', onPress: () => void withManager((m) => m.remove(p.id)) },
     ]);
   };
 
@@ -155,7 +157,7 @@ export default function PaperLibraryScreen() {
       const page = await libraryApi.papers(path, filters, list.next);
       setList((l) => ({ ...l, items: [...l.items, ...page.items], next: page.next }));
     } catch (e) {
-      Alert.alert('Past papers', asError(e).message);
+      Alert.alert(t('library.title'), asError(e).message);
     } finally {
       setMoreBusy(false);
     }
@@ -175,11 +177,11 @@ export default function PaperLibraryScreen() {
   const filtered = !!(subject || year || kind || filters.q || filters.specialty);
 
   return (
-    <Screen headerPadding={16} header={<HndHeader title="Past exam papers" subtitle={`${info.short} · PDF`} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/past-questions'))} />} bottomPad={24}>
+    <Screen headerPadding={16} header={<HndHeader title={t('library.title')} subtitle={`${info.short} · PDF`} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/past-questions'))} />} bottomPad={24}>
       <View className="gap-space-md pb-space-md pt-space-sm">
         <View className="mx-margin flex-row gap-2">
-          <Chip label="Library" on={view === 'library'} onPress={() => setView('library')} />
-          <Chip label={`On this phone${local.papers.length ? ` (${local.papers.length})` : ''}`} on={view === 'phone'} onPress={() => setView('phone')} />
+          <Chip label={t('library.tabLibrary')} on={view === 'library'} onPress={() => setView('library')} />
+          <Chip label={local.papers.length ? t('library.onPhoneCount', { n: local.papers.length }) : t('library.onPhone')} on={view === 'phone'} onPress={() => setView('phone')} />
         </View>
 
         {view === 'library' ? (
@@ -190,16 +192,16 @@ export default function PaperLibraryScreen() {
                 maxFontSizeMultiplier={FONT_SCALE_CAP.input}
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Subject, year or code, e.g. 0570"
+                placeholder={t('library.search')}
                 placeholderTextColor={colors['outline-variant']}
                 returnKeyType="search"
                 autoCorrect={false}
                 className="ml-2 flex-1 text-on-surface"
                 style={{ fontSize: 16 }}
-                accessibilityLabel="Search past papers"
+                accessibilityLabel={t('library.searchA11y')}
               />
               {query ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('papers.clearSearch')} onPress={() => setQuery('')} hitSlop={8}>
                   <Icon name="close" size={20} color={colors['on-surface-variant']} />
                 </Pressable>
               ) : null}
@@ -209,12 +211,12 @@ export default function PaperLibraryScreen() {
               <View className="gap-1">
                 {profile.specialization ? (
                   <ChipRow>
-                    <Chip label="My programme" on={mine} onPress={() => setMine((v) => !v)} />
+                    <Chip label={t('library.mine')} on={mine} onPress={() => setMine((v) => !v)} />
                   </ChipRow>
                 ) : null}
                 {facets.subjects.length > 1 ? (
                   <ChipRow>
-                    <Chip label="All subjects" on={!subject} onPress={() => setSubject(undefined)} />
+                    <Chip label={t('library.allSubjects')} on={!subject} onPress={() => setSubject(undefined)} />
                     {facets.subjects
                       .filter((s) => s.id)
                       .map((s) => (
@@ -223,18 +225,18 @@ export default function PaperLibraryScreen() {
                   </ChipRow>
                 ) : null}
                 {facets.years.length > 1 ? (
-                  <ChipRow label="Year:">
-                    <Chip small label="All" on={!year} onPress={() => setYear(undefined)} />
+                  <ChipRow label={t('library.year')}>
+                    <Chip small label={t('library.allYears')} on={!year} onPress={() => setYear(undefined)} />
                     {facets.years.map((y) => (
                       <Chip small key={y} label={String(y)} on={year === y} onPress={() => setYear(year === y ? undefined : y)} />
                     ))}
                   </ChipRow>
                 ) : null}
                 {facets.kinds.length > 1 ? (
-                  <ChipRow label="Type:">
-                    <Chip small label="All" on={!kind} onPress={() => setKind(undefined)} />
+                  <ChipRow label={t('library.type')}>
+                    <Chip small label={t('library.allKinds')} on={!kind} onPress={() => setKind(undefined)} />
                     {facets.kinds.map((k) => (
-                      <Chip small key={k} label={KIND_LABEL[k]} on={kind === k} onPress={() => setKind(kind === k ? undefined : k)} />
+                      <Chip small key={k} label={t(KIND_KEY[k])} on={kind === k} onPress={() => setKind(kind === k ? undefined : k)} />
                     ))}
                   </ChipRow>
                 ) : null}
@@ -247,28 +249,27 @@ export default function PaperLibraryScreen() {
               {!loading && list.error ? (
                 <StateCard
                   image={images.offline}
-                  title={offline ? 'You are offline. Your downloaded papers are under "On this phone".' : list.error.message}
-                  action={offline && local.papers.length ? 'Open my downloads' : 'Try again'}
+                  title={offline ? t('library.offline') : list.error.message}
+                  action={offline && local.papers.length ? t('library.openDownloads') : t('library.tryAgain')}
                   onAction={() => (offline && local.papers.length ? setView('phone') : setRetry((n) => n + 1))}
                 />
               ) : null}
 
               {!loading && !list.error && list.items.length === 0 ? (
                 filtered ? (
-                  <StateCard image={images.thinking} title="No papers match these filters." action="Clear filters" onAction={clearFilters} />
+                  <StateCard image={images.thinking} title={t('library.noMatch')} action={t('library.clearFilters')} onAction={clearFilters} />
                 ) : (
-                  <StateCard image={images.thinking} title={`No ${info.short} papers in the library yet. A paper is added only after we have checked its level, subject and year, and that we may share it.`} />
+                  <StateCard image={images.thinking} title={t('library.empty', { short: info.short })} />
                 )
               ) : null}
 
               {!loading && !list.error && list.items.length ? (
                 <View className="flex-row items-center justify-between pt-1">
                   <Text variant="label-lg" className="text-on-surface">
-                    {list.items.length}
-                    {list.next ? '+' : ''} papers
+                    {list.items.length === 1 && !list.next ? t('papers.countOne') : t('papers.count', { n: `${list.items.length}${list.next ? '+' : ''}` })}
                   </Text>
                   <Text variant="label-sm" className="text-outline">
-                    Newest first
+                    {t('library.newest')}
                   </Text>
                 </View>
               ) : null}
@@ -280,19 +281,19 @@ export default function PaperLibraryScreen() {
                   })
                 : null}
 
-              {!loading && list.next ? <TactileButton label={moreBusy ? 'Loading…' : 'More papers'} tone="outline" size="sm" disabled={moreBusy} onPress={more} /> : null}
+              {!loading && list.next ? <TactileButton label={moreBusy ? t('library.loading') : t('library.more')} tone="outline" size="sm" disabled={moreBusy} onPress={more} /> : null}
             </View>
           </>
         ) : (
           <View className="gap-3 px-margin">
             <Text variant="body-sm" className="text-on-surface-variant">
               {local.papers.length
-                ? `${local.papers.length} ${local.papers.length === 1 ? 'paper' : 'papers'} · ${formatSize(phoneBytes)}. They open with no connection. Press and hold a paper to delete it.`
-                : 'Papers you download are kept here and open with no connection.'}
+                ? t('library.phoneSummary', { count: local.papers.length === 1 ? t('papers.countOne') : t('papers.count', { n: local.papers.length }), size: formatSize(phoneBytes) })
+                : t('library.phoneNote')}
             </Text>
             {local.error ? <StateCard image={images.offline} title={local.error} /> : null}
             {local.ready && !local.error && onPhone.length === 0 ? (
-              <StateCard image={images.thinking} title="Nothing downloaded yet." action="Browse the library" onAction={() => setView('library')} />
+              <StateCard image={images.thinking} title={t('library.nothing')} action={t('library.browse')} onAction={() => setView('library')} />
             ) : null}
             {onPhone.map((p) => {
               const check = checks[p.id];
@@ -304,7 +305,7 @@ export default function PaperLibraryScreen() {
                   <LibraryPaperRow paper={p} state={state} onPress={() => press(shown, state)} onAction={() => act(shown, state)} onLongPress={() => askDelete(p)} />
                   {check?.status === 'gone' ? (
                     <Text variant="label-sm" className="px-2 text-on-surface-variant">
-                      This paper has been taken out of the library. Your copy stays until you delete it.
+                      {t('library.gone')}
                     </Text>
                   ) : null}
                 </View>

@@ -9,6 +9,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import type { Hero, HeroPose, NextStep } from '@/data/home';
+import { useT, type StringKey } from '@/i18n';
 import { colors } from '@/theme';
 
 const POSES: Record<HeroPose, ImageProps['source']> = {
@@ -19,12 +20,12 @@ const POSES: Record<HeroPose, ImageProps['source']> = {
   trophy: images.trophy,
 };
 
-const POSE_LABELS: Record<HeroPose, string> = {
-  reading: 'Professor Ollie reading',
-  sleepy: 'Professor Ollie, sleepy',
-  mascot: 'Professor Ollie',
-  streak: 'Professor Ollie holding a flame',
-  trophy: 'Professor Ollie lifting a trophy',
+const POSE_LABELS: Record<HeroPose, StringKey> = {
+  reading: 'hero.pose.reading',
+  sleepy: 'hero.pose.sleepy',
+  mascot: 'hero.pose.mascot',
+  streak: 'hero.pose.streak',
+  trophy: 'hero.pose.trophy',
 };
 
 export interface UpNextCardProps {
@@ -36,11 +37,12 @@ export interface UpNextCardProps {
 
 /** The top of Home: Ollie says why, the card says what to do next, and one button starts it. */
 export function UpNextCard({ hero, step, onPress }: UpNextCardProps) {
+  const t = useT();
   return (
     <Card radius={24} lip={colors['surface-container-highest']} soft="0 12px 24px rgba(24,60,230,0.06)" className="gap-3.5 p-space-md">
       <View className="flex-row items-start gap-3">
         <View className="h-[60px] w-[60px] items-center justify-center rounded-full bg-surface-container-low">
-          <Image source={POSES[hero.pose]} contentFit="contain" style={{ width: 50, height: 50 }} accessibilityLabel={POSE_LABELS[hero.pose]} />
+          <Image source={POSES[hero.pose]} contentFit="contain" style={{ width: 50, height: 50 }} accessibilityLabel={t(POSE_LABELS[hero.pose])} />
         </View>
         <View className="min-w-0 flex-1 gap-1.5">
           <Pill
@@ -53,7 +55,7 @@ export function UpNextCard({ hero, step, onPress }: UpNextCardProps) {
             textClassName="text-on-secondary-container"
           />
           <Text variant="body-lg" weight="800" style={{ fontSize: 16, lineHeight: 22 }}>
-            {`“${hero.message}”`}
+            {t('home.quoted', { text: hero.message })}
           </Text>
         </View>
       </View>
@@ -61,8 +63,8 @@ export function UpNextCard({ hero, step, onPress }: UpNextCardProps) {
       <View className="h-[1.5px] bg-surface-variant" />
 
       <View className="flex-row items-center justify-between gap-2">
-        <Text variant="label-sm" weight="900" className="text-on-surface-variant" style={{ letterSpacing: 0.8 }}>
-          UP NEXT
+        <Text variant="label-sm" weight="900" className="uppercase text-on-surface-variant" style={{ letterSpacing: 0.8 }}>
+          {t('home.upNext')}
         </Text>
         <View className="min-w-0 shrink">
           <Pill
@@ -117,7 +119,7 @@ export function UpNextCard({ hero, step, onPress }: UpNextCardProps) {
         <View className="flex-row items-start gap-2.5 rounded-2xl bg-surface-container-low px-3 py-2.5">
           <Icon name="emoji_objects" size={20} color={colors.tertiary} />
           <Text variant="body-sm" weight="700" numberOfLines={3} className="min-w-0 flex-1">
-            {`Ollie's tip: ${step.tip}`}
+            {t('home.tip', { tip: step.tip })}
           </Text>
         </View>
       ) : null}

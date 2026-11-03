@@ -10,7 +10,8 @@ import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { hndApi, type HndPaperDetail, type HndQuestion } from '@/hnd/api';
-import { paperCount, toChosen, useHndSelection } from '@/hnd/selection';
+import { MAX_CHOSEN, paperCount, toChosen, useHndSelection } from '@/hnd/selection';
+import { t as tNow, useT, type Translate } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { usePremium } from '@/premium/store';
 import { colors } from '@/theme';
@@ -40,22 +41,23 @@ function Spec({ label, value, icon }: { label: string; value: string | null; ico
 }
 
 /** "2025 Session", whether the paper printed the session with the year or not. */
-function sessionLine(p: { session: string | null; year: number | null }): string | null {
+function sessionLine(p: { session: string | null; year: number | null }, t: Translate): string | null {
   if (p.session) return p.year && !p.session.includes(String(p.year)) ? `${p.session} ${p.year}` : p.session;
-  return p.year ? `${p.year} session` : null;
+  return p.year ? t('hnd.session', { year: p.year }) : null;
 }
 
 /** A section heading's text beside its label pill, without repeating the label or the marks the title already has. */
-function sectionText(sec: { label: string; title: string | null; marks: number | null }): string {
+function sectionText(sec: { label: string; title: string | null; marks: number | null }, t: Translate): string {
   const label = sec.label.replace(/[:\s]+$/, '');
   let title = (sec.title ?? '').trim();
   if (title.toLowerCase().startsWith(label.toLowerCase())) title = title.slice(label.length).replace(/^[\s:.\-–]+/, '');
-  if (sec.marks != null && !/mark/i.test(title)) title = `${title}${title ? ' ' : ''}(${sec.marks} marks)`;
+  if (sec.marks != null && !/mark/i.test(title)) title = `${title}${title ? ' ' : ''}${sec.marks === 1 ? t('hnd.markOne', { n: 1 }) : t('hnd.marks', { n: sec.marks })}`;
   return title;
 }
 
 export default function HndPaperScreen() {
   const router = useRouter();
+  const t = useT();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const premium = usePremium();
   const [loaded, setLoaded] = useState<{ id: string; data: HndPaperDetail | null; error: string | null } | null>(null);
@@ -71,7 +73,7 @@ export default function HndPaperScreen() {
     let live = true;
     hndApi.paper(id).then(
       (data) => live && setLoaded({ id: key, data, error: null }),
-      (e) => live && setLoaded({ id: key, data: null, error: e instanceof Error ? e.message : 'Could not load this paper.' }),
+      (e) => live && setLoaded({ id: key, data: null, error: e instanceof Error ? e.message : tNow('hnd.loadPaperFailed') }),
     );
     return () => {
       live = false;
@@ -84,21 +86,21 @@ export default function HndPaperScreen() {
 
   const tick = (q: HndQuestion) => {
     haptic.select();
-    if (!toggle(toChosen(q, { subject: p?.subject ?? null, year: p?.year ?? null }))) Alert.alert('HND past papers', 'At most 100 questions in one PDF.');
+    if (!toggle(toChosen(q, { subject: p?.subject ?? null, year: p?.year ?? null }))) Alert.alert(t('hnd.title'), t('hnd.max', { n: MAX_CHOSEN }));
   };
 
   return (
     <Screen
       headerPadding={16}
-      header={<HndHeader title={p ? `HND ${p.year ?? ''} · ${p.subject ?? 'Paper'}` : 'HND paper'} subtitle={p?.specialty ?? 'National exams · Cameroon'} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/hnd-papers'))} />}
+      header={<HndHeader title={p ? `HND ${p.year ?? ''} · ${p.subject ?? t('hnd.paper')}` : t('hnd.paperTitle')} subtitle={p?.specialty ?? t('hnd.subtitle')} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/hnd-papers'))} />}
       overlay={chosen.length ? <SelectionBar count={chosen.length} papers={paperCount(chosen)} onClear={clear} onMake={() => setSheet({ mode: { kind: 'builder' }, n: Date.now() })} /> : undefined}
       bottomPad={chosen.length ? 110 : 24}
     >
       <View className="gap-space-md px-margin pb-space-md pt-space-sm">
         {/* Opened without a paper (a stale link): say so rather than loading forever. */}
-        {!id ? <StateCard image={images.thinking} title="This paper could not be found." action="See all HND papers" onAction={() => router.navigate('/hnd-papers')} /> : null}
+        {!id ? <StateCard image={images.thinking} title={t('hnd.notFound')} action={t('hnd.seeAll')} onAction={() => router.navigate('/hnd-papers')} /> : null}
         {id && !ready ? <SkeletonCards /> : null}
-        {ready && !d ? <StateCard image={images.offline} title={ready.error ?? 'This paper is not available.'} action="Try again" onAction={() => setRetry((n) => n + 1)} /> : null}
+        {ready && !d ? <StateCard image={images.offline} title={ready.error ?? t('hnd.unavailable')} action={t('library.tryAgain')} onAction={() => setRetry((n) => n + 1)} /> : null}
 
         {p && d ? (
           <>
@@ -114,26 +116,26 @@ export default function HndPaperScreen() {
                 ) : null}
                 <View className="my-1 h-0.5 w-12 rounded-full bg-primary-fixed" />
                 <Text variant="headline-sm" className="mt-space-xs text-center">
-                  {p.title ?? 'National Exam of Higher National Diploma (HND)'}
+                  {p.title ?? t('hnd.examTitle')}
                 </Text>
-                {sessionLine(p) ? (
+                {sessionLine(p, t) ? (
                   <Text variant="label-md" className="mt-0.5 text-primary">
-                    {sessionLine(p)}
+                    {sessionLine(p, t)}
                   </Text>
                 ) : null}
               </View>
               <View className="mt-space-sm flex-row flex-wrap gap-x-space-sm gap-y-2 rounded-lg bg-surface-container-low p-space-sm">
-                <Spec label="Specialty / option" value={p.specialty} />
-                <Spec label="Paper" value={[p.subject, p.subjectCode ? `(${p.subjectCode})` : null].filter(Boolean).join(' ') || null} />
-                <Spec label="Time allowed" value={p.duration} icon="schedule" />
-                <Spec label="Credit" value={p.credit} icon="grade" />
+                <Spec label={t('hnd.spec.specialty')} value={p.specialty} />
+                <Spec label={t('hnd.spec.paper')} value={[p.subject, p.subjectCode ? `(${p.subjectCode})` : null].filter(Boolean).join(' ') || null} />
+                <Spec label={t('hnd.spec.time')} value={p.duration} icon="schedule" />
+                <Spec label={t('hnd.spec.credit')} value={p.credit} icon="grade" />
               </View>
               {p.instructions.length ? (
                 <View className="mt-space-sm flex-row items-start gap-space-xs rounded-lg bg-surface-container-high p-space-sm">
                   <Icon name="announcement" size={20} color={colors.tertiary} />
                   <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant">
                     <Text variant="body-sm" weight="700" className="text-on-surface">
-                      General instructions:{' '}
+                      {t('hnd.instructions')}{' '}
                     </Text>
                     {p.instructions.join(' ')}
                   </Text>
@@ -141,12 +143,13 @@ export default function HndPaperScreen() {
               ) : null}
               <View className="mt-space-md gap-1.5">
                 <TactileButton
-                  label="Download original paper (PDF)"
+                  label={t('hnd.downloadOriginal')}
                   leadingIcon="file_download"
-                  onPress={() => setSheet({ mode: { kind: 'original', examId: p.id, title: `HND ${p.year ?? ''} ${p.subject ?? 'paper'}`.trim() }, n: Date.now() })}
+                  onPress={() => setSheet({ mode: { kind: 'original', examId: p.id, title: `HND ${p.year ?? ''} ${p.subject ?? t('hnd.paper')}`.trim() }, n: Date.now() })}
                 />
                 <Text variant="body-sm" className="text-center text-on-surface-variant">
-                  {premium ? '' : 'Premium · '}Re-typeset from the scanned original: same wording, numbering and marks.
+                  {premium ? '' : `${t('profile.premium')} · `}
+                  {t('hnd.retypeset')}
                 </Text>
               </View>
             </View>
@@ -163,9 +166,9 @@ export default function HndPaperScreen() {
                           {sec.label.replace(/[:\s]+$/, '')}
                         </Text>
                       </View>
-                      {sectionText(sec) ? (
+                      {sectionText(sec, t) ? (
                         <Text variant="label-lg" weight="800" className="min-w-0 flex-1 uppercase text-on-surface">
-                          {sectionText(sec)}
+                          {sectionText(sec, t)}
                         </Text>
                       ) : null}
                     </View>

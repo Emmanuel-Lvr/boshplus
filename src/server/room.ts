@@ -162,3 +162,5 @@ export async function myRoom(userId: string, config?: DbConfig | null): Promise<
 }
 /** Account deletion. */
 export const eraseRooms = (userId: string, config?: DbConfig | null) => rpc<number>('room_delete_user', { p_user: userId }, config);
+/** Account deletion, quiz battles (0016): their rooms pass on, and their games, rewards, chat and reports go. */
+export const eraseQuizRooms = (userId: string, config?: DbConfig | null) => rpc<number>('qr_delete_user', { p_user: userId }, config);

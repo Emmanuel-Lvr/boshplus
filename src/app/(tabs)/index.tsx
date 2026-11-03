@@ -31,7 +31,7 @@ import {
   type Recommendation,
 } from '@/data/home';
 import { resolveMistakes } from '@/data/mistakes';
-import { useT } from '@/i18n';
+import { useT, type StringKey } from '@/i18n';
 import { nextItem } from '@/lib/exam-plan';
 import { planItemLabel } from '@/lib/plan-labels';
 import { dayKey } from '@/lib/progress';
@@ -44,9 +44,9 @@ import { usePapersStore } from '@/store/papers';
 import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
 
-function greeting(now = new Date()) {
+function greeting(now = new Date()): StringKey {
   const h = now.getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  return h < 12 ? 'home.greet.morning' : h < 17 ? 'home.greet.afternoon' : 'home.greet.evening';
 }
 
 export default function HomeScreen() {
@@ -68,15 +68,15 @@ export default function HomeScreen() {
   const xpToday = today?.xp ?? 0;
   // The course (lessons) of the student's own path; paths without lessons yet offer their past papers instead.
   const course = useMemo(() => getActiveCourse(profile.path, profile.subjects), [profile.path, profile.subjects]);
-  const lesson = useMemo(() => (course ? resumeFor(course, progress.lessonIds) : null), [course, progress.lessonIds]);
+  const lesson = useMemo(() => (course ? resumeFor(course, progress.lessonIds, t) : null), [course, progress.lessonIds, t]);
   const paper = useMemo(
-    () => (course ? null : resumeFromPapers(profile.path, profile.subjects, sessions, bestScores)),
-    [course, profile.path, profile.subjects, sessions, bestScores],
+    () => (course ? null : resumeFromPapers(profile.path, profile.subjects, sessions, bestScores, t)),
+    [course, profile.path, profile.subjects, sessions, bestScores, t],
   );
-  const lessonDetail = lesson ? (lesson.minutesLeft > 0 ? `${lesson.title} · ~${lesson.minutesLeft} min` : 'All lessons finished: revise in Learn') : undefined;
+  const lessonDetail = lesson ? (lesson.minutesLeft > 0 ? `${lesson.title} · ~${lesson.minutesLeft} min` : t('home.allLessonsDone')) : undefined;
   const goal = dailyGoalFor(profile);
-  const tasks = missionTasks(today, progress.activeToday, !!course, { streak, lessonDetail, goal });
-  const hero = heroFor({ streak, longestStreak: progress.longestStreak, activeToday: progress.activeToday, hasLessons: !!course, tasks });
+  const tasks = missionTasks(today, progress.activeToday, !!course, { streak, lessonDetail, goal, t });
+  const hero = heroFor({ streak, longestStreak: progress.longestStreak, activeToday: progress.activeToday, hasLessons: !!course, tasks }, t);
   const examDays = examDaysLeft(profile.examDate);
   const mistakeCount = useMemo(() => resolveMistakes(profile.path, mistakeItems).length, [profile.path, mistakeItems]);
 
@@ -93,7 +93,7 @@ export default function HomeScreen() {
     plan: planNext && planHref && examPlan?.today ? { item: planNext, label: planItemLabel(planNext, t), href: planHref, studied: examPlan.today.studied, target: examPlan.today.target } : null,
     due: revision.due,
     mistakeCount,
-  });
+  }, t);
   const openLesson = () => router.push(lesson?.href ?? '/learn');
   const startTask = (id: MissionTask['id']) => (id === 'lesson' ? openLesson() : router.push('/quiz'));
 
@@ -107,13 +107,14 @@ export default function HomeScreen() {
     best: bestScores,
     mistakeCount,
     exclude: [step.href, ...(paper ? [paper.href] : [])],
+    t,
   });
   const resumePaper: Recommendation[] =
-    paper && paper.cta === 'Continue'
-      ? [{ id: 'resume-paper', subject: paper.subjectLabel, tag: `${paper.progress}% done`, bg: '#e8ebff', fg: '#183ce6', xp: 0, title: paper.title, minutes: paper.minutesLeft, href: paper.href }]
+    paper?.started
+      ? [{ id: 'resume-paper', subject: paper.subjectLabel, tag: t('home.percentDone', { n: paper.progress }), bg: '#e8ebff', fg: '#183ce6', xp: 0, title: paper.title, minutes: paper.minutesLeft, href: paper.href }]
       : [];
   const powerUps = [...resumePaper, ...recs];
-  const challenge = dailyChallengeFor(profile, goal);
+  const challenge = dailyChallengeFor(profile, goal, t);
 
   return (
     <Screen header={<AppHeader streak={streak} level={level} showStats={false} showBell />} bottomPad={MR_OLI_CLEARANCE} overlay={<FloatingMrOli />}>
@@ -122,13 +123,13 @@ export default function HomeScreen() {
         <Reveal index={0} step={60} className="gap-space-sm">
           <View className="gap-1">
             <Text variant="headline-lg-mobile" weight="800" accessibilityRole="header">
-              {`${greeting()}, ${name}`}
+              {t(greeting(), { name })}
             </Text>
             {examDays !== null ? (
               <View className="flex-row items-center gap-1.5">
                 <Icon name="event" size={16} color={colors.primary} />
                 <Text variant="label-md" weight="800" numberOfLines={1} className="shrink text-primary">
-                  {`${examDays} ${examDays === 1 ? 'day' : 'days'} to your ${info.short} exam`}
+                  {examDays === 1 ? t('home.examDay', { short: info.short }) : t('home.examDays', { n: examDays, short: info.short })}
                 </Text>
               </View>
             ) : null}
@@ -163,13 +164,13 @@ export default function HomeScreen() {
         {powerUps.length > 0 ? (
           <Reveal index={4} step={60} className="gap-space-sm">
             <SectionHeader
-              title="Quick Power-Ups"
+              title={t('home.powerUps')}
               icon="bolt"
               badge={
                 powerUps.some((r) => r.weak) ? (
                   <View className="rounded-full bg-secondary-container px-2.5 py-1">
                     <Text variant="label-sm" weight="900" className="uppercase text-on-secondary-container">
-                      Weak spots
+                      {t('home.weakSpots')}
                     </Text>
                   </View>
                 ) : undefined
@@ -180,7 +181,7 @@ export default function HomeScreen() {
                 <PressScale
                   key={r.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${r.subject}: ${r.title}. ${r.minutes} minutes. ${r.xp ? `Up to ${r.xp} XP.` : r.tag}`}
+                  accessibilityLabel={t('home.recA11y', { subject: r.subject, title: r.title, n: r.minutes, extra: r.xp ? t('home.recUpTo', { xp: r.xp }) : r.tag })}
                   style={{ width: 210 }}
                   onPressIn={() => haptic.tap()}
                   onPress={() => router.push(r.href)}
