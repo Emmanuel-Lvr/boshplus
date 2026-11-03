@@ -33,7 +33,7 @@ function metaFor(tool: ToolInfo, saved: number): string {
     case 'code':
       return `${LANGUAGES.length} languages run`;
     case 'room':
-      return 'Up to 8 friends';
+      return 'Quiz battles & focus';
   }
 }
 

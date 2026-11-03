@@ -24,7 +24,7 @@ export interface ToolInfo {
   /** Material Symbols name. */
   icon: string;
   /** Route inside the Study Tools stack. */
-  href: '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/graph' | '/study-tools/chemistry' | '/study-tools/code' | '/study-tools/room';
+  href: '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/graph' | '/study-tools/chemistry' | '/study-tools/code' | '/study-tools/rooms';
   categories: ToolCategory[];
   keywords: string[];
   /** Which of the app's colour pairs (background token, icon token) decorates the card. */
@@ -104,12 +104,12 @@ export const TOOLS: readonly ToolInfo[] = [
   },
   {
     id: 'room',
-    title: 'Study Room',
-    description: 'Focus together: a shared timer with friends, or on your own.',
+    title: 'Study Rooms',
+    description: 'Quiz battles with students anywhere, or focus together on a shared timer.',
     icon: 'groups',
-    href: '/study-tools/room',
+    href: '/study-tools/rooms',
     categories: ['general'],
-    keywords: ['study', 'room', 'focus', 'timer', 'pomodoro', 'together', 'friends', 'group', 'concentrate', 'break', 'revise'],
+    keywords: ['study', 'room', 'rooms', 'quiz', 'battle', 'match', 'compete', 'focus', 'timer', 'pomodoro', 'together', 'friends', 'group', 'concentrate', 'break', 'revise'],
     accent: 'mint',
   },
 ];
