@@ -8,6 +8,8 @@ import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
 import { ScoreRing } from '@/components/game/ScoreRing';
 import { Screen } from '@/components/layout/Screen';
+import { PaperShareCard, paperVerdict } from '@/components/share/ShareCard';
+import { ShareCardButton } from '@/components/share/ShareCardButton';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn, Reveal } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
@@ -68,6 +70,7 @@ export default function PaperResultsScreen() {
   const pct = Math.round((last.correct / last.total) * 100);
   const v = verdict(pct);
   const xp = last.correct * 10;
+  const paperLine = `${subject.name} · ${exam.short} · ${paper.label}`;
   const mistakes = paper.questions
     .map((question, i) => ({ question, i, picked: last.answers[i] }))
     .filter(({ question, picked }) => picked !== question.correct);
@@ -91,7 +94,7 @@ export default function PaperResultsScreen() {
         <Surface className="items-center gap-space-sm overflow-hidden rounded-2xl bg-surface-container-lowest p-space-lg">
           <View className="rounded-full bg-primary-fixed px-3 py-1">
             <Text variant="label-sm" weight="800" className="tracking-wide text-on-primary-fixed" style={{ textTransform: 'uppercase' }}>
-              {subject.name} · {exam.short} · {paper.label}
+              {paperLine}
             </Text>
           </View>
           <View className="flex-row items-center gap-space-md">
@@ -137,6 +140,18 @@ export default function PaperResultsScreen() {
                 </Text>
               </Reveal>
             ))}
+          </View>
+          <View className="w-full pt-1">
+            <ShareCardButton
+              label={t('share.result')}
+              tone="soft"
+              size="md"
+              height={44}
+              edgeSize={3}
+              labelWeight="700"
+              card={<PaperShareCard paper={paperLine} correct={last.correct} total={last.total} />}
+              cardLabel={t('share.paper.a11y', { paper: paperLine, score: `${last.correct}/${last.total}`, verdict: t(`share.paper.${paperVerdict(pct)}`) })}
+            />
           </View>
         </Surface>
 
