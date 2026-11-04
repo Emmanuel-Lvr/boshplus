@@ -3,7 +3,7 @@ import { currentToken } from '@/sync/auth';
 
 import type { AcademicProfile } from '@/academic/types';
 
-import type { AnswerEvent, AttemptSnapshot, ExamMode, ExamPaperInput, ExamQuestionInput, HistoryItem, JobSnapshot, NewPaperInput, StoredPaper } from './types';
+import type { AnswerEvent, AttemptSnapshot, ExamMode, ExamPaperInput, ExamQuestionInput, HistoryItem, JobSnapshot, NewPaperInput, OpenReport, ReportInput, StoredPaper } from './types';
 
 /** A failed call to /api/exams. `status` 0 means the network itself failed; 'paper_changed' and 'not_found' are final. */
 export class ExamError extends Error {
@@ -28,6 +28,10 @@ export interface ExamsApi {
   job(job: string): Promise<JobSnapshot>;
   cancel(job: string): Promise<JobSnapshot>;
   paper(ref: string): Promise<StoredPaper>;
+  report(input: ReportInput): Promise<{ ok: true; already: boolean }>;
+  /** The owner only. */
+  reports(): Promise<OpenReport[]>;
+  resolve(r: Pick<OpenReport, 'source' | 'ref' | 'reason'>): Promise<number>;
 }
 
 const TIMEOUT_MS = 15_000;
@@ -72,6 +76,9 @@ export function createExamsApi(getToken: () => Promise<string | null> = currentT
     job: (job) => call(`/api/exams?view=job&id=${encodeURIComponent(job)}`),
     cancel: (job) => post({ action: 'cancel', job }),
     paper: (ref) => call(`/api/exams?view=paper&ref=${encodeURIComponent(ref)}`),
+    report: (input) => post({ action: 'report', ...input }),
+    reports: async () => (await call<{ items: OpenReport[] }>('/api/exams?view=reports')).items,
+    resolve: async (r) => (await post<{ resolved: number }>({ action: 'resolve', source: r.source, ref: r.ref, reason: r.reason })).resolved,
   };
 }
 

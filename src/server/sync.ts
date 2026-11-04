@@ -2,6 +2,7 @@ import { eraseForum } from './community';
 import { eraseNotifications } from './notifications';
 import { erasePush } from './push';
 import { eraseExams } from './exams';
+import { eraseReports } from './reports';
 import { eraseQuizRooms, eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
 import { eraseHndPdfs } from './hnd';
@@ -128,6 +129,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] exam attempts could not be removed (is supabase/migrations/0017_exam_attempts.sql applied?)');
+  }
+  // Problems they reported with papers.
+  try {
+    await eraseReports(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] paper reports could not be removed (is supabase/migrations/0019_paper_reports.sql applied?)');
   }
   // The list of HND PDFs they asked for. (The PDFs themselves hold only public bank content.)
   try {

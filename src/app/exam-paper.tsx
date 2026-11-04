@@ -1,7 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { images } from '@/assets';
+import { ReportSheet, type ReportTarget } from '@/components/exam-centre/ReportSheet';
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
 import { HndHeader, StateCard } from '@/components/hnd/HndUi';
 import { Screen } from '@/components/layout/Screen';
@@ -27,6 +29,7 @@ export default function ExamPaperScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const path = useAcademicProfile().path;
   const actions = useLibraryActions(path);
+  const [report, setReport] = useState<ReportTarget | null>(null);
   const paper: LibraryPaper | undefined = recallPaper(id) ?? (id ? actions.localById.get(id)?.paper : undefined);
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/past-questions'));
 
@@ -135,7 +138,9 @@ export default function ExamPaperScreen() {
         />
         {state.kind === 'update' ? <TactileButton label={t('library.btn.read')} tone="soft" onPress={() => actions.openReader(paper)} /> : null}
         {onPhone ? <TactileButton label={t('exams.deleteFromPhone')} tone="soft" size="sm" onPress={() => actions.askDelete(paper)} /> : null}
+        <TactileButton label={t('paperReport.title')} tone="outline" size="sm" leadingIcon="flag" onPress={() => setReport({ source: 'official', ref: paper.id, title: paper.title, what: 'paper' })} />
       </View>
+      <ReportSheet target={report} onClose={() => setReport(null)} />
     </Screen>
   );
 }

@@ -121,6 +121,7 @@ function RootStack() {
           <Stack.Screen name="exam-results" options={{ gestureEnabled: false }} />
           <Stack.Screen name="exam-create" />
           <Stack.Screen name="exam-writing" />
+          <Stack.Screen name="study-library" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="revise" />
           <Stack.Screen name="practice-topic" />

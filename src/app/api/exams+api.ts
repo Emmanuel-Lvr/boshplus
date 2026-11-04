@@ -3,6 +3,8 @@ import { entitlementOf } from '@/server/entitlement';
 import { blueprintFor, COUNTS, DAILY, KINDS, MAX_TOPICS, PROMPT_VERSION, subjectsFor, topicsOf, writeBatch, writerDb, type PaperKind, type WriterRefusal } from '@/server/exam-writer';
 import { examsDb, isAttemptId, isClientId, isStoredRef, MAX_MINUTES, parseAnswers, parseMode, parsePaper, parseQuestions, type ExamRefusal } from '@/server/exams';
 import { guard } from '@/server/guard';
+import { isAdmin } from '@/server/moderation';
+import { parseReport, REPORT_REASONS, REPORT_SOURCES, reportsDb } from '@/server/reports';
 import { DbError, dbConfigFromEnv } from '@/server/supabase';
 import { hasKey, pickProvider } from '@/server/tutor-providers';
 import { parseProfile } from '@/server/tutor-prompt';
@@ -22,14 +24,17 @@ import { parseProfile } from '@/server/tutor-prompt';
  *   POST { action: 'create', clientId, profile, subjectId, kind, topics?, count, minutes, language }   -> job
  *   POST { action: 'write', job, profile }                                 -> job, one batch further (the paper when done)
  *   POST { action: 'cancel', job }                                         -> job
+ *   POST { action: 'report', source, ref, reason, note?, title? }          -> { ok, already }   "Report a problem"
+ *   GET  ?view=reports                                                     the owner only: open reports
+ *   POST { action: 'resolve', source, ref, reason }                        the owner only: mark them done
  *
  * Refusals come back as { error: <code>, message } with a status.
  */
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
-type Refusal = ExamRefusal | WriterRefusal | 'premium_required' | 'not_configured';
-const STATUS: Record<Refusal, number> = { bad_request: 400, not_found: 404, paper_changed: 409, quota: 429, premium_required: 402, not_configured: 503 };
+type Refusal = ExamRefusal | WriterRefusal | 'premium_required' | 'not_configured' | 'slow_down' | 'forbidden';
+const STATUS: Record<Refusal, number> = { bad_request: 400, not_found: 404, paper_changed: 409, quota: 429, premium_required: 402, not_configured: 503, slow_down: 429, forbidden: 403 };
 const MESSAGES: Record<Refusal, string> = {
   bad_request: 'That did not work. Please try again.',
   not_found: 'That exam could not be found.',
@@ -37,6 +42,8 @@ const MESSAGES: Record<Refusal, string> = {
   quota: 'That is all the papers Ollie can write for you today. Try again tomorrow.',
   premium_required: 'Your first paper in each subject is free. More papers come with Premium.',
   not_configured: 'Ollie cannot write papers right now. Please try again later.',
+  slow_down: 'Thank you! That is enough reports for today.',
+  forbidden: 'Only the owner can do that.',
 };
 const refuse = (r: Refusal) => json({ error: r, message: MESSAGES[r] }, STATUS[r]);
 const bad = (message: string) => json({ error: 'bad_request', message }, 400);
@@ -83,6 +90,9 @@ export async function GET(request: Request) {
         const r = await writerDb.paper(who.userId, ref);
         return 'refusal' in r ? refuse(r.refusal) : json(r.ok);
       }
+      case 'reports':
+        if (!isAdmin(who.userId)) return refuse('forbidden');
+        return json({ items: await reportsDb.open() });
       default:
         return bad('Unknown request.');
     }
@@ -180,6 +190,17 @@ export async function POST(request: Request) {
       if (!answers) return bad('Those answers could not be saved.');
       const r = body.action === 'save' ? await examsDb.save(who.userId, body.attempt, answers) : await examsDb.submit(who.userId, body.attempt, answers);
       return 'refusal' in r ? refuse(r.refusal) : json(r.attempt);
+    }
+    if (body?.action === 'report') {
+      const r = parseReport(body);
+      if (!r) return bad('Choose what is wrong.');
+      const sent = await reportsDb.send(who.userId, r);
+      return 'error' in sent ? refuse(sent.error) : json(sent);
+    }
+    if (body?.action === 'resolve') {
+      if (!isAdmin(who.userId)) return refuse('forbidden');
+      if (!REPORT_SOURCES.includes(body.source) || !REPORT_REASONS.includes(body.reason) || typeof body.ref !== 'string') return bad('Unknown report.');
+      return json({ resolved: await reportsDb.resolve(body.source, body.ref.slice(0, 200), body.reason) });
     }
     if (body?.action === 'create') return await create(request, who.userId, body);
     if (body?.action === 'write') return await write(request, who.userId, body);

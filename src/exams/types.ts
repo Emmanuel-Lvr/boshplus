@@ -133,3 +133,29 @@ export interface NewPaperInput {
   minutes: number;
   language: 'en' | 'fr';
 }
+
+/* ------------------------------------------------------------------------------------------------ "Report a problem" */
+
+export type ReportSource = 'official' | 'typed' | 'ai';
+export type ReportReason = 'missing_pages' | 'wrong_details' | 'rights' | 'broken_file' | 'wrong_answer' | 'unclear' | 'other';
+
+export interface ReportInput {
+  source: ReportSource;
+  /** The paper's id in its source; for a question, "<paper>#<question>". */
+  ref: string;
+  reason: ReportReason;
+  note: string;
+  /** What the student saw, so the owner can read the report without looking the paper up. */
+  title: string;
+}
+
+export interface OpenReport {
+  id: string;
+  source: ReportSource;
+  ref: string;
+  title: string;
+  reason: ReportReason;
+  students: number;
+  lastAt: string;
+  notes: string[] | null;
+}

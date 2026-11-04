@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
+import { ReportSheet, type ReportTarget } from '@/components/exam-centre/ReportSheet';
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
 import { HndHeader, StateCard } from '@/components/hnd/HndUi';
 import { Screen } from '@/components/layout/Screen';
@@ -37,6 +38,7 @@ export default function ExamResultsScreen() {
   const attempt = useExams((s) => (clientId ? s.attempts[clientId] : undefined));
   const paper = getPaper(path, attempt?.paperRef);
   const [mistakesOnly, setMistakesOnly] = useState(false);
+  const [report, setReport] = useState<ReportTarget | null>(null);
   const home = () => router.navigate('/past-questions');
 
   // XP, the best score and the mistake bank, once; then the server's result, asked for until it arrives.
@@ -198,10 +200,21 @@ export default function ExamResultsScreen() {
               <Text variant="body-sm" className="text-on-surface-variant">
                 {q.explanation.map((s) => s.text).join('')}
               </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setReport({ source: 'ai', ref: `${paper.id}#${q.id}`.slice(0, 200), title: `${paper.subject} · ${paper.label} · ${t('exams.questionN', { n: m.idx + 1 })}`, what: 'question' })}
+                className="min-h-11 flex-row items-center gap-1 self-start"
+              >
+                <Icon name="flag" size={16} color={colors['on-surface-variant']} />
+                <Text variant="label-md" weight="800" className="text-on-surface-variant">
+                  {t('paperReport.titleQuestion')}
+                </Text>
+              </Pressable>
             </View>
           );
         })}
       </View>
+      <ReportSheet target={report} onClose={() => setReport(null)} />
     </Screen>
   );
 }
