@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
@@ -18,6 +18,9 @@ import { continuePaper, type LibraryContext } from '@/data/library';
 import { REVIEW_BATCH, resolveMistakes } from '@/data/mistakes';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
 import { EXAM_SECTIONS, scoreSummary, sectionFrom, type ExamSection } from '@/exam-centre/summary';
+import { counts } from '@/exams/rules';
+import { openAttempts, useExams } from '@/exams/store';
+import { syncAll } from '@/exams/sync';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { usePremium } from '@/premium/store';
@@ -140,10 +143,32 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
   const best = usePapersStore((s) => s.best);
   const summary = useMemo(() => scoreSummary(papers, best), [papers, best]);
   const short = pathInfo(path).short;
+  const attempts = useExams((s) => s.attempts);
+  const open = useMemo(() => openAttempts(attempts).flatMap((a) => {
+    const paper = papers.find((p) => p.id === a.paperRef);
+    return paper ? [{ a, paper }] : [];
+  })[0], [attempts, papers]);
+
+  // Anything not yet sent (answers given offline, a hand-in waiting for a connection) goes now.
+  useEffect(() => {
+    void syncAll();
+  }, []);
 
   return (
     <View className="gap-space-md">
-      {resume ? (
+      {open ? (
+        <Reveal index={0}>
+          <LinkTile
+            index={0}
+            icon={open.a.mode === 'exam' ? 'timer' : 'school'}
+            tone="primary"
+            title={t('exams.continueExam')}
+            body={t('exams.continueExamBody', { subject: open.paper.subject, label: open.paper.label, n: counts(open.a.answers, open.a.flags).answered, total: open.paper.questions.length })}
+            onPress={() => router.push({ pathname: '/exam', params: { attempt: open.a.clientId } })}
+          />
+        </Reveal>
+      ) : null}
+      {!open && resume ? (
         <Reveal index={0}>
           <ContinueCard paper={resume} answered={sessions[resume.id].answers.length} onContinue={() => practice(resume)} />
         </Reveal>

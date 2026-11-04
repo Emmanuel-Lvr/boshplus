@@ -106,9 +106,10 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
 
   const pdfStateOf = (paper: PastPaper): PdfState => (downloads[paper.id] ? 'downloaded' : downloading[paper.id] !== undefined ? 'downloading' : premium ? 'ready' : 'locked');
 
+  // In the Exam Centre a paper opens in the exam screen (Learning or Exam mode); on the old Papers tab, in the quiz.
   const practice = (paper: PastPaper) => {
     if (!paper.free && !premium) router.push('/paywall');
-    else router.push({ pathname: '/quiz', params: { paper: paper.id } });
+    else router.push(embedded ? { pathname: '/exam', params: { paper: paper.id } } : { pathname: '/quiz', params: { paper: paper.id } });
   };
 
   const startDownload = async (paper: PastPaper) => {
@@ -179,7 +180,7 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
       const result = await writePaper(profile, subject, option.number, useSettingsStore.getState().language, () => useSettingsStore.getState().aiConsent);
       if (result.status === 'ok' && result.paper) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.push({ pathname: '/quiz', params: { paper: result.paper.id } });
+        router.push(embedded ? { pathname: '/exam', params: { paper: result.paper.id } } : { pathname: '/quiz', params: { paper: result.paper.id } });
       } else {
         Alert.alert(
           result.status === 'offline' ? t('papers.offlineTitle') : t('papers.writeFailedTitle'),

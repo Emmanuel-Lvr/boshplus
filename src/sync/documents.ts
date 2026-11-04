@@ -3,6 +3,7 @@ import { isAcademicPath, type AcademicProfile } from '@/academic';
 import { useAcademicStore } from '@/store/academic';
 import { useMistakesStore, type Mistake } from '@/store/mistakes';
 import { useAiPapers } from '@/store/ai-papers';
+import { useExams } from '@/exams/store';
 import { useQuestionBank } from '@/store/question-bank';
 import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
@@ -320,6 +321,8 @@ export function wipeLocalAccountData(): void {
   // Saved AI-written questions are made for this student's lessons and mistakes, so they go too.
   useQuestionBank.getState().clear();
   useAiPapers.getState().clear();
+  // Exam attempts are this student's answers.
+  useExams.getState().clear();
   useTutorStore.getState().clearAll();
   useOnboardingStore.getState().reset();
   useAcademicStore.setState({ profile: null, epoch: 0 });
