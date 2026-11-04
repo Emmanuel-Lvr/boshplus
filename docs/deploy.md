@@ -22,7 +22,7 @@ In `app.json`, set the `origin` of the expo-router plugin to your deployed URL, 
 ["expo-router", { "origin": "https://your-app.expo.app" }]
 ```
 
-(During development the dev server is used, so leave `origin` unset until you have a URL.)
+BoshPlus's server is at **https://boshplus.expo.app** (production deployment on EAS Hosting), and `app.json` points there. During development the dev server is used whatever the `origin` says.
 
 ## 3. Build and release
 

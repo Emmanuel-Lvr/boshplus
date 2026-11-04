@@ -38,7 +38,8 @@
       [
         "expo-router",
         {
-          "apiRoutes": true
+          "apiRoutes": true,
+          "origin": "https://boshplus.expo.app"
         }
       ],
       [
