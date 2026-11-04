@@ -107,7 +107,7 @@ describe('the rules', () => {
   it('sends a paper as it is, with its explanation as plain text', () => {
     const input = examInput(paper());
     expect(input.paper).toEqual({ ref: 'ai-HND-math-1', source: 'ai', path: 'HND', subjectId: 'hnd-swe-math', subject: 'Mathematics', label: 'Practice Paper 1', durationMin: 8 });
-    expect(input.questions[2]).toEqual({ ref: 'ai-HND-math-1-q2', prompt: 'SYNTHETIC question 2?', options: ['Alpha', 'Beta', 'Gamma', 'Delta'], correct: 2, explanation: 'Because 2.' });
+    expect(input.questions?.[2]).toEqual({ ref: 'ai-HND-math-1-q2', prompt: 'SYNTHETIC question 2?', options: ['Alpha', 'Beta', 'Gamma', 'Delta'], correct: 2, explanation: 'Because 2.' });
   });
 });
 

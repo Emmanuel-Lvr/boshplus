@@ -31,6 +31,8 @@ export interface PastPaper extends PathScoped {
   questions: QuizQuestion[];
   /** Written by the AI for this student (see src/papers). */
   ai?: boolean;
+  /** Written on the server (src/exams/writer.ts): the server already holds its questions, so an attempt sends none. */
+  stored?: boolean;
   createdAt?: number;
 }
 

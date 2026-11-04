@@ -84,3 +84,52 @@ export interface HistoryItem {
   submittedAt: string;
   submittedBy: 'student' | 'time';
 }
+
+/* ------------------------------------------------------------------------------------------------ papers written on the server */
+
+export type PaperKind = 'mock' | 'topics';
+
+export interface JobSnapshot {
+  id: string;
+  clientId: string;
+  status: 'writing' | 'ready' | 'failed' | 'cancelled';
+  subjectId: string;
+  subject: string;
+  kind: PaperKind;
+  language: 'en' | 'fr';
+  questionCount: number;
+  durationMin: number;
+  free: boolean;
+  topics: string[];
+  batches: number;
+  done: number;
+  written: number;
+  dropped: number;
+  replaced: number;
+  error: string | null;
+  paperRef: string | null;
+}
+
+export interface StoredPaper {
+  ref: string;
+  path: 'GCE_OL' | 'GCE_AL' | 'HND' | 'BTS';
+  subjectId: string | null;
+  subject: string;
+  label: string;
+  durationMin: number;
+  free: boolean;
+  kind: PaperKind | null;
+  language: 'en' | 'fr' | null;
+  createdAt: string;
+  questions: { ref: string; prompt: string; options: string[]; correct: number; explanation: string; hint: string | null; topic: string | null }[];
+}
+
+export interface NewPaperInput {
+  clientId: string;
+  subjectId: string;
+  kind: PaperKind;
+  topics: string[];
+  count: number;
+  minutes: number;
+  language: 'en' | 'fr';
+}

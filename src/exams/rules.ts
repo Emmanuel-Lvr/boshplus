@@ -11,11 +11,11 @@ import type { AnswerEvent, ExamPaperInput, ExamQuestionInput, ExamResult } from 
 export type CellState = 'answered' | 'open';
 
 /** How an exam paper is sent the first time it is sat: the paper and its questions as they are now, never changed after. */
-export function examInput(paper: PastPaper): { paper: ExamPaperInput; questions: ExamQuestionInput[] } {
-  return {
-    paper: { ref: paper.id, source: 'ai', path: paper.academicPath, subjectId: paper.subjectId || null, subject: paper.subject, label: paper.label, durationMin: Math.max(1, Math.min(600, Math.round(paper.durationMin))) },
-    questions: paper.questions.map((q) => ({ ref: q.id, prompt: q.prompt, options: q.options, correct: q.correct, explanation: q.explanation.map((s) => s.text).join('') })),
-  };
+export function examInput(paper: PastPaper): { paper: ExamPaperInput; questions?: ExamQuestionInput[] } {
+  const head: ExamPaperInput = { ref: paper.id, source: 'ai', path: paper.academicPath, subjectId: paper.subjectId || null, subject: paper.subject, label: paper.label, durationMin: Math.max(1, Math.min(600, Math.round(paper.durationMin))) };
+  // A paper the server wrote is already stored there, exactly as it is: only its name is sent.
+  if (paper.stored) return { paper: head };
+  return { paper: head, questions: paper.questions.map((q) => ({ ref: q.id, prompt: q.prompt, options: q.options, correct: q.correct, explanation: q.explanation.map((s) => s.text).join('') })) };
 }
 
 export function counts(answers: readonly (number | null)[], flags: readonly boolean[]) {

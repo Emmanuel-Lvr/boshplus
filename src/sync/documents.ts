@@ -4,6 +4,7 @@ import { useAcademicStore } from '@/store/academic';
 import { useMistakesStore, type Mistake } from '@/store/mistakes';
 import { useAiPapers } from '@/store/ai-papers';
 import { useExams } from '@/exams/store';
+import { useExamJobs } from '@/exams/writer';
 import { useQuestionBank } from '@/store/question-bank';
 import { useOnboardingStore } from '@/store/onboarding';
 import { usePapersStore } from '@/store/papers';
@@ -323,6 +324,7 @@ export function wipeLocalAccountData(): void {
   useAiPapers.getState().clear();
   // Exam attempts are this student's answers.
   useExams.getState().clear();
+  useExamJobs.getState().clear();
   useTutorStore.getState().clearAll();
   useOnboardingStore.getState().reset();
   useAcademicStore.setState({ profile: null, epoch: 0 });

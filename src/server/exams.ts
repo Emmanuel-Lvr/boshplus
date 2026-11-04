@@ -16,6 +16,8 @@ const PATHS = ['GCE_OL', 'GCE_AL', 'HND', 'BTS'] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isAttemptId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);
+/** The name of a paper the server wrote (0018). */
+export const isStoredRef = (v: unknown): v is string => typeof v === 'string' && /^job-[0-9a-f]{32}$/.test(v);
 export const isClientId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v);
 
 const text = (v: unknown, max: number): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
@@ -77,6 +79,9 @@ const reply = (raw: any): Reply => {
 export const examsDb = {
   start: async (userId: string, paper: ExamPaperInput, questions: ExamQuestionInput[], mode: ExamMode, clientId: string, minutes: number | null, config?: DbConfig | null) =>
     reply(await rpc('ex_start', { p_user: userId, p_paper: paper, p_questions: questions, p_mode: mode, p_client: clientId, p_minutes: mode === 'exam' ? minutes : null }, config)),
+  /** An attempt at a paper the server wrote (0018): its questions are already stored. */
+  startStored: async (userId: string, ref: string, mode: ExamMode, clientId: string, minutes: number | null, config?: DbConfig | null) =>
+    reply(await rpc('ex_start_stored', { p_user: userId, p_ref: ref, p_mode: mode, p_client: clientId, p_minutes: mode === 'exam' ? minutes : null }, config)),
   save: async (userId: string, attempt: string, answers: AnswerEvent[], config?: DbConfig | null) => reply(await rpc('ex_save', { p_user: userId, p_attempt: attempt, p_answers: answers }, config)),
   submit: async (userId: string, attempt: string, answers: AnswerEvent[], config?: DbConfig | null) => reply(await rpc('ex_submit', { p_user: userId, p_attempt: attempt, p_answers: answers }, config)),
   attempt: async (userId: string, attempt: string, config?: DbConfig | null) => reply(await rpc('ex_attempt', { p_user: userId, p_attempt: attempt }, config)),
