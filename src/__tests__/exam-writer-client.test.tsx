@@ -18,7 +18,7 @@ import { useSettingsStore } from '@/store/settings';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-const mockParams: { job?: string; subject?: string } = {};
+const mockParams: { job?: string; subject?: string; topic?: string; count?: string } = {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), navigate: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
@@ -72,6 +72,8 @@ beforeEach(() => {
   mockTopics.mockResolvedValue([{ id: 'ol-math', name: 'Mathematics', topics: [{ id: 'ol-math:0', title: 'Algebra' }, { id: 'ol-math:1', title: 'Geometry' }] }]);
   delete mockParams.job;
   delete mockParams.subject;
+  delete mockParams.topic;
+  delete mockParams.count;
   useExamJobs.getState().clear();
   usePremiumStore.getState().reset();
   useSettingsStore.setState({ language: 'en' });
@@ -180,6 +182,19 @@ describe('the Create screen', () => {
     await press(button('Geometry'));
     await press(button('Write my exam'));
     expect(mockNewPaper.mock.calls[0][0]).toMatchObject({ kind: 'topics', topics: ['ol-math:1'] });
+  });
+});
+
+describe('the Create screen opened on one topic', () => {
+  it('chooses the topic and the length the link names', async () => {
+    mockNewPaper.mockResolvedValue('ex_new_3');
+    Object.assign(mockParams, { subject: 'ol-math', topic: 'geometry', count: '10' });
+    await act(async () => {
+      tree = create(<ExamCreateScreen />);
+    });
+    await flush();
+    await press(button('Write my exam'));
+    expect(mockNewPaper.mock.calls[0][0]).toMatchObject({ kind: 'topics', topics: ['ol-math:1'], count: 10 });
   });
 });
 

@@ -14,6 +14,8 @@ import { pathInfo } from '@/academic';
 import { resolveMistakes } from '@/data/mistakes';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
+import { PracticeNext } from '@/components/practice/PracticeNext';
+import { useExamCentre } from '@/exam-centre/flag';
 import { useRevisionSummary } from '@/srs/summary';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
@@ -69,7 +71,12 @@ function HelpTile({ icon, tileBg, tileFg, title, detail, onPress }: { icon: stri
  * Practice: what is due comes first (review cards and mistakes in one card, one button), then the ways to practise for the
  * exam, then the ways to get help. The daily boss quiz and the exam countdown live on Home, the week's chart on Profile.
  */
-export default function PracticeScreen() {
+export default function PracticeTab() {
+  // With the Exam Centre switched on, Practice gets its new design (src/components/practice/PracticeNext.tsx).
+  return useExamCentre() ? <PracticeNext /> : <PracticeScreen />;
+}
+
+function PracticeScreen() {
   const router = useRouter();
   const t = useT();
   const { streak, level } = useProgress();

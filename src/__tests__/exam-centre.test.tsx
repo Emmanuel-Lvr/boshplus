@@ -7,6 +7,7 @@ import type { PastPaper } from '@/data/past-questions';
 import { EXAM_CENTRE_ROLLOUT, examCentreOn, parseRollout } from '@/exam-centre/flag';
 import { scoreSummary, sectionFrom } from '@/exam-centre/summary';
 import { useAcademicStore } from '@/store/academic';
+import { useExams } from '@/exams/store';
 import { useAiPapers } from '@/store/ai-papers';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
@@ -118,6 +119,7 @@ beforeEach(() => {
   useAiPapers.setState({ papers: {} });
   usePapersStore.setState({ best: {}, sessions: {}, saved: [], downloads: {} });
   useMistakesStore.setState({ items: {} as never });
+  useExams.getState().clear();
 });
 afterEach(() => {
   mounted.splice(0).forEach((r) =>
@@ -183,14 +185,22 @@ describe('the Papers tab', () => {
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'exams' });
   });
 
-  it('shows real scores by subject once papers are finished', () => {
-    useAiPapers.setState({ papers: { a1: paper('a1', 'al-math', 'Mathematics') } });
-    usePapersStore.setState({ best: { a1: { correct: 7, total: 10 } } });
+  it('shows readiness by subject from exams handed in, and the recent exams', () => {
+    const p = paper('a1', 'al-math', 'Mathematics');
+    useAiPapers.setState({ papers: { a1: p } });
+    const now = Date.now();
+    for (let i = 0; i < 3; i++) {
+      const id = useExams.getState().begin(p, 'exam', now - (3 - i) * 86_400_000, `ex_progress_${i}`);
+      for (let q = 0; q < 10; q++) useExams.getState().choose(id, q, q < 7 ? 0 : 1);
+      useExams.getState().handIn(id, p, 'student', now - (3 - i) * 86_400_000 + 1000);
+    }
     mockParams.section = 'progress';
     const text = textOf(render(<PapersTab />).root);
-    expect(text).toContain('By subject');
-    expect(text).toContain('70%');
-    expect(text).toContain('1 paper');
+    expect(text).toContain('Readiness by subject');
+    expect(text).toContain('3 exams and drills');
+    expect(text).toContain('Recent exams');
+    expect(text).toContain('Mathematics · Practice Paper 1');
+    expect(text).not.toContain('Not enough data yet');
   });
 });
 

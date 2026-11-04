@@ -8,7 +8,6 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { ContinueCard, SmartPracticeCard } from '@/components/library/LibraryCards';
 import { Icon } from '@/components/ui/Icon';
-import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Reveal } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -17,7 +16,8 @@ import { pathInfo } from '@/academic';
 import { continuePaper, type LibraryContext } from '@/data/library';
 import { REVIEW_BATCH, resolveMistakes } from '@/data/mistakes';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
-import { EXAM_SECTIONS, scoreSummary, sectionFrom, type ExamSection } from '@/exam-centre/summary';
+import { EXAM_SECTIONS, sectionFrom, type ExamSection } from '@/exam-centre/summary';
+import { useReadiness } from '@/exam-centre/useReadiness';
 import { counts } from '@/exams/rules';
 import { openAttempts, useExams } from '@/exams/store';
 import { syncAll } from '@/exams/sync';
@@ -33,6 +33,7 @@ import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
 
 import { ExamCatalogue } from './ExamCatalogue';
+import { ReadinessCard, ReadinessSummary, RecentExams, ScoresChart, SmartRevisionCard, WeekChart } from './ProgressParts';
 
 /**
  * The Exam Centre: the Papers tab when its switch is on (src/exam-centre/flag.ts). Four parts along the top. For now each one
@@ -141,8 +142,7 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
   const router = useRouter();
   const { papers, sessions, resume, practice, path } = usePapers();
   const smart = useSmartPractice();
-  const best = usePapersStore((s) => s.best);
-  const summary = useMemo(() => scoreSummary(papers, best), [papers, best]);
+  const progress = useReadiness();
   const short = pathInfo(path).short;
   const attempts = useExams((s) => s.attempts);
   const open = useMemo(() => openAttempts(attempts).flatMap((a) => {
@@ -160,6 +160,7 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
 
   return (
     <View className="gap-space-md">
+      <ReadinessSummary score={progress.overall} onOpen={() => onOpen('progress')} />
       {open ? (
         <Reveal index={0}>
           <LinkTile
@@ -188,6 +189,8 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
         </Reveal>
       ) : null}
 
+      {progress.pick ? <SmartRevisionCard pick={progress.pick} /> : null}
+
       <View className="gap-space-sm">
         <Text variant="headline-sm">{t('exams.explore')}</Text>
         <LinkTile index={1} icon="auto_awesome" tone="tertiary" title={t('exams.createExam')} body={t('exams.createExamBody')} onPress={() => router.push('/exam-create')} />
@@ -198,16 +201,7 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
 
       {smart.questions > 0 ? <SmartPracticeCard weak={smart.weak} questions={smart.questions} minutes={smart.minutes} xp={smart.xp} onStart={smart.start} /> : null}
 
-      {summary.papers > 0 ? (
-        <LinkTile
-          index={4}
-          icon="insights"
-          tone="primary"
-          title={t('exams.scoresTitle')}
-          body={summary.papers === 1 ? t('exams.scoresOne', { pct: summary.pct }) : t('exams.scoresMany', { n: summary.papers, pct: summary.pct })}
-          onPress={() => onOpen('progress')}
-        />
-      ) : null}
+      <WeekChart days={progress.week} />
     </View>
   );
 }
@@ -216,8 +210,10 @@ function RevisePart() {
   const t = useT();
   const router = useRouter();
   const smart = useSmartPractice();
+  const progress = useReadiness();
   return (
     <View className="gap-space-md">
+      <SmartRevisionCard pick={progress.pick} />
       <SmartPracticeCard weak={smart.weak} questions={smart.questions} minutes={smart.minutes} xp={smart.xp} onStart={smart.start} />
       <View className="gap-space-sm">
         <LinkTile index={0} icon="bookmarks" tone="primary" title={t('studyLibrary.title')} body={t('studyLibrary.tileBody')} onPress={() => router.push('/study-library')} />
@@ -231,45 +227,38 @@ function RevisePart() {
 
 function ProgressPart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
   const t = useT();
+  const router = useRouter();
   const progress = useProgress();
-  const { papers } = usePapers();
-  const best = usePapersStore((s) => s.best);
-  const summary = useMemo(() => scoreSummary(papers, best), [papers, best]);
+  const r = useReadiness();
 
   return (
     <View className="gap-space-md">
       <View className="flex-row gap-2">
         <Stat icon="local_fire_department" iconColor="#FF8F1F" value={String(progress.streak)} label={t('exams.statStreak')} />
         <Stat icon="bolt" iconColor={colors.secondary} value={progress.totalXp.toLocaleString('en-US')} label={t('exams.statXp')} />
-        <Stat icon="task_alt" iconColor={colors.primary} value={String(summary.papers)} label={t('exams.statPapers')} />
+        <Stat icon="task_alt" iconColor={colors.primary} value={String(r.recent.length)} label={t('progress.statExams')} />
       </View>
 
-      {summary.subjects.length ? (
+      {r.list.length ? (
         <View className="gap-space-sm">
-          <View>
-            <Text variant="headline-sm">{t('exams.bySubject')}</Text>
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {t('exams.bySubjectNote')}
-            </Text>
-          </View>
-          {summary.subjects.map((s, i) => (
-            <Reveal key={s.subjectId} index={i}>
-              <Surface elevation="sm" className="gap-2 rounded-2xl bg-surface-container-lowest p-space-md">
-                <View className="flex-row items-baseline gap-2">
-                  <Text variant="body-lg" weight="800" className="min-w-0 flex-1" numberOfLines={2}>
-                    {s.subject}
-                  </Text>
-                  <Text variant="headline-sm">{s.pct}%</Text>
-                </View>
-                <ProgressBar value={s.pct} height={10} />
-                <Text variant="body-sm" className="text-on-surface-variant">
-                  {s.papers === 1 ? t('exams.papersOne') : t('exams.papersMany', { n: s.papers })}
-                </Text>
-              </Surface>
+          <Text variant="headline-sm" accessibilityRole="header">
+            {t('progress.bySubject')}
+          </Text>
+          {r.list.map((x, i) => (
+            <Reveal key={x.subjectId} index={i}>
+              <ReadinessCard r={x} onTakeExam={() => router.push({ pathname: '/exam-create', params: { subject: x.subjectId } })} />
             </Reveal>
           ))}
+          <Text variant="body-sm" className="text-on-surface-variant">
+            {t('progress.guideNote')}
+          </Text>
         </View>
-      ) : (
+      ) : null}
+
+      <ScoresChart exams={r.recent} />
+      <RecentExams exams={r.recent} now={r.now} />
+
+      {r.recent.length === 0 ? (
         <View className="items-center gap-2 rounded-3xl bg-surface-container-lowest p-space-lg" style={{ borderWidth: 2, borderColor: colors['surface-container-high'] }}>
           <Image source={images.thinking} contentFit="contain" style={{ width: 118, height: 128 }} accessibilityLabel={t('papers.ollieThinking')} />
           <Text variant="headline-sm" className="text-center">
@@ -282,7 +271,7 @@ function ProgressPart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
             <TactileButton label={t('exams.findPaper')} radius={14} labelWeight="800" trailingIcon="arrow_forward" onPress={() => onOpen('exams')} />
           </View>
         </View>
-      )}
+      ) : null}
     </View>
   );
 }
