@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { getSubject } from '@/academic';
@@ -55,7 +56,7 @@ function StateButton({ state, onPress, label }: { state: RowState; onPress: () =
   );
 }
 
-const BUTTON_LABEL: Record<RowState['kind'], StringKey> = {
+export const BUTTON_LABEL: Record<RowState['kind'], StringKey> = {
   download: 'library.btn.download',
   locked: 'library.btn.locked',
   read: 'library.btn.read',
@@ -66,7 +67,7 @@ const BUTTON_LABEL: Record<RowState['kind'], StringKey> = {
   failed: 'library.btn.retry',
 };
 
-function statusLine(state: RowState, t: Translate): { text: string; tone: 'muted' | 'good' | 'warn' } | null {
+export function statusLine(state: RowState, t: Translate): { text: string; tone: 'muted' | 'good' | 'warn' } | null {
   switch (state.kind) {
     case 'read': {
       const { lastPage, pageCount } = state.local;
@@ -89,7 +90,7 @@ function statusLine(state: RowState, t: Translate): { text: string; tone: 'muted
   }
 }
 
-export function LibraryPaperRow({ paper, state, onPress, onAction, onLongPress }: { paper: LibraryPaper; state: RowState; onPress: () => void; onAction: () => void; onLongPress?: () => void }) {
+export function LibraryPaperRow({ paper, state, onPress, onAction, onLongPress, badge }: { paper: LibraryPaper; state: RowState; onPress: () => void; onAction: () => void; onLongPress?: () => void; /** Shown above the paper (the Exam Centre's source badge). */ badge?: ReactNode }) {
   const t = useT();
   const status = statusLine(state, t);
   const button = t(BUTTON_LABEL[state.kind]);
@@ -103,6 +104,7 @@ export function LibraryPaperRow({ paper, state, onPress, onAction, onLongPress }
       className="rounded-[20px] bg-surface-container-lowest p-space-md active:translate-y-[3px]"
       style={{ boxShadow: '0 4px 0 0 #e2dfff' }}
     >
+      {badge ? <View className="mb-2">{badge}</View> : null}
       <View className="flex-row items-center gap-3">
         <PaperTile paper={paper} />
         <View className="min-w-0 flex-1">

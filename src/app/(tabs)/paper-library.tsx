@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, TextInput, View } from 'react-native';
@@ -12,11 +11,9 @@ import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { t as tNow, useT } from '@/i18n';
-import { haptic } from '@/lib/haptics';
 import { formatSize, KIND_KEY, libraryApi, LibraryError, type LibraryFacets, type LibraryFilters, type LibraryPaper, type PaperCheck } from '@/library/api';
-import { libraryManager, useLibraryLive, useLocalLibrary } from '@/library/runtime';
-import { rowState, type RowState } from '@/library/state';
-import { usePremium } from '@/premium/store';
+import type { RowState } from '@/library/state';
+import { useLibraryActions } from '@/library/useLibraryActions';
 import { useAcademicProfile } from '@/store/academic';
 import { colors, FONT_SCALE_CAP } from '@/theme';
 
@@ -41,9 +38,8 @@ export default function PaperLibraryScreen() {
   const profile = useAcademicProfile();
   const path = profile.path;
   const info = pathInfo(path);
-  const premium = usePremium();
-  const progress = useLibraryLive((s) => s.progress);
-  const local = useLocalLibrary(path);
+  const actions = useLibraryActions(path);
+  const local = actions.local;
 
   const [view, setView] = useState<'library' | 'phone'>('library');
   const [facets, setFacets] = useState<LibraryFacets | null>(null);
@@ -101,53 +97,13 @@ export default function PaperLibraryScreen() {
     };
   }, [view, path, localIds]);
 
-  const localById = useMemo(() => new Map(local.papers.map((l) => [l.paper.id, l])), [local.papers]);
-  const queueById = useMemo(() => new Map(local.queue.map((i) => [i.paper.id, i])), [local.queue]);
-  const stateOf = (p: LibraryPaper): RowState => rowState(p, localById.get(p.id), queueById.get(p.id), progress[p.id], premium);
-
-  const withManager = (fn: (m: Awaited<ReturnType<typeof libraryManager>>) => Promise<unknown>) =>
-    libraryManager()
-      .then(fn)
-      .catch(() => Alert.alert(t('library.downloads'), t('library.downloadsBroken')));
-
-  const openReader = (p: LibraryPaper) => router.push({ pathname: '/paper-reader', params: { id: p.id } });
-
-  const act = (p: LibraryPaper, state: RowState) => {
-    switch (state.kind) {
-      case 'download':
-      case 'update':
-        haptic.tap();
-        void withManager((m) => m.enqueue(state.kind === 'update' && checks[p.id]?.version ? { ...p, version: checks[p.id].version! } : p, path));
-        return;
-      case 'locked':
-      case 'expired':
-        router.push('/premium');
-        return;
-      case 'read':
-        openReader(p);
-        return;
-      case 'downloading':
-      case 'waiting':
-        void withManager((m) => m.cancel(p.id));
-        return;
-      case 'failed':
-        if (!state.retryable && p.access === 'premium' && !premium) router.push('/premium');
-        else void withManager((m) => m.retry(p, path));
-    }
-  };
+  const stateOf = (p: LibraryPaper): RowState => actions.stateOf(p);
+  const act = (p: LibraryPaper, state: RowState) => actions.act(p, state, checks[p.id]?.version);
+  const { openReader, askDelete, localById } = actions;
 
   const press = (p: LibraryPaper, state: RowState) => {
     if (state.kind === 'read' || state.kind === 'update') openReader(p);
     else if (state.kind === 'download' || state.kind === 'locked' || state.kind === 'expired') act(p, state);
-  };
-
-  const askDelete = (p: LibraryPaper) => {
-    if (!localById.has(p.id)) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert(p.title, t('library.deleteBody'), [
-      { text: t('papers.cancel'), style: 'cancel' },
-      { text: t('library.delete'), style: 'destructive', onPress: () => void withManager((m) => m.remove(p.id)) },
-    ]);
   };
 
   const more = async () => {
