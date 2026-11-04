@@ -57,6 +57,9 @@ interface SettingsState {
   /** `guided`: hints and questions first. `direct`: the full answer straight away. */
   tutorMode: TutorMode;
   setTutorMode: (mode: TutorMode) => void;
+  /** The student tried the new Exam Centre on the Papers tab while it is in beta (see src/exam-centre/flag.ts). Off until they switch it on. */
+  examCentreBeta: boolean;
+  setExamCentreBeta: (on: boolean) => void;
   setLanguage: (language: Language) => void;
   setAiConsent: (aiConsent: boolean) => void;
   setAnalytics: (analytics: boolean) => void;
@@ -92,6 +95,8 @@ export const useSettingsStore = create<SettingsState>()(
       setLeagueJoined: (leagueJoined) => set({ leagueJoined }),
       tutorMode: 'guided',
       setTutorMode: (tutorMode) => set({ tutorMode }),
+      examCentreBeta: false,
+      setExamCentreBeta: (examCentreBeta) => set({ examCentreBeta }),
       setLanguage: (language) => set({ language }),
       setAiConsent: (aiConsent) => set({ aiConsent }),
       setAnalytics: (analytics) => set({ analytics }),
