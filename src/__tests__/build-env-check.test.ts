@@ -64,5 +64,7 @@ describe('the cloud-build check', () => {
     const app = require('../../app.json') as { expo: { ios: { bundleIdentifier: string }; android: { package: string } } };
     expect(app.expo.ios.bundleIdentifier).toBe('com.boshplus.app');
     expect(app.expo.android.package).toBe('com.boshplus.app');
+    // Builds call the server deployed on EAS Hosting (docs/deploy.md).
+    expect(routerOrigin(app)).toBe('https://boshplus.expo.app');
   });
 });
