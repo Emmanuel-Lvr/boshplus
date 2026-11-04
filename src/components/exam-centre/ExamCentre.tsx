@@ -21,6 +21,7 @@ import { EXAM_SECTIONS, scoreSummary, sectionFrom, type ExamSection } from '@/ex
 import { counts } from '@/exams/rules';
 import { openAttempts, useExams } from '@/exams/store';
 import { syncAll } from '@/exams/sync';
+import { jobsInProgress, useExamJobs } from '@/exams/writer';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { usePremium } from '@/premium/store';
@@ -149,6 +150,9 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
     return paper ? [{ a, paper }] : [];
   })[0], [attempts, papers]);
 
+  const jobs = useExamJobs((s) => s.jobs);
+  const writing = useMemo(() => jobsInProgress(jobs)[0], [jobs]);
+
   // Anything not yet sent (answers given offline, a hand-in waiting for a connection) goes now.
   useEffect(() => {
     void syncAll();
@@ -168,6 +172,16 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
           />
         </Reveal>
       ) : null}
+      {writing ? (
+        <LinkTile
+          index={0}
+          icon="edit_note"
+          tone="tertiary"
+          title={t('exams.writingTile')}
+          body={t('exams.writingTileBody', { subject: writing.subject, n: writing.snapshot?.written ?? 0, total: writing.snapshot?.questionCount ?? writing.input.count })}
+          onPress={() => router.push({ pathname: '/exam-writing', params: { job: writing.clientId } })}
+        />
+      ) : null}
       {!open && resume ? (
         <Reveal index={0}>
           <ContinueCard paper={resume} answered={sessions[resume.id].answers.length} onContinue={() => practice(resume)} />
@@ -176,6 +190,7 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
 
       <View className="gap-space-sm">
         <Text variant="headline-sm">{t('exams.explore')}</Text>
+        <LinkTile index={1} icon="auto_awesome" tone="tertiary" title={t('exams.createExam')} body={t('exams.createExamBody')} onPress={() => router.push('/exam-create')} />
         <LinkTile index={1} icon="edit_note" tone="primary" title={t('exams.tilePractice')} body={t('exams.tilePracticeBody')} onPress={() => router.setParams({ section: 'exams', source: 'ai' })} />
         <LinkTile index={2} icon="picture_as_pdf" tone="secondary" title={t('papers.originalsTitle')} body={t('papers.originalsBody', { short })} onPress={() => router.setParams({ section: 'exams', source: 'official' })} />
         {path === 'HND' ? <LinkTile index={3} icon="history_edu" tone="tertiary" title={t('papers.typedTitle')} body={t('papers.typedBody')} onPress={() => router.setParams({ section: 'exams', source: 'typed' })} /> : null}

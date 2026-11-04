@@ -168,6 +168,11 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
 
   const write = async (option: NewPaperOption) => {
     if (writing) return;
+    // In the Exam Centre Ollie writes papers on the server, where the student picks the kind of paper first.
+    if (embedded) {
+      router.push({ pathname: '/exam-create', params: { subject: option.subjectId } });
+      return;
+    }
     if (option.locked) {
       router.push('/paywall');
       return;

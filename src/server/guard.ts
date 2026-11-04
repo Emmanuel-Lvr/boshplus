@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'quizRoom' | 'quizRoomAi' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload' | 'exam';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'quizRoom' | 'quizRoomAi' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload' | 'exam' | 'examWrite';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -51,6 +51,9 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   paperDownload: { perMinute: 15, perDay: 200 },
   // An exam attempt: starting, answers saved in batches every few seconds, handing in. No AI.
   exam: { perMinute: 60, perDay: 3000 },
+  // One step of writing an exam paper: a batch of questions written, solved again and proof-read (3 model requests, 6 when the
+  // shortfall is written again). A 40-question paper is 8 steps.
+  examWrite: { perMinute: 8, perDay: 120 },
 };
 
 /** Kinds that cost us no AI request, so they do not count towards the global AI budget. */

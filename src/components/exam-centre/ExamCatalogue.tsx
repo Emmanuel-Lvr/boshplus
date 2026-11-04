@@ -337,11 +337,14 @@ function AiSection({ path, q, onSeeAll }: { path: AcademicPath; q?: string; onSe
             <Text variant="body-sm" className="text-on-surface-variant">
               {t('exams.aiEmpty')}
             </Text>
-            <TactileButton label={t('exams.aiWrite')} tone="soft" size="sm" leadingIcon="auto_awesome" onPress={onSeeAll} />
+            <TactileButton label={t('exams.aiWrite')} tone="soft" size="sm" leadingIcon="auto_awesome" onPress={() => router.push('/exam-create')} />
           </View>
         )
       ) : (
-        papers.slice(0, PREVIEW).map((p) => <AiPaperCard key={p.id} paper={p} best={best[p.id]} answered={sessions[p.id]?.answers.length} locked={!p.free && !premium} onPress={() => practice(p)} />)
+        [
+          <TactileButton key="create" label={t('exams.createExam')} tone="soft" size="sm" leadingIcon="edit_note" onPress={() => router.push('/exam-create')} />,
+          ...papers.slice(0, PREVIEW).map((p) => <AiPaperCard key={p.id} paper={p} best={best[p.id]} answered={sessions[p.id]?.answers.length} locked={!p.free && !premium} onPress={() => practice(p)} />),
+        ]
       )}
     </View>
   );

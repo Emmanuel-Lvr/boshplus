@@ -9,6 +9,8 @@ export interface QuizQuestion {
   xp: number;
   /** Short nudge shown in Professor Ollie's box and by the Hint button. */
   tip?: string;
+  /** The syllabus topic, for a question of a paper written on the server (results by topic). */
+  topic?: string;
 }
 
 /** Defaults for the quiz chrome; each mode overrides the title and label. */
