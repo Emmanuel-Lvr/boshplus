@@ -57,6 +57,16 @@ export function libraryManager(): Promise<DownloadManager> {
   return starting;
 }
 
+/** Free space on the phone, in bytes, or null when the phone does not say (loads the file system on first use, as above). */
+export function freeSpace(): number | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded on first use, see above
+    return (require('./files') as typeof import('./files')).expoLibraryFiles.freeBytes();
+  } catch {
+    return null;
+  }
+}
+
 /** Signing out or another student signing in: every downloaded paper and the queue leave this phone. */
 export function wipeLibrary(): void {
   // Delete the files at once even if the database cannot be opened; `recover` drops rows whose file has gone.

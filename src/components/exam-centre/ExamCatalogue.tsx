@@ -252,7 +252,7 @@ function OfficialSection({ path, q, preview, onSeeAll }: { path: AcademicPath; q
         : null}
 
       {!preview && !loading && list.next ? <TactileButton label={moreBusy ? t('library.loading') : t('library.more')} tone="outline" size="sm" disabled={moreBusy} onPress={more} /> : null}
-      {!preview ? <TactileButton label={actions.local.papers.length ? t('library.onPhoneCount', { n: actions.local.papers.length }) : t('library.onPhone')} tone="soft" size="sm" leadingIcon="offline_pin" onPress={() => router.push('/paper-library')} /> : null}
+      {!preview ? <TactileButton label={actions.local.papers.length ? t('library.onPhoneCount', { n: actions.local.papers.length }) : t('library.onPhone')} tone="soft" size="sm" leadingIcon="offline_pin" onPress={() => router.push('/study-library')} /> : null}
     </View>
   );
 }
@@ -350,7 +350,7 @@ function AiSection({ path, q, onSeeAll }: { path: AcademicPath; q?: string; onSe
   );
 }
 
-function AiPaperCard({ paper, best, answered, locked, onPress }: { paper: PastPaper; best?: { correct: number; total: number }; answered?: number; locked: boolean; onPress: () => void }) {
+export function AiPaperCard({ paper, best, answered, locked, onPress }: { paper: PastPaper; best?: { correct: number; total: number }; answered?: number; locked: boolean; onPress: () => void }) {
   const t = useT();
   const status = best ? t('exams.aiBest', { pct: Math.round((best.correct / Math.max(1, best.total)) * 100) }) : answered ? t('papers.questionsDone', { done: answered, total: paper.questions.length }) : null;
   return (

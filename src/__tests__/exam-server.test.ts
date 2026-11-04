@@ -153,4 +153,29 @@ describe('/api/exams', () => {
     const r = await get(newUser(), 'view=history');
     expect(r.body.items[0].subject).toBe('Mathematics');
   });
+
+  it('takes a report from any student, and shows and resolves reports for the owner only', async () => {
+    const who = newUser();
+    dbAnswer = () => ({ ok: true, already: false });
+    const sent = await post(who, { action: 'report', source: 'official', ref: 'pp_1', reason: 'missing_pages', note: 'Page 4', title: 'SYNTHETIC' });
+    expect(sent.body).toEqual({ ok: true, already: false });
+    expect(dbCalls.at(-1)).toEqual({ fn: 'pr_report', args: { p_user: who, p_source: 'official', p_ref: 'pp_1', p_reason: 'missing_pages', p_note: 'Page 4', p_title: 'SYNTHETIC' } });
+    expect((await post(who, { action: 'report', source: 'official', ref: 'pp_1', reason: 'boring' })).status).toBe(400);
+    dbAnswer = () => ({ error: 'slow_down' });
+    expect((await post(who, { action: 'report', source: 'official', ref: 'pp_2', reason: 'other' })).status).toBe(429);
+
+    expect((await get(who, 'view=reports')).status).toBe(403);
+    expect((await post(who, { action: 'resolve', source: 'official', ref: 'pp_1', reason: 'missing_pages' })).status).toBe(403);
+    const before = process.env.ADMIN_USER_IDS;
+    process.env.ADMIN_USER_IDS = who;
+    try {
+      dbAnswer = () => [{ id: 'r1', source: 'official', ref: 'pp_1', title: 'SYNTHETIC', reason: 'missing_pages', students: 2, lastAt: '2026-11-04T09:00:00Z', notes: ['Page 4'] }];
+      expect((await get(who, 'view=reports')).body.items[0].students).toBe(2);
+      dbAnswer = () => 2;
+      expect((await post(who, { action: 'resolve', source: 'official', ref: 'pp_1', reason: 'missing_pages' })).body).toEqual({ resolved: 2 });
+    } finally {
+      if (before === undefined) delete process.env.ADMIN_USER_IDS;
+      else process.env.ADMIN_USER_IDS = before;
+    }
+  });
 });

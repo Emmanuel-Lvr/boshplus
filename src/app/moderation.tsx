@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, View } from 'react-native';
 
 import { SettingsPage } from '@/components/settings/SettingsParts';
 import { ForumProblem } from '@/components/community/parts';
+import { PaperReportsCard } from '@/components/exam-centre/PaperReportsCard';
 import { ProcessingCard } from '@/components/library/ProcessingCard';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -60,6 +61,7 @@ export default function ModerationScreen() {
   return (
     <SettingsPage title="Moderation">
           <ProcessingCard />
+          <PaperReportsCard />
           {!state ? (
             <View className="items-center py-space-xl">
               <ActivityIndicator color={colors.primary} />

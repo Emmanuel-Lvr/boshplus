@@ -220,6 +220,7 @@ function RevisePart() {
     <View className="gap-space-md">
       <SmartPracticeCard weak={smart.weak} questions={smart.questions} minutes={smart.minutes} xp={smart.xp} onStart={smart.start} />
       <View className="gap-space-sm">
+        <LinkTile index={0} icon="bookmarks" tone="primary" title={t('studyLibrary.title')} body={t('studyLibrary.tileBody')} onPress={() => router.push('/study-library')} />
         <LinkTile index={0} icon="fact_check" tone="tertiary" title={t('exams.mistakesTitle')} body={smart.total === 1 ? t('exams.mistakesOne') : smart.total > 0 ? t('exams.mistakesMany', { n: smart.total }) : t('exams.mistakesNone')} onPress={() => router.push('/mistakes')} />
         <LinkTile index={1} icon="style" tone="primary" title={t('exams.cardsTitle')} body={t('exams.cardsBody')} onPress={() => router.push('/revise')} />
         <LinkTile index={2} icon="quiz" tone="secondary" title={t('exams.topicsTitle')} body={t('exams.topicsBody')} onPress={() => router.push('/practice-topic')} />
