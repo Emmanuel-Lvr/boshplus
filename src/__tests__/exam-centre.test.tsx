@@ -27,6 +27,14 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { children?: unknown }) => <>{children as never}</> }));
+// The catalogue's servers and downloads are covered in exam-catalogue.test.tsx: here they answer with nothing.
+jest.mock('@/library/api', () => ({ ...jest.requireActual<typeof import('@/library/api')>('@/library/api'), libraryApi: { facets: async () => null, papers: async () => ({ items: [], next: null }) } }));
+jest.mock('@/hnd/api', () => ({ ...jest.requireActual<typeof import('@/hnd/api')>('@/hnd/api'), hndApi: { papers: async () => ({ items: [], next: null }) } }));
+jest.mock('@/library/runtime', () => ({
+  libraryManager: async () => ({}),
+  useLocalLibrary: () => ({ ready: true, papers: [], queue: [], error: null }),
+  useLibraryLive: (select: (s: { version: number; progress: Record<string, unknown> }) => unknown) => select({ version: 0, progress: {} }),
+}));
 
 const paper = (id: string, subjectId: string, subject: string, extra: Partial<PastPaper> = {}): PastPaper => ({
   id, academicPath: 'GCE_AL', subjectId, subject, year: 2099, paper: 1, label: 'Practice Paper 1', title: `SYNTHETIC ${id}`, durationMin: 20, difficulty: 'Medium', free: true,
@@ -141,13 +149,13 @@ describe('the Papers tab', () => {
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'progress' });
   });
 
-  it('sends Home to the PDF library and to Ollie\'s papers, and shows the typed HND papers only to HND students', () => {
+  it('sends Home to each source of the catalogue, and shows the typed HND papers only to HND students', () => {
     const r = render(<PapersTab />);
     expect(textOf(r.root)).not.toContain('HND past papers');
     press(r, labelled('Original past papers'));
-    expect(mockPush).toHaveBeenCalledWith('/paper-library');
+    expect(mockSetParams).toHaveBeenCalledWith({ section: 'exams', source: 'official' });
     press(r, labelled("Ollie's practice papers"));
-    expect(mockSetParams).toHaveBeenCalledWith({ section: 'exams' });
+    expect(mockSetParams).toHaveBeenLastCalledWith({ section: 'exams', source: 'ai' });
   });
 
   it('lists the papers under Exams without repeating the page title', () => {

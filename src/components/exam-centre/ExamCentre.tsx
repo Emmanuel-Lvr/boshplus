@@ -7,7 +7,6 @@ import { images } from '@/assets';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { ContinueCard, SmartPracticeCard } from '@/components/library/LibraryCards';
-import { PapersCatalogue } from '@/components/papers/PapersCatalogue';
 import { Icon } from '@/components/ui/Icon';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Reveal } from '@/components/ui/motion';
@@ -28,6 +27,8 @@ import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
+
+import { ExamCatalogue } from './ExamCatalogue';
 
 /**
  * The Exam Centre: the Papers tab when its switch is on (src/exam-centre/flag.ts). Four parts along the top. For now each one
@@ -59,7 +60,7 @@ export function ExamCentre() {
         </View>
         <SectionNav section={section} onOpen={open} />
         {section === 'home' ? <HomePart onOpen={open} /> : null}
-        {section === 'exams' ? <PapersCatalogue embedded /> : null}
+        {section === 'exams' ? <ExamCatalogue /> : null}
         {section === 'revise' ? <RevisePart /> : null}
         {section === 'progress' ? <ProgressPart onOpen={open} /> : null}
       </View>
@@ -150,9 +151,9 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
 
       <View className="gap-space-sm">
         <Text variant="headline-sm">{t('exams.explore')}</Text>
-        <LinkTile index={1} icon="edit_note" tone="primary" title={t('exams.tilePractice')} body={t('exams.tilePracticeBody')} onPress={() => onOpen('exams')} />
-        <LinkTile index={2} icon="picture_as_pdf" tone="secondary" title={t('papers.originalsTitle')} body={t('papers.originalsBody', { short })} onPress={() => router.push('/paper-library')} />
-        {path === 'HND' ? <LinkTile index={3} icon="history_edu" tone="tertiary" title={t('papers.typedTitle')} body={t('papers.typedBody')} onPress={() => router.push('/hnd-papers')} /> : null}
+        <LinkTile index={1} icon="edit_note" tone="primary" title={t('exams.tilePractice')} body={t('exams.tilePracticeBody')} onPress={() => router.setParams({ section: 'exams', source: 'ai' })} />
+        <LinkTile index={2} icon="picture_as_pdf" tone="secondary" title={t('papers.originalsTitle')} body={t('papers.originalsBody', { short })} onPress={() => router.setParams({ section: 'exams', source: 'official' })} />
+        {path === 'HND' ? <LinkTile index={3} icon="history_edu" tone="tertiary" title={t('papers.typedTitle')} body={t('papers.typedBody')} onPress={() => router.setParams({ section: 'exams', source: 'typed' })} /> : null}
       </View>
 
       {smart.questions > 0 ? <SmartPracticeCard weak={smart.weak} questions={smart.questions} minutes={smart.minutes} xp={smart.xp} onStart={smart.start} /> : null}

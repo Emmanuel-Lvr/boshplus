@@ -116,6 +116,7 @@ function RootStack() {
           <Stack.Screen name="streak-celebration" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="paper-results" />
           <Stack.Screen name="paper-reader" />
+          <Stack.Screen name="exam-paper" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="revise" />
           <Stack.Screen name="practice-topic" />

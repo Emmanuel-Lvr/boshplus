@@ -149,7 +149,7 @@ export function MetaRow({ items }: { items: (string | null | undefined)[] }) {
   );
 }
 
-export function PaperCard({ paper, onPress }: { paper: PaperSummary; onPress: () => void }) {
+export function PaperCard({ paper, onPress, badge }: { paper: PaperSummary; onPress: () => void; /** Shown above the paper (the Exam Centre's source badge). */ badge?: ReactNode }) {
   const t = useT();
   const subject = paper.subject ?? t('hnd.paper');
   return (
@@ -160,6 +160,7 @@ export function PaperCard({ paper, onPress }: { paper: PaperSummary; onPress: ()
       className="rounded-[20px] bg-surface-container-lowest p-space-md active:translate-y-[3px]"
       style={{ boxShadow: '0 4px 0 0 #e2dfff' }}
     >
+      {badge ? <View className="mb-2">{badge}</View> : null}
       <View className="flex-row items-center gap-3">
         <SubjectTile subject={paper.subject} />
         <View className="min-w-0 flex-1">
