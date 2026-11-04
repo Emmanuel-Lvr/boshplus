@@ -323,7 +323,7 @@ function AiSection({ path, q, onSeeAll }: { path: AcademicPath; q?: string; onSe
 
   const practice = (paper: PastPaper) => {
     if (!paper.free && !premium) router.push('/paywall');
-    else router.push({ pathname: '/quiz', params: { paper: paper.id } });
+    else router.push({ pathname: '/exam', params: { paper: paper.id } });
   };
 
   return (
