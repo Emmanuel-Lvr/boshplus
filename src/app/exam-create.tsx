@@ -38,13 +38,14 @@ interface TopicOption {
 export default function ExamCreateScreen() {
   const t = useT();
   const router = useRouter();
-  const params = useLocalSearchParams<{ subject?: string }>();
+  const params = useLocalSearchParams<{ subject?: string; topic?: string; count?: string }>();
   const profile = useAcademicProfile();
   const premium = usePremium();
   const subjects = useMemo(() => paperSubjects(profile), [profile]);
   const [subjectId, setSubjectId] = useState(() => subjects.find((s) => s.subjectId === params.subject)?.subjectId ?? subjects[0]?.subjectId ?? null);
-  const [kind, setKind] = useState<PaperKind>('mock');
-  const [count, setCount] = useState<number>(20);
+  // Smart Revision and the Practice tab open this on one topic, often with a short paper.
+  const [kind, setKind] = useState<PaperKind>(params.topic ? 'topics' : 'mock');
+  const [count, setCount] = useState<number>(() => (COUNTS as readonly number[]).find((n) => String(n) === params.count) ?? 20);
   const [pace, setPace] = useState<number>(2);
   const [chosen, setChosen] = useState<string[]>([]);
   const [topics, setTopics] = useState<{ key: string; list: TopicOption[]; failed: boolean } | null>(null);
@@ -58,13 +59,21 @@ export default function ExamCreateScreen() {
     if (!topicsKey) return;
     let live = true;
     fetchTopics(profile).then(
-      (groups) => live && setTopics({ key: topicsKey, list: (groups.find((g) => g.id === topicsKey)?.topics ?? []).map((x) => ({ id: x.id, title: x.title })), failed: false }),
+      (groups) => {
+        if (!live) return;
+        const list = (groups.find((g) => g.id === topicsKey)?.topics ?? []).map((x) => ({ id: x.id, title: x.title }));
+        setTopics({ key: topicsKey, list, failed: false });
+        // A topic named in the link is chosen for the student (matched by its name, as results and drills know it).
+        const wanted = params.topic?.trim().toLowerCase();
+        const match = wanted ? list.find((x) => x.title.trim().toLowerCase() === wanted) : undefined;
+        if (match) setChosen((c) => (c.length ? c : [match.id]));
+      },
       () => live && setTopics({ key: topicsKey, list: [], failed: true }),
     );
     return () => {
       live = false;
     };
-  }, [profile, topicsKey]);
+  }, [profile, topicsKey, params.topic]);
 
   const list = topics?.key === topicsKey ? topics.list : [];
   const minutes = Math.min(180, Math.max(5, count * pace));
