@@ -123,7 +123,8 @@ async function startJob(clientId: string, deps: WriterDeps): Promise<StepOutcome
 function failed(clientId: string, error: unknown): StepOutcome {
   if (error instanceof ExamError) {
     if (error.code === 'offline') return 'offline';
-    if (error.code === 'premium_required' || error.code === 'quota' || error.code === 'not_configured' || error.code === 'bad_request') {
+    // Things only the student (or the owner) can change: shown, not retried. Signed out counts: a retry cannot sign them in.
+    if (error.code === 'premium_required' || error.code === 'quota' || error.code === 'not_configured' || error.code === 'bad_request' || error.code === 'unauthorized') {
       useExamJobs.getState().patch(clientId, { refusal: { code: error.code, message: error.message } });
       return 'refused';
     }

@@ -9,6 +9,9 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_EXAM_CENTRE": "beta"
       }
     },
     "development-simulator": {
@@ -24,13 +27,17 @@
       },
       "env": {
         "ORG_GRADLE_PROJECT_reactNativeArchitectures": "armeabi-v7a,arm64-v8a",
-        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_Y29taWMtbGFiLTU0MzQuY2xlcmsuYWNjb3VudHMuZGV2JA"
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_Y29taWMtbGFiLTU0MzQuY2xlcmsuYWNjb3VudHMuZGV2JA",
+        "EXPO_PUBLIC_EXAM_CENTRE": "beta"
       }
     },
     "production": {
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_EXAM_CENTRE": "off"
       }
     }
   },

@@ -38,7 +38,7 @@ export function QuestionGrid({
   const minutes = secondsLeft === null ? null : Math.max(1, Math.ceil(secondsLeft / 60));
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel={t('exams.close')} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(25,25,48,0.45)' }} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t('exams.close')} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(25,25,48,0.45)' }} />
       <View accessibilityViewIsModal className="gap-space-md rounded-t-[28px] bg-surface px-margin pt-space-md" style={{ paddingBottom: insets.bottom + 16 }}>
         <View className="flex-row items-center">
           <Text variant="headline-sm" className="flex-1" accessibilityRole="header">

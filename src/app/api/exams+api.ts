@@ -101,6 +101,9 @@ export async function GET(request: Request) {
   }
 }
 
+/** The owner can pause paper writing without a new build (EXAM_WRITER=off on the server), for example to hold AI costs. */
+const writerPaused = () => (process.env.EXAM_WRITER ?? '').trim().toLowerCase() === 'off';
+
 async function create(request: Request, userId: string, body: any): Promise<Response> {
   const profile = parseProfile(body.profile);
   const subject = profile ? subjectsFor(profile).find((s) => s.subjectId === body.subjectId) : undefined;
@@ -111,7 +114,7 @@ async function create(request: Request, userId: string, body: any): Promise<Resp
   const topics = topicsOf(profile, subject.group);
   const chosen = Array.isArray(body.topics) ? body.topics.filter((t: unknown): t is string => typeof t === 'string' && topics.some((x) => x.id === t)).slice(0, MAX_TOPICS) : [];
   if (kind === 'topics' && chosen.length === 0) return bad('Choose at least one topic.');
-  if (!hasKey(pickProvider())) return refuse('not_configured');
+  if (writerPaused() || !hasKey(pickProvider())) return refuse('not_configured');
 
   const premium = (await entitlementOf(userId)).premium;
   const before = await writerDb.papersFor(userId, subject.subjectId);
@@ -148,14 +151,18 @@ async function write(request: Request, userId: string, body: any): Promise<Respo
     return 'refusal' in done ? refuse(done.refusal) : json(done.ok);
   }
   const provider = pickProvider();
-  if (!hasKey(provider)) return refuse('not_configured');
+  if (writerPaused() || !hasKey(provider)) return refuse('not_configured');
   const blocked = await guard(request, 'examWrite');
   if (blocked) return blocked;
+  const began = Date.now();
   const written = await writeBatch(profile, c.subjectId, { topic: c.topic ?? c.subject, hint: c.hint ?? undefined, count: c.count ?? 5 }, c.language === 'fr' ? 'fr' : 'en', provider);
+  // One line per batch, for watching quality and cost: the job, never the student.
+  console.info(`[exams] batch job=${body.job} batch=${c.batch} kept=${written.questions.length}/${c.count ?? 5} dropped=${written.dropped} replaced=${written.replaced} ms=${Date.now() - began} provider=${provider}`);
   const put = await writerDb.put(userId, body.job, c.batch, written, { provider, prompt: PROMPT_VERSION });
   if ('refusal' in put) return refuse(put.refusal);
   if (put.ok.done < put.ok.batches) return json(put.ok);
   const done = await writerDb.finish(userId, body.job);
+  if (!('refusal' in done) && done.ok.status === 'failed') console.warn(`[exams] paper failed job=${body.job} error=${done.ok.error} written=${done.ok.written}/${done.ok.questionCount}`);
   return 'refusal' in done ? refuse(done.refusal) : json(done.ok);
 }
 

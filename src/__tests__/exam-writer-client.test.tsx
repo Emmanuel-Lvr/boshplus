@@ -116,6 +116,13 @@ describe('a paper written on the server, on the phone', () => {
     expect(api.create).toHaveBeenCalledTimes(1);
   });
 
+  it('asks a signed-out student to sign in instead of retrying', async () => {
+    useExamJobs.getState().add(localJob());
+    const api = fakeApi({ create: jest.fn(async () => Promise.reject(new ExamError(401, 'unauthorized', 'Please sign in again.'))) as never });
+    expect(await real.stepJob('ex_local_1', deps(api))).toBe('refused');
+    expect(useExamJobs.getState().jobs.ex_local_1.refusal?.message).toBe('Please sign in again.');
+  });
+
   it('keeps going until ready, waiting after a lost connection, and stops when the screen closes', async () => {
     useExamJobs.getState().add(localJob({ serverId: JOB_ID, snapshot: snap() }));
     const write = jest.fn<ExamsApi['write']>()
