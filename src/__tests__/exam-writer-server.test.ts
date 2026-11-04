@@ -119,7 +119,7 @@ beforeEach(() => {
     ex_job_finish: () => job({ status: 'ready', done: 2, written: 10, paperRef: 'job-3f8c9b0e1b6a4c529d0e6a2f6f1c7a11' }),
     ex_paper: () => ({ ref: 'job-3f8c9b0e1b6a4c529d0e6a2f6f1c7a11', questions: [] }),
   };
-  for (const k of [...Object.keys(ENV), 'CLERK_JWT_KEY', 'TUTOR_PROVIDER']) saved[k] = process.env[k];
+  for (const k of [...Object.keys(ENV), 'CLERK_JWT_KEY', 'TUTOR_PROVIDER', 'EXAM_WRITER']) saved[k] = process.env[k];
   Object.assign(process.env, ENV, { CLERK_JWT_KEY: pem });
   delete process.env.TUTOR_PROVIDER;
   delete (globalThis as { __boshPem?: unknown }).__boshPem;
@@ -209,5 +209,13 @@ describe('/api/exams: writing papers', () => {
     expect(dbCalls.at(-1)).toEqual({ fn: 'ex_paper', args: { p_user: who, p_ref: 'job-3f8c9b0e1b6a4c529d0e6a2f6f1c7a11' } });
     const bad = await GET(new Request('http://localhost/api/exams?view=paper&ref=ai-something', { headers: { 'x-forwarded-for': '10.6.6.6', authorization: `Bearer ${await tokenFor(who)}` } }));
     expect(bad.status).toBe(404);
+  });
+
+  it('stops writing when the owner pauses it on the server, without a new build', async () => {
+    process.env.EXAM_WRITER = 'off';
+    const who = newUser();
+    expect((await post(who, createBody())).status).toBe(503);
+    expect((await post(who, { action: 'write', job: JOB, profile })).status).toBe(503);
+    expect(mockWrite).not.toHaveBeenCalled();
   });
 });
