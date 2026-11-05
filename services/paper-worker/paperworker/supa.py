@@ -39,7 +39,7 @@ def read_env(path: Path) -> dict[str, str]:
                 continue
             k, v = line.removeprefix("export ").split("=", 1)
             env[k.strip()] = v.strip().strip("'\"")
-    env.update({k: v for k, v in os.environ.items() if k.startswith(("SUPABASE_", "PAPERS_"))})
+    env.update({k: v for k, v in os.environ.items() if k.startswith(("SUPABASE_", "PAPERS_", "SMARTSCAN_", "GEMINI_")) or k == "GOOGLE_API_KEY"})
     return env
 
 
@@ -86,9 +86,9 @@ class Supabase:
     def download(self, path: str) -> bytes:
         return self._request("GET", f"/storage/v1/object/{self.bucket}/{self._quote(path)}")
 
-    def upload(self, path: str, data: bytes) -> None:
+    def upload(self, path: str, data: bytes, content_type: str = "application/pdf") -> None:
         self._request("POST", f"/storage/v1/object/{self.bucket}/{self._quote(path)}", data,
-                      {"content-type": "application/pdf", "x-upsert": "true", "cache-control": "max-age=31536000"})
+                      {"content-type": content_type, "x-upsert": "true", "cache-control": "max-age=31536000"})
 
     def remove(self, path: str) -> None:
         self._request("DELETE", f"/storage/v1/object/{self.bucket}", json.dumps({"prefixes": [path]}).encode(), {"content-type": "application/json"})

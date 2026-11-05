@@ -50,6 +50,27 @@ export const images = {
   oops: require('../assets/images/mascot/mascot-oops.webp'),
   /** "Level 19 unlocked" art for the level-up card (the level number is baked into the image). */
   levelBadge: require('../assets/images/mascot/level-badge.webp'),
+  /** Gown, headset and books: Ollie ready with an answer (the still of the "answering" animation's look). */
+  books: require('../assets/images/mascot/mascot-books.webp'),
+} as const;
+
+/**
+ * Ollie's animated moments, transparent and looping. The tutor's three (wave, listening, answering) are the product
+ * owner's GIFs exactly as made (418 × 418, square with their own margins); explaining and reading are smoothed animated
+ * WebP cropped to the owl. Play them through `AnimatedOllie` (src/components/ollie/AnimatedOllie.tsx), which shows the
+ * first frame still when the phone asks for less motion.
+ */
+export const ollieAnimations = {
+  /** Gown, books and pointer, explaining: the floating Ollie when he has a tip. */
+  explaining: require('../assets/images/mascot/animated/ollie-explaining.webp'),
+  /** Headset, reading a marked paper: reading a scan or a paper. */
+  reading: require('../assets/images/mascot/animated/ollie-reading.webp'),
+  /** Headset, books, gesturing: an answer on its way. */
+  answering: require('../assets/images/mascot/animated/ollie-answering.gif'),
+  /** Headset glowing, sound waves: listening to a spoken question. */
+  listening: require('../assets/images/mascot/animated/ollie-listening.gif'),
+  /** Waving hello: the tutor's welcome. */
+  wave: require('../assets/images/mascot/animated/ollie-wave.gif'),
 } as const;
 
 /**

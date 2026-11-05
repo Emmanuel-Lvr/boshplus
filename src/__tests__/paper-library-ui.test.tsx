@@ -89,6 +89,12 @@ jest.mock('@/components/library/PdfReader', () => ({
   readerKind: () => 'native',
   PdfReader: () => null,
 }));
+// SmartScan in the reader: not scanned yet (its own screens are tested in smartscan-ui.test.tsx).
+jest.mock('@/components/smartscan/LatexView', () => ({ LatexView: () => null }));
+jest.mock('@/smartscan/api', () => {
+  const actual = jest.requireActual<typeof import('@/smartscan/api')>('@/smartscan/api');
+  return { ...actual, smartScanApi: { status: jest.fn(async () => ({ doc: null, paper: {} })), questions: jest.fn(), extract: jest.fn() } };
+});
 
 const texts = (root: ReactTestInstance) =>
   root

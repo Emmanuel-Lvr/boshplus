@@ -63,3 +63,17 @@ paper are offered the new copy (the app checks size and MD5 before replacing any
 
 To change the processing rules: raise `PIPELINE_VERSION` in `paperworker/build.py`, then `enqueue` and `run`. New copies go
 to `enhanced/v<new>/`; each paper switches to its new copy only once that copy is validated.
+
+## SmartScan (the questions of a paper)
+
+```bash
+.venv/bin/python -m paperworker smartscan file in.pdf out/       # one local file: out/smartscan.json and the crops
+.venv/bin/python -m paperworker smartscan run                    # read every paper students asked for, then stop
+.venv/bin/python -m paperworker smartscan watch                  # keep reading as requests come in (a server)
+```
+
+Reads each page the cheapest reliable way (the PDF's own text; Tesseract on scans; the AI only for a page Tesseract cannot
+read), crops diagrams and tables as printed, then asks Gemini (`GEMINI_API_KEY`) for the questions and checks every one
+against the page text (`paperworker/structure.py`). Pages are saved one by one, so a failed page is retried on its own.
+Nothing is guessed: unreadable pages stay unread, unsure questions are held for review. See `docs/smartscan.md`.
+

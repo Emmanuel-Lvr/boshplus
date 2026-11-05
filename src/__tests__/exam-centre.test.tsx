@@ -171,15 +171,13 @@ describe('the Papers tab', () => {
     expect(text).not.toContain('Smart Practice');
   });
 
-  it('keeps revision on the Practice tab: Home only links there, and an old Revise link opens Home', () => {
+  it('keeps revision on the Practice tab, and an old Revise link opens Home', () => {
     mockParams.section = 'revise';
     const r = render(<PapersTab />);
     const text = textOf(r.root);
-    for (const absent of ['Smart Revision', 'Smart Practice', 'Mistake bank', 'Revision cards', 'Practise by topic']) expect(text).not.toContain(absent);
+    for (const absent of ['Smart Revision', 'Smart Practice', 'Mistake bank', 'Revision cards', 'Practise by topic', 'Revise weak topics']) expect(text).not.toContain(absent);
     press(r, labelled('My Study Library'));
     expect(mockPush).toHaveBeenCalledWith('/study-library');
-    press(r, labelled('Revise weak topics'));
-    expect(mockNavigate).toHaveBeenCalledWith('/practice');
   });
 
   it('says there are no scores yet instead of inventing any', () => {

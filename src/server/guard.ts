@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'quizRoom' | 'quizRoomAi' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload' | 'exam' | 'examWrite';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'quizRoom' | 'quizRoomAi' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload' | 'exam' | 'examWrite' | 'smartscan' | 'smartscanAsk';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -54,10 +54,15 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   // One step of writing an exam paper: a batch of questions written, solved again and proof-read (3 model requests, 6 when the
   // shortfall is written again). A 40-question paper is 8 steps.
   examWrite: { perMinute: 8, perDay: 120 },
+  // SmartScan: progress polls (every few seconds while a paper is read), question lists, search. No AI on our side; a new
+  // scan's AI work happens on the paper worker and has its own daily limits in the database.
+  smartscan: { perMinute: 60, perDay: 3000 },
+  // Ask AI on one SmartScan question (explain, hints, solve, check an answer): one model request each.
+  smartscanAsk: { perMinute: 10, perDay: 60 },
 };
 
 /** Kinds that cost us no AI request, so they do not count towards the global AI budget. */
-const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room', 'quizRoom', 'hnd', 'hndPdf', 'papers', 'paperDownload', 'exam'];
+const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room', 'quizRoom', 'hnd', 'hndPdf', 'papers', 'paperDownload', 'exam', 'smartscan'];
 
 /** Requests allowed across all students per day; keeps a bug or an attack from running up a bill. */
 const GLOBAL_DAILY_BUDGET = Number(process.env.AI_DAILY_BUDGET ?? 20000);
