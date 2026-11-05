@@ -177,11 +177,7 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
 
       <WeekChart days={progress.week} />
 
-      <View className="gap-space-sm">
-        <LinkTile index={5} icon="bookmarks" tone="primary" title={t('studyLibrary.title')} body={t('studyLibrary.tileBody')} onPress={() => router.push('/study-library')} />
-        {/* The one way from here to daily practice: revision itself lives on the Practice tab. */}
-        <LinkTile index={6} icon="bolt" tone="secondary" title={t('exams.reviseInPractice')} body={t('exams.reviseInPracticeBody')} onPress={() => router.navigate('/practice')} />
-      </View>
+      <LinkTile index={5} icon="bookmarks" tone="primary" title={t('studyLibrary.title')} body={t('studyLibrary.tileBody')} onPress={() => router.push('/study-library')} />
     </View>
   );
 }

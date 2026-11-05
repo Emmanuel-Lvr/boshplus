@@ -8,7 +8,7 @@ The Exam Centre is the new Papers tab, for full papers and exams. It has three p
 
 Home also opens **My Study Library** and has one link to the Practice tab.
 
-**Revision lives on the Practice tab only**: today's plan, Smart Revision, revision cards, the Mistake Bank, topic drills and "Your topics". The two tabs never show the same feature; each links to the other once ("Open the Exam Centre", "Revise weak topics").
+**Revision lives on the Practice tab only**: today's plan, Smart Revision, revision cards, the Mistake Bank, topic drills and "Your topics". The two tabs never show the same feature; Practice links to the Exam Centre once ("Open the Exam Centre").
 
 It also covers the exam screen (Learning and Exam modes), Ollie writing papers on the server, My Study Library, "Report a problem", and the redesigned Practice tab.
 
