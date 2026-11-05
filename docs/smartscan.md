@@ -86,7 +86,7 @@ Student reports ("Something wrong? Tell us") put the question at the top of the 
 
 ## Setting it up
 
-1. **Database:** run `supabase/setup-all.sql` again. It adds `0020_smartscan.sql`. `npm run check:setup` then lists 0020.
+1. **Database:** run `supabase/setup-all.sql` again. It adds `0020_smartscan.sql` and `0021_smartscan_images.sql` (the private bucket also accepts the PNG and JPEG pictures SmartScan saves; without it every page fails to save). `npm run check:setup` then lists 0020.
 2. **Server:** nothing new is required (`GEMINI_API_KEY`, `SUPABASE_*` and `ADMIN_USER_IDS` are already there). Optionally set `SMARTSCAN_DAILY_PER_USER` and `SMARTSCAN_DAILY_TOTAL`. Redeploy so the new routes are live.
 3. **Worker:** on a machine with Tesseract (the `Dockerfile` installs it, with English and French):
    - Put `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `GEMINI_API_KEY` in its environment, or in `.env.local`.

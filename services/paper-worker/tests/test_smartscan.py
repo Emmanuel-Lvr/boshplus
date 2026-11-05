@@ -291,3 +291,60 @@ def test_run_works_through_the_queue():
     db = FakeDb({PAPER["storagePath"]: data})
     db.queue = [item(data), item(data)]
     assert run(db, FakeAi(answer()), Settings(), worker="w1", log=lambda _: None) == ["ready", "ready"]
+
+
+# ------------------------------------------------------------------------------------------------ Gemini when it is busy
+
+
+def _busy(code=503):
+    import io
+    import urllib.error
+
+    return urllib.error.HTTPError("https://x.test", code, "busy", {}, io.BytesIO(b'{"error": {"status": "UNAVAILABLE"}}'))
+
+
+def _gemini(responses):
+    from paperworker.structure import GeminiStructurer
+
+    g = GeminiStructurer("test-key", ["model-a", "model-b"])
+    calls, waits = [], []
+
+    def call(model, body):
+        calls.append(model)
+        r = responses.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return {"candidates": [{"content": {"parts": [{"text": r}]}}]}
+
+    g._call = call
+    g._sleep = waits.append
+    return g, calls, waits
+
+
+def test_a_busy_model_is_tried_again_with_growing_waits():
+    g, calls, waits = _gemini([_busy(), _busy(429), '{"questions": []}'])
+    assert g.structure("s", "u") == {"questions": []}
+    assert calls == ["model-a", "model-a", "model-a"]
+    assert waits == [3.0, 8.0]
+
+
+def test_a_model_busy_every_time_hands_over_to_the_next_one():
+    g, calls, waits = _gemini([_busy(), _busy(), _busy(), _busy(), '{"questions": []}'])
+    assert g.structure("s", "u") == {"questions": []}
+    assert calls == ["model-a"] * 4 + ["model-b"]
+    assert waits == [3.0, 8.0, 20.0, 2]
+
+
+def test_still_busy_after_every_try_stays_retryable_for_later():
+    g, calls, _ = _gemini([_busy()] * 8)
+    with pytest.raises(StructureError) as e:
+        g.structure("s", "u")
+    assert e.value.retryable
+    assert calls == ["model-a"] * 4 + ["model-b"] * 4
+
+
+def test_a_server_error_that_is_not_busy_moves_on_without_waiting():
+    g, calls, waits = _gemini([_busy(500), '{"questions": []}'])
+    assert g.structure("s", "u") == {"questions": []}
+    assert calls == ["model-a", "model-b"]
+    assert waits == [2]

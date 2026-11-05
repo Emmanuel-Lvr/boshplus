@@ -19,7 +19,10 @@ export type RowState =
 
 export function rowState(paper: LibraryPaper, local: LocalPaper | undefined, queued: QueueItem | undefined, progress: DownloadProgress | undefined, premium: boolean): RowState {
   if (queued?.status === 'downloading' || progress) {
-    const pct = progress && progress.totalBytes > 0 ? Math.min(100, Math.round((progress.bytesWritten / progress.totalBytes) * 100)) : 0;
+    // Number(): a byte count that arrived as a BigInt cannot be divided or multiplied with ordinary numbers.
+    const written = Number(progress?.bytesWritten ?? 0);
+    const total = Number(progress?.totalBytes ?? 0);
+    const pct = total > 0 && Number.isFinite(written) ? Math.max(0, Math.min(100, Math.round((written / total) * 100))) : 0;
     return { kind: 'downloading', pct };
   }
   if (queued?.status === 'queued') return { kind: 'waiting', note: queued.attempts > 0 ? queued.error : null };

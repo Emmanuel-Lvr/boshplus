@@ -25,6 +25,15 @@ const fileOf = (name: string) => {
 
 const random = () => Math.random().toString(36).slice(2, 10);
 
+/**
+ * A size or byte count from the native file system as an ordinary number. Some builds hand 64-bit values to JavaScript as
+ * BigInt, which cannot be mixed with numbers (`bytes * 100` throws) and never equals one (`1000n !== 1000`).
+ */
+export function toCount(v: unknown): number | null {
+  const n = typeof v === 'bigint' ? Number(v) : typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
 export const expoLibraryFiles: LibraryFiles = {
   ensureDirs() {
     const r = root();
@@ -43,7 +52,7 @@ export const expoLibraryFiles: LibraryFiles = {
   },
   size: (name) => {
     const f = fileOf(name);
-    return f.exists ? f.size : null;
+    return f.exists ? toCount(f.size) : null;
   },
   md5: async (name) => {
     const f = fileOf(name);
@@ -61,8 +70,8 @@ export const expoLibraryFiles: LibraryFiles = {
   listTemp: () => (partial().exists ? partial().list().filter((e): e is File => e instanceof File).map((f) => `${PARTIAL}/${f.name}`) : []),
   freeBytes: () => {
     try {
-      const n = Paths.availableDiskSpace;
-      return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
+      const n = toCount(Paths.availableDiskSpace);
+      return n !== null && n > 0 ? n : null;
     } catch {
       return null;
     }
@@ -70,7 +79,11 @@ export const expoLibraryFiles: LibraryFiles = {
   async download(url, tempName, { onProgress, signal }) {
     const target = fileOf(tempName);
     // Foreground session: the download belongs to this run of the app. If the app is killed, `recover` starts it again.
-    const task = File.createDownloadTask(url, target, { onProgress, signal, sessionType: 'foreground' });
+    const task = File.createDownloadTask(url, target, {
+      onProgress: onProgress && ((p) => onProgress({ bytesWritten: toCount(p.bytesWritten) ?? 0, totalBytes: toCount(p.totalBytes) ?? 0 })),
+      signal,
+      sessionType: 'foreground',
+    });
     try {
       const file = await task.downloadAsync();
       if (!file) throw new Error('The download was paused.');
