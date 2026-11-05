@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { usePreventRemove, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
@@ -69,20 +69,6 @@ export default function TopicPracticeScreen() {
   const [checked, setChecked] = useState(false);
   const [results, setResults] = useState<{ picked: number }[]>([]);
 
-  const loadTopics = () => {
-    fetchTopics(profile)
-      .then((g) => {
-        setGroups(g);
-        setGroupId((cur) => cur ?? g[0]?.id ?? null);
-      })
-      .catch((e) => setTopicsError(e instanceof TutorError ? e.message : 'Something went wrong. Please try again.'));
-  };
-  const retryTopics = () => {
-    setTopicsError(null);
-    setGroups(null);
-    loadTopics();
-  };
-  useEffect(loadTopics, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Leaving in the middle of a set asks first, because the answers are not saved.
   usePreventRemove(phase === 'quiz', ({ repeat }) => {
@@ -122,6 +108,33 @@ export default function TopicPracticeScreen() {
       setPhase('pick');
     }
   };
+
+  // Opened on one topic (Smart Revision, today's plan, a topic in "Your topics"): the drill starts on it straight away, once.
+  const wanted = useLocalSearchParams<{ subject?: string; topic?: string }>();
+  const autoStarted = useRef(false);
+
+  const loadTopics = () => {
+    fetchTopics(profile)
+      .then((g) => {
+        setGroups(g);
+        setGroupId((cur) => cur ?? g[0]?.id ?? null);
+        const topic = wanted.topic?.trim();
+        if (!topic || autoStarted.current || g.length === 0) return;
+        autoStarted.current = true;
+        const key = topic.toLowerCase();
+        const holder = g.find((x) => x.id === wanted.subject && x.topics.some((tp) => tp.title.toLowerCase() === key)) ?? g.find((x) => x.topics.some((tp) => tp.title.toLowerCase() === key)) ?? g.find((x) => x.id === wanted.subject) ?? g[0];
+        const match = holder.topics.find((tp) => tp.title.toLowerCase() === key);
+        setGroupId(holder.id);
+        void start({ subjectId: holder.id, subjectName: holder.name, title: match?.title ?? topic, hint: match?.hint });
+      })
+      .catch((e) => setTopicsError(e instanceof TutorError ? e.message : 'Something went wrong. Please try again.'));
+  };
+  const retryTopics = () => {
+    setTopicsError(null);
+    setGroups(null);
+    loadTopics();
+  };
+  useEffect(loadTopics, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = questions[index];
   const isLast = index === questions.length - 1;

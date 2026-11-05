@@ -46,7 +46,8 @@ export function scoreSummary(papers: readonly PastPaper[], best: Readonly<Record
   return { papers: subjects.reduce((n, s) => n + s.papers, 0), pct: percent(correct, total), subjects };
 }
 
-export const EXAM_SECTIONS = ['home', 'exams', 'revise', 'progress'] as const;
+/** Revision is not here: it lives on the Practice tab, so the two never show the same thing. */
+export const EXAM_SECTIONS = ['home', 'exams', 'progress'] as const;
 export type ExamSection = (typeof EXAM_SECTIONS)[number];
 
 /** The part to open from a link's `section` parameter; anything else opens Home. */

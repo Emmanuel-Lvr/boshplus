@@ -1,11 +1,14 @@
 # Exam Centre
 
-The Exam Centre is the new Papers tab. It has four parts:
+The Exam Centre is the new Papers tab, for full papers and exams. It has three parts:
 
-- **Home**: readiness, Smart Revision, continue, explore, and this week's activity.
+- **Home**: readiness, continue your exam, create an exam, explore, and this week's activity.
 - **Exams**: one catalogue of official past papers, typed HND papers and Ollie's practice papers.
-- **Revise**: Smart Revision, My Study Library, the Mistake Bank, revision cards and topic drills.
 - **Progress**: readiness by subject, scores over time and recent exams.
+
+Home also opens **My Study Library** and has one link to the Practice tab.
+
+**Revision lives on the Practice tab only**: today's plan, Smart Revision, revision cards, the Mistake Bank, topic drills and "Your topics". The two tabs never show the same feature; each links to the other once ("Open the Exam Centre", "Revise weak topics").
 
 It also covers the exam screen (Learning and Exam modes), Ollie writing papers on the server, My Study Library, "Report a problem", and the redesigned Practice tab.
 

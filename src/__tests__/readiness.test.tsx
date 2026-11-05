@@ -140,8 +140,10 @@ describe('the Practice tab with the Exam Centre on', () => {
     expect(textOf(render().root)).not.toContain("Today's practice");
   });
 
-  it('says all is caught up when nothing waits, and offers the quick starts', () => {
+  it('says all is caught up when nothing waits, and offers the quick starts but not the Exam Centre\'s', () => {
     const text = textOf(render().root);
+    expect(text).not.toContain('Create an exam');
+    expect(text).toContain('Ready for a full paper?');
     expect(text).toContain("Today's practice");
     expect(text).toContain('All caught up for today');
     expect(text).toContain('Quick start');
@@ -156,10 +158,13 @@ describe('the Practice tab with the Exam Centre on', () => {
     const text = textOf(r.root);
     expect(text).toContain('9 of 30 questions today');
     expect(text).toContain('Review 12 cards');
-    expect(text).toContain('10 questions on Probability');
+    expect(text).toContain('A quick drill on Probability');
     expect(text).toContain('Needs work');
-    const drill = r.root.findAll((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('10 questions on Probability'))[0];
+    // Smart Revision lives here, and drills start here: nothing sends the student to the Exam Centre to revise.
+    expect(text).toContain('Why this?');
+    expect(text).toContain('You missed 4 of your last 5 questions on Probability.');
+    const drill = r.root.findAll((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('A quick drill on Probability'))[0];
     act(() => drill.props.onPress());
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exam-create', params: { subject: 'ol-math', topic: 'Probability', count: '10' } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/practice-topic', params: { subject: 'ol-math', topic: 'Probability' } });
   });
 });

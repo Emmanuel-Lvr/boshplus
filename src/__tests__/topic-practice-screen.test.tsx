@@ -20,7 +20,8 @@ const mockGenerate = jest.fn<(p: unknown, o: unknown) => Promise<unknown>>();
 const mockConsent = jest.fn<() => Promise<boolean>>();
 const mockOpenTutor = jest.fn();
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }), usePreventRemove: () => () => undefined }));
+const mockParams: { subject?: string; topic?: string } = {};
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }), usePreventRemove: () => () => undefined, useLocalSearchParams: () => mockParams }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
@@ -76,6 +77,8 @@ const press = async (r: ReactTestRenderer, match: (n: ReactTestInstance) => bool
 const has = (text: string) => (n: ReactTestInstance) => textOf(n).includes(text);
 
 beforeEach(() => {
+  delete mockParams.subject;
+  delete mockParams.topic;
   mockPush.mockClear();
   mockOpenTutor.mockClear();
   mockGenerate.mockReset();
@@ -185,6 +188,22 @@ describe('starting a set', () => {
     await press(r, has('Calculus'));
     expect(alert).toHaveBeenCalled();
     expect(textOf(r.root)).toContain('What do you want to practise?');
+  });
+});
+
+describe('opened on one topic (Smart Revision, today\'s plan, "Your topics")', () => {
+  it('starts that topic straight away, once, in the subject the link names', async () => {
+    Object.assign(mockParams, { subject: 'al-physics', topic: 'waves' });
+    const r = await render();
+    expect(mockGenerate).toHaveBeenCalledTimes(1);
+    expect(mockGenerate.mock.calls[0][1]).toMatchObject({ topic: 'Waves' });
+    expect(textOf(r.root)).toContain('Question text 0?');
+  });
+
+  it('starts a topic that is not in the list under its own name', async () => {
+    Object.assign(mockParams, { subject: 'al-math', topic: 'Probability' });
+    await render();
+    expect(mockGenerate.mock.calls[0][1]).toMatchObject({ topic: 'Probability', subject: 'al-math' });
   });
 });
 
