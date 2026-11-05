@@ -12,6 +12,7 @@ import { Reveal } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { resolveMistakes } from '@/data/mistakes';
+import { SmartRevisionCard } from '@/components/exam-centre/ProgressParts';
 import { band } from '@/exam-centre/readiness';
 import { useReadiness } from '@/exam-centre/useReadiness';
 import { useT } from '@/i18n';
@@ -23,9 +24,10 @@ import { useProgress, useUserStore } from '@/store/user';
 import { colors, game } from '@/theme';
 
 /**
- * The Practice tab with the Exam Centre switched on: today's plan first (review cards, mistakes to fix, a drill on the topic
- * Smart Revision picks), the quick ways to start, the student's topics with how strong each is, then help. Full papers live in
- * the Exam Centre, one tap away. Everything shown comes from the student's own practice.
+ * The Practice tab with the Exam Centre switched on: short daily practice, and the only home of revision. Today's plan first
+ * (review cards, mistakes to fix, a drill on the topic Smart Revision picks), Smart Revision itself, the three ways to practise
+ * (cards, the mistake bank, a topic drill), the student's topics with how strong each is, then help. Full papers live in the
+ * Exam Centre, one link away; nothing here repeats it. Everything shown comes from the student's own practice.
  */
 
 /** Questions a day the bar measures today against. */
@@ -62,7 +64,7 @@ export function PracticeNext() {
     plan.push({ key: 'review', icon: 'style', title: t('practiceNext.planReview', { n }), detail: t('practiceNext.minutes', { n: Math.max(2, Math.round(n * 0.5)) }), go: '/revise' });
   }
   if (mistakes > 0) plan.push({ key: 'mistakes', icon: 'fact_check', title: t('practiceNext.planMistakes', { n: Math.min(mistakes, 10) }), detail: t('practiceNext.minutes', { n: Math.max(2, Math.round(Math.min(mistakes, 10) * 1.25)) }), go: { pathname: '/quiz', params: { mode: 'mistakes' } } });
-  if (r.pick) plan.push({ key: 'drill', icon: 'target', title: t('practiceNext.planDrill', { topic: r.pick.topic }), detail: r.pick.subject, go: { pathname: '/exam-create', params: { subject: r.pick.subjectId, topic: r.pick.topic, count: '10' } } });
+  if (r.pick) plan.push({ key: 'drill', icon: 'target', title: t('practiceNext.planDrill', { topic: r.pick.topic }), detail: r.pick.subject, go: { pathname: '/practice-topic', params: { subject: r.pick.subjectId, topic: r.pick.topic } } });
   const todayPct = Math.min(100, Math.round((today / DAILY_QUESTIONS) * 100));
 
   return (
@@ -132,15 +134,18 @@ export function PracticeNext() {
           </View>
         </Reveal>
 
+        <Reveal index={2}>
+          <SmartRevisionCard pick={r.pick} />
+        </Reveal>
+
         <View className="gap-2">
           <Text variant="label-md" weight="900" className="uppercase text-on-surface-variant" style={{ letterSpacing: 1 }} accessibilityRole="header">
             {t('practiceNext.quick')}
           </Text>
           <View className="flex-row flex-wrap" style={{ gap: 10 }}>
-            <Quick icon="target" bg={colors['primary-fixed']} fg={colors.primary} title={t('practice.card')} detail={t('practiceNext.quickDrill')} onPress={() => router.push('/practice-topic')} />
-            <Quick icon="edit_note" bg="#FFF1C9" fg="#8a6200" title={t('exams.createExam')} detail={t('practiceNext.quickExam')} onPress={() => router.push('/exam-create')} />
-            <Quick icon="fact_check" bg={colors['error-container']} fg={colors['on-error-container']} title={t('practiceNext.quickMistakes')} detail={mistakes ? t('practice.toFix', { n: mistakes }) : t('practice.allClear')} onPress={() => router.push('/mistakes')} />
             <Quick icon="style" bg={colors['tertiary-fixed']} fg={colors.tertiary} title={t('practice.reviewTitle')} detail={revision.due ? t('practice.due', { n: revision.due }) : revision.total ? t('practice.caughtUp') : t('practice.learnFirst')} onPress={() => router.push('/revise')} />
+            <Quick icon="fact_check" bg={colors['error-container']} fg={colors['on-error-container']} title={t('practiceNext.quickMistakes')} detail={mistakes ? t('practice.toFix', { n: mistakes }) : t('practice.allClear')} onPress={() => router.push('/mistakes')} />
+            <Quick icon="target" bg={colors['primary-fixed']} fg={colors.primary} title={t('practice.card')} detail={t('practiceNext.quickDrill')} onPress={() => router.push('/practice-topic')} />
           </View>
         </View>
 
@@ -162,7 +167,7 @@ export function PracticeNext() {
                     key={`${x.subjectId}|${x.topic}`}
                     accessibilityRole="button"
                     accessibilityLabel={`${x.topic}, ${x.subject}. ${t(look.label)}, ${pct}%`}
-                    onPress={() => router.push({ pathname: '/exam-create', params: { subject: x.subjectId, topic: x.topic, count: '10' } })}
+                    onPress={() => router.push({ pathname: '/practice-topic', params: { subject: x.subjectId, topic: x.topic } })}
                     className="min-h-[60px] flex-row items-center gap-3 px-3 py-2"
                     style={{ borderTopWidth: i ? 1 : 0, borderColor: colors['surface-container'] }}
                   >
@@ -219,7 +224,7 @@ function Quick({ icon, bg, fg, title, detail, onPress }: { icon: string; bg: str
       accessibilityLabel={`${title}. ${detail}`}
       onPress={onPress}
       className="min-h-[104px] gap-1.5 rounded-[18px] bg-surface-container-lowest p-3"
-      style={{ width: '48.5%', borderWidth: 1, borderColor: colors['outline-variant'] }}
+      style={{ width: '31.5%', borderWidth: 1, borderColor: colors['outline-variant'] }}
     >
       <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: bg }}>
         <Icon name={icon} size={22} color={fg} />

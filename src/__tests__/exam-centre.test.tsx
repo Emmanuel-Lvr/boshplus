@@ -19,9 +19,10 @@ import { useSettingsStore } from '@/store/settings';
 
 const mockPush = jest.fn();
 const mockSetParams = jest.fn();
+const mockNavigate = jest.fn();
 const mockParams: { section?: string } = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, setParams: mockSetParams, back: jest.fn(), navigate: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, setParams: mockSetParams, back: jest.fn(), navigate: mockNavigate, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -113,6 +114,7 @@ const labelled = (start: string) => (n: ReactTestInstance) => typeof n.props.acc
 beforeEach(() => {
   mockPush.mockClear();
   mockSetParams.mockClear();
+  mockNavigate.mockClear();
   delete mockParams.section;
   useSettingsStore.setState({ language: 'en', examCentreBeta: true });
   useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: '2099-06-01' });
@@ -141,11 +143,12 @@ describe('the Papers tab', () => {
     expect(text).not.toContain('Exam Centre');
   });
 
-  it('opens on Home with the four parts along the top, and switches part through the link', () => {
+  it('opens on Home with three parts along the top (no Revise), and switches part through the link', () => {
     const r = render(<PapersTab />);
     const text = textOf(r.root);
     expect(text).toContain('Exam Centre');
-    for (const name of ['Home', 'Exams', 'Revise', 'Progress']) expect(r.root.findAll(tab(name)).length).toBeGreaterThan(0);
+    for (const name of ['Home', 'Exams', 'Progress']) expect(r.root.findAll(tab(name)).length).toBeGreaterThan(0);
+    expect(r.root.findAll(tab('Revise'))).toHaveLength(0);
     expect(r.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityState?.selected).map(textOf)).toContain('Home');
     press(r, tab('Progress'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'progress' });
@@ -168,13 +171,15 @@ describe('the Papers tab', () => {
     expect(text).not.toContain('Smart Practice');
   });
 
-  it('opens each way to revise', () => {
+  it('keeps revision on the Practice tab: Home only links there, and an old Revise link opens Home', () => {
     mockParams.section = 'revise';
     const r = render(<PapersTab />);
-    press(r, labelled('Mistake bank'));
-    press(r, labelled('Revision cards'));
-    press(r, labelled('Practise by topic'));
-    expect(mockPush.mock.calls.map((c) => c[0])).toEqual(['/mistakes', '/revise', '/practice-topic']);
+    const text = textOf(r.root);
+    for (const absent of ['Smart Revision', 'Smart Practice', 'Mistake bank', 'Revision cards', 'Practise by topic']) expect(text).not.toContain(absent);
+    press(r, labelled('My Study Library'));
+    expect(mockPush).toHaveBeenCalledWith('/study-library');
+    press(r, labelled('Revise weak topics'));
+    expect(mockNavigate).toHaveBeenCalledWith('/practice');
   });
 
   it('says there are no scores yet instead of inventing any', () => {

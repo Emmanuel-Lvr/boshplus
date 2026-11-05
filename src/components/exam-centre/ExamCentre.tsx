@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import { images } from '@/assets';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
-import { ContinueCard, SmartPracticeCard } from '@/components/library/LibraryCards';
+import { ContinueCard } from '@/components/library/LibraryCards';
 import { Icon } from '@/components/ui/Icon';
 import { Reveal } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
@@ -14,7 +14,6 @@ import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { continuePaper, type LibraryContext } from '@/data/library';
-import { REVIEW_BATCH, resolveMistakes } from '@/data/mistakes';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
 import { EXAM_SECTIONS, sectionFrom, type ExamSection } from '@/exam-centre/summary';
 import { useReadiness } from '@/exam-centre/useReadiness';
@@ -27,18 +26,18 @@ import { haptic } from '@/lib/haptics';
 import { usePremium } from '@/premium/store';
 import { useAcademicProfile } from '@/store/academic';
 import { useAiPapers } from '@/store/ai-papers';
-import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { useProgress } from '@/store/user';
 import { colors } from '@/theme';
 
 import { ExamCatalogue } from './ExamCatalogue';
-import { ReadinessCard, ReadinessSummary, RecentExams, ScoresChart, SmartRevisionCard, WeekChart } from './ProgressParts';
+import { ReadinessCard, ReadinessSummary, RecentExams, ScoresChart, WeekChart } from './ProgressParts';
 
 /**
  * The Exam Centre: the Papers tab when its switch is on (src/exam-centre/flag.ts). Four parts along the top. For now each one
- * gathers what the app already has (Ollie's practice papers, the PDF library, the typed HND papers, the mistake bank, the scores
- * kept on this phone); later phases add the unified catalogue, the new exam screen, readiness and the study library.
+ * is about full papers and exams: Home (readiness, the exam to carry on, creating one), Exams (the catalogue) and Progress.
+ * Short daily practice (revision cards, the mistake bank, topic drills, Smart Revision) lives on the Practice tab only, and
+ * Home links there once.
  * The open part is the `section` link parameter, so other screens can open a part directly.
  */
 export function ExamCentre() {
@@ -66,7 +65,6 @@ export function ExamCentre() {
         <SectionNav section={section} onOpen={open} />
         {section === 'home' ? <HomePart onOpen={open} /> : null}
         {section === 'exams' ? <ExamCatalogue /> : null}
-        {section === 'revise' ? <RevisePart /> : null}
         {section === 'progress' ? <ProgressPart onOpen={open} /> : null}
       </View>
     </Screen>
@@ -117,31 +115,10 @@ function usePapers() {
   return { papers, sessions, resume: continuePaper(ctx), practice, path: profile.path };
 }
 
-/** Smart Practice from the mistake bank: subjects with the most missed questions first. */
-function useSmartPractice() {
-  const router = useRouter();
-  const path = useAcademicProfile().path;
-  const items = useMistakesStore((s) => s.items);
-  const smart = useMemo(() => {
-    const entries = resolveMistakes(path, items);
-    const counts = new Map<string, number>();
-    entries.forEach((e) => counts.set(e.subject.name, (counts.get(e.subject.name) ?? 0) + 1));
-    const weak = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
-    const questions = Math.min(REVIEW_BATCH, entries.length);
-    return { weak, questions, minutes: Math.max(1, Math.round(questions * 1.25)), xp: questions * 10, total: entries.length };
-  }, [path, items]);
-  const start = () => {
-    useMistakesStore.getState().setLastReview(null);
-    router.push({ pathname: '/quiz', params: { mode: 'mistakes' } });
-  };
-  return { ...smart, start };
-}
-
 function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
   const t = useT();
   const router = useRouter();
   const { papers, sessions, resume, practice, path } = usePapers();
-  const smart = useSmartPractice();
   const progress = useReadiness();
   const short = pathInfo(path).short;
   const attempts = useExams((s) => s.attempts);
@@ -189,8 +166,6 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
         </Reveal>
       ) : null}
 
-      {progress.pick ? <SmartRevisionCard pick={progress.pick} /> : null}
-
       <View className="gap-space-sm">
         <Text variant="headline-sm">{t('exams.explore')}</Text>
         <LinkTile index={1} icon="auto_awesome" tone="tertiary" title={t('exams.createExam')} body={t('exams.createExamBody')} onPress={() => router.push('/exam-create')} />
@@ -199,27 +174,13 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
         {path === 'HND' ? <LinkTile index={3} icon="history_edu" tone="tertiary" title={t('papers.typedTitle')} body={t('papers.typedBody')} onPress={() => router.setParams({ section: 'exams', source: 'typed' })} /> : null}
       </View>
 
-      {smart.questions > 0 ? <SmartPracticeCard weak={smart.weak} questions={smart.questions} minutes={smart.minutes} xp={smart.xp} onStart={smart.start} /> : null}
 
       <WeekChart days={progress.week} />
-    </View>
-  );
-}
 
-function RevisePart() {
-  const t = useT();
-  const router = useRouter();
-  const smart = useSmartPractice();
-  const progress = useReadiness();
-  return (
-    <View className="gap-space-md">
-      <SmartRevisionCard pick={progress.pick} />
-      <SmartPracticeCard weak={smart.weak} questions={smart.questions} minutes={smart.minutes} xp={smart.xp} onStart={smart.start} />
       <View className="gap-space-sm">
-        <LinkTile index={0} icon="bookmarks" tone="primary" title={t('studyLibrary.title')} body={t('studyLibrary.tileBody')} onPress={() => router.push('/study-library')} />
-        <LinkTile index={0} icon="fact_check" tone="tertiary" title={t('exams.mistakesTitle')} body={smart.total === 1 ? t('exams.mistakesOne') : smart.total > 0 ? t('exams.mistakesMany', { n: smart.total }) : t('exams.mistakesNone')} onPress={() => router.push('/mistakes')} />
-        <LinkTile index={1} icon="style" tone="primary" title={t('exams.cardsTitle')} body={t('exams.cardsBody')} onPress={() => router.push('/revise')} />
-        <LinkTile index={2} icon="quiz" tone="secondary" title={t('exams.topicsTitle')} body={t('exams.topicsBody')} onPress={() => router.push('/practice-topic')} />
+        <LinkTile index={5} icon="bookmarks" tone="primary" title={t('studyLibrary.title')} body={t('studyLibrary.tileBody')} onPress={() => router.push('/study-library')} />
+        {/* The one way from here to daily practice: revision itself lives on the Practice tab. */}
+        <LinkTile index={6} icon="bolt" tone="secondary" title={t('exams.reviseInPractice')} body={t('exams.reviseInPracticeBody')} onPress={() => router.navigate('/practice')} />
       </View>
     </View>
   );

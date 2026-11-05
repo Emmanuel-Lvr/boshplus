@@ -8,7 +8,7 @@ import { band, MIN_SESSIONS, type Evidence, type Readiness, type SmartPick } fro
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
-/** The Exam Centre's progress pieces: readiness, Smart Revision, the week's activity and recent exams. */
+/** Progress pieces: readiness, the week's activity and recent exams (Exam Centre), and Smart Revision (Practice tab). */
 
 const BAND_COLOR = { strong: '#16A34A', getting: '#3d5afe', weak: '#D66C00' } as const;
 
@@ -88,7 +88,7 @@ export function SmartRevisionCard({ pick }: { pick: SmartPick | null }) {
           {why}
         </Text>
       </View>
-      <TactileButton label={t('progress.startRevision')} leadingIcon="play_arrow" onPress={() => router.push({ pathname: '/exam-create', params: { subject: pick.subjectId, topic: pick.topic } })} />
+      <TactileButton label={t('progress.startRevision')} leadingIcon="play_arrow" onPress={() => router.push({ pathname: '/practice-topic', params: { subject: pick.subjectId, topic: pick.topic } })} />
       <Text variant="body-sm" className="text-center text-on-surface-variant">
         {t('progress.newQuestions')}
       </Text>
