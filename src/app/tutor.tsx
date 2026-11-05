@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-rea
 
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
+import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { ChatHistorySheet } from '@/components/tutor/ChatHistorySheet';
 import { JumpToLatest } from '@/components/tutor/JumpToLatest';
 import { MicButton } from '@/components/tutor/MicButton';
@@ -15,7 +16,6 @@ import { TutorHeader } from '@/components/tutor/TutorHeader';
 import { TypingDots } from '@/components/tutor/TypingDots';
 import { RecordingBar } from '@/components/tutor/RecordingBar';
 import { Icon } from '@/components/ui/Icon';
-import { Float } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { tutorChipsFor, tutorSubtitle } from '@/data/tutor';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
@@ -271,6 +271,15 @@ export default function TutorScreen() {
       footerOffset={keyboard}
       footer={
         <View className="pt-2">
+          {/* While a question is spoken in an ongoing chat, Ollie listens above the box (the welcome shows it when empty). */}
+          {recording && thread.length > 0 ? (
+            <Animated.View entering={FadeInUp.duration(200)} className="mb-1 flex-row items-center gap-2 px-space-md" accessibilityLiveRegion="polite">
+              <AnimatedOllie move="listening" height={52} />
+              <Text variant="label-lg" weight="800" className="text-on-surface">
+                {t('tutor.listeningNow')}
+              </Text>
+            </Animated.View>
+          ) : null}
           {!premium && left <= 3 ? (
             <View className="mb-1.5 flex-row items-center justify-between px-space-md">
               <View className="min-w-0 shrink flex-row items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-0.5">
@@ -338,9 +347,8 @@ export default function TutorScreen() {
             {/* Professor Ollie pops in as the screen slides up, then keeps floating gently. */}
             <View className="items-center gap-1 pt-space-sm">
               <Animated.View entering={ZoomIn.springify().damping(12).stiffness(140).delay(120)}>
-                <Float amplitude={5} tilt={1.5} duration={3000}>
-                  <Image source={images.voice} contentFit="contain" style={{ width: 100, height: 115 }} accessibilityLabel="Professor Ollie, your AI tutor" />
-                </Float>
+                {/* Waving hello; listening while a question is spoken. */}
+                <AnimatedOllie move={recording ? 'listening' : 'wave'} height={130} accessibilityLabel={recording ? undefined : 'Professor Ollie, your AI tutor'} />
               </Animated.View>
               <Animated.View entering={FadeIn.delay(260).duration(300)}>
                 <Text variant="headline-sm" className="px-space-md text-center">
@@ -408,9 +416,9 @@ export default function TutorScreen() {
         )}
 
         {busy ? (
-          <Animated.View entering={FadeIn.duration(200)} className="flex-row items-start gap-space-xs self-start">
-            <OllieAvatar />
-            <View className="bg-surface-container-lowest px-space-md py-2.5" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
+          <Animated.View entering={FadeIn.duration(200)} className="flex-row items-end gap-space-xs self-start">
+            <AnimatedOllie move="answering" height={56} />
+            <View className="mb-1 bg-surface-container-lowest px-space-md py-2.5" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: shadowSm }}>
               <TypingDots />
             </View>
           </Animated.View>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
+import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { Reveal, SheetIn } from '@/components/ui/motion';
 import { Icon } from '@/components/ui/Icon';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -147,7 +148,7 @@ export function ScanProgress({ doc, onKeepReading }: { doc: ScanDoc; onKeepReadi
   return (
     <View className="flex-1 gap-3.5 px-4 pb-6 pt-2">
       <View className="items-center gap-1.5">
-        <Image source={images.reading} style={{ width: 112, height: 112 }} contentFit="contain" accessibilityLabel="Professor Ollie reading the paper" />
+        <AnimatedOllie move="reading" height={120} accessibilityLabel="Professor Ollie reading the paper" />
         <Text variant="headline-md" className="text-center text-on-surface" accessibilityRole="header">
           {doc.status === 'queued' ? 'Waiting for a reader' : 'Reading your paper'}
         </Text>

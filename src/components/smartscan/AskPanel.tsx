@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View, type ScrollV
 
 import type { AcademicPath } from '@/academic/types';
 import { images } from '@/assets';
+import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { SwapIn } from '@/components/ui/motion';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -288,8 +289,8 @@ export function AskPanel({ path, question, paper, initial = null, onChangeQuesti
           ),
         )}
         {busy ? (
-          <View className="flex-row items-center gap-2 pl-11" accessibilityLiveRegion="polite">
-            <ActivityIndicator color={colors.tertiary} />
+          <View className="flex-row items-center gap-2" accessibilityLiveRegion="polite">
+            <AnimatedOllie move="answering" height={52} />
             <Text variant="body-sm" className="text-on-surface-variant">
               Ollie is working on it…
             </Text>

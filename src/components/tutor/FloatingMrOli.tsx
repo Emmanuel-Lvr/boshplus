@@ -17,6 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { images } from '@/assets';
+import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
@@ -58,11 +59,13 @@ const mascotHeight = (screenWidth: number) => Math.round(Math.min(88, Math.max(7
 /**
  * Shows a tip beside the mascot when there is something useful to say (a streak at risk, mistakes to fix, the next
  * lesson), never more than a few a day. Tapping it does what it says; the cross closes it for the day. It owns its own
- * state, so a bubble appearing or disappearing re-renders only this small component, never the mascot or the screen.
+ * state, so the screen never re-renders for it; the mascot only learns whether a tip is up (to explain while it is).
  */
-const SpeechBubble = memo(function SpeechBubble({ maxWidth, onNudge }: { maxWidth: number; onNudge: (nudge: Nudge) => void }) {
+const SpeechBubble = memo(function SpeechBubble({ maxWidth, onNudge, onShowing }: { maxWidth: number; onNudge: (nudge: Nudge) => void; onShowing: (showing: boolean) => void }) {
   const t = useT();
   const [nudge, setNudge] = useState<Nudge | null>(null);
+  // The mascot explains while a tip is up, and is still otherwise.
+  useEffect(() => onShowing(nudge !== null), [nudge, onShowing]);
 
   // Only while the screen is in front: the timers stop when another screen covers it.
   useFocusEffect(
@@ -151,6 +154,7 @@ export const FloatingMrOli = memo(function FloatingMrOli() {
   const hop = useSharedValue(0);
   const press = useSharedValue(1);
   const opening = useRef(false);
+  const [talking, setTalking] = useState(false);
   const openTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // The idle loops and the occasional hop run only while this screen is in front.
@@ -222,7 +226,7 @@ export const FloatingMrOli = memo(function FloatingMrOli() {
   return (
     <View pointerEvents="box-none" style={{ alignItems: 'flex-end', paddingRight: side }}>
       <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-        <SpeechBubble maxWidth={Math.min(220, width - side * 2 - mascotWidth - 24)} onNudge={onNudge} />
+        <SpeechBubble maxWidth={Math.min(220, width - side * 2 - mascotWidth - 24)} onNudge={onNudge} onShowing={setTalking} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Professor Ollie, your AI tutor"
@@ -242,7 +246,13 @@ export const FloatingMrOli = memo(function FloatingMrOli() {
               style={[{ position: 'absolute', bottom: 0, width: mascotWidth * 0.7, height: 8, borderRadius: 8, backgroundColor: colors.primary }, shadowStyle]}
             />
             <Animated.View style={[{ marginBottom: 8 }, mascotStyle]}>
-              <Image source={images.tutor} contentFit="contain" style={{ width: mascotWidth, height }} accessibilityIgnoresInvertColors />
+              {talking ? (
+                <View style={{ width: mascotWidth, height, alignItems: 'center' }}>
+                  <AnimatedOllie move="explaining" height={height} accessibilityLabel="" />
+                </View>
+              ) : (
+                <Image source={images.tutor} contentFit="contain" style={{ width: mascotWidth, height }} accessibilityIgnoresInvertColors />
+              )}
               {/* "AI" spark: marks this mascot as the tutor, same badge style as the Home header mascot. */}
               <View
                 className="absolute items-center justify-center rounded-full bg-primary-container"

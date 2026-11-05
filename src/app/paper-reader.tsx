@@ -171,7 +171,7 @@ export default function PaperReaderScreen() {
     if (!current) {
       const working = !!scan.doc && isWorking(scan.doc.status);
       return (
-        <ScanState image={images.tutor} title={working ? 'Ollie is waiting for the questions' : 'Pick a question first'} body={working ? 'Once SmartScan has read this paper, choose any question and ask Ollie to explain it, give a hint or check your answer.' : 'Ask AI works on one question at a time. Extract the questions of this paper first.'}>
+        <ScanState image={images.books} title={working ? 'Ollie is waiting for the questions' : 'Pick a question first'} body={working ? 'Once SmartScan has read this paper, choose any question and ask Ollie to explain it, give a hint or check your answer.' : 'Ask AI works on one question at a time. Extract the questions of this paper first.'}>
           <TactileButton label={working ? 'See the progress' : 'Extract all questions'} leadingIcon="document_scanner" onPress={working ? () => setMode('questions') : onExtract} fullWidth />
         </ScanState>
       );
