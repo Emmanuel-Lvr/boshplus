@@ -110,6 +110,7 @@ function RootStack() {
           <Stack.Screen name="search" options={{ animation: 'fade' }} />
           {/* Opened from the floating Professor Ollie: slides up from the bottom while the screen itself fades and scales its content in. */}
           <Stack.Screen name="tutor" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="tutor-history" />
           <Stack.Screen name="scanner" />
           <Stack.Screen name="feedback" />
           {/* A streak milestone: closed with its own button only, never by a stray swipe. */}

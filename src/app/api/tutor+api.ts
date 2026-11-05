@@ -1,10 +1,19 @@
 import { splitFollowUps } from '@/server/followups';
 import { guard } from '@/server/guard';
-import { parseProfile, systemPromptFor, type TutorProfileInput } from '@/server/tutor-prompt';
-import { generateReply, hasKey, keyName, pickProvider, TutorServerError, type Turn } from '@/server/tutor-providers';
+import { hasSyllabus, parseProfile, systemPromptFor, type TutorProfileInput } from '@/server/tutor-prompt';
+import { generateReply, hasKey, keyName, pickProvider, streamReply, TutorServerError, type Turn } from '@/server/tutor-providers';
 
 /**
- * POST /api/tutor  { profile, messages: [{ role, content }] }  ->  { reply, followUps }
+ * POST /api/tutor  { profile, messages: [{ role, content }], language?, mode?, focus?, math?, level?, stream? }
+ *   -> { reply, followUps }
+ *   with `stream: true`, newline-delimited JSON as the answer is written:
+ *     {"type":"status","status":"reading"|"syllabus"|"writing"}   what is really happening (syllabus only when it is in the prompt)
+ *     {"type":"text","text":"..."}                               the next piece of the answer
+ *     {"type":"done","reply":"...","followUps":[...]}            the whole answer, follow-ups taken off
+ *     {"type":"error","error":"...","message":"..."}             it failed (what was already sent stays with the student)
+ *   Closing the connection (Stop) stops the model.
+ * POST /api/tutor  { profile, cardFrom: { question, answer } }  ->  { card: { kind, front, back, topic } }
+ *   one revision card made from an answer, for "Save card".
  *
  * Runs on the server only: the AI key never reaches the app bundle. The system prompt is built here from a
  * validated academic profile, so the app cannot choose its own instructions. The provider (Gemini or Claude)
@@ -41,24 +50,30 @@ export async function POST(request: Request) {
   const blocked = await guard(request, 'tutor');
   if (blocked) return blocked;
 
-  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown; mode?: unknown; focus?: unknown };
+  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown; mode?: unknown; focus?: unknown; math?: unknown; level?: unknown; stream?: unknown; cardFrom?: unknown };
   try {
     body = await request.json();
   } catch {
     return json({ error: 'bad_request', message: 'Invalid request.' }, 400);
   }
   const profile = parseProfile(body.profile);
+  if (profile && body.cardFrom && typeof body.cardFrom === 'object') return cardFrom(provider, body.cardFrom as { question?: unknown; answer?: unknown });
   const messages = cleanTurns(body.messages);
   if (!profile || messages.length === 0 || messages[messages.length - 1].role !== 'user') {
     return json({ error: 'bad_request', message: 'Missing academic profile or question.' }, 400);
   }
 
+  const system = systemPromptFor(profile, {
+    language: body.language === 'fr' ? 'fr' : 'en',
+    mode: body.mode === 'direct' ? 'direct' : 'guided',
+    focus: typeof body.focus === 'string' && profile.subjects.includes(body.focus) ? body.focus : undefined,
+    math: body.math === 'latex' ? 'latex' : 'plain',
+    level: body.level === 'simpler' || body.level === 'challenge' ? body.level : 'standard',
+  });
+  if (body.stream === true) return streamed(provider, system, messages, hasSyllabus(profile), request.signal);
+
   try {
-    const raw = await generateReply(provider, systemPromptFor(profile, {
-      language: body.language === 'fr' ? 'fr' : 'en',
-      mode: body.mode === 'direct' ? 'direct' : 'guided',
-      focus: typeof body.focus === 'string' && profile.subjects.includes(body.focus) ? body.focus : undefined,
-    }), messages);
+    const raw = await generateReply(provider, system, messages);
     // The suggestions Ollie wrote for this answer come back separately, so the student never sees the block itself.
     const answer = splitFollowUps(raw);
     if (!answer.reply) return json({ error: 'empty', message: 'Ollie had nothing to say. Please try again.' }, 502);
@@ -67,5 +82,96 @@ export async function POST(request: Request) {
     if (error instanceof TutorServerError) return json({ error: error.code, message: error.message }, error.status);
     console.error('[tutor] unexpected', error instanceof Error ? error.message : error);
     return json({ error: 'server', message: 'Something went wrong. Please try again.' }, 500);
+  }
+}
+
+/** The answer as it is written, one JSON object per line (see the top of this file). */
+function streamed(provider: ReturnType<typeof pickProvider>, system: string, messages: Turn[], syllabus: boolean, signal: AbortSignal): Response {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let open = true;
+      const send = (event: Record<string, unknown>) => {
+        if (!open) return;
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+        } catch {
+          open = false;
+        }
+      };
+      send({ type: 'status', status: 'reading' });
+      if (syllabus) send({ type: 'status', status: 'syllabus' });
+      let first = true;
+      // The follow-up block at the end is held back: the student only ever sees the answer itself.
+      let raw = '';
+      let shown = 0;
+      try {
+        await streamReply(
+          provider,
+          system,
+          messages,
+          (piece) => {
+            if (first) {
+              first = false;
+              send({ type: 'status', status: 'writing' });
+            }
+            raw += piece;
+            const cut = raw.search(/<\s*follow/i);
+            const visible = cut === -1 ? raw.length - 12 : cut;
+            if (visible > shown) {
+              send({ type: 'text', text: raw.slice(shown, visible) });
+              shown = visible;
+            }
+          },
+          { signal },
+        );
+        if (signal.aborted) return;
+        const answer = splitFollowUps(raw);
+        if (!answer.reply) send({ type: 'error', error: 'empty', message: 'Ollie had nothing to say. Please try again.' });
+        else send({ type: 'done', ...answer });
+      } catch (error) {
+        if (error instanceof TutorServerError) send({ type: 'error', error: error.code, message: error.message });
+        else {
+          console.error('[tutor] unexpected stream failure', error instanceof Error ? error.message : error);
+          send({ type: 'error', error: 'server', message: 'Something went wrong. Please try again.' });
+        }
+      } finally {
+        open = false;
+        try {
+          controller.close();
+        } catch {
+          // Already closed by the student leaving.
+        }
+      }
+    },
+  });
+  return new Response(stream, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
+}
+
+const CARD_KINDS = ['definition', 'formula', 'idea', 'example'] as const;
+
+/** One revision card from one of Ollie's answers: the key definition, formula, idea or worked example in it. */
+async function cardFrom(provider: ReturnType<typeof pickProvider>, input: { question?: unknown; answer?: unknown }): Promise<Response> {
+  const question = typeof input.question === 'string' ? input.question.trim().slice(0, 1500) : '';
+  const answer = typeof input.answer === 'string' ? input.answer.trim().slice(0, 6000) : '';
+  if (!answer) return json({ error: 'bad_request', message: 'There is nothing to save.' }, 400);
+  const system = `You turn a tutor's answer into ONE revision flashcard for a student. Use only what the answer says; never add facts.
+Return only JSON: {"kind": "definition" | "formula" | "idea" | "example", "front": string, "back": string, "topic": string}
+- front: the cue, under 100 characters: a term to define, a question, or the name of a formula or method.
+- back: what to remember, under 450 characters, in the answer's own words. Keep maths in LaTeX between $...$ exactly as the answer wrote it.
+- topic: the topic in 2 to 5 words.`;
+  try {
+    const raw = await generateReply(provider, system, [{ role: 'user', content: `Student's question:\n${question || '(none)'}\n\nTutor's answer:\n${answer}` }], { json: true, maxTokens: 600 });
+    const data = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')) as { kind?: unknown; front?: unknown; back?: unknown; topic?: unknown };
+    const front = typeof data.front === 'string' ? data.front.trim().slice(0, 140) : '';
+    const back = typeof data.back === 'string' ? data.back.trim().slice(0, 700) : '';
+    if (!front || !back) throw new Error('incomplete card');
+    const kind = CARD_KINDS.find((k) => k === data.kind) ?? 'idea';
+    const topic = typeof data.topic === 'string' ? data.topic.trim().slice(0, 60) : '';
+    return json({ card: { kind, front, back, topic } });
+  } catch (error) {
+    if (error instanceof TutorServerError) return json({ error: error.code, message: error.message }, error.status);
+    console.warn('[tutor] card could not be made', error instanceof Error ? error.message : error);
+    return json({ error: 'server', message: 'The card could not be made. Please try again.' }, 502);
   }
 }

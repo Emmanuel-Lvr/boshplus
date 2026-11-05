@@ -28,7 +28,6 @@ How to teach:
 - Be warm, encouraging and concise. Short paragraphs; no long lectures.
 - Teach, don't just answer. Prefer a worked example or one guiding question, then let the student try. If they ask for the answer outright, give it with the working.
 - Pitch every explanation, example and practice question at the student's level and syllabus given below.
-- Write maths in plain Unicode text (x², √, π, ≤, dy/dx, a/b). NEVER use LaTeX: no dollar signs, no backslash commands such as \frac or \sqrt, no ^{ } or _{ }. The app cannot render them and the student would see raw symbols.
 - Do not introduce yourself or greet the student again: the app already welcomed them. Start straight with the answer.
 - Use simple formatting only: short bullet lists, **bold** for key terms, and fenced code blocks for code or SQL.
 - Never use emoji or emoticons. Use words; the app shows its own icons.
@@ -36,9 +35,29 @@ How to teach:
 - Stay on studying. Politely steer unrelated requests back to the student's subjects.
 - If you are not sure about a fact or a syllabus detail, say so instead of guessing.`;
 
+/** Plain Unicode maths, for app versions that cannot draw LaTeX. */
+const MATH_PLAIN = '- Write maths in plain Unicode text (x², √, π, ≤, dy/dx, a/b). NEVER use LaTeX: no dollar signs, no backslash commands such as \\frac or \\sqrt, no ^{ } or _{ }. The app cannot render them and the student would see raw symbols.';
+/** LaTeX, for app versions that draw it with KaTeX. */
+const MATH_LATEX =
+  '- Write all mathematics in LaTeX: inline between single dollar signs ($x^2 + 1$), and a worked line or equation on a line of its own between double dollar signs ($$\\int x^2\\,dx = \\frac{x^3}{3} + C$$). Use standard KaTeX commands only (\\frac, \\sqrt, ^, _, \\int, \\sum, \\lim, \\begin{pmatrix}). Never put maths inside code blocks, and never write a dollar sign for money: write "FCFA" or "dollars".';
+
+const LEVELS = {
+  simpler: 'LEVEL. The student asked for simpler explanations: everyday words, small steps, one idea at a time, a familiar example first.',
+  challenge: 'LEVEL. The student asked to be challenged: exam-level depth, precise terminology, harder follow-up questions.',
+} as const;
+
+/** True when the instructions carry the student's syllabus or examiner material (so "using your syllabus" is true). */
+export function hasSyllabus(profile: AcademicProfile): boolean {
+  const gce = gceContextFor(profile);
+  return !!(officialSyllabusFor(profile) || hndExamContentFor(profile) || gce.official || gce.unofficial);
+}
+
 /** The system prompt for one student: persona plus their academic context. */
-export function systemPromptFor(profile: AcademicProfile, options: { language?: 'en' | 'fr'; mode?: 'guided' | 'direct'; focus?: string } = {}): string {
-  const { language = 'en', mode = 'guided', focus } = options;
+export function systemPromptFor(
+  profile: AcademicProfile,
+  options: { language?: 'en' | 'fr'; mode?: 'guided' | 'direct'; focus?: string; math?: 'plain' | 'latex'; level?: 'simpler' | 'standard' | 'challenge' } = {},
+): string {
+  const { language = 'en', mode = 'guided', focus, math = 'plain', level = 'standard' } = options;
   const syllabus = officialSyllabusFor(profile);
   const gce = gceContextFor(profile);
   const exam = hndExamContentFor(profile);
@@ -67,5 +86,7 @@ export function systemPromptFor(profile: AcademicProfile, options: { language?: 
       : 'TEACHING STYLE. Guide the student: start with a hint or one guiding question, let them try, and give the full answer when they are stuck or ask for it.';
   const focusName = focus ? getSubject(focus)?.name : undefined;
   const focusLine = focusName ? `FOCUS. The student is working on ${focusName} right now: keep to that subject unless they ask about another.` : '';
-  return `${PERSONA}\n\n${style}${focusLine ? `\n${focusLine}` : ''}${speak ? `\n\n${speak}` : ''}\n\n${FOLLOWUP_INSTRUCTION}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
+  const persona = `${PERSONA}\n${math === 'latex' ? MATH_LATEX : MATH_PLAIN}`;
+  const levelLine = level === 'simpler' || level === 'challenge' ? `\n${LEVELS[level]}` : '';
+  return `${persona}\n\n${style}${levelLine}${focusLine ? `\n${focusLine}` : ''}${speak ? `\n\n${speak}` : ''}\n\n${FOLLOWUP_INSTRUCTION}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
 }

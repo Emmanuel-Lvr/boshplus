@@ -5,6 +5,7 @@ import { dayKey } from '@/lib/progress';
 import { useAcademicProfile } from '@/store/academic';
 import { useQuestionBank } from '@/store/question-bank';
 import { useRevisionStore } from '@/store/revision';
+import { savedRevisionCards, useSavedCards } from '@/store/savedCards';
 import { useSettingsStore } from '@/store/settings';
 import { useUserStore } from '@/store/user';
 
@@ -31,11 +32,12 @@ export function useRevisionSummary(): RevisionSummary {
   const cardStates = useRevisionStore((s) => s.cards);
   const banks = useQuestionBank((s) => s.banks);
   const language = useSettingsStore((s) => s.language);
+  const savedCards = useSavedCards((s) => s.cards[profile.path]);
   const today = dayKey();
   return useMemo(() => {
     const course = getActiveCourse(profile.path, profile.subjects);
-    const cards = course ? revisionDeck({ course, path: profile.path, language, doneLessonIds: lessonsDone, banks, scheduled: cardStates }) : [];
+    const cards = course ? revisionDeck({ course, path: profile.path, language, doneLessonIds: lessonsDone, banks, scheduled: cardStates, saved: savedRevisionCards(savedCards) }) : [];
     const q = buildQueue(cards, cardStates, today);
     return { total: cards.length, due: q.dueTotal, fresh: q.fresh.length };
-  }, [profile.path, profile.subjects, language, lessonsDone, cardStates, banks, today]);
+  }, [profile.path, profile.subjects, language, lessonsDone, cardStates, banks, today, savedCards]);
 }

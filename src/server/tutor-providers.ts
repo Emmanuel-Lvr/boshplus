@@ -49,6 +49,53 @@ export function generateReply(provider: Provider, system: string, messages: Turn
 
 const REFUSAL = "I can't help with that one, but I'm happy to help with your studies. What would you like to work on?";
 
+/**
+ * Like `generateReply`, but hands over the answer as it is written (`onText` gets each new piece) and stops as soon as
+ * `signal` aborts (the student pressed Stop or left). Returns the whole text. With Gemini the pieces are the model's own;
+ * the Claude path sends its finished answer as one piece.
+ */
+export async function streamReply(provider: Provider, system: string, messages: Turn[], onText: (piece: string) => void, options: ReplyOptions & { signal?: AbortSignal } = {}): Promise<string> {
+  if (provider === 'claude') {
+    const text = await askClaude(system, messages, options);
+    onText(text);
+    return text;
+  }
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY, httpOptions: { timeout: options.timeoutMs ?? GEMINI_TIMEOUT_MS } });
+  let last: unknown;
+  for (const model of GEMINI_MODELS) {
+    let sent = '';
+    try {
+      const stream = await ai.models.generateContentStream({
+        model,
+        contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        config: { systemInstruction: system, maxOutputTokens: options.maxTokens ?? MAX_TOKENS, abortSignal: options.signal },
+      });
+      for await (const chunk of stream) {
+        if (options.signal?.aborted) break;
+        if (chunk.promptFeedback?.blockReason) {
+          if (!sent) onText(REFUSAL);
+          return sent || REFUSAL;
+        }
+        const piece = chunk.text ?? '';
+        if (piece) {
+          sent += piece;
+          onText(piece);
+        }
+      }
+      if (sent.trim() || options.signal?.aborted) return sent;
+      last = new TutorServerError('empty', 'Ollie had nothing to say. Please try again.', 502);
+    } catch (error) {
+      if (options.signal?.aborted) return sent;
+      last = error;
+      // Once the student has seen part of an answer, another model cannot quietly take over: the error is reported.
+      if (sent || !retryable(error)) break;
+      console.warn(`[tutor] ${model} unavailable, trying the next model`);
+    }
+  }
+  if (last instanceof TutorServerError) throw last;
+  throw fromGoogle(last);
+}
+
 /* ------------------------------------------------------------------ Gemini */
 
 /** Tried in order. The light model first: it answers in about a second; the bigger one is the backup. `GEMINI_MODEL` can list others, comma separated. */
