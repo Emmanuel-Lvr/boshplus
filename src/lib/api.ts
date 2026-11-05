@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+
 import { currentToken } from '@/sync/auth';
 import { appStorage } from '@/store/storage';
 
@@ -34,4 +36,24 @@ export async function postJson(path: string, body: unknown): Promise<Response> {
     headers: { 'content-type': 'application/json', 'x-bosh-client': id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
   });
+}
+
+/**
+ * The full address of one of our API routes. The global `fetch` resolves relative paths against the server by itself;
+ * `expo/fetch` (used to read a response as it streams) needs the address spelled out: the page's own origin on the web,
+ * the Metro dev server while developing, and the deployed server (app.json, expo-router origin) in a store build.
+ */
+export function serverUrl(path: string): string {
+  if (/^https?:\/\//.test(path)) return path;
+  const origin =
+    (globalThis as { location?: { origin?: string } }).location?.origin ||
+    (Constants.expoConfig?.hostUri ? `http://${Constants.expoConfig.hostUri}` : '') ||
+    ((Constants.expoConfig?.extra as { router?: { origin?: string } } | undefined)?.router?.origin ?? '');
+  return `${origin.replace(/\/+$/, '')}${path}`;
+}
+
+/** The headers `postJson` sends (install id, and the session token when signed in), for requests made another way. */
+export async function apiHeaders(): Promise<Record<string, string>> {
+  const [id, token] = await Promise.all([clientId(), currentToken()]);
+  return { 'content-type': 'application/json', 'x-bosh-client': id, ...(token ? { authorization: `Bearer ${token}` } : {}) };
 }

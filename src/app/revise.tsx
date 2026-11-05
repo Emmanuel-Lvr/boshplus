@@ -29,6 +29,7 @@ import { playSound } from '@/lib/sounds';
 import { explanationForSpeech, plainForSpeech, questionForSpeech } from '@/lib/speech-text';
 import { toQuiz } from '@/questions/bank';
 import { revisionDeck } from '@/srs/deck';
+import { savedRevisionCards, useSavedCards } from '@/store/savedCards';
 import { KIND_ICON, KIND_LABEL, type Card } from '@/srs/cards';
 import { prepareRevision } from '@/srs/prepare';
 import { buildQueue, GRADES, intervalLabel, previewIntervals, sessionXp, type Grade, type Queue } from '@/srs/schedule';
@@ -96,7 +97,7 @@ export default function ReviseScreen() {
       const settings = useSettingsStore.getState();
       if (!settings.aiConsent && !declined) declined = !(await ensureAiConsent());
       const language = useSettingsStore.getState().language;
-      const saved = () => revisionDeck({ course, path: profile.path, language, doneLessonIds: done, banks: useQuestionBank.getState().banks, scheduled: useRevisionStore.getState().cards });
+      const saved = () => revisionDeck({ course, path: profile.path, language, doneLessonIds: done, banks: useQuestionBank.getState().banks, scheduled: useRevisionStore.getState().cards, saved: savedRevisionCards(useSavedCards.getState().cards[profile.path]) });
 
       let timer: ReturnType<typeof setTimeout> | undefined;
       const slow = new Promise<'slow'>((resolve) => {

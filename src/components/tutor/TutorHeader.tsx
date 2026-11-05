@@ -29,6 +29,7 @@ function ActionButton({ icon, label, onPress }: { icon: string; label: string; o
 export function TutorHeader({
   subtitle,
   typing,
+  status,
   hasHistory,
   canStartNew,
   onHistory,
@@ -37,6 +38,8 @@ export function TutorHeader({
   subtitle: string;
   /** Professor Ollie is writing an answer. */
   typing: boolean;
+  /** What he is doing while typing ("Reading your question…"); "typing…" when not given. */
+  status?: string;
   hasHistory: boolean;
   canStartNew: boolean;
   onHistory: () => void;
@@ -64,9 +67,9 @@ export function TutorHeader({
             {t('tutor.name')}
           </Text>
           {/* Changes to "typing…" and back, announced politely to screen readers. */}
-          <Animated.View key={typing ? 'typing' : 'subtitle'} entering={FadeIn.duration(180)}>
+          <Animated.View key={typing ? `typing-${status ?? ''}` : 'subtitle'} entering={FadeIn.duration(180)}>
             <Text variant="label-sm" weight={typing ? '800' : '600'} numberOfLines={1} accessibilityLiveRegion="polite" style={{ color: typing ? colors.primary : colors['on-surface-variant'] }}>
-              {typing ? t('tutor.typing') : subtitle}
+              {typing ? (status ?? t('tutor.typing')) : subtitle}
             </Text>
           </Animated.View>
         </View>

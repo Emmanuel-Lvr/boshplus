@@ -14,7 +14,18 @@ export interface Chat {
   /** When the last message was added: the history lists the most recent first. */
   updatedAt: number;
   messages: ChatMessage[];
+  /** The subject this chat is about (a subject id of the student's profile), when one was chosen. */
+  subject?: string;
+  /** How Ollie answers in this chat; the Settings default when not set. */
+  mode?: TutorMode;
+  /** Simpler, the student's own level, or a challenge. */
+  level?: TutorLevel;
 }
+
+export type TutorMode = 'guided' | 'direct';
+export type TutorLevel = 'simpler' | 'standard' | 'challenge';
+/** A chat's subject, teaching style and level: set on the chat, or kept for the next one when none is open. */
+export type ChatOptions = Pick<Chat, 'subject' | 'mode' | 'level'>;
 
 export interface ChatMessage {
   id: string;
@@ -26,6 +37,10 @@ export interface ChatMessage {
   error?: boolean;
   /** The student's verdict on a reply, kept on the phone. */
   rating?: 'up' | 'down';
+  /** What was wrong with a reply rated down, when the student said. */
+  reason?: string;
+  /** The student stopped this answer part-way: the text is what had arrived. */
+  stopped?: boolean;
   /** Questions Professor Ollie suggested the student might ask next about this reply. */
   followUps?: string[];
 }
@@ -57,6 +72,8 @@ interface TutorState {
   chats: Partial<Record<AcademicPath, Chat[]>>;
   /** The conversation being shown on each path. None means a new one starts with the next question. */
   activeChat: Partial<Record<AcademicPath, string | null>>;
+  /** Subject, style and level chosen before the first question of a new chat. */
+  nextOptions: Partial<Record<AcademicPath, ChatOptions>>;
   usage: { day: string; count: number };
   /** AI practice sets started today. */
   practice: { day: string; count: number };
@@ -71,7 +88,11 @@ interface TutorState {
   deleteChat: (path: AcademicPath, id: string) => void;
   /** Forgets every conversation on this phone. */
   clearAll: () => void;
-  rate: (path: AcademicPath, id: string, rating: 'up' | 'down' | undefined) => void;
+  rate: (path: AcademicPath, id: string, rating: 'up' | 'down' | undefined, reason?: string) => void;
+  /** Sets the open chat's subject, style or level (or the next chat's, when none is open). */
+  setOptions: (path: AcademicPath, options: ChatOptions) => void;
+  /** Takes the last reply off the open chat (to ask again); returns false when the last message is not a reply. */
+  dropLastReply: (path: AcademicPath) => boolean;
   /** Forgets every conversation except those for `path` (used when the academic path changes). */
   keepOnly: (path: AcademicPath) => void;
   /** Counts one answered question against today's allowance. */
@@ -104,9 +125,10 @@ export function migrateTutorState(persisted: unknown, version: number): unknown 
 
 export const useTutorStore = create<TutorState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       chats: {},
       activeChat: {},
+      nextOptions: {},
       usage: { day: dayKey(), count: 0 },
       practice: { day: dayKey(), count: 0 },
       add: (path, message) => {
@@ -114,7 +136,7 @@ export const useTutorStore = create<TutorState>()(
         const full: ChatMessage = { ...message, id: `${now}-${Math.random().toString(36).slice(2, 7)}`, at: now };
         set((s) => {
           const list = s.chats[path] ?? [];
-          const current = list.find((c) => c.id === s.activeChat[path]) ?? { id: `chat-${now}-${Math.random().toString(36).slice(2, 7)}`, title: '', createdAt: now, updatedAt: now, messages: [] };
+          const current = list.find((c) => c.id === s.activeChat[path]) ?? { id: `chat-${now}-${Math.random().toString(36).slice(2, 7)}`, title: '', createdAt: now, updatedAt: now, messages: [], ...s.nextOptions[path] };
           const updated: Chat = {
             ...current,
             title: current.title || (message.role === 'user' ? chatTitle(message.text) : ''),
@@ -124,6 +146,7 @@ export const useTutorStore = create<TutorState>()(
           return {
             chats: { ...s.chats, [path]: [updated, ...list.filter((c) => c.id !== updated.id)].slice(0, KEEP_CHATS) },
             activeChat: { ...s.activeChat, [path]: updated.id },
+            nextOptions: { ...s.nextOptions, [path]: undefined },
           };
         });
         return full;
@@ -147,8 +170,20 @@ export const useTutorStore = create<TutorState>()(
           activeChat: s.activeChat[path] === id ? { ...s.activeChat, [path]: null } : s.activeChat,
         })),
       clearAll: () => set({ chats: {}, activeChat: {} }),
-      rate: (path, id, rating) =>
-        set((s) => ({ chats: { ...s.chats, [path]: (s.chats[path] ?? []).map((c) => (c.messages.some((m) => m.id === id) ? { ...c, messages: c.messages.map((m) => (m.id === id ? { ...m, rating } : m)) } : c)) } })),
+      rate: (path, id, rating, reason) =>
+        set((s) => ({ chats: { ...s.chats, [path]: (s.chats[path] ?? []).map((c) => (c.messages.some((m) => m.id === id) ? { ...c, messages: c.messages.map((m) => (m.id === id ? { ...m, rating, reason: rating === 'down' ? reason : undefined } : m)) } : c)) } })),
+      setOptions: (path, options) =>
+        set((s) => {
+          const chat = activeChatOf(s, path);
+          if (!chat) return { nextOptions: { ...s.nextOptions, [path]: { ...s.nextOptions[path], ...options } } };
+          return { chats: { ...s.chats, [path]: (s.chats[path] ?? []).map((c) => (c.id === chat.id ? { ...c, ...options } : c)) } };
+        }),
+      dropLastReply: (path) => {
+        const chat = activeChatOf(get(), path);
+        if (chat?.messages.at(-1)?.role !== 'assistant') return false;
+        set((s) => ({ chats: { ...s.chats, [path]: (s.chats[path] ?? []).map((c) => (c.id === chat.id ? { ...c, messages: c.messages.slice(0, -1) } : c)) } }));
+        return true;
+      },
       keepOnly: (path) =>
         set((s) => ({ chats: s.chats[path] ? { [path]: s.chats[path] } : {}, activeChat: s.activeChat[path] !== undefined ? { [path]: s.activeChat[path] } : {} })),
       consume: () =>
@@ -167,7 +202,7 @@ export const useTutorStore = create<TutorState>()(
       version: 1,
       migrate: (persisted, version) => migrateTutorState(persisted, version) as never,
       storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ chats: s.chats, activeChat: s.activeChat, usage: s.usage, practice: s.practice }),
+      partialize: (s) => ({ chats: s.chats, activeChat: s.activeChat, nextOptions: s.nextOptions, usage: s.usage, practice: s.practice }),
     },
   ),
 );

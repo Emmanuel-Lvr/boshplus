@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
@@ -13,7 +13,7 @@ import { voiceHowKey } from '@/lib/voice-help';
 import { useSettingsStore } from '@/store/settings';
 import { colors } from '@/theme';
 
-function IconButton({ icon, label, active, busy, onPress }: { icon: string; label: string; active?: boolean; busy?: boolean; onPress: () => void }) {
+export function IconButton({ icon, label, active, busy, onPress, tint }: { icon: string; label: string; active?: boolean; busy?: boolean; onPress: () => void; tint?: string }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -21,16 +21,16 @@ function IconButton({ icon, label, active, busy, onPress }: { icon: string; labe
       accessibilityState={{ selected: !!active }}
       hitSlop={4}
       onPress={onPress}
-      className="h-9 w-9 items-center justify-center rounded-full"
-      style={{ backgroundColor: active ? colors['primary-fixed'] : 'transparent' }}
+      className="h-11 w-11 items-center justify-center rounded-full"
+      style={{ backgroundColor: active ? (tint ? `${tint}22` : colors['primary-fixed']) : 'transparent' }}
     >
-      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={icon} size={19} color={active ? colors.primary : colors['on-surface-variant']} />}
+      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={icon} size={20} color={active ? (tint ?? colors.primary) : colors['on-surface-variant']} />}
     </Pressable>
   );
 }
 
-/** Under each of Professor Ollie's replies: listen, and copy. */
-export function ReplyActions({ text }: { text: string }) {
+/** Under each of Professor Ollie's replies: listen and copy, then any `extra` actions the screen adds. */
+export function ReplyActions({ text, extra }: { text: string; extra?: ReactNode }) {
   const t = useT();
   const language = useSettingsStore((s) => s.language);
   const natural = useSettingsStore((s) => s.naturalVoice);
@@ -56,7 +56,7 @@ export function ReplyActions({ text }: { text: string }) {
 
   return (
     <View className="gap-1">
-      <View className="flex-row items-center">
+      <View className="flex-row flex-wrap items-center">
         <IconButton
           icon={voice === 'playing' ? 'stop' : 'volume_up'}
           label={voice === 'idle' ? t('tutor.listen') : t('tutor.stopListening')}
@@ -83,6 +83,7 @@ export function ReplyActions({ text }: { text: string }) {
             setCopied(true);
           }}
         />
+        {extra}
       </View>
       {tip ? (
         <View className="gap-1 rounded-xl bg-surface-container px-3 py-2">

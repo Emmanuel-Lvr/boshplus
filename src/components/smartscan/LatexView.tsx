@@ -5,9 +5,9 @@ import { WebView } from 'react-native-webview';
 import { latexHtml } from './latexHtml';
 
 /** Text with LaTeX maths, drawn by KaTeX in a small web view that grows to fit. */
-export function LatexView({ text, color, size = 16, label }: { text: string; color: string; size?: number; label: string }) {
+export function LatexView({ text, color, size = 16, label, markdown, accent, soft }: { text: string; color: string; size?: number; label: string; markdown?: boolean; accent?: string; soft?: string }) {
   const [height, setHeight] = useState(size * 1.6);
-  const html = useMemo(() => latexHtml(text, { color, size, post: 'window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(String(Math.ceil(h)));' }), [text, color, size]);
+  const html = useMemo(() => latexHtml(text, { color, size, markdown, accent, soft, post: 'window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(String(Math.ceil(h)));' }), [text, color, size, markdown, accent, soft]);
   return (
     <View accessible accessibilityLabel={label} style={{ height }}>
       <WebView

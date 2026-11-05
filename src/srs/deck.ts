@@ -47,7 +47,7 @@ export function interleave<T>(lists: readonly (readonly T[])[]): T[] {
  * When questions arrive for a lesson whose own cards the student had already been learning, those cards stay in the deck so
  * their schedule is not abandoned (`scheduled` says which cards have one).
  */
-export function revisionDeck(input: { course: Course; path: AcademicPath; language: 'en' | 'fr'; doneLessonIds: readonly string[]; banks: Record<string, BankEntry>; scheduled?: Scheduled }): Card[] {
+export function revisionDeck(input: { course: Course; path: AcademicPath; language: 'en' | 'fr'; doneLessonIds: readonly string[]; banks: Record<string, BankEntry>; scheduled?: Scheduled; saved?: readonly Card[] }): Card[] {
   const scheduled = input.scheduled ?? {};
   const done = new Set(input.doneLessonIds);
   const perLesson = courseLessons(input.course)
@@ -58,5 +58,6 @@ export function revisionDeck(input: { course: Course; path: AcademicPath; langua
       if (ai.length === 0) return cardsForLesson(lesson);
       return [...ai, ...cardsForLesson(lesson).filter((c) => c.id in scheduled)];
     });
-  return interleave(perLesson);
+  // Cards the student saved from Professor Ollie take turns with the lessons' cards.
+  return interleave(input.saved?.length ? [...perLesson, [...input.saved]] : perLesson);
 }
