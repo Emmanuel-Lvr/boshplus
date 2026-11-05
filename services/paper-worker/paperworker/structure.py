@@ -138,28 +138,41 @@ class GeminiStructurer:
         with urllib.request.urlopen(req, timeout=self.timeout, context=self._ssl) as r:
             return json.loads(r.read())
 
+    #: Waits before trying the same model again when it is overloaded (503) or rate-limited (429): spikes are usually short.
+    BUSY_WAITS = (3.0, 8.0, 20.0)
+
     def _generate(self, body: dict) -> str:
         last: Exception | None = None
         for model in self.models:
-            try:
-                data = self._call(model, body)
-                self.name = model
-                parts = ((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
-                text = "".join(p.get("text", "") for p in parts).strip()
-                if text:
-                    return text
-                last = StructureError(f"{model} returned nothing ({(data.get('candidates') or [{}])[0].get('finishReason')})")
-            except urllib.error.HTTPError as e:
-                detail = e.read()[:200].decode("utf8", "replace")
-                if e.code in (400, 401, 403) and "API key" in detail:
-                    raise StructureError("the Gemini key was rejected", retryable=False) from None
-                last = StructureError(f"{model}: {e.code} {detail}", retryable=e.code == 429 or e.code >= 500)
-                if not last.retryable:
-                    raise last from None
-            except (urllib.error.URLError, TimeoutError, OSError) as e:
-                last = StructureError(f"{model}: {e}")
-            time.sleep(2)
+            for wait in (*self.BUSY_WAITS, None):
+                busy = False
+                try:
+                    data = self._call(model, body)
+                    self.name = model
+                    parts = ((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+                    text = "".join(p.get("text", "") for p in parts).strip()
+                    if text:
+                        return text
+                    last = StructureError(f"{model} returned nothing ({(data.get('candidates') or [{}])[0].get('finishReason')})")
+                except urllib.error.HTTPError as e:
+                    detail = e.read()[:200].decode("utf8", "replace")
+                    if e.code in (400, 401, 403) and "API key" in detail:
+                        raise StructureError("the Gemini key was rejected", retryable=False) from None
+                    last = StructureError(f"{model}: {e.code} {detail}", retryable=e.code == 429 or e.code >= 500)
+                    if not last.retryable:
+                        raise last from None
+                    busy = e.code in (429, 503)
+                except (urllib.error.URLError, TimeoutError, OSError) as e:
+                    last = StructureError(f"{model}: {e}")
+                # The same model again only while it says it is busy; anything else moves on to the next model.
+                if not busy or wait is None:
+                    break
+                self._sleep(wait)
+            self._sleep(2)
         raise last or StructureError("no model answered")
+
+    def _sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
 
     def structure(self, system: str, user: str) -> dict:
         text = self._generate({

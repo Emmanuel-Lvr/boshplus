@@ -41,6 +41,8 @@ describe('what a paper\'s button does', () => {
   });
   it('shows progress, waiting and failure', () => {
     expect(rowState(p, undefined, queued(p, { status: 'downloading' }), { bytesWritten: 300, totalBytes: 1200 }, false)).toEqual({ kind: 'downloading', pct: 25 });
+    // Some phones report byte counts as BigInt: mixing them with numbers used to crash the library screen.
+    expect(rowState(p, undefined, queued(p, { status: 'downloading' }), { bytesWritten: BigInt(480) as never, totalBytes: BigInt(1200) as never }, false)).toEqual({ kind: 'downloading', pct: 40 });
     expect(rowState(p, undefined, queued(p, { attempts: 2, error: 'Waiting for a connection.' }), undefined, false)).toEqual({ kind: 'waiting', note: 'Waiting for a connection.' });
     expect(rowState(p, undefined, queued(p, { status: 'failed', error: 'No space', retryable: false }), undefined, false)).toEqual({ kind: 'failed', message: 'No space', retryable: false });
   });
