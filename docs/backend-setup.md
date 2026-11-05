@@ -199,6 +199,12 @@ them, and read them with no connection. Premium papers are protected on the serv
 - A downloaded Premium file is private to the app, but a rooted phone could copy it. The real protection is that the server only
   hands out links to students with Premium.
 
+## SmartScan (the questions of a past paper)
+
+See `docs/smartscan.md`. In short: run `supabase/setup-all.sql` again (adds `0020_smartscan.sql`), redeploy the server, and
+run `python -m paperworker smartscan watch` from `services/paper-worker` on a machine with Tesseract, with `SUPABASE_URL`,
+`SUPABASE_SECRET_KEY` and `GEMINI_API_KEY`. The review is on the Moderation page for `ADMIN_USER_IDS`.
+
 ## Clearer, branded past papers (the paper worker)
 
 `services/paper-worker` (see its README) makes a clearer copy of every library PDF: scans straightened and evened out,

@@ -116,6 +116,12 @@ function RootStack() {
           <Stack.Screen name="streak-celebration" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="paper-results" />
           <Stack.Screen name="paper-reader" />
+          {/* SmartScan: one question in full, Ask AI on it, its diagram full screen, and search across scanned papers. */}
+          <Stack.Screen name="smartscan-question" />
+          <Stack.Screen name="smartscan-ask" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="smartscan-figure" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen name="smartscan-search" options={{ animation: 'fade' }} />
+          <Stack.Screen name="smartscan-admin" />
           <Stack.Screen name="exam-paper" />
           <Stack.Screen name="exam" options={{ gestureEnabled: false }} />
           <Stack.Screen name="exam-results" options={{ gestureEnabled: false }} />

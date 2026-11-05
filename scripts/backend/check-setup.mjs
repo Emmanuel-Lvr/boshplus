@@ -28,6 +28,7 @@ export const MIGRATIONS = [
   { file: '0017_exam_attempts.sql', what: 'Exam Centre attempts', fn: 'ex_history', args: { p_user: 'setup-check', p_limit: 1 } },
   { file: '0018_exam_writer.sql', what: 'Exam Centre papers written on the server', fn: 'ex_papers_for', args: { p_user: 'setup-check', p_subject: 'setup-check' } },
   { file: '0019_paper_reports.sql', what: 'reporting a problem with a paper', fn: 'pr_reports_open', args: { p_limit: 1 } },
+  { file: '0020_smartscan.sql', what: 'SmartScan (the questions of a past paper)', fn: 'ss_admin_docs', args: { p_limit: 1 } },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */

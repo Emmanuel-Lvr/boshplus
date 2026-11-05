@@ -7,6 +7,7 @@ import { eraseQuizRooms, eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
 import { eraseHndPdfs } from './hnd';
 import { erasePaperDownloads } from './papers';
+import { eraseScanRequests } from './smartscan';
 import { DbError, rpc, type DbConfig } from './supabase';
 
 /**
@@ -150,6 +151,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] past-paper download log could not be removed (is supabase/migrations/0014_past_papers.sql applied?)');
+  }
+  // The papers they asked SmartScan to read (the scans themselves hold only the papers' questions).
+  try {
+    await eraseScanRequests(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] SmartScan requests could not be removed (is supabase/migrations/0020_smartscan.sql applied?)');
   }
   // So does their Premium record. (Same tolerance: a database without that migration has nothing to remove.)
   try {

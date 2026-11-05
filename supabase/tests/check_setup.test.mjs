@@ -64,7 +64,7 @@ describe('checkSetup', () => {
 
   it('names exactly the migrations that were not run, and says what to do (the 0005-without-0002 case)', async () => {
     const r = await checkSetup(GOOD, supabase([all[0]]));
-    assert.deepEqual(r.problems.map((p) => p.split(' ')[0]), ['0002_community.sql', '0003_league.sql', '0004_entitlements.sql', '0005_forum_followups.sql', '0006_sync_revision.sql', '0007_study_rooms.sql', '0008_hnd_bank.sql', '0009_notifications.sql', '0010_sync_study_log.sql', '0011_push.sql', '0012_website.sql', '0013_website_stats.sql', '0014_past_papers.sql', '0015_paper_processing.sql', '0016_quiz_rooms.sql', '0017_exam_attempts.sql', '0018_exam_writer.sql', '0019_paper_reports.sql']);
+    assert.deepEqual(r.problems.map((p) => p.split(' ')[0]), ['0002_community.sql', '0003_league.sql', '0004_entitlements.sql', '0005_forum_followups.sql', '0006_sync_revision.sql', '0007_study_rooms.sql', '0008_hnd_bank.sql', '0009_notifications.sql', '0010_sync_study_log.sql', '0011_push.sql', '0012_website.sql', '0013_website_stats.sql', '0014_past_papers.sql', '0015_paper_processing.sql', '0016_quiz_rooms.sql', '0017_exam_attempts.sql', '0018_exam_writer.sql', '0019_paper_reports.sql', '0020_smartscan.sql']);
     assert.ok(r.todo.some((t) => t.includes('supabase/setup-all.sql')));
   });
 
@@ -73,7 +73,7 @@ describe('checkSetup', () => {
     await checkSetup(GOOD, supabase(all, calls));
     assert.equal(calls.length, MIGRATIONS.length);
     assert.ok(calls.every((c) => c.method === 'POST' && c.key === 'sb_secret_x'));
-    assert.deepEqual(calls.map((c) => c.fn), ['sync_get_all', 'forum_list', 'league_board', 'entitlement_get', 'forum_review_list', 'sync_doc_keys', 'room_mine', 'hnd_facets', 'notif_unread', 'sync_study_log_ready', 'push_ready', 'website_ready', 'website_stats', 'paper_facets', 'paper_processing_summary', 'qr_live_stats', 'ex_history', 'ex_papers_for', 'pr_reports_open']);
+    assert.deepEqual(calls.map((c) => c.fn), ['sync_get_all', 'forum_list', 'league_board', 'entitlement_get', 'forum_review_list', 'sync_doc_keys', 'room_mine', 'hnd_facets', 'notif_unread', 'sync_study_log_ready', 'push_ready', 'website_ready', 'website_stats', 'paper_facets', 'paper_processing_summary', 'qr_live_stats', 'ex_history', 'ex_papers_for', 'pr_reports_open', 'ss_admin_docs']);
   });
 
   it('flags missing keys, skips the database when its keys are wrong, and never prints a secret', async () => {

@@ -5,6 +5,7 @@ import { SettingsPage } from '@/components/settings/SettingsParts';
 import { ForumProblem } from '@/components/community/parts';
 import { PaperReportsCard } from '@/components/exam-centre/PaperReportsCard';
 import { ProcessingCard } from '@/components/library/ProcessingCard';
+import { SmartScanAdminCard } from '@/components/smartscan/SmartScanAdminCard';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Surface } from '@/components/ui/Surface';
@@ -61,6 +62,7 @@ export default function ModerationScreen() {
   return (
     <SettingsPage title="Moderation">
           <ProcessingCard />
+          <SmartScanAdminCard />
           <PaperReportsCard />
           {!state ? (
             <View className="items-center py-space-xl">
