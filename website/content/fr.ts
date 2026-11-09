@@ -101,6 +101,8 @@ export const fr: Dict = {
     chips: ['Gratuit pour commencer', 'O Level · A Level · HND · BTS', 'Anglais et français'],
     badges: { ai: 'Avec IA', streak: 'Série de 12 jours', xp: '+10 XP' },
     scrollCue: 'Fais défiler',
+    formNote: 'Un seul e-mail quand l’appli ouvre. Pas de spam.',
+    exploreLabel: 'Voir ce qu’il y a dedans',
     phone: {
       label: "L'écran d'accueil de BoshPlus : le conseil d'Ollie, une série de 12 jours, l'XP du jour, le tableau des quêtes du jour et la prochaine leçon",
       greeting: 'Bonsoir',

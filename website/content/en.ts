@@ -128,6 +128,8 @@ export const hero = {
   chips: ['Free to start', 'O Level · A Level · HND · BTS', 'English & French'],
   badges: { ai: 'AI Powered', streak: '12-day streak', xp: '+10 XP' },
   scrollCue: 'Scroll down',
+  formNote: 'One email when the app opens. No spam.',
+  exploreLabel: 'See what is inside',
   phone: {
     label:
       "The BoshPlus home screen: Ollie's tip, a 12-day streak, today's XP, the Daily Quest Board and the next lesson",

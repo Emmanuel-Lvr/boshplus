@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
 
 import { EmailForm } from '@/components/forms/EmailForm';
@@ -85,11 +86,18 @@ export async function Hero() {
         {!appIsPublished ? (
           <div className="intro w-full max-w-[560px]" style={d(0.35)}>
             <EmailForm kind="waitlist" />
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-ink-muted">
+              <span>{hero.formNote}</span>
+              <Link href={localize(lang, '/#features')} className="inline-flex min-h-11 items-center gap-1 font-extrabold text-primary no-underline hover:underline">
+                {hero.exploreLabel}
+                <Icon name="south" size={16} />
+              </Link>
+            </p>
           </div>
         ) : null}
 
         <div id="download" className="intro scroll-mt-28" style={d(0.4)}>
-          <StoreBadges />
+          <StoreBadges className="max-sm:flex-nowrap max-sm:gap-2 max-sm:[&>a]:h-12 max-sm:[&>a]:min-w-0 max-sm:[&>a]:flex-1 max-sm:[&>a]:px-3" />
         </div>
 
         <ul className="intro flex flex-wrap gap-2" style={d(0.5)}>
