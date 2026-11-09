@@ -1,0 +1,76 @@
+<re-html>
+    <re-head>
+        <re-title>{{otp_code}} is your BoshPlus code</re-title>
+        <re-preheader>Your code is {{otp_code}}. Type it into the app to finish signing in. It is only for you.</re-preheader>
+    </re-head>
+    <re-body background-color="#F5F2FF" padding="40px 12px 40px 12px">
+
+        <re-header padding="0 0 24px 0">
+            <re-image src="https://boshplus.vercel.app/logo.png" width="40px" alt="BoshPlus" align="center" href="https://boshplus.vercel.app"></re-image>
+            <re-text color="#183CE6" font-size="22px" line-height="28px" font-weight="900" align="center" margin="6px 0 0 0">
+                BoshPlus
+            </re-text>
+        </re-header>
+
+        <re-main background-color="#F5F2FF" padding="0">
+            <re-block background-color="#E2DFFF" border-radius="16px" padding="0 0 6px 0">
+                <re-block background-color="#FFFFFF" border="1px solid #E2DFFF" border-radius="16px" padding="32px 40px 36px 40px">
+
+                    <re-image src="https://boshplus.vercel.app/mascot/mascot-reading-email.png" width="110px" alt="Professor Ollie reading a book" align="center"></re-image>
+
+                    <re-text align="center" margin="20px 0 0 0">
+                        <span style="display:inline-block;background-color:#DEE0FF;color:#002CCD;border-radius:999px;padding:4px 12px;font-size:11px;line-height:14px;font-weight:800;letter-spacing:0.08em;">VERIFY YOUR EMAIL</span>
+                    </re-text>
+                    <re-heading level="h1" color="#191930" font-size="26px" line-height="34px" font-weight="900" align="center" margin="12px 0 0 0">
+                        Here’s your code
+                    </re-heading>
+                    <re-text color="#444656" font-size="15px" line-height="22px" align="center" margin="8px 0 0 0">
+                        Type it into BoshPlus to finish signing in. Then you’re ready to start revising.
+                    </re-text>
+
+                    <re-block background-color="#C9CCFF" border-radius="18px" padding="0 0 5px 0" margin="24px 0 0 0">
+                        <re-block background-color="#EFECFF" border="2px solid #DEE0FF" border-radius="18px" padding="20px 16px">
+                            <re-text color="#183CE6" font-size="40px" line-height="48px" font-weight="900" letter-spacing="12px" align="center" margin="0">
+                                {{otp_code}}
+                            </re-text>
+                        </re-block>
+                    </re-block>
+                    <re-text color="#444656" font-size="13px" line-height="18px" align="center" margin="12px 0 0 0">
+                        It works once and expires in 10 minutes.
+                    </re-text>
+
+                    <re-block background-color="#F5F2FF" border-radius="16px" padding="14px 16px" margin="24px 0 0 0">
+                        <re-text color="#5E25E1" font-size="13px" line-height="16px" font-weight="800" margin="0">
+                            Ollie’s tip
+                        </re-text>
+                        <re-text color="#191930" font-size="14px" line-height="21px" margin="2px 0 0 0">
+                            Keep this code to yourself. BoshPlus will never ask for it by phone, WhatsApp or text, and a friend never needs it to help you.
+                        </re-text>
+                    </re-block>
+
+                    <re-divider height="1px" background-color="#E2DFFF" margin="28px 0 20px 0"></re-divider>
+                    <re-text color="#191930" font-size="15px" line-height="20px" font-weight="800" margin="0">
+                        Didn’t ask for this?
+                    </re-text>
+                    <re-text color="#444656" font-size="14px" line-height="21px" margin="4px 0 0 0">
+                        Someone asked for a code for this email from {{requested_from}} on {{requested_at}}. If it wasn’t you, ignore this email. Nobody can get into your account without the code.
+                    </re-text>
+
+                </re-block>
+            </re-block>
+        </re-main>
+
+        <re-footer padding="24px 24px 0 24px">
+            <re-text color="#444656" font-size="13px" line-height="18px" align="center" margin="0">
+                Playful, syllabus-first revision for O Level, A Level, HND and BTS.
+            </re-text>
+            <re-text font-size="13px" line-height="18px" font-weight="700" align="center" margin="6px 0 0 0">
+                <re-link href="https://boshplus.vercel.app" color="#183CE6">boshplus.vercel.app</re-link>
+            </re-text>
+            <re-text color="#5C5E70" font-size="12px" line-height="17px" align="center" margin="12px 0 0 0">
+                © {{current_year}} BoshPlus. This email was sent automatically, so replies aren’t read.
+            </re-text>
+        </re-footer>
+
+    </re-body>
+</re-html>
