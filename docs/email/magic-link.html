@@ -1,0 +1,104 @@
+<re-html>
+<re-head>
+    <re-title>Your BoshPlus sign-in link</re-title>
+    <re-preheader>Tap the button to sign in to BoshPlus. No password needed. The link works once.</re-preheader>
+    <style type="text/css">
+    img { max-width: 100%; height: auto; border: 0; }
+    @media only screen and (max-width: 480px) {
+        .email-outer { padding: 24px 10px !important; }
+        .email-card { padding: 26px 18px !important; }
+        .footer-padding { padding-left: 12px !important; padding-right: 12px !important; }
+        .mascot-image { width: 104px !important; }
+        .main-heading { font-size: 24px !important; line-height: 31px !important; }
+    }
+    </style>
+</re-head>
+<re-body background-color="#F5F2FF" padding="40px 12px" class="email-outer">
+
+    <re-header padding="0px 0px 24px 0px">
+        <re-block align="center" padding="0px">
+            <re-image src="https://boshplus.vercel.app/logo.png" width="44px" alt="BoshPlus" align="center" href="https://boshplus.vercel.app"></re-image>
+        </re-block>
+        <re-text color="#183CE6" font-size="22px" line-height="28px" align="center" margin="8px 0px 0px 0px">
+            <strong style="font-weight:900;">BoshPlus</strong>
+        </re-text>
+    </re-header>
+
+    <re-main background-color="#F5F2FF" padding="0px">
+        <re-block background-color="#E2DFFF" border-radius="16px" padding="0px 0px 6px 0px">
+            <re-block background-color="#FFFFFF" border="1px solid #E2DFFF" border-radius="16px" padding="32px 32px 36px 32px" class="email-card">
+
+                <re-block align="center" padding="0px">
+                    <re-image src="https://boshplus.vercel.app/mascot/mascot-mail-email.png" width="132px" alt="Professor Ollie holding a letter" align="center" class="mascot-image"></re-image>
+                </re-block>
+
+                <re-spacer height="18px"></re-spacer>
+                <re-text align="center" margin="0px">
+                    <span style="background-color:#DEE0FF;color:#002CCD;border-radius:999px;padding:5px 12px;font-size:11px;line-height:14px;font-weight:800;letter-spacing:1px;">YOUR SIGN-IN LINK</span>
+                </re-text>
+                <re-heading level="h1" color="#191930" font-size="26px" line-height="34px" align="center" margin="14px 0px 0px 0px" class="main-heading">
+                    <strong style="font-weight:900;">Sign in to BoshPlus</strong>
+                </re-heading>
+                <re-text color="#444656" font-size="15px" line-height="23px" align="center" margin="8px 0px 0px 0px">
+                    Tap the button and you're in. No password needed.
+                </re-text>
+
+                <re-spacer height="26px"></re-spacer>
+                <re-block align="center" padding="0px">
+                    <re-button href="{{magic_link}}" background-color="#3D5AFE" color="#FFFFFF" font-size="16px" font-weight="bold" border-radius="16px" padding="15px 44px">
+                        <strong style="font-weight:900;">Sign in</strong>
+                    </re-button>
+                </re-block>
+                <re-text color="#444656" font-size="13px" line-height="19px" align="center" margin="14px 0px 0px 0px">
+                    The link works once and expires in {{ttl_minutes}} minutes.
+                </re-text>
+
+                <re-spacer height="26px"></re-spacer>
+                <re-block background-color="#F5F2FF" border-radius="16px" padding="14px 16px">
+                    <re-text color="#5E25E1" font-size="12px" line-height="16px" margin="0px">
+                        <strong style="font-weight:800;letter-spacing:1px;">OLLIE'S TIP</strong>
+                    </re-text>
+                    <re-text color="#191930" font-size="14px" line-height="21px" margin="4px 0px 0px 0px">
+                        Don't forward this email. Anyone with this link can sign in as you until it expires.
+                    </re-text>
+                </re-block>
+
+                <re-spacer height="28px"></re-spacer>
+                <re-divider height="1px" background-color="#E2DFFF"></re-divider>
+                <re-spacer height="20px"></re-spacer>
+                <re-text color="#191930" font-size="14px" line-height="20px" margin="0px">
+                    <strong style="font-weight:800;">Button not working?</strong>
+                </re-text>
+                <re-text color="#444656" font-size="14px" line-height="21px" margin="4px 0px 0px 0px">
+                    Copy this link into your browser:
+                </re-text>
+                <re-text color="#183CE6" font-size="13px" line-height="19px" margin="4px 0px 0px 0px">
+                    <a href="{{magic_link}}" style="color:#183CE6;font-weight:700;word-break:break-all;">{{magic_link}}</a>
+                </re-text>
+
+                <re-spacer height="16px"></re-spacer>
+                <re-text color="#191930" font-size="15px" line-height="20px" margin="0px">
+                    <strong style="font-weight:800;">Didn't ask for this?</strong>
+                </re-text>
+                <re-text color="#444656" font-size="14px" line-height="21px" margin="4px 0px 0px 0px">
+                    Someone asked to sign in from {{requested_from}} at {{requested_at}}. If it wasn't you, ignore this email. Nobody can get in without this link.
+                </re-text>
+
+            </re-block>
+        </re-block>
+    </re-main>
+
+    <re-footer padding="24px 24px 0px 24px" class="footer-padding">
+        <re-text color="#444656" font-size="13px" line-height="19px" align="center" margin="0px">
+            Playful, syllabus-first revision for O Level, A Level, HND and BTS.
+        </re-text>
+        <re-text color="#183CE6" font-size="13px" line-height="19px" align="center" margin="6px 0px 0px 0px">
+            <a href="https://boshplus.vercel.app" style="color:#183CE6;font-weight:700;text-decoration:underline;">boshplus.vercel.app</a>
+        </re-text>
+        <re-text color="#5C5E70" font-size="12px" line-height="17px" align="center" margin="12px 0px 0px 0px">
+            &copy; {{current_year}} BoshPlus. This email was sent automatically, so replies aren't read.
+        </re-text>
+    </re-footer>
+
+</re-body>
+</re-html>
