@@ -48,7 +48,7 @@ export function MobileGetApp() {
           animate={{ y: 0 }}
           exit={{ y: 120 }}
           transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-          className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 flex items-center gap-3 rounded-full border-[1.5px] border-glass-line bg-glass p-2 pl-2 shadow-[0_16px_40px_rgba(20,20,43,0.25)] backdrop-blur-xl lg:hidden"
+          className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 flex items-center gap-3 rounded-full border-[1.5px] border-glass-line bg-card p-2 pl-2 shadow-[0_16px_40px_rgba(20,20,43,0.25)] lg:hidden"
         >
           {/* The art is a bust cut off at the bottom and left: it only reads well inside a circle. */}
           <span className="inline-flex h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-card bg-tint shadow-[0_2px_0_var(--bp-line)]">

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
+import { appIsPublished } from '@/content';
 import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
 import { localize, splitPath } from '@/lib/i18n';
@@ -47,6 +48,8 @@ function useActiveSection(enabled: boolean, SECTION_IDS: string[]) {
 
 export function Nav({ active: forced }: { active?: string }) {
   const { images, nav, ui, lang } = useDict();
+  // Until the app is in the stores, the one thing to do is join the waitlist, so the button says so.
+  const cta = appIsPublished ? nav.download : nav.waitlist;
   const pathname = usePathname();
   const { path } = splitPath(pathname);
   const onHome = path === '/';
@@ -107,7 +110,9 @@ export function Nav({ active: forced }: { active?: string }) {
       className={cn(
         'sticky top-0 z-40 border-b-[1.5px] transition-[background-color,border-color,box-shadow] duration-300',
         scrolled
-          ? 'border-line bg-card/80 shadow-[0_8px_30px_rgba(47,58,133,0.08)] backdrop-blur-xl'
+          // A blurred sticky bar is re-blurred on every scroll frame, which stutters on mid-range phones: a near-solid bar
+          // on small screens, the frosted look only from lg up.
+          ? 'border-line bg-card/95 shadow-[0_8px_30px_rgba(47,58,133,0.08)] lg:bg-card/80 lg:backdrop-blur-xl'
           : 'border-transparent bg-card/0',
       )}
     >
@@ -176,8 +181,8 @@ export function Nav({ active: forced }: { active?: string }) {
             {ui.language.otherShort}
           </Link>
           <ThemeToggle />
-          <Button href={nav.download.href} size="sm" icon="download" aria-label={nav.download.label} className="max-sm:w-11 max-sm:px-0">
-            <span className="max-sm:sr-only">{nav.download.label}</span>
+          <Button href={cta.href} size="sm" icon={appIsPublished ? 'download' : 'notifications_active'} aria-label={cta.label} className="max-sm:w-11 max-sm:px-0">
+            <span className="max-sm:sr-only">{cta.label}</span>
           </Button>
           <button
             ref={menuButton}
@@ -198,7 +203,7 @@ export function Nav({ active: forced }: { active?: string }) {
           <>
             <m.div
               key="scrim"
-              className="fixed inset-0 top-[69px] z-30 bg-night/40 backdrop-blur-sm xl:hidden"
+              className="fixed inset-0 top-[69px] z-30 bg-night/50 xl:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}

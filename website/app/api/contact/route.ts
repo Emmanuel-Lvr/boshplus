@@ -1,4 +1,5 @@
 import { guard, json } from '@/lib/server/http';
+import { notifyContact } from '@/lib/server/notify';
 import { storage } from '@/lib/server/storage';
 import { contactSchema } from '@/lib/validate';
 
@@ -13,5 +14,7 @@ export async function POST(req: Request) {
     console.error('[contact]', e instanceof Error ? e.message : e);
     return json({ error: 'failed' }, 500);
   }
+  // Saved first; the email to the team is a bonus and never fails the request.
+  await notifyContact({ name, email, message });
   return json({ ok: true });
 }

@@ -88,6 +88,7 @@ export const fr: Dict = {
     ],
     support: { label: 'Soutenir', href: h('/support') },
     download: { label: 'Télécharger', href: h('/download') },
+    waitlist: { label: 'Me prévenir', href: h('/#waitlist') },
     skip: 'Aller au contenu',
   },
 
@@ -100,6 +101,8 @@ export const fr: Dict = {
     chips: ['Gratuit pour commencer', 'O Level · A Level · HND · BTS', 'Anglais et français'],
     badges: { ai: 'Avec IA', streak: 'Série de 12 jours', xp: '+10 XP' },
     scrollCue: 'Fais défiler',
+    formNote: 'Un seul e-mail quand l’appli ouvre. Pas de spam.',
+    exploreLabel: 'Voir ce qu’il y a dedans',
     phone: {
       label: "L'écran d'accueil de BoshPlus : le conseil d'Ollie, une série de 12 jours, l'XP du jour, le tableau des quêtes du jour et la prochaine leçon",
       greeting: 'Bonsoir',
@@ -545,7 +548,7 @@ export const fr: Dict = {
   footer: {
     follow: 'Suis-nous',
     columns: [
-      { title: 'Produit', links: [{ label: 'Fonctions', href: h('/#features') }, { label: 'Tuteur IA', href: h('/#tutor') }, { label: "L'appli", href: h('/#app') }, { label: 'Tarifs', href: h('/#pricing') }, { label: 'Outils gratuits', href: h('/tools') }, { label: 'Télécharger', href: h('/download') }] },
+      { title: 'Produit', links: [{ label: 'Fonctions', href: h('/#features') }, { label: 'Tuteur IA', href: h('/ai-study-tutor') }, { label: "L'appli", href: h('/#app') }, { label: 'Tarifs', href: h('/#pricing') }, { label: 'Outils gratuits', href: h('/tools') }, { label: 'Télécharger', href: h('/download') }] },
       { title: 'Examens', links: [{ label: 'O Level', href: h('/exams/o-level') }, { label: 'A Level', href: h('/exams/a-level') }, { label: 'HND', href: h('/exams/hnd') }, { label: 'BTS', href: h('/exams/bts') }] },
       { title: 'BoshPlus', links: [{ label: 'À propos', href: h('/about') }, { label: 'Pour les écoles', href: h('/schools') }, { label: 'Blog', href: h('/blog') }, { label: 'Nous soutenir', href: h('/support') }] },
       { title: 'Infos', links: [{ label: 'Centre d’aide', href: h('/help') }, { label: 'FAQ', href: h('/#faq') }, { label: 'Contact', href: h('/contact') }, { label: 'Confidentialité', href: h('/privacy') }, { label: 'Conditions', href: h('/terms') }] },
@@ -705,6 +708,26 @@ export const fr: Dict = {
         { href: '/tools/readiness', icon: 'fact_check', label: 'Test de préparation au GCE' },
         { href: '/tools', icon: 'calculate', label: 'Outils de révision gratuits' },
       ],
+    },
+    tutorPage: {
+      pill: 'Tuteur IA',
+      title: 'Ollie, le tuteur IA qui suit ton programme.',
+      intro: 'Bloqué sur un chapitre le soir, sans personne à qui demander ? Ollie t’explique pas à pas, en français ou en anglais, avec les matières que tu as choisies dans BoshPlus.',
+      doTitle: 'Ce que tu peux demander à Ollie',
+      does: [
+        { icon: 'lightbulb', tone: 'xp' as Tone, title: 'Expliquer un chapitre', body: 'Demande avec tes mots. Ollie découpe l’idée en petites étapes, avec un exemple.' },
+        { icon: 'calculate', tone: 'primary' as Tone, title: 'Résoudre un exercice', body: 'Écris-le, ou scanne-le avec ta caméra, et suis la résolution étape par étape.' },
+        { icon: 'quiz', tone: 'ai' as Tone, title: 'T’interroger', body: 'Demande quelques questions sur un chapitre et reçois un retour sur chaque réponse.' },
+        { icon: 'volume_up', tone: 'mint' as Tone, title: 'Lire à voix haute', body: 'Écoute une réponse à voix haute, ou pose ta question à l’oral.' },
+      ],
+      honestTitle: 'Bon à savoir',
+      honest: [
+        'Ollie est une IA et peut se tromper. Vérifie les réponses importantes avec ta leçon ou ton enseignant.',
+        'Les réponses d’Ollie sont une aide à l’étude. Ce ne sont pas un barème officiel.',
+        'BoshPlus te demande avant d’envoyer ta question à l’IA.',
+        'Ollie fait partie de l’offre gratuite.',
+      ],
+      cta: 'Rejoins la liste d’attente pour essayer Ollie',
     },
     schools: {
       pill: 'Pour les écoles',
@@ -1082,6 +1105,7 @@ export const fr: Dict = {
     contact: { title: 'Contact', description: 'Une question, une idée, un bug ou un partenariat avec une école ? Écris à l’équipe BoshPlus.' },
     help: { title: 'Centre d’aide', description: 'Les réponses aux questions fréquentes sur BoshPlus : pour commencer, leçons et quiz, le tuteur IA, les séries, ton compte et Premium.' },
     download: { title: 'Télécharger BoshPlus', description: 'BoshPlus arrive sur iPhone et Android : leçons, quiz écrits par l’IA, cartes de révision et tuteur IA pour l’O Level, l’A Level, le HND et le BTS.' },
+    tutor: { title: 'Ollie, ton tuteur IA pour le GCE, le HND et le BTS', description: 'Pose une question à Ollie avec tes mots, scanne un exercice ou parle-lui. Des réponses pas à pas qui suivent ton programme, en français et en anglais. Gratuit pour commencer.' },
     schools: { title: 'BoshPlus pour les écoles', description: 'Aide toute une classe à réviser pour le GCE : leçons, quiz, salles d’étude et test de préparation gratuits, et des offres pour les écoles bientôt.' },
     privacy: { title: 'Politique de confidentialité', description: 'Ce que BoshPlus collecte, pourquoi, qui le reçoit, et tes choix. En mots simples.' },
     terms: { title: "Conditions d'utilisation", description: 'Les règles pour utiliser BoshPlus et ce site, dons compris.' },

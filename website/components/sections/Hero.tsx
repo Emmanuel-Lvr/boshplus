@@ -1,11 +1,13 @@
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
 
+import { EmailForm } from '@/components/forms/EmailForm';
 import { Tilt } from '@/components/motion/Tilt';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { StoreBadges } from '@/components/ui/StoreBadges';
-import type { Tone } from '@/content';
+import { appIsPublished, type Tone } from '@/content';
 import { dict } from '@/lib/dict';
 import { localize } from '@/lib/i18n';
 import { toneVars } from '@/lib/tone';
@@ -80,8 +82,22 @@ export async function Hero() {
           {hero.sub}
         </p>
 
+        {/* The one thing a visitor can do today is join the waitlist, so the form sits in the hero, not three screens down. */}
+        {!appIsPublished ? (
+          <div className="intro w-full max-w-[560px]" style={d(0.35)}>
+            <EmailForm kind="waitlist" />
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-ink-muted">
+              <span>{hero.formNote}</span>
+              <Link href={localize(lang, '/#features')} className="inline-flex min-h-11 items-center gap-1 font-extrabold text-primary no-underline hover:underline">
+                {hero.exploreLabel}
+                <Icon name="south" size={16} />
+              </Link>
+            </p>
+          </div>
+        ) : null}
+
         <div id="download" className="intro scroll-mt-28" style={d(0.4)}>
-          <StoreBadges />
+          <StoreBadges className="max-sm:flex-nowrap max-sm:gap-2 max-sm:[&>a]:h-12 max-sm:[&>a]:min-w-0 max-sm:[&>a]:flex-1 max-sm:[&>a]:px-3" />
         </div>
 
         <ul className="intro flex flex-wrap gap-2" style={d(0.5)}>

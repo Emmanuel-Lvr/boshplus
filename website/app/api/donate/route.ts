@@ -20,7 +20,8 @@ export async function POST(req: Request) {
   const client = stripe();
   if (!client || !donationsReady()) return json({ error: 'coming_soon' }, 503);
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin ?? site.url;
+  // No trailing slash, so the success and cancel URLs below never get a double one.
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin || site.url).replace(/\/+$/, '');
   const wallName = wall && name ? name.slice(0, 40) : '';
   try {
     const session = await client.checkout.sessions.create({

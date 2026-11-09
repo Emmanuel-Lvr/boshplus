@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { z } from 'zod';
 
-import { rateLimit } from './rate-limit';
+import { limit } from './rate-limit';
 
 /** The caller's IP as the host reports it (Vercel sets x-forwarded-for). */
 export function clientIp(req: Request) {
@@ -31,7 +31,7 @@ export async function guard<T extends z.ZodTypeAny>(
   opts: { bucket: string; limit: number; windowMs: number; schema: T; maxBytes?: number },
 ): Promise<{ data: z.infer<T> } | { response: Response }> {
   if (!sameOrigin(req)) return { response: json({ error: 'forbidden' }, 403) };
-  const rl = rateLimit(`${opts.bucket}:${clientIp(req)}`, opts.limit, opts.windowMs);
+  const rl = await limit(`${opts.bucket}:${clientIp(req)}`, opts.limit, opts.windowMs);
   if (!rl.ok) return { response: json({ error: 'rate_limited' }, 429, { 'Retry-After': String(rl.retryAfter) }) };
   const max = opts.maxBytes ?? 4096;
   if (Number(req.headers.get('content-length') ?? 0) > max) return { response: json({ error: 'too_large' }, 413) };
