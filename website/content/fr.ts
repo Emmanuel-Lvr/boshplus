@@ -101,6 +101,20 @@ export const fr: Dict = {
     chips: ['Gratuit pour commencer', 'O Level · A Level · HND · BTS', 'Anglais et français'],
     badges: { ai: 'Avec IA', streak: 'Série de 12 jours', xp: '+10 XP' },
     scrollCue: 'Fais défiler',
+    exploreLabel: 'Découvrir les fonctions',
+    levelsLabel: 'Choisis ton examen',
+    levels: [
+      { label: 'GCE O/L', href: '/exams/o-level' },
+      { label: 'GCE A/L', href: '/exams/a-level' },
+      { label: 'HND', href: '/exams/hnd' },
+      { label: 'BTS', href: '/exams/bts' },
+    ],
+    cards: {
+      chat: { who: 'Ollie · tuteur IA', q: 'Comment trouver la vitesse d’une onde ?', a: 'v = f × λ' },
+      quiz: { tag: 'Correct !', text: '20 × 3 = 60 m/s', xp: '+10 XP' },
+      revise: { title: '12 cartes à revoir aujourd’hui', meta: 'Environ 4 minutes' },
+      papers: { title: 'Vraies épreuves HND', meta: 'De 2020 à 2025 pour l’instant' },
+    },
     phone: {
       label: "L'écran d'accueil de BoshPlus : le conseil d'Ollie, une série de 12 jours, l'XP du jour, le tableau des quêtes du jour et la prochaine leçon",
       greeting: 'Bonsoir',

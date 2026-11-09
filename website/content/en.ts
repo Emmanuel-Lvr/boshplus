@@ -128,6 +128,20 @@ export const hero = {
   chips: ['Free to start', 'O Level · A Level · HND · BTS', 'English & French'],
   badges: { ai: 'AI Powered', streak: '12-day streak', xp: '+10 XP' },
   scrollCue: 'Scroll down',
+  exploreLabel: 'Explore features',
+  levelsLabel: 'Pick your exam',
+  levels: [
+    { label: 'GCE O/L', href: '/exams/o-level' },
+    { label: 'GCE A/L', href: '/exams/a-level' },
+    { label: 'HND', href: '/exams/hnd' },
+    { label: 'BTS', href: '/exams/bts' },
+  ],
+  cards: {
+    chat: { who: 'Ollie · AI tutor', q: 'How do I find the speed of a wave?', a: 'v = f × λ' },
+    quiz: { tag: 'Correct!', text: '20 × 3 = 60 m/s', xp: '+10 XP' },
+    revise: { title: '12 cards due today', meta: 'About 4 minutes' },
+    papers: { title: 'Real HND past papers', meta: '2020 to 2025 so far' },
+  },
   phone: {
     label:
       "The BoshPlus home screen: Ollie's tip, a 12-day streak, today's XP, the Daily Quest Board and the next lesson",
