@@ -112,6 +112,8 @@ export const nav = {
   ],
   support: { label: 'Support', href: '/support' },
   download: { label: 'Download', href: '/download' },
+  /** Shown in the nav instead of Download until the app is in the stores. */
+  waitlist: { label: 'Get notified', href: '/#waitlist' },
   skip: 'Skip to content',
 };
 
@@ -643,7 +645,7 @@ export const forms = {
 export const footer = {
   follow: 'Follow us',
   columns: [
-    { title: 'Product', links: [{ label: 'Features', href: '/#features' }, { label: 'AI Tutor', href: '/#tutor' }, { label: 'The App', href: '/#app' }, { label: 'Pricing', href: '/#pricing' }, { label: 'Free study tools', href: '/tools' }, { label: 'Download', href: '/download' }] },
+    { title: 'Product', links: [{ label: 'Features', href: '/#features' }, { label: 'AI Tutor', href: '/ai-study-tutor' }, { label: 'The App', href: '/#app' }, { label: 'Pricing', href: '/#pricing' }, { label: 'Free study tools', href: '/tools' }, { label: 'Download', href: '/download' }] },
     { title: 'Exams', links: [{ label: 'O Level', href: '/exams/o-level' }, { label: 'A Level', href: '/exams/a-level' }, { label: 'HND', href: '/exams/hnd' }, { label: 'BTS', href: '/exams/bts' }] },
     { title: 'Company', links: [{ label: 'About', href: '/about' }, { label: 'For schools', href: '/schools' }, { label: 'Blog', href: '/blog' }, { label: 'Support us', href: '/support' }] },
     { title: 'Info', links: [{ label: 'Help centre', href: '/help' }, { label: 'FAQ', href: '/#faq' }, { label: 'Contact', href: '/contact' }, { label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }] },
@@ -883,6 +885,7 @@ export const meta = {
   contact: { title: 'Contact', description: 'Questions, ideas, a bug or a school partnership? Write to the BoshPlus team.' },
   help: { title: 'Help centre', description: 'Answers to common questions about BoshPlus: getting started, lessons and quizzes, the AI tutor, streaks, your account and Premium.' },
   download: { title: 'Download BoshPlus', description: 'BoshPlus is coming to iPhone and Android: lessons, AI-written quizzes, flashcards and an AI tutor for O Level, A Level, HND and BTS.' },
+  tutor: { title: 'Ollie, your AI study tutor for the GCE, HND and BTS', description: 'Ask Ollie a question in your own words, scan a problem or ask by voice. Step-by-step answers that follow your syllabus, in English and French. Free to start.' },
   schools: { title: 'BoshPlus for schools', description: 'Help a whole class revise for the GCE: free lessons, quizzes, study rooms and a readiness check for every student, and school plans on the way.' },
   privacy: { title: 'Privacy Policy', description: 'What BoshPlus collects, why, who receives it, and the choices you have. In plain words.' },
   terms: { title: 'Terms of Service', description: 'The rules for using BoshPlus and this website, including donations.' },
@@ -1191,6 +1194,26 @@ export const pages = {
       { href: '/tools/readiness', icon: 'fact_check', label: 'GCE readiness check' },
       { href: '/tools', icon: 'calculate', label: 'Free study tools' },
     ],
+  },
+  tutorPage: {
+    pill: 'AI study tutor',
+    title: 'Ollie, the AI tutor that follows your syllabus.',
+    intro: 'Stuck on a topic at night, with nobody to ask? Ollie explains it step by step, in English or French, using the subjects you picked in BoshPlus.',
+    doTitle: 'What you can ask Ollie to do',
+    does: [
+      { icon: 'lightbulb', tone: 'xp' as Tone, title: 'Explain a topic', body: 'Ask in your own words. Ollie breaks the idea into small steps with an example.' },
+      { icon: 'calculate', tone: 'primary' as Tone, title: 'Work through a problem', body: 'Type it, or scan it with your camera, and follow the working one step at a time.' },
+      { icon: 'quiz', tone: 'ai' as Tone, title: 'Quiz you', body: 'Ask for a few questions on a topic and get feedback on each answer.' },
+      { icon: 'volume_up', tone: 'mint' as Tone, title: 'Read it aloud', body: 'Hear an answer read out, or ask your question by voice.' },
+    ],
+    honestTitle: 'Good to know',
+    honest: [
+      'Ollie is an AI and can make mistakes. Check important answers against your lesson or your teacher.',
+      'Ollie’s worked answers are study help. They are not an official marking scheme.',
+      'BoshPlus asks before it sends your question to the AI.',
+      'Ollie is part of the free plan.',
+    ],
+    cta: 'Join the waitlist to try Ollie',
   },
   schools: {
     pill: 'For schools',

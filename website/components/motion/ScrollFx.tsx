@@ -143,16 +143,19 @@ export function ScrollFx() {
               });
           });
 
-          step(() =>
-            gsap.utils.toArray<HTMLElement>('[data-speed]').forEach((el) => {
-              const speed = Number(el.dataset.speed) || 0;
-              gsap.to(el, {
-                yPercent: speed * -100,
-                ease: 'none',
-                scrollTrigger: { trigger: el.closest('section') ?? el, start: 'top bottom', end: 'bottom top', scrub: true },
-              });
-            }),
-          );
+          // Parallax moves big pieces of the page on every scroll frame: not worth it on a phone, where it only costs smoothness.
+          if (window.matchMedia(MQ.parallax).matches) {
+            step(() =>
+              gsap.utils.toArray<HTMLElement>('[data-speed]').forEach((el) => {
+                const speed = Number(el.dataset.speed) || 0;
+                gsap.to(el, {
+                  yPercent: speed * -100,
+                  ease: 'none',
+                  scrollTrigger: { trigger: el.closest('section') ?? el, start: 'top bottom', end: 'bottom top', scrub: true },
+                });
+              }),
+            );
+          }
         });
         const cancel = whenIdle(steps);
         return () => {

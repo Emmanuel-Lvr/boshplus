@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react';
 
+import { EmailForm } from '@/components/forms/EmailForm';
 import { Tilt } from '@/components/motion/Tilt';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { StoreBadges } from '@/components/ui/StoreBadges';
-import type { Tone } from '@/content';
+import { appIsPublished, type Tone } from '@/content';
 import { dict } from '@/lib/dict';
 import { localize } from '@/lib/i18n';
 import { toneVars } from '@/lib/tone';
@@ -79,6 +80,13 @@ export async function Hero() {
         <p className="intro-text max-w-[30em] text-lg leading-7 font-semibold text-ink-muted" style={d(0.3)}>
           {hero.sub}
         </p>
+
+        {/* The one thing a visitor can do today is join the waitlist, so the form sits in the hero, not three screens down. */}
+        {!appIsPublished ? (
+          <div className="intro w-full max-w-[560px]" style={d(0.35)}>
+            <EmailForm kind="waitlist" />
+          </div>
+        ) : null}
 
         <div id="download" className="intro scroll-mt-28" style={d(0.4)}>
           <StoreBadges />
