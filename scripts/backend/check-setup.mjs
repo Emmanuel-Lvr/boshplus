@@ -29,6 +29,7 @@ export const MIGRATIONS = [
   { file: '0018_exam_writer.sql', what: 'Exam Centre papers written on the server', fn: 'ex_papers_for', args: { p_user: 'setup-check', p_subject: 'setup-check' } },
   { file: '0019_paper_reports.sql', what: 'reporting a problem with a paper', fn: 'pr_reports_open', args: { p_limit: 1 } },
   { file: '0020_smartscan.sql', what: 'SmartScan (the questions of a past paper)', fn: 'ss_admin_docs', args: { p_limit: 1 } },
+  { file: '0022_website_rate_limit.sql', what: "the website's shared send limit (forms)", fn: 'website_rate_hit', args: { p_key: 'check_setup', p_limit: 1000, p_window_seconds: 1 } },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */
