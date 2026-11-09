@@ -10,6 +10,8 @@ import { cn } from '@/lib/cn';
 import { fill } from '@/lib/i18n';
 import { AnimatePresence, m } from '@/lib/motion';
 
+import { MomoDonation } from './MomoDonation';
+
 type Frequency = 'once' | 'monthly';
 
 /**
@@ -29,6 +31,8 @@ export function DonationCard({ className, headingLevel: H = 'h3' }: { className?
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notify, setNotify] = useState(false);
+  // Mobile money first when it is open: it is how most students' families pay in Cameroon.
+  const [method, setMethod] = useState<'momo' | 'card'>(support.momo.live ? 'momo' : 'card');
 
   const customNum = Math.round(Number(custom));
   const amount = preset === 'custom' ? customNum : preset;
@@ -85,7 +89,29 @@ export function DonationCard({ className, headingLevel: H = 'h3' }: { className?
           {c.secure}
         </span>
       </div>
-      <form onSubmit={submit} aria-labelledby={`${id}-title`} className="flex flex-col gap-5">
+      {support.momo.live ? (
+        <div role="radiogroup" aria-label={support.momo.methodLegend} className="grid grid-cols-2 gap-1 rounded-full bg-tint p-1">
+          {(['momo', 'card'] as const).map((k) => {
+            const on = method === k;
+            return (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setMethod(k)}
+                className={cn('h-11 rounded-full text-[15px] font-extrabold text-ink', on && 'tactile-sm bg-card')}
+              >
+                {support.momo.method[k]}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {method === 'momo' ? <MomoDonation /> : null}
+
+      <form onSubmit={submit} aria-labelledby={`${id}-title`} className={method === 'momo' ? 'hidden' : 'flex flex-col gap-5'}>
 
       <div role="radiogroup" aria-label={ui.donation.howOften} className="grid grid-cols-2 gap-1 rounded-full bg-tint p-1">
         {(['once', 'monthly'] as const).map((f) => {

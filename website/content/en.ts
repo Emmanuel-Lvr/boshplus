@@ -485,6 +485,40 @@ export const support = {
   max: 500,
   /** Donations go live only when the checkout keys exist AND this is set (NEXT_PUBLIC_DONATIONS_LIVE=true). */
   live: process.env.NEXT_PUBLIC_DONATIONS_LIVE === 'true',
+  /**
+   * Mobile money (MTN MoMo, Orange Money) through pawaPay, in francs CFA. Shown when NEXT_PUBLIC_MOMO_DONATIONS_LIVE=true;
+   * the server also needs PAWAPAY_API_TOKEN. The amounts are suggestions you can change.
+   */
+  momo: {
+    live: process.env.NEXT_PUBLIC_MOMO_DONATIONS_LIVE === 'true',
+    currency: 'XAF',
+    amounts: [500, 1000, 2000, 5000],
+    defaultAmount: 1000,
+    min: 100,
+    max: 500000,
+    methodLegend: 'How do you want to give?',
+    method: { momo: 'Mobile Money', card: 'Card' },
+    network: 'Network',
+    mtn: 'MTN MoMo',
+    orange: 'Orange Money',
+    phone: 'Mobile money number',
+    phoneHint: '6 77 12 34 56',
+    customLabel: 'Your amount (FCFA, 100 to 500 000)',
+    cta: 'Give {amount} FCFA',
+    sending: 'Sending the request…',
+    approveTitle: 'Approve on your phone',
+    approveBody: 'A prompt from {network} is on its way. Enter your PIN to approve the gift. This card updates by itself.',
+    waiting: 'Waiting for {network}…',
+    stillWaiting: 'Still waiting? Open your mobile money menu to see pending approvals, or start again.',
+    doneTitle: 'Thank you!',
+    doneBody: 'Your gift arrived. It keeps BoshPlus free for students.',
+    failTitle: 'The gift did not go through',
+    failBody: 'Nothing more is needed from you. You can try again.',
+    retry: 'Try again',
+    badPhone: 'Enter a Cameroon mobile number, like 6 77 12 34 56.',
+    amountRange: 'Choose an amount from 100 to 500 000 FCFA.',
+    note: 'Paid through pawaPay. BoshPlus never sees your PIN.',
+  },
   card: {
     title: 'Support BoshPlus',
     secure: 'Secure checkout',
