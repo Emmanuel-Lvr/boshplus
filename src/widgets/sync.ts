@@ -57,6 +57,12 @@ export function readWidgetInput(): WidgetInput {
 /** One pass runs at a time, in order, so two quick changes cannot leave the widget half-updated. */
 let queue: Promise<void> = Promise.resolve();
 
+/**
+ * The last schedule each widget was sent. Sending makes iOS redraw the widget, and iOS only allows a widget so many redraws a day,
+ * so a schedule that would show exactly the same thing (the app coming back to the front with nothing new) is not sent again.
+ */
+const lastSent = new WeakMap<WidgetDeps, string>();
+
 /** Sends the widget its schedule for right now. Never throws. */
 export function syncWidget(deps: WidgetDeps): Promise<void> {
   const pass = async () => {
@@ -70,7 +76,12 @@ export function syncWidget(deps: WidgetDeps): Promise<void> {
         const [small, medium] = await Promise.all([deps.prepareScene('small', props.scene, deps.directory), deps.prepareScene('medium', props.scene, deps.directory)]);
         scenes.set(props.scene, { small, medium });
       }
-      deps.update(entries.map(({ date, props }) => ({ date, props: { ...props, sceneSmall: scenes.get(props.scene)?.small, sceneMedium: scenes.get(props.scene)?.medium } })));
+      const schedule = entries.map(({ date, props }) => ({ date, props: { ...props, sceneSmall: scenes.get(props.scene)?.small, sceneMedium: scenes.get(props.scene)?.medium } }));
+      // The first entry is "now", so its time moves on every pass even when what it shows does not.
+      const key = JSON.stringify(schedule.map(({ date, props }, i) => [i === 0 ? 0 : date.getTime(), props]));
+      if (lastSent.get(deps) === key) return;
+      deps.update(schedule);
+      lastSent.set(deps, key);
     } catch (error) {
       if (__DEV__ && process.env.NODE_ENV !== 'test') console.warn('[widgets] could not update the widget:', error);
     }

@@ -5,6 +5,7 @@ import { liveStreak } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 import { useSessionStore } from '@/store/session';
 import { useUserStore, type DayLog } from '@/store/user';
+import { cardPixels, fitToCard } from '@/widgets/images';
 import { deepLink, signedOutProps, weekDots, widgetPropsAt, widgetTimeline, type WidgetInput } from '@/widgets/snapshot';
 import { nativeWidgetDeps, readWidgetInput, startWidgets, syncWidget, type WidgetDeps } from '@/widgets/sync';
 
@@ -409,6 +410,19 @@ describe('sending the schedule to the widget', () => {
     expect(update.mock.calls[0][0][0].props.sceneSmall).toBeUndefined();
   });
 
+  it('does not send the same schedule twice (each send makes iOS redraw, and redraws are limited), but sends a real change', async () => {
+    let clock = at(2026, 10, 9);
+    const { d, update } = deps({ now: () => clock });
+    await syncWidget(d);
+    clock = new Date(clock.getTime() + 60_000); // a minute later: the app comes back to the front with nothing new
+    await syncWidget(d);
+    expect(update).toHaveBeenCalledTimes(1);
+    useUserStore.setState({ streak: 3 });
+    await syncWidget(d);
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update.mock.calls[1][0][0].props.streak).toBe(3);
+  });
+
   it('never throws when the native side fails', async () => {
     const { d } = deps({ update: () => { throw new Error('boom'); } });
     await expect(syncWidget(d)).resolves.toBeUndefined();
@@ -449,5 +463,36 @@ describe('the scene behind the home-screen card', () => {
   it('says "1 day", and has a scene when signed out', () => {
     expect(sceneAt({ streak: 1, lastActive: '2026-10-08' }, 9).headline).toBe('1 day');
     expect(widgetPropsAt(input({ signedIn: false }), at(2026, 10, 9)).scene).toBe('new');
+  });
+});
+
+describe('fitting the scene pictures to the card', () => {
+  it('sizes each card for the phone, never smaller than iOS draws it', () => {
+    // iPhone SE (375 pt, 2x): small 148 pt, medium 321x148 pt. iPhone 16 (393 pt, 3x): 158 / 338x158. Pro Max (440 pt, 3x): 170 / 364x170.
+    expect(cardPixels('small', 375, 2)).toEqual({ width: 316, height: 316 });
+    expect(cardPixels('medium', 375, 2)).toEqual({ width: 660, height: 316 });
+    expect(cardPixels('small', 393, 3).width).toBeGreaterThanOrEqual(158 * 3);
+    expect(cardPixels('medium', 393, 3).width).toBeGreaterThanOrEqual(338 * 3);
+    expect(cardPixels('small', 440, 3)).toEqual({ width: 528, height: 528 });
+    expect(cardPixels('medium', 440, 3)).toEqual({ width: 1140, height: 528 });
+    // An iPad's screen is wide, but its cards are not.
+    expect(cardPixels('medium', 1024, 2)).toEqual({ width: 760, height: 352 });
+  });
+
+  it("keeps the middle of the picture, cut to the card's shape, and shrinks it to the card", () => {
+    // A medium picture (1092x614) on an iPhone SE: the top and bottom go, as the widget's "fill" would cut them anyway.
+    const se = fitToCard({ width: 1092, height: 614 }, { width: 660, height: 316 });
+    expect(se.crop).toEqual({ originX: 0, originY: 45, width: 1092, height: 523 });
+    expect(se.resize).toEqual({ width: 660, height: 316 });
+    // A small square picture on a small square card: nothing cut, only shrunk.
+    expect(fitToCard({ width: 540, height: 540 }, { width: 316, height: 316 })).toEqual({ crop: { originX: 0, originY: 0, width: 540, height: 540 }, resize: { width: 316, height: 316 } });
+  });
+
+  it('never makes a picture bigger than it is', () => {
+    // Pro Max medium card (1140x528) from the 1092-wide picture: cut to the card's shape, kept at the picture's own width.
+    const max = fitToCard({ width: 1092, height: 614 }, { width: 1140, height: 528 });
+    expect(max.resize.width).toBe(1092);
+    expect(max.resize.height).toBe(max.crop.height);
+    expect(max.crop.width / max.crop.height).toBeCloseTo(1140 / 528, 1);
   });
 });
