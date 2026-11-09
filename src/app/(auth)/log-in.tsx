@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { useLogInController } from '@/auth/useLogInController';
+import { useSocialSignIn } from '@/auth/useSocialSignIn';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthHero, AuthScreen } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { NewPasswordStep, ResetEmailStep, RestoringStep } from '@/components/auth/LogInSteps';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { SocialButtons } from '@/components/auth/SocialButtons';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useStreak } from '@/store/user';
@@ -20,6 +22,8 @@ export default function LogInScreen() {
   const router = useRouter();
   const streak = useStreak();
   const account = useLogInController();
+  // Google or Apple signs the account in; the 'restoring' step below then brings back its saved progress.
+  const social = useSocialSignIn(() => {});
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -79,6 +83,8 @@ export default function LogInScreen() {
   return (
     <AuthScreen label="Sign In">
       <AuthHero title="Welcome back" subtitle="Ready to continue your study streak?" />
+
+      <SocialButtons social={social} disabled={account.busy} />
 
       <View className="gap-4">
         <AuthField

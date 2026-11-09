@@ -21,6 +21,8 @@ export interface SignUpController {
   codeEmail: string;
   /** Set when an account is already signed in on this phone but its setup was never finished: the form only needs a name. */
   signedInEmail: string | null;
+  /** The first name the signed-in account already has (from Google or Apple), to fill in the name field. */
+  signedInName: string | null;
   submit: (input: { name: string; email: string; password: string }) => void;
   verify: (code: string) => void;
   resend: () => void;
@@ -36,6 +38,7 @@ export function useDeviceSignUp(): SignUpController {
     error: null,
     codeEmail: '',
     signedInEmail: null,
+    signedInName: null,
     submit: ({ name, email }) => {
       finishSignUp({ name, email });
       useSessionStore.getState().signIn();
@@ -76,6 +79,7 @@ export function useAccountSignUp(): SignUpController {
   };
 
   const signedInEmail = isSignedIn ? (user?.primaryEmailAddress?.emailAddress ?? '') : null;
+  const signedInName = isSignedIn ? (user?.firstName?.trim() ?? '') : null;
 
   return {
     step,
@@ -83,6 +87,7 @@ export function useAccountSignUp(): SignUpController {
     error,
     codeEmail,
     signedInEmail,
+    signedInName,
     submit: ({ name, email, password }) => {
       if (busy) return;
       if (isSignedIn) {

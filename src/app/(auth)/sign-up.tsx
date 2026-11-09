@@ -7,10 +7,12 @@ import { AuthHero, AuthScreen } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { SocialButtons } from '@/components/auth/SocialButtons';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useSignUpController } from '@/auth/useSignUpController';
+import { useSocialSignIn } from '@/auth/useSocialSignIn';
 import { LEGAL } from '@/legal/documents';
 import { useAcademicStore } from '@/store/academic';
 import { useDraftPath, useSetupXp } from '@/store/onboarding';
@@ -28,7 +30,14 @@ export default function SignUpScreen() {
   const draftPath = useDraftPath();
   const hasProfile = useAcademicStore((s) => s.profile !== null);
   const account = useSignUpController();
-  const [name, setName] = useState('');
+  // A new Google or Apple account lands on "Almost there" (name and terms) below. An account that already existed is
+  // sent to log-in, which restores its saved progress instead of replacing it with this setup's answers.
+  const social = useSocialSignIn((outcome) => {
+    if (outcome === 'existing') router.replace('/(auth)/log-in');
+  });
+  // Untouched, the name field shows the name the Google or Apple account already has.
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? account.signedInName ?? '';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -67,6 +76,8 @@ export default function SignUpScreen() {
           </Text>
         </View>
       ) : null}
+
+      {finishingSetup ? null : <SocialButtons social={social} disabled={account.busy} />}
 
       <View className="gap-4">
         <AuthField label="Full name" icon="person" placeholder="Enter your full name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" textContentType="name" />
