@@ -56,6 +56,7 @@ export function AskPanel({ path, question, paper, initial = null, onChangeQuesti
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
+  const asking = useRef(false);
   const [draft, setDraft] = useState('');
   const [practising, setPractising] = useState(false);
   const [related, setRelated] = useState<SearchHit[] | null | 'loading' | 'error'>(null);
@@ -75,7 +76,9 @@ export function AskPanel({ path, question, paper, initial = null, onChangeQuesti
   }, [question.id]);
 
   const ask = async (mode: AskMode, options: { step?: number; text?: string } = {}) => {
-    if (busy) return;
+    // `busy` is state, so two quick taps can both see it false; the ref is set at once, so one request goes out.
+    if (busy || asking.current) return;
+    asking.current = true;
     const shown = mode === 'ask' ? options.text! : mode === 'check' ? `My answer:\n${options.text}` : mode === 'hint' && (options.step ?? 1) > 1 ? 'Another hint, please' : ASKED[mode];
     const history = turns.filter((t) => !t.failed).map((t) => ({ role: t.role, content: t.content }));
     setTurns((t) => [...t, { role: 'user', content: shown, mode, step: options.step }]);
@@ -91,6 +94,7 @@ export function AskPanel({ path, question, paper, initial = null, onChangeQuesti
     } catch (error) {
       setTurns((t) => [...t, { role: 'assistant', content: error instanceof SmartScanError ? error.message : 'Something went wrong. Please try again.', mode, failed: true }]);
     } finally {
+      asking.current = false;
       setBusy(false);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
     }

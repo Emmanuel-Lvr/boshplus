@@ -22,7 +22,8 @@ export async function transcribeVoiceNote(uri: string): Promise<string> {
 
   let response: Response;
   try {
-    response = await postJson('/api/transcribe', { audio, mimeType: 'audio/mp4' });
+    // The server gives a voice note about 25 s at most (two models, see src/server/transcribe.ts); more means no connection.
+    response = await postJson('/api/transcribe', { audio, mimeType: 'audio/mp4' }, { timeoutMs: 45_000 });
   } catch {
     throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
   }

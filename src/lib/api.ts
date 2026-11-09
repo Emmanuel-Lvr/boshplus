@@ -26,16 +26,38 @@ async function clientId(): Promise<string> {
 }
 
 /**
+ * How long `postJson` waits for an answer before giving up. A healthy answer (a photo read by two models in turn, a long
+ * reply from Ollie) comes well inside this; past it the connection has almost certainly dropped (a phone changing networks,
+ * a weak signal), and the student is better off with "try again" than a spinner that never ends. Routes that are known to
+ * be quicker pass a shorter `timeoutMs`, and those that write a whole question set pass `LONG_POST_TIMEOUT_MS`.
+ */
+export const POST_TIMEOUT_MS = 120_000;
+/** For a route that writes a question set and then checks it (several model requests, thousands of tokens). */
+export const LONG_POST_TIMEOUT_MS = 240_000;
+
+/**
  * `fetch` for our own API routes: JSON POST with the install id attached, and, when a student is signed in, their session
  * token, so the server counts the limits per account instead of per phone. Relative paths resolve against the server origin.
+ * Rejects (like a network failure) when no answer has come within `timeoutMs`, or when `signal` aborts.
  */
-export async function postJson(path: string, body: unknown): Promise<Response> {
+export async function postJson(path: string, body: unknown, options: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<Response> {
   const [id, token] = await Promise.all([clientId(), currentToken()]);
-  return fetch(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-bosh-client': id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? POST_TIMEOUT_MS);
+  const stop = () => controller.abort();
+  options.signal?.addEventListener('abort', stop);
+  if (options.signal?.aborted) controller.abort();
+  try {
+    return await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-bosh-client': id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', stop);
+  }
 }
 
 /**
