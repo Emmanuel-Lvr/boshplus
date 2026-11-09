@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
+import { MomoPay } from '@/components/premium/MomoPay';
 import { Icon } from '@/components/ui/Icon';
 import { Glow, Reveal } from '@/components/ui/motion';
 import { Surface } from '@/components/ui/Surface';
@@ -14,6 +15,7 @@ import { Text } from '@/components/ui/Text';
 import { alwaysFree, premiumPerks } from '@/data/premium';
 import { t as tNow, useT } from '@/i18n';
 import { LEGAL } from '@/legal/documents';
+import { payApi, type PremiumOffer } from '@/premium/pay';
 import { refreshPremium } from '@/premium/refresh';
 import { useSettingsStore } from '@/store/settings';
 import { isPremiumNow, usePremiumStore } from '@/premium/store';
@@ -36,9 +38,20 @@ export default function PremiumScreen() {
   const state = usePremiumStore();
   const active = isPremiumNow(state);
 
+  // Is Premium on sale? Our server says, with the price; until it does (or with no signal) the early-access card shows.
+  const [offer, setOffer] = useState<PremiumOffer | null>(null);
+
   // Opening this screen asks the server again, so a Premium granted a minute ago shows at once.
   useEffect(() => {
     void refreshPremium();
+    let live = true;
+    payApi
+      .offer()
+      .then((o) => live && setOffer(o))
+      .catch(() => live && setOffer({ available: false }));
+    return () => {
+      live = false;
+    };
   }, []);
 
   return (
@@ -94,6 +107,8 @@ export default function PremiumScreen() {
               {state.expiresAt ? t('premium.until', { date: dateText(state.expiresAt) }) : t('premium.noEnd')}
             </Text>
           </Surface>
+        ) : offer?.available ? (
+          <MomoPay amount={offer.amount} days={offer.days} />
         ) : (
           <Surface elevation="sm" className="gap-2 rounded-2xl bg-surface-container-lowest p-space-md">
             <View className="flex-row items-center gap-2">

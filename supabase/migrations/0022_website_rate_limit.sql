@@ -52,11 +52,21 @@ begin
 end;
 $$;
 
+-- Lets the setup check (scripts/backend/check-setup.mjs) see that this migration has been run, without writing anything.
+create or replace function public.website_rate_limit_ready()
+returns boolean
+language sql
+immutable
+as $$
+  select true;
+$$;
+
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
     revoke all on table public.website_rate_hits from anon, authenticated;
     revoke all on function public.website_rate_hit(text, integer, integer) from public, anon, authenticated;
+    revoke all on function public.website_rate_limit_ready() from public, anon, authenticated;
   end if;
 end;
 $$;

@@ -5,6 +5,7 @@ import { eraseExams } from './exams';
 import { eraseReports } from './reports';
 import { eraseQuizRooms, eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
+import { erasePayments } from './pawapay';
 import { eraseHndPdfs } from './hnd';
 import { erasePaperDownloads } from './papers';
 import { eraseScanRequests } from './smartscan';
@@ -165,6 +166,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] Premium record could not be removed (is supabase/migrations/0004_entitlements.sql applied?)');
+  }
+  // And their mobile money payment records (no phone numbers are kept there).
+  try {
+    await erasePayments(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] payment records could not be removed (is supabase/migrations/0023_pawapay.sql applied?)');
   }
   const secret = env.CLERK_SECRET_KEY?.trim();
   if (!secret) return { documents, accountDeleted: false };
