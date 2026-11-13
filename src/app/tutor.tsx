@@ -157,6 +157,12 @@ export default function TutorScreen() {
   const containerY = useRef(0);
   /** The request being answered; aborting it (Stop, leaving the chat) closes it so the server stops the model. */
   const request = useRef<AbortController | null>(null);
+  /**
+   * Set the moment a question is sent and cleared when its answer ends. `busy` comes from state, so two quick taps (or a
+   * tap while the consent check is awaited) can both see it false; this cannot, so one question is never asked twice.
+   */
+  const sending = useRef(false);
+  const savingCard = useRef(false);
   const positions = useRef<Record<string, number>>({});
   // Dictation: the spoken question lands in the input box so the student can check it before sending.
   const voice = useVoiceInput((text) => setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text)));
@@ -271,7 +277,7 @@ export default function TutorScreen() {
 
   const send = async (override?: string) => {
     const text = (override ?? input).trim();
-    if (!text || busy) return;
+    if (!text || busy || sending.current) return;
     if (left <= 0) {
       Alert.alert("You've reached today's free tutoring limit", 'Your questions come back at midnight. Premium lets you ask Ollie as much as you need.', [
         { text: 'Come back later', style: 'cancel' },
@@ -279,13 +285,19 @@ export default function TutorScreen() {
       ]);
       return;
     }
-    if (!(await ensureAiConsent())) return;
+    sending.current = true;
+    if (!(await ensureAiConsent())) {
+      sending.current = false;
+      return;
+    }
     stopSpeaking();
     useTutorStore.getState().dropTrailingError(profile.path);
     useTutorStore.getState().add(profile.path, { role: 'user', text });
     setInput('');
     track('tutor_asked', { path: profile.path, viaChip: override !== undefined });
-    void ask();
+    void ask().finally(() => {
+      sending.current = false;
+    });
   };
 
   // A question scanned on the scanner screen arrives here and is sent straight away.
@@ -368,6 +380,9 @@ export default function TutorScreen() {
     const answer = thread[index];
     if (!answer) return;
     const question = [...thread.slice(0, index)].reverse().find((m) => m.role === 'user')?.text ?? '';
+    // One card at a time: a second tap before the first finishes would make (and pay for) the same card twice.
+    if (savingCard.current) return;
+    savingCard.current = true;
     setSaving(id);
     try {
       const card = await makeCard(profile, question, answer.text);
@@ -378,6 +393,7 @@ export default function TutorScreen() {
     } catch (e) {
       Alert.alert("Couldn't save the card", e instanceof TutorError ? e.message : 'Please try again.');
     } finally {
+      savingCard.current = false;
       setSaving(null);
     }
   };

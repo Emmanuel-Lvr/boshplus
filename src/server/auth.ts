@@ -149,10 +149,19 @@ export async function verifySessionToken(token: string, config: AuthConfig, now 
   }
 }
 
+/** Answers already worked out for a request: a route and its rate limit (guard.ts) both ask, so the token is checked once. */
+const checked = new WeakMap<Request, { key: string; result: Promise<string | null> }>();
+
 /** The signed-in user making this request, or null when there is no (valid) token or accounts are not configured. */
-export async function userIdOf(request: Request, config: AuthConfig | null = authConfigFromEnv()): Promise<string | null> {
-  if (!config) return null;
+export function userIdOf(request: Request, config: AuthConfig | null = authConfigFromEnv()): Promise<string | null> {
+  if (!config) return Promise.resolve(null);
   const header = request.headers.get('authorization');
   const token = header?.match(/^Bearer\s+(\S+)$/i)?.[1];
-  return token ? (await verifySessionToken(token, config))?.userId ?? null : null;
+  if (!token) return Promise.resolve(null);
+  const key = `${token}\n${JSON.stringify(config)}`;
+  const known = checked.get(request);
+  if (known?.key === key) return known.result;
+  const result = verifySessionToken(token, config).then((session) => session?.userId ?? null);
+  checked.set(request, { key, result });
+  return result;
 }

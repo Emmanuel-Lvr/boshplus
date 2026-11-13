@@ -54,10 +54,24 @@ const nextConfig: NextConfig = {
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
         ],
       },
+      // Files in public/ have no hash in their name, so Vercel sends them with max-age=0: every repeat visit asks again
+      // for each picture (a round trip each on a slow phone connection), and the image optimiser passes the same
+      // max-age=0 on. A day fresh, then a week of serving the old copy while it checks, keeps them fast and still lets
+      // a replaced file show up within a day.
+      {
+        source: '/:dir(mascot|subjects|ranks|avatars|og|video)/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+      {
+        source: '/logo.png',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
     ];
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Optimised copies are kept (and sent to browsers) for at least a day; see the public/ cache header above.
+    minimumCacheTTL: 86400,
   },
   turbopack: {
     // website/ lives inside the Expo app's repo; keep Turbopack's root here, not at the repo root.

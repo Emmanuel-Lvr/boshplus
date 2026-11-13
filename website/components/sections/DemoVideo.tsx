@@ -1,5 +1,6 @@
 'use client';
 
+import { getImageProps } from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
 import { Icon } from '@/components/ui/Icon';
@@ -33,6 +34,9 @@ export function DemoVideo({
   fullscreen: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // A <video> poster takes one URL, no srcset: the optimiser's 1080 px copy (sharp on a phone's 3x screen, enough for the
+  // desktop frame) in AVIF or WebP, about a fifth of the 1440 px JPEG's weight.
+  const posterSrc = getImageProps({ src: poster, alt: '', width: 540, height: 338 }).props.src;
   const [playing, setPlaying] = useState(false);
   const [sound, setSound] = useState(false);
 
@@ -120,7 +124,7 @@ export function DemoVideo({
     <>
       <video
         ref={ref}
-        poster={poster}
+        poster={posterSrc}
         preload="none"
         muted
         loop

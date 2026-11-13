@@ -221,7 +221,8 @@ async function requestClip(piece: string, key: string, i: number, who: ClipIdent
   let response: Response;
   try {
     response = await Promise.race([
-      postJson('/api/speak', { text: piece, ...(who && who.model !== UNNAMED ? { model: who.model } : {}) }),
+      // The same limit is passed on, so a request given up on is also closed rather than left downloading audio.
+      postJson('/api/speak', { text: piece, ...(who && who.model !== UNNAMED ? { model: who.model } : {}) }, { timeoutMs: timeout }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error('timeout')), timeout);
       }),
