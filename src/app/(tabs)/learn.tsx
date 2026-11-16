@@ -124,6 +124,8 @@ function NoLessons({ label }: { label: string }) {
 /** Room taken at the top (status bar) and bottom (tab bar and the jump button) of the screen, for deciding whether the current lesson is in view. */
 const TOP_CHROME = 24;
 const BOTTOM_CHROME = 150;
+/** Height the floating jump button covers above the tab bar (button + edge + gaps). */
+const JUMP_ROOM = 80;
 /** The path is drawn on the design's phone width and no wider than a large phone, so it stays a path on a tablet. */
 const MAX_PATH = 448;
 
@@ -228,6 +230,9 @@ export default function LearnScreen() {
     <Screen
       scrollRef={scrollRef}
       onScroll={onScroll}
+      // Room under the path for the floating jump button (56 tall, its 5 pt edge and 8 pt gaps), so the boss card at the
+      // bottom can scroll clear of it instead of hiding behind it.
+      bottomPad={ref ? JUMP_ROOM : 0}
       overlay={
         ref ? (
           <View pointerEvents="box-none" style={{ alignItems: 'flex-end', paddingRight: 16 }}>

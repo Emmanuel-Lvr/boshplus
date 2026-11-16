@@ -1,5 +1,5 @@
 import type { StyleProp, TextStyle } from 'react-native';
-import { Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 import codepoints from './material-symbols.json';
 
@@ -20,6 +20,22 @@ export interface IconProps {
   /** Draws the filled form of the icon (Material Symbols FILL 1). */
   fill?: boolean;
   style?: StyleProp<TextStyle>;
+}
+
+/**
+ * iOS draws a one-line Text with lineHeight = size by keeping the font's descent at the bottom and cutting the top, and the
+ * font's line is 1.2 em tall (ascent 1056 + descent 96 per 960). Glyphs that reach above 0.9 em (lock 920, the round ones
+ * 880) lost their top edge. So on iOS the box gets the full 1.2 em, grown upwards only (negative top margin): every glyph
+ * stays exactly where it was and the layout keeps its size, but nothing is cut.
+ */
+const LINE = 1.2;
+const IOS_HEADROOM = Platform.OS === 'ios';
+
+/** The taller iOS box, its extra height taken off a top margin the caller set (so a nudge like `marginTop: 2` still applies). */
+function headroom(size: number, style: StyleProp<TextStyle>): TextStyle {
+  const own = StyleSheet.flatten(style) ?? {};
+  const top = [own.marginTop, own.marginVertical, own.margin].find((m) => typeof m === 'number') as number | undefined;
+  return { lineHeight: size * LINE, height: size * LINE, marginTop: (top ?? 0) - size * (LINE - 1) };
 }
 
 /**
@@ -50,6 +66,7 @@ export function Icon({ name, size = 24, color, fill, style }: IconProps) {
           fontWeight: 'normal',
         },
         style,
+        IOS_HEADROOM && headroom(size, style),
       ]}
     >
       {String.fromCodePoint(codepoint)}
