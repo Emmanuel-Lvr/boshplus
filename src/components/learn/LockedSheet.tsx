@@ -1,7 +1,8 @@
+import { Image } from 'expo-image';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/ui/Icon';
+import { images } from '@/assets';
 import { SegmentedProgress } from '@/components/ui/SegmentedProgress';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
@@ -40,9 +41,8 @@ export function LockedSheet({
           style={{ paddingBottom: Math.max(insets.bottom, 16) + 8, boxShadow: '0 -12px 32px rgba(20,20,43,0.12)' }}
         >
           <View className="mb-4 h-1 w-9 rounded-full bg-outline-variant" />
-          <View className="h-16 w-16 items-center justify-center rounded-[20px] bg-secondary-fixed" style={{ boxShadow: `0 4px 0 0 ${colors['secondary-fixed-dim']}` }}>
-            <Icon name="lock" size={32} color={colors['on-secondary-fixed-variant']} />
-          </View>
+          {/* Ollie holding a padlock, in place of the flat lock icon. Decorative: the title says it is locked. */}
+          <Image source={images.locked} contentFit="contain" style={{ width: 80, height: 119 }} accessible={false} accessibilityIgnoresInvertColors />
 
           <View className="mt-3 items-center gap-1.5">
             {about ? (

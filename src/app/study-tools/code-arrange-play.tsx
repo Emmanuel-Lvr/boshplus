@@ -29,7 +29,6 @@ export default function ArrangePlayRoute() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
-          icon="flag"
           title="Puzzle not found"
           body="It may have been removed. Pick one from the list."
           action={<Btn sm tone="soft" label="See the puzzles" onPress={() => router.replace('/study-tools/code-arrange')} />}

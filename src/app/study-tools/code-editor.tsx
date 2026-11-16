@@ -42,7 +42,6 @@ export default function CodeEditorRoute() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
-          icon="code_off"
           title="Program not found"
           body="It may have been deleted. Start a new one from BoshPlus Codes."
           action={<Btn sm tone="soft" label="Back to BoshPlus Codes" onPress={() => router.replace('/study-tools/code')} />}

@@ -1,3 +1,4 @@
+import type { AcademicPath } from '@/academic/types';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -228,7 +229,7 @@ export default function ProfileScreen() {
         <Col gap={10}>
           <Sect title={t('profile.more')} />
           <List>
-            <MoreRow icon={info.icon} tone="blue" title={t('profile.tileAcademic')} detail={pathLine} onPress={() => router.push('/academic-profile')} />
+            <MoreRow art={PATH_ART[profile.path]} icon={info.icon} tone="blue" title={t('profile.tileAcademic')} detail={pathLine} onPress={() => router.push('/academic-profile')} />
             <MoreRow art="community" title={t('profile.communityTitle')} detail={t('profile.communityBody')} pill={news.total > 0 ? t('forum.newBadge', { n: news.total }) : undefined} onPress={() => router.push('/community')} />
             <MoreRow art="study-tools" title={t('profile.toolsTitle')} detail={t('profile.toolsBody')} onPress={() => router.push('/study-tools')} />
             <MoreRow art="explore" title={t('profile.exploreTitle')} detail={t('profile.exploreBody')} onPress={() => router.push('/explore')} />
@@ -252,6 +253,9 @@ export default function ProfileScreen() {
 }
 
 /** One line of the More list: a tinted icon, a title, what it holds, and an arrow (or a small pill with news). */
+/** The academic-path row's picture: GCE (O and A Level), HND or BTS. */
+const PATH_ART: Record<AcademicPath, ArtName> = { GCE_OL: 'path-gce', GCE_AL: 'path-gce', HND: 'path-hnd', BTS: 'path-bts' };
+
 function MoreRow({ art, icon, tone = 'blue', title, detail, pill, last, onPress }: { art?: ArtName; icon?: string; tone?: Tone; title: string; detail?: string; pill?: string; last?: boolean; onPress: () => void }) {
   const p = kp();
   return (

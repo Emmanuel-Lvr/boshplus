@@ -177,7 +177,7 @@ export default function PeriodicTableScreen() {
         ) : null}
 
         {filtering && results.length === 0 ? (
-          <EmptyState icon="search_off" title="No element found" body={`Nothing matches "${query.trim()}". Try a name like "iron", a symbol like "Fe", or an atomic number from 1 to 118.`} action={<Btn sm tone="soft" label="Show all elements" onPress={clear} />} />
+          <EmptyState title="No element found" body={`Nothing matches "${query.trim()}". Try a name like "iron", a symbol like "Fe", or an atomic number from 1 to 118.`} action={<Btn sm tone="soft" label="Show all elements" onPress={clear} />} />
         ) : null}
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="toolbar" accessibilityLabel="Category">

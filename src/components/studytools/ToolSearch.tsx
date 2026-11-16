@@ -158,7 +158,6 @@ export function ToolSearchResults({ query, onClear }: { query: string; onClear: 
   if (nothing) {
     return (
       <EmptyState
-        icon="search_off"
         title={`Nothing for “${text}”`}
         body="Try a tool name, a formula, an element symbol like Na, or a sum like 12 × 7."
         action={<TactileButton label="Clear search" tone="soft" size="sm" onPress={onClear} />}

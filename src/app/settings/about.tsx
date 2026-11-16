@@ -52,11 +52,11 @@ export default function AboutSettings() {
       </KCard>
 
       <Group label={t('settings.rulesGroup')}>
-        <NavRow icon="policy" tone="neutral" title={t('settings.privacyPolicy')} onPress={() => router.push('/privacy')} />
-        <NavRow icon="gavel" tone="primary" title={t('settings.terms')} onPress={() => router.push('/terms')} />
+        <NavRow icon="policy" art="icon-safe" tone="neutral" title={t('settings.privacyPolicy')} onPress={() => router.push('/privacy')} />
+        <NavRow icon="gavel" art="icon-terms" tone="primary" title={t('settings.terms')} onPress={() => router.push('/terms')} />
       </Group>
       <Group label={t('settings.helpGroup')} index={1}>
-        <NavRow icon="mail" tone="danger" title={t('settings.contact')} detail={LEGAL.contactEmail} onPress={contact} />
+        <NavRow icon="mail" art="icon-mail" tone="danger" title={t('settings.contact')} detail={LEGAL.contactEmail} onPress={contact} />
       </Group>
     </SettingsPage>
   );

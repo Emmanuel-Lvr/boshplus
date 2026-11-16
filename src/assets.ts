@@ -30,6 +30,8 @@ export const images = {
   chest: require('../assets/images/mascot/mascot-chest.webp'),
   /** Holding a padlock: something that is locked, such as a Premium-only page. */
   locked: require('../assets/images/mascot/mascot-locked.webp'),
+  /** Peering through a magnifying glass: "nothing found" and "nothing here yet" messages. */
+  search: require('../assets/images/mascot/mascot-search.webp'),
   /** Holding a cloud with a crossed-out wifi sign: no connection. */
   offline: require('../assets/images/mascot/mascot-offline.webp'),
   /** Waving hello, with little "ping" marks: the onboarding welcome. */

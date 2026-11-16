@@ -42,7 +42,7 @@ export default function AiPrivacySettings() {
         <ActionRow icon="delete" title={t('settings.clear')} danger onPress={clearAiData} />
       </Group>
       <Group label={t('settings.rulesGroup')} index={2}>
-        <NavRow icon="policy" tone="neutral" title={t('settings.privacyPolicy')} onPress={() => router.push('/privacy')} />
+        <NavRow icon="policy" art="icon-safe" tone="neutral" title={t('settings.privacyPolicy')} onPress={() => router.push('/privacy')} />
       </Group>
     </SettingsPage>
   );

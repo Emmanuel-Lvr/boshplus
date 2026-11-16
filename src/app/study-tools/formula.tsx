@@ -36,7 +36,7 @@ export default function FormulaScreen() {
     return (
       <ToolScreen tool="formulas" title="Formula" fallback="/study-tools/formulas">
         <View style={{ paddingHorizontal: 16 }}>
-          <EmptyState icon="help" title="Formula not found" body="Open a formula from the library." action={<Btn sm label="Open the library" onPress={() => router.replace('/study-tools/formulas')} />} />
+          <EmptyState title="Formula not found" body="Open a formula from the library." action={<Btn sm label="Open the library" onPress={() => router.replace('/study-tools/formulas')} />} />
         </View>
       </ToolScreen>
     );

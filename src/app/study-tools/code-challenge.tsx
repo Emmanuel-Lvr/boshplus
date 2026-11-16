@@ -35,7 +35,6 @@ export default function ChallengeRoute() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
-          icon="flag"
           title="Challenge not found"
           body="It may have been renamed. Pick one from the list."
           action={<Btn sm tone="soft" label="See the challenges" onPress={() => router.replace('/study-tools/code-challenges')} />}

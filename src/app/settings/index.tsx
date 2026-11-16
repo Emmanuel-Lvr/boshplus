@@ -106,7 +106,7 @@ export default function SettingsHub() {
       </Group>
 
       <Group label={t('settings.groupHelp')} index={4}>
-        <NavRow icon="info" tone="neutral" title={t('settings.rowAbout')} value={t('settings.version', { version: Constants.expoConfig?.version ?? '1.0.0' })} onPress={() => go('/settings/about')} />
+        <NavRow icon="info" art="logo" tone="neutral" title={t('settings.rowAbout')} value={t('settings.version', { version: Constants.expoConfig?.version ?? '1.0.0' })} onPress={() => go('/settings/about')} />
         <NavRow icon="mail" art="icon-mail" tone="neutral" title={t('settings.contact')} detail={t('settings.contactDetail')} onPress={contact} />
       </Group>
 

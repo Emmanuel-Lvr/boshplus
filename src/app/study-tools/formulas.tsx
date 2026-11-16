@@ -155,7 +155,6 @@ export default function FormulaLibraryScreen() {
 
         {results.length === 0 ? (
           <EmptyState
-            icon={favoritesOnly && favorites.length === 0 ? 'bookmark' : 'search_off'}
             title={favoritesOnly && favorites.length === 0 ? 'Nothing saved yet' : 'No formulas found'}
             body={favoritesOnly && favorites.length === 0 ? 'Tap the bookmark on a formula to keep it here.' : 'Try a different word, or remove a filter.'}
             action={<Btn sm tone="soft" label="Clear filters" onPress={reset} />}

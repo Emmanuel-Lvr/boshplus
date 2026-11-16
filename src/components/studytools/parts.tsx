@@ -1,9 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
+import { Image, type ImageProps } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle, type ScrollViewInstance } from 'react-native';
 
-import { Chip as KitChip, Ico as KitIco, IconBtn as KitIconBtn, KCard as KitCard, Note as KitNote, SearchBox, Seg, T, kp } from '@/components/kit';
+import { Chip as KitChip, IconBtn as KitIconBtn, KCard as KitCard, Note as KitNote, SearchBox, Seg, T, kp } from '@/components/kit';
+import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -256,11 +258,12 @@ export function CopyButton({ text, label = 'Copy', disabled }: { text: string; l
   );
 }
 
-export function EmptyState({ icon, title, body, action }: { icon: string; title: string; body: string; action?: ReactNode }) {
+/** "Nothing found" / "nothing here yet": Ollie peering through a magnifying glass (or `art`, e.g. Ollie offline), a title and a line. */
+export function EmptyState({ art = images.search, title, body, action }: { art?: ImageProps['source']; title: string; body: string; action?: ReactNode }) {
   const p = kp();
   return (
     <KitCard flat style={{ alignItems: 'center', gap: 10 }}>
-      <KitIco size="lg" round tone="grey" icon={icon} iconFill={false} />
+      <Image source={art} contentFit="contain" style={{ width: 96, height: 124 }} accessible={false} accessibilityIgnoresInvertColors />
       <T k="h3" center>
         {title}
       </T>

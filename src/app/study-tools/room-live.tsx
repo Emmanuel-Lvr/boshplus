@@ -43,7 +43,7 @@ export default function RoomLiveRoute() {
   if (!params.id) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
-        <EmptyState icon="groups" title="No room" body="Start a room, or join one with a code." action={<Btn sm tone="soft" label="Back to Study Room" onPress={() => router.replace('/study-tools/room')} />} />
+        <EmptyState title="No room" body="Start a room, or join one with a code." action={<Btn sm tone="soft" label="Back to Study Room" onPress={() => router.replace('/study-tools/room')} />} />
       </View>
     );
   }
@@ -66,7 +66,6 @@ function RemoteRoom({ id }: { id: string }) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
-          icon="groups"
           title="This room has ended"
           body="Everyone left, or it was quiet for too long. Start a new one, or join with a code."
           action={<Btn sm tone="soft" label="Back to Study Room" onPress={() => router.replace('/study-tools/room')} />}
@@ -78,7 +77,7 @@ function RemoteRoom({ id }: { id: string }) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
-          icon="wifi_off"
+          art={images.offline}
           title="Could not reach the room"
           body={view.error ?? 'Check your internet connection. This screen keeps trying.'}
           action={<Btn sm tone="soft" label="Back to Study Room" onPress={() => router.replace('/study-tools/room')} />}

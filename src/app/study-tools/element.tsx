@@ -115,7 +115,7 @@ export default function ElementScreen() {
     return (
       <ToolScreen tool="periodic-table" title="Element" fallback="/study-tools/periodic-table">
         <View style={{ paddingHorizontal: 16 }}>
-          <EmptyState icon="help" title="Element not found" body="Open an element from the periodic table." action={<Btn sm label="Open the table" onPress={() => router.replace('/study-tools/periodic-table')} />} />
+          <EmptyState title="Element not found" body="Open an element from the periodic table." action={<Btn sm label="Open the table" onPress={() => router.replace('/study-tools/periodic-table')} />} />
         </View>
       </ToolScreen>
     );

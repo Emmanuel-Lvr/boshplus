@@ -118,7 +118,7 @@ export default function StudyRoomsHome() {
           <Col gap={8}>
             <Sect title={t('qr.challenge')} />
             <Grid cols={2}>
-              <ActionTile gold icon="bolt" title={t('qr.quick')} body={t('qr.quickBody')} disabled={!account} onPress={() => go('/study-tools/rooms/quick')} />
+              <ActionTile gold icon="bolt" art="icon-quick-room" title={t('qr.quick')} body={t('qr.quickBody')} disabled={!account} onPress={() => go('/study-tools/rooms/quick')} />
               <ActionTile icon="travel_explore" art="explore" tone="blue" title={t('qr.explore')} body={t('qr.exploreBody')} disabled={!account} onPress={() => go('/study-tools/rooms/explore')} />
               <ActionTile icon="add_circle" art="room-create" tone="mint" title={t('qr.create')} body={t('qr.createBody')} disabled={!account} onPress={() => go('/study-tools/rooms/create')} />
               <ActionTile icon="key" art="room-join" tone="orange" title={t('qr.joinCode')} body={t('qr.joinCodeBody')} disabled={!account} onPress={() => go('/study-tools/rooms/join')} />
