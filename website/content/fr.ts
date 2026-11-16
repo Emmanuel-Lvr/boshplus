@@ -46,6 +46,13 @@ const images: Dict['images'] = {
     mail: { ...m.mail, alt: 'Ollie qui tient une enveloppe et fait coucou' },
     help: { ...m.help, alt: 'Ollie à un bureau d’aide avec ses écouteurs et une bouée' },
     team: { ...m.team, alt: 'Ollie avec quatre amis hiboux, tous souriants' },
+    olevel: { ...m.olevel, alt: 'Ollie avec un cartable et des cahiers, le pouce levé' },
+    alevel: { ...m.alevel, alt: 'Ollie assis sur une pile de manuels, en train de lire, avec un atome et une hélice d’ADN au-dessus du livre' },
+    hnd: { ...m.hnd, alt: 'Ollie tient un diplôme à côté d’un ordinateur portable sur un bureau, une mallette à ses pieds' },
+    bts: { ...m.bts, alt: 'Ollie avec un casque de chantier, un porte-documents avec un graphique et une clé à molette' },
+    privacy: { ...m.privacy, alt: 'Ollie serre contre lui un bouclier bleu avec un cadenas doré' },
+    terms: { ...m.terms, alt: 'Ollie lit un long parchemin, une plume à la main' },
+    blog: { ...m.blog, alt: 'Ollie tape sur un ordinateur portable à une table de café, avec une tasse de chocolat' },
   },
   ranks: [
     { ...en.images.ranks[0], name: 'Débutant' },

@@ -47,6 +47,13 @@ export const images = {
     mail: img('/mascot/mascot-mail.webp', 591, 768, 'Ollie holding an envelope and waving'),
     help: img('/mascot/mascot-help.webp', 632, 900, 'Ollie at a help desk with his headphones and a lifebuoy'),
     team: img('/mascot/mascot-team.webp', 1400, 740, 'Ollie with four owl friends, smiling together'),
+    olevel: img('/mascot/mascot-olevel.webp', 566, 768, 'Ollie with a school backpack and exercise books, giving a thumbs-up'),
+    alevel: img('/mascot/mascot-alevel.webp', 436, 768, 'Ollie sitting on a stack of textbooks, reading, with an atom and a DNA helix above the book'),
+    hnd: img('/mascot/mascot-hnd.webp', 711, 768, 'Ollie holding a diploma beside a laptop on a desk, a briefcase at his feet'),
+    bts: img('/mascot/mascot-bts.webp', 646, 768, 'Ollie in a safety helmet holding a clipboard with a chart and a spanner'),
+    privacy: img('/mascot/mascot-privacy.webp', 517, 768, 'Ollie hugging a blue shield with a gold padlock'),
+    terms: img('/mascot/mascot-terms.webp', 643, 768, 'Ollie reading a long scroll with a quill in his wing'),
+    blog: img('/mascot/mascot-blog.webp', 688, 768, 'Ollie typing on a laptop at a café table, with a cup of cocoa'),
   },
   avatars: [
     img('/avatars/avatar-mathematician.jpg', 200, 200),

@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn';
 import { localize, splitPath } from '@/lib/i18n';
 import { AnimatePresence, m } from '@/lib/motion';
 
+import { ScrollProgress } from './ScrollProgress';
 import { ThemeToggle } from './ThemeToggle';
 
 /** Scroll spy: the last menu section whose top has passed 40% of the screen. */
@@ -71,6 +72,19 @@ export function Nav({ active: forced }: { active?: string }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // The phone's status bar takes the page's theme colour. Once the solid header shows, give it the header's colour so the
+  // strip above it doesn't read as an empty pale band; at the top it stays the page colour. Follows the light/dark toggle.
+  useEffect(() => {
+    const paint = () => {
+      const color = getComputedStyle(document.documentElement).getPropertyValue(scrolled ? '--bp-card' : '--bp-canvas').trim();
+      if (color) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color));
+    };
+    paint();
+    const themeChange = new MutationObserver(paint);
+    themeChange.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => themeChange.disconnect();
+  }, [scrolled]);
+
   const close = useCallback(() => {
     setOpen(false);
     menuButton.current?.focus();
@@ -111,8 +125,8 @@ export function Nav({ active: forced }: { active?: string }) {
         'sticky top-0 z-40 border-b-[1.5px] transition-[background-color,border-color,box-shadow] duration-300',
         scrolled
           // A blurred sticky bar is re-blurred on every scroll frame, which stutters on mid-range phones: a near-solid bar
-          // on small screens, the frosted look only from lg up.
-          ? 'border-line bg-card/95 shadow-[0_8px_30px_rgba(47,58,133,0.08)] lg:bg-card/80 lg:backdrop-blur-xl'
+          // on small screens (solid, so headings scrolling under it don't show through), the frosted look only from lg up.
+          ? 'border-line bg-card shadow-[0_8px_30px_rgba(47,58,133,0.08)] lg:bg-card/80 lg:backdrop-blur-xl'
           : 'border-transparent bg-card/0',
       )}
     >
@@ -274,6 +288,7 @@ export function Nav({ active: forced }: { active?: string }) {
           </>
         ) : null}
       </AnimatePresence>
+      <ScrollProgress />
     </header>
   );
 }

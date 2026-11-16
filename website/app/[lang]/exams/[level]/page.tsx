@@ -27,6 +27,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title: words.metaTitle, description: words.metaDescription, alternates: alternatesFor(await currentLang(), `/exams/${level}`) };
 }
 
+/** Each exam's own Ollie (the shared exam picture for any exam added later). */
+const EXAM_ART: Record<string, 'olevel' | 'alevel' | 'hnd' | 'bts' | undefined> = { 'o-level': 'olevel', 'a-level': 'alevel', hnd: 'hnd', bts: 'bts' };
+
 const chip = 'inline-flex items-center rounded-full bg-tint px-3 py-1.5 text-[13px] font-bold text-ink';
 
 /**
@@ -45,7 +48,7 @@ export default async function ExamPage({ params }: Params) {
 
   return (
     <SiteFrame>
-      <ToolHeader crumbs={[]} pill={words.pill} icon="school" tone="primary" title={words.title} intro={words.intro} art={images.mascot.exam} artOnPhones={false} />
+      <ToolHeader crumbs={[]} pill={words.pill} icon="school" tone="primary" title={words.title} intro={words.intro} art={EXAM_ART[level] ? images.mascot[EXAM_ART[level]] : images.mascot.exam} artOnPhones={false} />
 
       <section aria-labelledby="choose" className="flex flex-col gap-5 px-4 py-12 sm:px-14">
         {data.programmes > 0 ? (

@@ -38,9 +38,9 @@ export async function LegalPage({ doc, kind }: { doc: LegalDoc; kind: 'privacy' 
           </nav>
         </div>
         <Img
-          src={(kind === 'privacy' ? images.mascot.parents : images.mascot.exam).src}
-          width={(kind === 'privacy' ? images.mascot.parents : images.mascot.exam).width}
-          height={(kind === 'privacy' ? images.mascot.parents : images.mascot.exam).height}
+          src={images.mascot[kind].src}
+          width={images.mascot[kind].width}
+          height={images.mascot[kind].height}
           sizes="170px"
           alt=""
           className="float h-auto w-[120px] sm:w-[170px]"
