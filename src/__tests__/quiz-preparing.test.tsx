@@ -5,7 +5,8 @@ import { QuizPreparing } from '@/components/game/QuizPreparing';
 
 // The page chrome (header, floating navigation) is covered elsewhere and needs native animation; only the content matters here.
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { children: unknown }) => children }));
-jest.mock('@/components/layout/FlowHeader', () => ({ FlowHeader: () => null }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }));
 
 const mounted: ReactTestRenderer[] = [];
 const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));

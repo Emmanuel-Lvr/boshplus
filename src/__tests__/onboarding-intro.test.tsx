@@ -18,6 +18,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: mockBack, canGoBack: () => true }),
   Redirect: ({ href }: { href: string }) => `REDIRECT ${href}`,
 }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 
@@ -88,10 +89,10 @@ describe('the onboarding intro', () => {
 
   it('switches the intro to French and back', () => {
     const r = render(<WelcomeScreen />);
-    pressLabel(r, 'Change language');
+    pressWhere(r, (n) => textOf(n) === 'FR');
     expect(useSettingsStore.getState().language).toBe('fr');
     expect(textOf(r.root)).toContain('COMMENCER');
-    pressLabel(r, 'Changer de langue');
+    pressWhere(r, (n) => textOf(n) === 'EN');
     expect(useSettingsStore.getState().language).toBe('en');
     expect(textOf(r.root)).toContain('GET STARTED');
   });

@@ -1,90 +1,68 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Chips, EmptyState, MathView, SearchField, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { Bar, Btn, Chip, Col, Ico, K, KCard, KPill, List, Ms, Row, RowI, SearchBox, Sect, T, kp, tint, type Tone } from '@/components/kit';
+import { useLab } from '@/components/studytools/lab';
+import { Chips, EmptyState, MathView, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { pathInfo } from '@/academic';
 import { useAcademicProfile } from '@/store/academic';
 import { FORMULAS, getFormula } from '@/studytools/formulas/data';
 import { searchFormulas, topicsOf } from '@/studytools/formulas/search';
 import { SUBJECT_LABEL, SUBJECT_ORDER, type Formula, type FormulaSubject } from '@/studytools/formulas/types';
+import { questCount } from '@/studytools/game/lab';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
-import { colors, game } from '@/theme';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 
 const SUBJECT_ICON: Record<FormulaSubject, string> = { mathematics: 'calculate', physics: 'bolt', chemistry: 'science', electrical: 'electrical_services', engineering: 'build' };
 
-function FormulaRow({ formula, favorite, seen, onOpen, onToggle }: { formula: Formula; favorite: boolean; seen: boolean; onOpen: () => void; onToggle: () => void }) {
+const SUBJECT_TONE: Record<FormulaSubject, Tone> = { mathematics: 'blue', physics: 'violet', chemistry: 'pink', electrical: 'gold', engineering: 'orange' };
+
+function FormulaRow({ formula, seen, last, onOpen }: { formula: Formula; seen: boolean; last: boolean; onOpen: () => void }) {
+  const p = kp();
   return (
-    <View className="relative">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${formula.name}, ${SUBJECT_LABEL[formula.subject]}, ${formula.topic}${seen ? ', read' : ''}`}
-        onPress={onOpen}
-        className="gap-1.5 rounded-xl bg-surface-container-lowest p-space-md"
-        style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-      >
-        <View className="flex-row items-center gap-2 pr-10">
-          <Icon name={SUBJECT_ICON[formula.subject]} size={16} color={colors.primary} />
-          <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary" numberOfLines={1}>
-            {SUBJECT_LABEL[formula.subject]} · {formula.topic}
-          </Text>
+    <RowI last={last} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${formula.name}, ${SUBJECT_LABEL[formula.subject]}, ${formula.topic}${seen ? ', read' : ', new'}`}>
+      <Ico size="sm" icon={SUBJECT_ICON[formula.subject]} tone={SUBJECT_TONE[formula.subject]} iconFill={false} />
+      <Col gap={2} f1>
+        <T k="b" w="800" numberOfLines={1}>
+          {formula.name}
+        </T>
+        <View pointerEvents="none">
+          <MathView markup={formula.equation} size={14} color={p.sub} />
         </View>
-        <View className="flex-row items-center gap-1.5 pr-10">
-          <Text variant="headline-sm" style={{ fontSize: 16, lineHeight: 21 }} className="shrink">
-            {formula.name}
-          </Text>
-          {seen ? <Icon name="check_circle" size={16} color={game['mint-edge']} /> : null}
-        </View>
-        <View className="rounded-lg bg-surface-container-low px-2 py-1.5" pointerEvents="none">
-          <MathView markup={formula.equation} size={17} />
-        </View>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={favorite ? `Remove ${formula.name} from favourites` : `Add ${formula.name} to favourites`}
-        accessibilityState={{ selected: favorite }}
-        onPress={onToggle}
-        hitSlop={6}
-        className="absolute right-1 top-1 h-11 w-11 items-center justify-center rounded-full"
-        style={{ backgroundColor: favorite ? 'rgba(255,201,60,0.28)' : 'transparent' }}
-      >
-        <Icon name={'star'} size={24} color={favorite ? game.yellow : colors['on-surface-variant']} />
-      </Pressable>
-    </View>
+      </Col>
+      {seen ? <Ms name="check_circle" fill color={p.mintInk} /> : <KPill upper tone="gold" label="New" />}
+    </RowI>
   );
 }
 
 export default function FormulaLibraryScreen() {
   useToolUsed('formulas');
   const router = useRouter();
+  const p = kp();
   const params = useLocalSearchParams<{ subject?: string }>();
   const profile = useAcademicProfile();
   const info = pathInfo(profile.path);
-  const initialSubject = SUBJECT_ORDER.find((s) => s === params.subject) ?? 'all';
-
+  const initialSubject = SUBJECT_ORDER.find((x) => x === params.subject) ?? 'all';
   const [query, setQuery] = useState('');
   const [subject, setSubject] = useState<FormulaSubject | 'all'>(initialSubject);
   const [topic, setTopic] = useState<string>('all');
   const [mineOnly, setMineOnly] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-
   const favorites = useStudyToolsStore((s) => s.favoriteFormulas);
   const recents = useStudyToolsStore((s) => s.recentFormulas);
-  const toggleFavorite = useStudyToolsStore((s) => s.toggleFavoriteFormula);
   const seenFormulas = useLabStore((s) => s.seenFormulas);
-
+  const { day, quests } = useLab();
+  const quest = quests.find((q) => q.id === 'formula');
+  const questNow = quest ? questCount(day, quest) : 0;
   const topics = useMemo(() => topicsOf(subject), [subject]);
   const results = useMemo(
     () => searchFormulas({ query, subject, topic, level: mineOnly ? profile.path : null, only: favoritesOnly ? favorites : undefined }),
     [query, subject, topic, mineOnly, favoritesOnly, favorites, profile.path],
   );
   const recentFormulas = recents.map(getFormula).filter((f): f is Formula => !!f);
-  const filtering = query.trim() !== '' || subject !== 'all' || topic !== 'all' || mineOnly || favoritesOnly;
-
+  const filtering = query.trim() !== '' || topic !== 'all' || mineOnly || favoritesOnly;
   const open = (f: Formula) => router.push({ pathname: '/study-tools/formula', params: { id: f.id } });
   const reset = () => {
     setQuery('');
@@ -93,89 +71,115 @@ export default function FormulaLibraryScreen() {
     setMineOnly(false);
     setFavoritesOnly(false);
   };
+  const count = (x: FormulaSubject) => FORMULAS.filter((f) => f.subject === x).length;
+  const groups = SUBJECT_ORDER.map((x) => ({ subject: x, items: results.filter((f) => f.subject === x) })).filter((g) => g.items.length > 0);
 
   return (
     <ToolScreen tool="formulas" title="Formula Library" subtitle={`${FORMULAS.length} formulas for your subjects`}>
-      <View className="gap-space-md px-gutter">
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search formulas, e.g. ohm" label="Search formulas" />
-        <Chips
-          label="Subjects"
-          value={subject}
-          onChange={(s) => {
-            setSubject(s);
-            setTopic('all');
-          }}
-          options={[{ id: 'all' as const, label: 'All' }, ...SUBJECT_ORDER.map((s) => ({ id: s, label: SUBJECT_LABEL[s] }))]}
-        />
-        {subject !== 'all' && topics.length > 1 ? <Chips label="Topics" value={topic} onChange={setTopic} options={[{ id: 'all', label: 'All topics' }, ...topics.map((t) => ({ id: t, label: t }))]} /> : null}
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <SearchBox value={query} onChangeText={setQuery} placeholder="Search formulas, e.g. ohm" accessibilityLabel="Search formulas" returnKeyType="search" autoCorrect={false} />
 
-        <View className="flex-row flex-wrap gap-2">
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: mineOnly }}
-            accessibilityLabel={`Only formulas for ${info.short}`}
-            onPress={() => setMineOnly((v) => !v)}
-            className="min-h-[40px] flex-row items-center gap-1.5 rounded-full px-3"
-            style={{ backgroundColor: mineOnly ? colors['primary-container'] : colors['surface-container-lowest'], boxShadow: mineOnly ? undefined : `0 2px 0 0 ${colors['outline-variant']}` }}
-          >
-            <Icon name="school" size={16} color={mineOnly ? colors['on-primary'] : colors['on-surface-variant']} />
-            <Text variant="label-md" weight="800" style={{ color: mineOnly ? colors['on-primary'] : colors['on-surface'] }}>
-              For {info.short}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: favoritesOnly }}
-            accessibilityLabel="Only my favourite formulas"
-            onPress={() => setFavoritesOnly((v) => !v)}
-            className="min-h-[40px] flex-row items-center gap-1.5 rounded-full px-3"
-            style={{ backgroundColor: favoritesOnly ? colors['primary-container'] : colors['surface-container-lowest'], boxShadow: favoritesOnly ? undefined : `0 2px 0 0 ${colors['outline-variant']}` }}
-          >
-            <Icon name="star" size={16} color={favoritesOnly ? colors['on-primary'] : game.yellow} />
-            <Text variant="label-md" weight="800" style={{ color: favoritesOnly ? colors['on-primary'] : colors['on-surface'] }}>
-              Favourites {favorites.length > 0 ? `(${favorites.length})` : ''}
-            </Text>
-          </Pressable>
-        </View>
-
-        {!filtering && recentFormulas.length > 0 ? (
-          <View className="gap-space-xs">
-            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-              Recently viewed
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 4 }} style={{ marginHorizontal: -16 }}>
-              <View className="w-2" />
-              {recentFormulas.map((f) => (
-                <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`Open ${f.name}`} onPress={() => open(f)} className="min-h-[44px] justify-center rounded-2xl bg-surface-container-lowest px-3" style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
-                  <Text variant="label-md" weight="800" numberOfLines={1} style={{ maxWidth: 180 }}>
-                    {f.name}
-                  </Text>
-                </Pressable>
-              ))}
-              <View className="w-2" />
-            </ScrollView>
-          </View>
+        {quest ? (
+          <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800" style={{ gap: 8 }}>
+            <Row gap={12}>
+              <ArtIcon name="alert-goal" size={48} />
+              <Col f1>
+                <T k="tag" color={p.goldInk}>
+                  Today’s quest · {questNow >= quest.target ? 'done' : `${questNow} of ${quest.target}`}
+                </T>
+                <T k="b" w="800">
+                  {quest.title}
+                </T>
+              </Col>
+              <KPill xp label="+5 XP" />
+            </Row>
+            <Bar thin tone="gold" value={(questNow / quest.target) * 100} />
+          </KCard>
         ) : null}
 
-        <Text variant="label-md" weight="800" accessibilityLiveRegion="polite" className="text-on-surface-variant">
-          {results.length} {results.length === 1 ? 'formula' : 'formulas'} · {seenFormulas.length} of {FORMULAS.length} read
-        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="toolbar" accessibilityLabel="Subject">
+          <Chip
+            label={`All · ${FORMULAS.length}`}
+            on={subject === 'all'}
+            onPress={() => {
+              setSubject('all');
+              setTopic('all');
+            }}
+          />
+          {SUBJECT_ORDER.map((x) => (
+            <Chip
+              key={x}
+              icon={SUBJECT_ICON[x]}
+              iconFill={false}
+              label={`${SUBJECT_LABEL[x]} · ${count(x)}`}
+              accessibilityLabel={SUBJECT_LABEL[x]}
+              on={subject === x}
+              onPress={() => {
+                setSubject(x);
+                setTopic('all');
+              }}
+            />
+          ))}
+          <Chip icon="school" iconFill={false} label={`For ${info.short}`} on={mineOnly} onPress={() => setMineOnly((v) => !v)} accessibilityLabel={`Only formulas for ${info.short}`} />
+          <Chip icon="bookmark" label={`Saved${favorites.length > 0 ? ` · ${favorites.length}` : ''}`} on={favoritesOnly} onPress={() => setFavoritesOnly((v) => !v)} accessibilityLabel="Only my favourite formulas" />
+        </ScrollView>
+        {subject !== 'all' && topics.length > 1 ? <Chips label="Topics" value={topic} onChange={setTopic} options={[{ id: 'all', label: 'All topics' }, ...topics.map((x) => ({ id: x, label: x }))]} /> : null}
+
+        {!filtering && recentFormulas.length > 0 ? (
+          <Col gap={8}>
+            <Sect
+              title="Recently Viewed"
+              right={
+                <T k="tag" color={p.sub}>
+                  {seenFormulas.length} of {FORMULAS.length} read
+                </T>
+              }
+            />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 6 }}>
+              {recentFormulas.map((f) => (
+                <KCard key={f.id} tight onPress={() => open(f)} accessibilityRole="button" accessibilityLabel={`Open ${f.name}`} style={{ width: 176, gap: 4 }}>
+                  <T k="tag" color={tint(SUBJECT_TONE[f.subject]).fg}>
+                    {SUBJECT_LABEL[f.subject]}
+                  </T>
+                  <T k="lbl" numberOfLines={1}>
+                    {f.name}
+                  </T>
+                  <View pointerEvents="none">
+                    <MathView markup={f.equation} size={13} color={p.sub} />
+                  </View>
+                </KCard>
+              ))}
+            </ScrollView>
+          </Col>
+        ) : null}
 
         {results.length === 0 ? (
           <EmptyState
-            icon={favoritesOnly && favorites.length === 0 ? 'star' : 'search_off'}
-            title={favoritesOnly && favorites.length === 0 ? 'No favourites yet' : 'No formulas found'}
-            body={favoritesOnly && favorites.length === 0 ? 'Tap the star on a formula to keep it here.' : 'Try a different word, or remove a filter.'}
-            action={<TactileButton label="Clear filters" tone="soft" size="sm" onPress={reset} />}
+            icon={favoritesOnly && favorites.length === 0 ? 'bookmark' : 'search_off'}
+            title={favoritesOnly && favorites.length === 0 ? 'Nothing saved yet' : 'No formulas found'}
+            body={favoritesOnly && favorites.length === 0 ? 'Tap the bookmark on a formula to keep it here.' : 'Try a different word, or remove a filter.'}
+            action={<Btn sm tone="soft" label="Clear filters" onPress={reset} />}
           />
         ) : (
-          <View className="gap-space-sm">
-            {results.map((f) => (
-              <FormulaRow key={f.id} formula={f} favorite={favorites.includes(f.id)} seen={seenFormulas.includes(f.id)} onOpen={() => open(f)} onToggle={() => toggleFavorite(f.id)} />
-            ))}
-          </View>
+          groups.map((g) => (
+            <Col key={g.subject} gap={8}>
+              <Sect
+                title={SUBJECT_LABEL[g.subject]}
+                right={
+                  <T k="tag" color={p.sub}>
+                    {g.items.filter((f) => seenFormulas.includes(f.id)).length} of {g.items.length} read
+                  </T>
+                }
+              />
+              <List>
+                {g.items.map((f, i) => (
+                  <FormulaRow key={f.id} formula={f} seen={seenFormulas.includes(f.id)} last={i === g.items.length - 1} onOpen={() => open(f)} />
+                ))}
+              </List>
+            </Col>
+          ))
         )}
-      </View>
+      </Col>
     </ToolScreen>
   );
 }

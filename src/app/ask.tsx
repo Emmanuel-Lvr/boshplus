@@ -1,22 +1,23 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
+import { images } from '@/assets';
+import { getSubject } from '@/academic';
 
 import { Screen } from '@/components/layout/Screen';
 import { BackBar } from '@/components/community/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { Btn, Chip, Col, Field, K, KCard, Ms, Note, Rise, Row, T, kp } from '@/components/kit';
 import { communityApi, messageOf } from '@/community/api';
 import { useForumSignal } from '@/community/signal';
-import { topicChoices } from '@/community/topics';
+import { GENERAL, PAPERS, topicChoices } from '@/community/topics';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useT, type StringKey } from '@/i18n';
 import { ensureAiConsent } from '@/lib/consent';
 import { offerPushAfterAsking } from '@/push';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { useUserStore } from '@/store/user';
-import { colors, FONT_SCALE_CAP, glass } from '@/theme';
+import { glass } from '@/theme';
 
 const TITLE_MIN = 5;
 const TITLE_MAX = 140;
@@ -24,7 +25,6 @@ const BODY_MAX = 2000;
 
 const RULES: StringKey[] = ['ask.rule1', 'ask.rule2', 'ask.rule3'];
 
-const INPUT_FONT = { fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 21 } as const;
 
 export default function AskScreen() {
   const router = useRouter();
@@ -66,56 +66,52 @@ export default function AskScreen() {
     }
   }
 
+  const p = kp();
+  const iconOf = (id: string) => (id === GENERAL ? 'forum' : id === PAPERS ? 'description' : getSubject(id)?.icon);
   return (
     <Screen
       tabBar={false}
       headerPadding={8}
-      header={<BackBar title={t('ask.title')} />}
+      header={<BackBar close title={t('ask.title')} />}
       footerOffset={keyboard}
       footerBlur
       footerBackground={glass(0.85)}
       footer={
-        <View className="px-space-md pb-3 pt-3">
-          <TactileButton label={busy ? t('ask.checking') : t('ask.post')} disabled={!canPost} onPress={() => void submit()} trailingIcon={busy ? undefined : 'send'} />
+        <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+          <Btn tone={canPost ? 'primary' : 'off'} label={busy ? t('ask.checking') : t('ask.post')} disabled={!canPost} onPress={() => void submit()} />
         </View>
       }
     >
-      <View className="gap-space-md px-gutter pb-space-md pt-space-md">
-        <View className="gap-2">
-          <Text variant="label-md" className="text-on-surface-variant">
-            {t('ask.topic')}
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            {topics.map((t) => {
-              const on = topic === t.id;
-              return (
-                <Pressable
-                  key={t.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setTopic(t.id)}
-                  className="h-9 justify-center rounded-full px-3.5"
-                  style={{ backgroundColor: on ? colors['primary-container'] : colors['surface-container-low'] }}
-                >
-                  <Text variant="label-md" style={{ color: on ? colors['on-primary-container'] : colors['on-surface'] }}>
-                    {t.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 16 }}>
+        <Rise>
+          <Row gap={12}>
+            <Image source={images.thinking} contentFit="contain" style={{ width: 112, height: 70 }} accessibilityIgnoresInvertColors />
+            <Col gap={2} f1>
+              <T w="800">{t('ask.introTitle')}</T>
+              <T k="sm" color={p.sub}>
+                {t('ask.introBody')}
+              </T>
+            </Col>
+          </Row>
+        </Rise>
 
-        <View className="gap-2">
-          <View className="flex-row items-end justify-between">
-            <Text variant="label-md" className="text-on-surface-variant">
-              {t('ask.question')}
-            </Text>
-            <Text variant="label-sm" className="text-outline">
-              {title.length}/{TITLE_MAX}
-            </Text>
-          </View>
-          <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+        <Col gap={8}>
+          <T k="lbl">{t('ask.topic')}</T>
+          <Row gap={8} wrap accessibilityRole="radiogroup" accessibilityLabel={t('ask.topic')}>
+            {topics.map((tp) => (
+              <Chip key={tp.id} label={tp.label} icon={iconOf(tp.id)} on={topic === tp.id} onPress={() => setTopic(tp.id)} />
+            ))}
+          </Row>
+        </Col>
+
+        <Col gap={8}>
+          <Row between>
+            <T k="lbl">{t('ask.question')}</T>
+            <T k="tag" color={p.sub}>
+              {title.length} / {TITLE_MAX}
+            </T>
+          </Row>
+          <Field
             value={title}
             onChangeText={(text) => {
               setTitle(text);
@@ -124,23 +120,19 @@ export default function AskScreen() {
             maxLength={TITLE_MAX}
             multiline
             editable={!busy}
+            accessibilityLabel={t('ask.question')}
             placeholder={t('ask.questionPlaceholder')}
-            placeholderTextColor={colors.outline}
-            className="rounded-xl bg-surface-container-lowest px-3.5 py-3 text-on-surface"
-            style={{ ...INPUT_FONT, minHeight: 56, boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
           />
-        </View>
+        </Col>
 
-        <View className="gap-2">
-          <View className="flex-row items-end justify-between">
-            <Text variant="label-md" className="text-on-surface-variant">
-              {t('ask.details')}
-            </Text>
-            <Text variant="label-sm" className="text-outline">
-              {body.length}/{BODY_MAX}
-            </Text>
-          </View>
-          <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+        <Col gap={8}>
+          <Row between>
+            <T k="lbl">{t('ask.details')}</T>
+            <T k="tag" color={p.sub}>
+              {body.length} / {BODY_MAX}
+            </T>
+          </Row>
+          <Field
             value={body}
             onChangeText={(text) => {
               setBody(text);
@@ -149,39 +141,41 @@ export default function AskScreen() {
             maxLength={BODY_MAX}
             multiline
             editable={!busy}
+            accessibilityLabel={t('ask.details')}
             placeholder={t('ask.detailsPlaceholder')}
-            placeholderTextColor={colors.outline}
-            textAlignVertical="top"
-            className="rounded-xl bg-surface-container-lowest px-3.5 py-3 text-on-surface"
-            style={{ ...INPUT_FONT, minHeight: 140, boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
+            style={{ minHeight: 120 }}
           />
-        </View>
+        </Col>
 
         {problem ? (
-          <View className="flex-row items-start gap-2 rounded-xl bg-error-container px-3 py-2.5">
-            <Icon name={problem.blocked ? 'report' : 'info'} size={20} color={colors['on-error-container']} />
-            <Text variant="body-sm" className="flex-1 text-on-error-container">
-              {problem.message}
-            </Text>
-          </View>
+          <Note icon={problem.blocked ? 'report' : 'info'} iconColor={K.rose}>
+            {problem.message}
+          </Note>
         ) : null}
 
-        <View className="gap-1.5 rounded-xl bg-surface-container-low p-space-sm">
-          <View className="flex-row items-center gap-1.5">
-            <Icon name="lock" size={16} color={colors.primary} />
-            <Text variant="label-md" className="text-primary">
-              {t('ask.safeTitle')}
-            </Text>
-          </View>
-          {RULES.map((rule) => (
-            <Text key={rule} variant="body-sm" className="text-on-surface-variant">
-              • {t(rule)}
-            </Text>
-          ))}
-          <Text variant="body-sm" className="mt-0.5 text-on-surface-variant">
-            {t('ask.safeNote')}
-          </Text>
-        </View>
+        <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => router.push('/tutor')} accessibilityRole="button" accessibilityLabel={t('ask.tutorTitle')}>
+          <Row gap={12}>
+            <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+            <Col f1>
+              <T w="800" color={p.violetInk}>
+                {t('ask.tutorTitle')}
+              </T>
+              <T k="sm" color={p.sub}>
+                {t('ask.tutorBody')}
+              </T>
+            </Col>
+            <Ms name="arrow_forward" color={p.violetInk} />
+          </Row>
+        </KCard>
+
+        <Note icon="shield" iconColor={p.primary}>
+          <T k="sm" color={p.sub} style={{ flex: 1 }}>
+            <T k="sm" w="800">
+              {t('ask.safeTitle')}.
+            </T>{' '}
+            {RULES.map((r) => t(r)).join(' ')} {t('ask.safeNote')}
+          </T>
+        </Note>
       </View>
     </Screen>
   );

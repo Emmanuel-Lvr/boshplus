@@ -1,15 +1,12 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, TextInput, View } from 'react-native';
-import Svg, { Circle, G } from 'react-native-svg';
+import { Platform, Pressable, ScrollView, TextInput } from 'react-native';
 
 import { images } from '@/assets';
 import { ListenButton } from '@/components/game/ListenButton';
+import { Btn, Chip, Col, Grid, IconBtn, Ico, K, KCard, KPill, LinkBtn, List, Ms, Note, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { Chips, CopyButton, ErrorNote, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { Pulse } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
 import { useListen } from '@/hooks/use-listen';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
@@ -20,109 +17,35 @@ import { formatNumber } from '@/studytools/math/format';
 import { useStudyToolsStore } from '@/studytools/store';
 import { UNIT_CATEGORIES, type Quantity, type Unit } from '@/studytools/units/data';
 import { convert, findQuantity, formulaLine, getCategory, getUnit, parseQuantity, resultText, sameConversion, type ConversionRecord } from '@/studytools/units/convert';
-import { colors, FONT_SCALE_CAP, game } from '@/theme';
+import { FONT_SCALE_CAP } from '@/theme';
 
 const unitLabel = (u: Unit) => `${u.symbol}${u.note ? ` (${u.note})` : ''}`;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const unitTitle = (u: Unit) => `${capital(u.name)}${u.note ? ` (${u.note})` : ''} (${u.symbol})`;
 
-/** A ring that fills as a quest or a collection does. */
-function ProgressRing({ pct, size = 44 }: { pct: number; size?: number }) {
-  const r = 14;
-  const circumference = 2 * Math.PI * r;
-  const clamped = Math.max(0, Math.min(100, pct));
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={`${Math.round(clamped)} percent`}>
-      <Svg width={size} height={size} viewBox="0 0 36 36">
-        <G rotation="-90" origin="18, 18">
-          <Circle cx={18} cy={18} r={r} stroke={colors['surface-container-high']} strokeWidth={3.5} fill="none" />
-          <Circle cx={18} cy={18} r={r} stroke={game.yellow} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${circumference}`} strokeDashoffset={circumference * (1 - clamped / 100)} />
-        </G>
-      </Svg>
-      <View style={{ position: 'absolute' }}>
-        <Text variant="label-sm" weight="900" style={{ fontSize: 10.5 }}>
-          {Math.round(clamped)}%
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-/** The small "Kilometre (km)" button above a value: it opens the list of units to pick from. */
-function UnitButton({ label, unit, open, onPress }: { label: string; unit: Unit; open: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${unit.name}${unit.note ? ` (${unit.note})` : ''}. Tap to change.`}
-      accessibilityState={{ expanded: open }}
-      onPress={() => {
-        haptic.tap();
-        onPress();
-      }}
-      className="min-h-[34px] max-w-[62%] flex-row items-center gap-1 rounded-lg px-2.5 py-1"
-      style={{ backgroundColor: colors['surface-container'], boxShadow: `0 2px 0 0 ${open ? colors.primary : colors['outline-variant']}` }}
-    >
-      <Text variant="label-sm" weight="900" numberOfLines={1} className="shrink">
-        {unitTitle(unit)}
-      </Text>
-      <Icon name={open ? 'expand_less' : 'expand_more'} size={16} color={colors['on-surface-variant']} />
-    </Pressable>
-  );
-}
-
-/** The list of units of a quantity, shown under the row that asked for it. */
+/** The units of a quantity to choose from, shown under the unit button that opened them. */
 function UnitChoices({ quantity, value, onChange }: { quantity: Quantity; value: string; onChange: (id: string) => void }) {
   return (
-    <View className="flex-row flex-wrap gap-2 rounded-xl bg-surface-container-low p-2">
-      {quantity.units.map((u) => {
-        const selected = u.id === value;
-        return (
-          <Pressable
-            key={u.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${u.name}${u.note ? ` (${u.note})` : ''}`}
-            accessibilityState={{ selected }}
-            onPress={() => {
-              haptic.select();
-              onChange(u.id);
-            }}
-            className="min-h-[40px] items-center justify-center rounded-full px-3"
-            style={{ backgroundColor: selected ? colors['primary-container'] : colors['surface-container-lowest'] }}
-          >
-            <Text variant="label-md" weight="800" style={{ color: selected ? colors['on-primary'] : colors['on-surface'] }}>
-              {unitLabel(u)}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Row gap={8} wrap>
+      {quantity.units.map((u) => (
+        <Chip
+          key={u.id}
+          label={unitLabel(u)}
+          on={u.id === value}
+          accessibilityLabel={unitTitle(u)}
+          onPress={() => {
+            haptic.select();
+            onChange(u.id);
+          }}
+        />
+      ))}
+    </Row>
   );
 }
 
-function SectionHeader({ icon, title, right, onRight }: { icon?: string; title: string; right?: string; onRight?: () => void }) {
-  return (
-    <View className="flex-row items-center justify-between px-1">
-      <View className="flex-row items-center gap-1">
-        {icon ? <Icon name={icon} size={16} color={colors['on-surface-variant']} /> : null}
-        <Text variant="label-sm" weight="800" accessibilityRole="header" className="uppercase tracking-wider text-on-surface-variant">
-          {title}
-        </Text>
-      </View>
-      {right ? (
-        onRight ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={right} onPress={onRight} hitSlop={8}>
-            <Text variant="label-sm" weight="800" className="text-on-surface-variant">
-              {right}
-            </Text>
-          </Pressable>
-        ) : (
-          <Text variant="label-sm" weight="800" className="text-primary">
-            {right}
-          </Text>
-        )
-      ) : null}
-    </View>
-  );
+/** The unit beside a value: a chip that opens the list of units. */
+function UnitButton({ label, unit, open, onPress }: { label: string; unit: Unit; open: boolean; onPress: () => void }) {
+  return <Chip label={unit.symbol} icon={open ? 'expand_less' : 'expand_more'} iconFill={false} on={open} onPress={onPress} accessibilityLabel={`${label} unit: ${unit.name}. Change`} />;
 }
 
 export default function UnitConverterScreen() {
@@ -252,322 +175,255 @@ export default function UnitConverterScreen() {
   const day = dayFor(lab, today);
   const quest = questsFor(today).find((q) => q.id === 'convert');
   const questNow = quest ? questCount(day, quest) : 0;
-  const bannerPct = quest ? (questNow / quest.target) * 100 : (tried.length / UNIT_CATEGORIES.length) * 100;
   const xpLeft = day.xp < DAILY_ACTION_XP_CAP;
 
   const pickerFor = (which: 'from' | 'to') => (picker === which ? null : which);
 
+  const p = kp();
+  const questDoneNow = quest ? questNow >= quest.target : false;
+  const big = { fontWeight: '900' as const, fontSize: 32, lineHeight: 38 };
   return (
     <ToolScreen tool="unit-converter" title="Unit Converter" subtitle="Scientific and everyday units">
-      <View className="gap-space-md px-gutter">
-        {/* The quest, as the design's banner: Ollie, what is asked, and a ring that fills */}
-        <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-3" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-surface-container">
-              <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityLabel="Ollie" />
-            </View>
-            <View className="min-w-0 flex-1">
-              <View className="flex-row flex-wrap items-center gap-1.5">
-                <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: game.yellow }}>
-                  <Text variant="label-sm" weight="900" className="uppercase tracking-wider" style={{ color: game.ink, fontSize: 10 }}>
-                    {quest ? "Today's quest" : 'Collection'}
-                  </Text>
-                </View>
-                <Text variant="label-sm" weight="900" className="text-primary">
-                  {xpLeft ? `+${ACTION_XP.convert} XP each` : 'XP maxed today'}
-                </Text>
-              </View>
-              <Text variant="body-sm" weight="600" numberOfLines={1} className="mt-0.5">
-                {quest ? (
-                  <>
-                    {quest.title} <Text variant="body-sm" weight="800" className="text-primary">({questNow}/{quest.target} done)</Text>
-                  </>
-                ) : (
-                  <>
-                    {tried.length} of {UNIT_CATEGORIES.length} unit types tried
-                  </>
-                )}
-              </Text>
-            </View>
-          </View>
-          <ProgressRing pct={bannerPct} />
-        </View>
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800">
+          <Row gap={12}>
+            <Ico icon={quest ? 'flag' : 'collections_bookmark'} fill="gold" />
+            <Col f1>
+              <T k="tag" color={p.goldInk}>
+                {quest ? `Today’s quest${questDoneNow ? ' · done' : ` · ${questNow} of ${quest.target}`}` : 'Collection'}
+              </T>
+              <T k="b" w="800" numberOfLines={1}>
+                {quest ? quest.title : `${tried.length} of ${UNIT_CATEGORIES.length} unit types tried`}
+              </T>
+            </Col>
+            {xpLeft ? <KPill xp label={`+${ACTION_XP.convert} XP`} /> : <KPill tone="grey" label="XP maxed" />}
+          </Row>
+        </KCard>
 
-        {/* Categories */}
-        <View className="gap-1">
-          <SectionHeader title="Unit types" right={`${UNIT_CATEGORIES.length} categories`} />
-          <Chips label="Conversion categories" value={categoryId} onChange={chooseCategory} options={UNIT_CATEGORIES.map((c) => ({ id: c.id, label: `${tried.includes(c.id) ? '✓ ' : ''}${c.name}` }))} />
-        </View>
+        <Col gap={8}>
+          <T k="lbl">Unit types</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="toolbar" accessibilityLabel="Unit types">
+            {UNIT_CATEGORIES.map((c) => (
+              <Chip key={c.id} label={c.name} icon={tried.includes(c.id) && c.id !== categoryId ? 'check' : c.icon} iconFill={false} on={c.id === categoryId} onPress={() => chooseCategory(c.id)} />
+            ))}
+          </ScrollView>
+          {category.quantities.length > 1 ? <Chips label="Electrical quantity" value={quantity.id} onChange={chooseQuantity} options={category.quantities.map((q) => ({ id: q.id, label: q.name }))} /> : null}
+        </Col>
 
-        {category.quantities.length > 1 ? <Chips label="Electrical quantity" value={quantity.id} onChange={chooseQuantity} options={category.quantities.map((q) => ({ id: q.id, label: q.name }))} /> : null}
-
-        {/* The big conversion card */}
-        <View className="gap-2 rounded-2xl bg-surface-container-lowest p-4" style={{ boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}>
-          <View className="flex-row items-center justify-between gap-2">
-            <View className="flex-row items-center gap-1">
-              <View className="h-2 w-2 rounded-full bg-primary" />
-              <Text variant="label-sm" weight="900" className="uppercase tracking-wider text-on-surface-variant">
-                From
-              </Text>
-            </View>
-            <UnitButton label="From" unit={fromUnit} open={picker === 'from'} onPress={() => setPicker(pickerFor('from'))} />
-          </View>
-          {picker === 'from' ? <UnitChoices quantity={quantity} value={from} onChange={(id) => { setFrom(id); setPicker(null); }} /> : null}
-
-          <View className="flex-row items-center gap-2 rounded-xl bg-surface-container-low px-3.5 py-2">
-            <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-              value={input}
-              onChangeText={(v) => setInput(v.replace(/[^0-9eE.,+\-\s]/g, ''))}
-              placeholder="0"
-              placeholderTextColor={colors.outline}
-              accessibilityLabel={`Value in ${fromUnit.name}`}
-              keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'decimal-pad'}
-              autoCorrect={false}
-              spellCheck={false}
-              maxLength={40}
-              className="min-w-0 flex-1 py-1 text-on-surface"
-              style={{ fontFamily: 'NunitoSans_900Black', fontSize: 38, lineHeight: 46 }}
-            />
-            {input.length > 0 ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Clear the value" onPress={() => setInput('')} hitSlop={8} className="h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: colors['surface-container-highest'] }}>
-                <Icon name="backspace" size={18} color={colors['on-surface-variant']} />
-              </Pressable>
+        <Col>
+          <KCard style={{ gap: 8 }}>
+            <T k="tag" color={p.sub}>
+              From
+            </T>
+            <Row gap={12}>
+              <TextInput
+                maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+                value={input}
+                onChangeText={(v) => setInput(v.replace(/[^0-9eE.,+\-\s]/g, ''))}
+                placeholder="0"
+                placeholderTextColor={p.mute}
+                accessibilityLabel={`Value in ${fromUnit.name}`}
+                keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'decimal-pad'}
+                autoCorrect={false}
+                spellCheck={false}
+                maxLength={40}
+                style={[big, { flex: 1, minWidth: 0, color: p.text, padding: 0, fontFamily: 'NunitoSans_900Black' }]}
+              />
+              {input.length > 0 ? <IconBtn icon="backspace" label="Clear the value" color={p.mute} onPress={() => setInput('')} /> : null}
+              <UnitButton label="From" unit={fromUnit} open={picker === 'from'} onPress={() => setPicker(pickerFor('from'))} />
+            </Row>
+            <T k="sm" color={p.sub}>
+              {fromUnit.name}
+              {fromUnit.note ? ` (${fromUnit.note})` : ''}
+            </T>
+            {picker === 'from' ? (
+              <UnitChoices
+                quantity={quantity}
+                value={from}
+                onChange={(id) => {
+                  setFrom(id);
+                  setPicker(null);
+                }}
+              />
             ) : null}
-          </View>
-          {input.trim() !== '' && !parsed.ok ? <ErrorNote>{parsed.error}</ErrorNote> : null}
-          {input.trim() === '' ? (
-            <Text variant="body-sm" className="text-on-surface-variant">
-              Enter a number to convert.
-            </Text>
-          ) : null}
+            {input.trim() !== '' && !parsed.ok ? <ErrorNote>{parsed.error}</ErrorNote> : null}
+            {input.trim() === '' ? (
+              <T k="sm" color={p.sub}>
+                Enter a number to convert.
+              </T>
+            ) : null}
+          </KCard>
 
-          {/* The swap button sits on a line between the two halves, with the XP it pays beside it */}
-          <View className="my-1 items-center justify-center py-1">
-            <View className="absolute h-0.5 w-full" style={{ backgroundColor: colors['surface-container-high'] }} />
-            <View className="flex-row items-center gap-2">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Swap the two units"
-                onPress={swap}
-                className="h-12 w-12 items-center justify-center rounded-full"
-                style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}
-              >
-                <Icon name="swap_vert" size={26} color="#ffffff" />
-              </Pressable>
-              {xpLeft ? (
-                <Pulse>
-                  <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: game.yellow, boxShadow: `0 2px 0 0 ${game['yellow-edge']}` }}>
-                    <Text variant="label-sm" weight="900" style={{ color: game.ink }}>
-                      +{ACTION_XP.convert} XP
-                    </Text>
-                  </View>
-                </Pulse>
-              ) : null}
-            </View>
-          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Swap the two units" onPress={swap} style={{ alignSelf: 'center', width: 44, height: 44, borderRadius: 999, marginVertical: -10, zIndex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: K.blue, boxShadow: `0 3px 0 0 ${K.blueEdge}` }}>
+            <Ms name="swap_vert" color="#fff" />
+          </Pressable>
 
-          <View className="flex-row items-center justify-between gap-2">
-            <View className="flex-row items-center gap-1">
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: game.yellow }} />
-              <Text variant="label-sm" weight="900" className="uppercase tracking-wider text-on-surface-variant">
-                To (result)
-              </Text>
-            </View>
-            <UnitButton label="To" unit={toUnit} open={picker === 'to'} onPress={() => setPicker(pickerFor('to'))} />
-          </View>
-          {picker === 'to' ? <UnitChoices quantity={quantity} value={to} onChange={(id) => { setTo(id); setPicker(null); }} /> : null}
-
-          {converted && !converted.ok ? (
-            <ErrorNote>{converted.error}</ErrorNote>
-          ) : (
-            <>
-              <View className="flex-row items-center justify-between gap-2 rounded-xl bg-surface-container-low px-3.5 py-2.5">
-                <Text variant="display-hero" weight="900" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} accessibilityLiveRegion="polite" selectable className="min-w-0 flex-1" style={{ fontSize: 38, lineHeight: 46, color: converted?.ok ? colors.primary : colors.outline }}>
+          <KCard sel style={{ gap: 8 }}>
+            <T k="tag" color={p.primary}>
+              To
+            </T>
+            {converted && !converted.ok ? (
+              <ErrorNote>{converted.error}</ErrorNote>
+            ) : (
+              <Row gap={12}>
+                <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} accessibilityLiveRegion="polite" selectable color={converted?.ok ? p.primary : p.mute} style={[big, { flex: 1, minWidth: 0 }]}>
                   {resultNumber}
-                </Text>
-                {/* The leading space keeps "74.5645 mi" reading as one result for screen readers and copy */}
-                <Text variant="headline-sm" weight="800" className="text-on-surface-variant">
-                  {converted?.ok ? ` ${toUnit.symbol}` : ''}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-2 rounded-xl bg-surface-container p-2.5">
-                <Text variant="label-md" weight="900" className="text-primary">
-                  ƒx
-                </Text>
-                <Text variant="body-sm" numberOfLines={2} className="min-w-0 flex-1 text-on-surface-variant">
-                  {formulaLine(quantity, from, to) || ' '}
-                </Text>
-              </View>
-            </>
-          )}
-
-          <View className="mt-2 flex-row items-center gap-2">
-            <View className="flex-1">
+                </T>
+                <UnitButton label="To" unit={toUnit} open={picker === 'to'} onPress={() => setPicker(pickerFor('to'))} />
+              </Row>
+            )}
+            <Row gap={8} between>
+              <T k="sm" color={p.sub} style={{ flex: 1 }}>
+                {toUnit.name}
+                {toUnit.note ? ` (${toUnit.note})` : ''}
+              </T>
               <CopyButton text={copyText} label="Copy result" disabled={!converted?.ok} />
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={isFavorite ? 'Remove this conversion from saved' : 'Save this conversion'}
-              accessibilityState={{ selected: isFavorite }}
-              onPress={() => {
-                haptic.select();
-                toggleFavorite(record);
-              }}
-              className="min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-surface-container"
-            >
-              <Icon name="star" size={18} color={isFavorite ? game.yellow : colors['on-surface-variant']} />
-              <Text variant="label-md" weight="800">
-                {isFavorite ? 'Pinned' : 'Pin'}
-              </Text>
-            </Pressable>
-            <ListenButton
-              state={listen.state}
-              size={40}
-              onPress={() => converted?.ok && listen.toggle(`${input.trim()} ${fromUnit.name} is ${resultNumber} ${toUnit.name}`)}
-            />
-          </View>
-        </View>
+            </Row>
+            {picker === 'to' ? (
+              <UnitChoices
+                quantity={quantity}
+                value={to}
+                onChange={(id) => {
+                  setTo(id);
+                  setPicker(null);
+                }}
+              />
+            ) : null}
+          </KCard>
+        </Col>
 
-        {/* Quick target units */}
+        {converted?.ok && formulaLine(quantity, from, to) ? (
+          <Note icon="lightbulb">
+            <T k="sm" color={p.sub}>
+              <T k="sm" w="800" color={p.sub}>
+                How:{' '}
+              </T>
+              {formulaLine(quantity, from, to)}
+            </T>
+          </Note>
+        ) : null}
+
+        <Row gap={8}>
+          <Btn
+            sm
+            flex
+            tone={isFavorite ? 'gold' : 'soft'}
+            icon="push_pin"
+            label={isFavorite ? 'Pinned' : 'Pin'}
+            onPress={() => {
+              haptic.select();
+              toggleFavorite(record);
+            }}
+            accessibilityLabel={isFavorite ? 'Remove this conversion from saved' : 'Save this conversion'}
+          />
+          <ListenButton state={listen.state} size={44} onPress={() => converted?.ok && listen.toggle(`${input.trim()} ${fromUnit.name} is ${resultNumber} ${toUnit.name}`)} />
+        </Row>
+
         {converted?.ok && others.length > 0 ? (
-          <View className="gap-2">
-            <SectionHeader title="Quick target units" right="Tap to switch" />
-            <View className="flex-row flex-wrap gap-2.5">
-              {others.map((o) => (
-                <Pressable
+          <Col gap={8}>
+            <T k="lbl">Quick target units</T>
+            <Grid cols={3}>
+              {[{ unit: toUnit, text: out }, ...others.slice(0, 2)].map((o) => (
+                <KCard
                   key={o.unit.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Convert to ${o.unit.name}: ${o.text}`}
+                  tight
+                  sel={o.unit.id === to}
                   onPress={() => {
                     haptic.select();
                     setTo(o.unit.id);
                   }}
-                  className="gap-0.5 rounded-xl bg-surface-container-lowest p-3"
-                  style={{ width: '48.4%', boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Convert to ${o.unit.name}: ${o.text}`}
+                  style={{ alignItems: 'center' }}
                 >
-                  <Text variant="label-md" weight="900" numberOfLines={1}>
-                    {capital(o.unit.name)} ({o.unit.symbol})
-                  </Text>
-                  <Text variant="headline-sm" weight="800" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} className="text-primary">
-                    {o.text}
-                  </Text>
-                </Pressable>
+                  <T k="b" w="800" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                    {o.text.replace(new RegExp(`\\s*${o.unit.symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '')}
+                  </T>
+                  <T k="tag" color={p.sub} numberOfLines={1} style={{ textTransform: 'none' }}>
+                    {o.unit.symbol}
+                  </T>
+                </KCard>
               ))}
-            </View>
-          </View>
+            </Grid>
+          </Col>
         ) : null}
 
-        {/* Pinned conversions */}
         {favorites.length > 0 ? (
-          <View className="gap-2">
-            <SectionHeader icon="bookmark" title="Pinned exam conversions" right={`${favorites.length} saved`} />
-            <View className="gap-2.5 rounded-2xl bg-surface-container-lowest p-3" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
+          <Col gap={8}>
+            <Sect title="Pinned Exam Conversions" right={<Ms name="push_pin" fill color={p.goldInk} />} />
+            <List>
               {favorites.map((f, i) => {
                 const u = unitsOf(f);
                 const cat = getCategory(f.category);
                 return (
-                  <View key={`${f.category}-${f.quantity}-${f.from}-${f.to}-${i}`} className="flex-row items-center justify-between gap-2 rounded-xl bg-surface-container-low p-2">
-                    <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-                      <View className="h-8 w-8 items-center justify-center rounded-lg bg-surface-container">
-                        <Icon name={cat?.icon ?? 'swap_horiz'} size={18} color={colors.primary} />
-                      </View>
-                      <View className="min-w-0 flex-1">
-                        <Text variant="label-md" weight="800" numberOfLines={1}>
-                          {u.from ? capital(u.from.name) : f.from} → {u.to ? capital(u.to.name) : f.to}
-                        </Text>
-                        <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-                          {formulaLine(u.q, f.from, f.to)}
-                        </Text>
-                      </View>
-                    </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Use saved conversion ${describe(f)}`}
-                      onPress={() => apply(f)}
-                      className="h-8 items-center justify-center rounded-lg px-3"
-                      style={{ backgroundColor: colors['surface-container'], boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}
-                    >
-                      <Text variant="label-sm" weight="900" className="text-primary">
-                        Load
-                      </Text>
-                    </Pressable>
-                  </View>
+                  <RowI key={`${f.category}-${f.quantity}-${f.from}-${f.to}-${i}`} last={i === favorites.length - 1} onPress={() => apply(f)} accessibilityRole="button" accessibilityLabel={`Use pinned conversion ${describe(f)}`}>
+                    <Ico size="sm" icon={cat?.icon ?? 'swap_horiz'} tone="violet" iconFill={false} />
+                    <Col f1>
+                      <T k="b" w="800" numberOfLines={1}>
+                        {u.from?.symbol ?? f.from} to {u.to?.symbol ?? f.to}
+                      </T>
+                      <T k="sm" color={p.sub} numberOfLines={1}>
+                        {formulaLine(u.q, f.from, f.to)}
+                      </T>
+                    </Col>
+                    <Ms name="chevron_right" color={p.mute} />
+                  </RowI>
                 );
               })}
-            </View>
-          </View>
+            </List>
+          </Col>
         ) : null}
 
-        {/* Recent conversions */}
         {recents.length > 0 ? (
-          <View className="gap-2">
-            <SectionHeader icon="history" title="Recent conversions" right="Clear" onRight={clearRecents} />
-            <View className="gap-2 rounded-2xl bg-surface-container-lowest p-3" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-              {recents.slice(0, 5).map((r, i) => (
-                <View key={`${r.category}-${r.from}-${r.to}-${r.input}-${i}`} className="flex-row items-center justify-between gap-2 rounded-xl bg-surface-container-low p-2">
-                  <View className="min-w-0 flex-1">
-                    <Text variant="label-md" weight="900" numberOfLines={1}>
-                      {sentence(r)}
-                    </Text>
-                    <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-                      {getCategory(r.category)?.name ?? r.category}
-                    </Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Use recent conversion ${r.input} ${describe(r)}`}
-                    onPress={() => apply(r)}
-                    className="h-8 items-center justify-center rounded-lg px-3"
-                    style={{ backgroundColor: colors['primary-container'], boxShadow: `0 2px 0 0 ${colors.primary}` }}
-                  >
-                    <Text variant="label-sm" weight="900" style={{ color: colors['on-primary'] }}>
-                      Reuse
-                    </Text>
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          </View>
+          <Col gap={8}>
+            <Sect title="Recent Conversions" right={<LinkBtn label="Clear" onPress={clearRecents} />} />
+            <List>
+              {recents.slice(0, 5).map((r, i, list) => {
+                const pinned = favorites.some((f) => sameConversion(f, r));
+                return (
+                  <RowI key={`${r.category}-${r.from}-${r.to}-${r.input}-${i}`} last={i === list.length - 1}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Use recent conversion ${sentence(r)}`} onPress={() => apply(r)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+                      <T k="b" w="800" numberOfLines={1}>
+                        {sentence(r)}
+                      </T>
+                      <T k="sm" color={p.sub} numberOfLines={1}>
+                        {getCategory(r.category)?.name ?? r.category}
+                      </T>
+                    </Pressable>
+                    <IconBtn
+                      icon="push_pin"
+                      fill={pinned}
+                      color={pinned ? p.goldInk : p.mute}
+                      label={pinned ? 'Unpin this conversion' : 'Pin this conversion'}
+                      onPress={() => {
+                        haptic.select();
+                        toggleFavorite(r);
+                      }}
+                    />
+                  </RowI>
+                );
+              })}
+            </List>
+          </Col>
         ) : null}
 
-        {/* Practice and the tutor */}
-        <View className="gap-2.5">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Practice unit conversions"
-            onPress={() => router.push({ pathname: '/study-tools/trial', params: { units: '1' } })}
-            className="h-14 flex-row items-center justify-center gap-2 rounded-2xl"
-            style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}
-          >
-            <Icon name="bolt" size={22} color="#ffffff" />
-            <Text variant="label-lg" weight="900" style={{ color: '#ffffff' }}>
-              Practice unit conversions
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Ask Ollie why units matter in physics exams"
-            onPress={() => openTutorWith('Why do units matter in physics exams? Explain briefly, with one example of a mark lost by a wrong unit.')}
-            className="flex-row items-center justify-between rounded-2xl bg-surface-container-lowest p-3.5"
-            style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-          >
-            <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-              <View className="h-9 w-9 items-center justify-center overflow-hidden rounded-full" style={{ backgroundColor: game.yellow }}>
-                <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 32, height: 32 }} accessibilityLabel="Ollie" />
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text variant="label-md" weight="900">
-                  Ask Ollie Tutor
-                </Text>
-                <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-                  Why do units matter in physics exams?
-                </Text>
-              </View>
-            </View>
-            <Icon name="chevron_right" size={22} color={colors.primary} />
-          </Pressable>
-        </View>
-      </View>
+        <Btn tone="soft" icon="bolt" label="Practice unit conversions" onPress={() => router.push({ pathname: '/study-tools/trial', params: { units: '1' } })} />
+
+        <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => openTutorWith('Why do units matter in physics exams? Explain briefly, with one example of a mark lost by a wrong unit.')} accessibilityRole="button" accessibilityLabel="Ask Ollie why units matter in physics exams">
+          <Row gap={12}>
+            <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+            <Col f1>
+              <T k="b" w="800" color={p.violetInk}>
+                Ask Ollie Tutor
+              </T>
+              <T k="sm" color={p.sub}>
+                Why do units matter in physics exams?
+              </T>
+            </Col>
+            <Ms name="arrow_forward" color={p.violetInk} />
+          </Row>
+        </KCard>
+      </Col>
     </ToolScreen>
   );
 }

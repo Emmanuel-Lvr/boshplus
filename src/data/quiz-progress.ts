@@ -3,6 +3,8 @@
  * row are right, and what Ollie says about it. Kept out of the screen so they can be tested.
  */
 
+import type { SoundName } from '@/lib/sounds';
+
 export type SegmentState = 'correct' | 'wrong' | 'current' | 'todo';
 
 /** A strip with one segment per question is easy to read up to this many; longer papers keep a plain bar. */
@@ -18,6 +20,16 @@ export function segmentStates(results: readonly boolean[], total: number, showCu
 }
 
 /** How many of the latest answers in a row are right. */
+/** A run of right answers worth its own sound: 3 and 5 in a row, then every 5 more. */
+export const isComboRun = (run: number) => run === 3 || (run >= 5 && run % 5 === 0);
+
+/** The sound for a finished quiz or paper: every answer right, a pass (half marks or more), or under half. */
+export function resultSound(correct: number, total: number): SoundName {
+  if (total <= 0) return 'complete';
+  if (correct >= total) return 'perfect';
+  return correct * 2 >= total ? 'complete' : 'tryAgain';
+}
+
 export function runOfCorrect(results: readonly boolean[]): number {
   let run = 0;
   for (let i = results.length - 1; i >= 0 && results[i]; i -= 1) run += 1;

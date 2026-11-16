@@ -1,78 +1,55 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/ui/Icon';
-import { Rise } from '@/components/ui/motion';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { Btn, Foot, IconBtn, LinkBtn, Rise, Segs, T, kp, type SegState } from '@/components/kit';
 import { useT } from '@/i18n';
-import { colors } from '@/theme';
 
 /** How many intro screens come before "Hi, I'm Ollie". */
 export const INTRO_STEPS = 4;
 
-/** The step dots: a long pill for this step, light dots for the ones seen, faint dots for the ones to come. */
+/** Where the student is in the intro: one segment for each of the three steps after Welcome (Welcome itself has none). */
 export function StepDots({ step }: { step: number }) {
   const t = useT();
+  const items: SegState[] = Array.from({ length: INTRO_STEPS - 1 }, (_, i) => (i + 2 < step ? 'ok' : i + 2 === step ? 'on' : 'off'));
   return (
-    <View accessible accessibilityLabel={t('intro.step', { n: step, total: INTRO_STEPS })} className="flex-row items-center gap-1.5">
-      {Array.from({ length: INTRO_STEPS }, (_, i) => (
-        <View
-          key={i}
-          style={{
-            width: i === step - 1 ? 28 : 6,
-            height: 6,
-            borderRadius: 9999,
-            backgroundColor: i === step - 1 ? colors['primary-container'] : i < step - 1 ? colors['primary-fixed-dim'] : colors['surface-container-highest'],
-          }}
-        />
-      ))}
+    <View accessible accessibilityLabel={t('intro.step', { n: step, total: INTRO_STEPS })} style={{ flex: 1 }}>
+      <Segs items={items} />
     </View>
   );
 }
 
-/** Back arrow, the dots and Skip, for intro steps 2 to 4. */
+/** Back arrow, the step bar and Skip, for intro steps 2 to 4 (boards "Intro"). */
 export function IntroHeader({ step, onBack, onSkip }: { step: number; onBack: () => void; onSkip?: () => void }) {
   const t = useT();
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('intro.back')} onPress={onBack} className="h-11 w-11 items-center justify-center rounded-full">
-        <Icon name="arrow_back" size={24} color={colors['on-surface']} />
-      </Pressable>
+      <IconBtn icon="arrow_back" label={t('intro.back')} onPress={onBack} />
       <StepDots step={step} />
-      {onSkip ? (
-        <Pressable accessibilityRole="button" onPress={onSkip} className="h-11 items-end justify-center" style={{ minWidth: 44 }}>
-          <Text variant="label-md" weight="800" className="text-on-surface-variant">
-            {t('intro.skip')}
-          </Text>
-        </Pressable>
-      ) : (
-        <View style={{ width: 44, height: 44 }} />
-      )}
+      {onSkip ? <LinkBtn label={t('intro.skip')} onPress={onSkip} /> : <View style={{ width: 44, height: 44 }} />}
     </>
   );
 }
 
-/** A two-part title: the plain part, then the part in an accent colour. */
-export function IntroTitle({ title, accent, accentColor = colors.primary, size = 28 }: { title: string; accent?: string; accentColor?: string; size?: number }) {
-  const style = { fontSize: size, lineHeight: size + 6, letterSpacing: -0.5 };
+/** A two-part title: the plain part, then the part in an accent colour. 32 and up is the Welcome screen's centred title. */
+export function IntroTitle({ title, accent, accentColor, size = 28 }: { title: string; accent?: string; accentColor?: string; size?: number }) {
+  const big = size >= 32;
   return (
-    <Text variant="headline-lg" weight="900" accessibilityRole="header" className="text-center" style={style}>
+    <T k={big ? 'big' : 'h1'} accessibilityRole="header" center={big}>
       {title}
       {accent ? (
-        <Text variant="headline-lg" weight="900" style={{ ...style, color: accentColor }}>
-          {size >= 32 ? '\n' : ' '}
+        <T k={big ? 'big' : 'h1'} color={accentColor ?? kp().primary}>
+          {big ? '\n' : ' '}
           {accent}
-        </Text>
+        </T>
       ) : null}
-    </Text>
+    </T>
   );
 }
 
 /**
- * The frame every intro screen shares: a 44px top bar, the picture in the middle (it scrolls on a short phone rather
- * than squashing), the title and line under it, and one big button at the bottom.
+ * The frame every intro screen shares: a 56 pt top bar, the picture, the title and line under it, and one big button fixed
+ * to the bottom. The page scrolls on a short phone rather than squashing.
  */
 export function IntroShell({
   header,
@@ -83,10 +60,12 @@ export function IntroShell({
   cta,
   onCta,
   below,
+  center = false,
+  afterBody,
 }: {
   header: ReactNode;
   art: ReactNode;
-  /** Something between the picture and the title (the Welcome screen's dots). */
+  /** Something between the picture and the title. */
   aboveTitle?: ReactNode;
   title: ReactNode;
   body: string;
@@ -94,27 +73,35 @@ export function IntroShell({
   onCta: () => void;
   /** Under the button (the Welcome screen's log-in link). */
   below?: ReactNode;
+  /** Centre the title and line (the Welcome screen). */
+  center?: boolean;
+  /** Something under the title and line (the Welcome screen's exam pills). */
+  afterBody?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const p = kp();
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top + 8 }}>
-      <View className="h-11 flex-row items-center justify-between gap-space-sm px-gutter">{header}</View>
-      <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16 }}>
-        <View className="w-full max-w-md flex-1 items-center justify-center self-center py-space-md">{art}</View>
-        {aboveTitle ? <View className="mb-5 items-center">{aboveTitle}</View> : null}
+    <View style={{ flex: 1, backgroundColor: p.bg, paddingTop: insets.top }}>
+      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 12 }}>{header}</View>
+      <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingBottom: 16, gap: 16 }}>
+        <View style={{ width: '100%', maxWidth: 448, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', flexGrow: 1 }}>{art}</View>
+        {aboveTitle ? <View style={{ alignItems: 'center' }}>{aboveTitle}</View> : null}
         <Rise>
-          <View className="w-full max-w-md items-center gap-2.5 self-center px-space-sm pb-space-lg">
+          <View style={{ width: '100%', maxWidth: 448, alignSelf: 'center', gap: 8, alignItems: center ? 'center' : 'flex-start' }}>
             {title}
-            <Text variant="body-md" className="text-center text-on-surface-variant" style={{ maxWidth: 320, lineHeight: 22 }}>
+            <T k="blg" color={p.sub} center={center}>
               {body}
-            </Text>
+            </T>
+            {afterBody}
           </View>
         </Rise>
       </ScrollView>
-      <View className="w-full max-w-md gap-2.5 self-center px-gutter" style={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
-        <TactileButton label={cta} trailingIcon="arrow_forward" labelWeight="900" radius={16} onPress={onCta} />
-        {below}
-      </View>
+      <Foot style={{ borderTopWidth: center ? 0 : 1.5, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 4 }}>
+        <View style={{ width: '100%', maxWidth: 448, alignSelf: 'center', gap: 4 }}>
+          <Btn label={cta} trailingIcon="arrow_forward" onPress={onCta} />
+          {below}
+        </View>
+      </Foot>
     </View>
   );
 }

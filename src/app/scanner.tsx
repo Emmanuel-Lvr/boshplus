@@ -9,10 +9,9 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTim
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { images } from '@/assets';
-import { FlowHeader } from '@/components/layout/FlowHeader';
+import { Btn, Chip, Hdr } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { scanModes } from '@/data/scanner';
 import { useT } from '@/i18n';
@@ -24,7 +23,8 @@ import { TutorError } from '@/lib/tutor';
 import { useScanStore, type ScanItem } from '@/store/scan';
 import { colors, FONT_SCALE_CAP, glass, shadowSm } from '@/theme';
 
-const GLOW = 'rgba(61,90,254,0.6)';
+const GLOW = 'rgba(255,201,60,0.5)';
+const GOLD = '#FFC93C';
 
 function Bracket({ corner }: { corner: 'tl' | 'tr' | 'bl' | 'br' }) {
   const top = corner[0] === 't';
@@ -38,11 +38,11 @@ function Bracket({ corner }: { corner: 'tl' | 'tr' | 'bl' | 'br' }) {
         [left ? 'left' : 'right']: 0,
         width: 24,
         height: 24,
-        borderColor: colors['primary-container'],
-        borderTopWidth: top ? 3 : 0,
-        borderBottomWidth: top ? 0 : 3,
-        borderLeftWidth: left ? 3 : 0,
-        borderRightWidth: left ? 0 : 3,
+        borderColor: GOLD,
+        borderTopWidth: top ? 4 : 0,
+        borderBottomWidth: top ? 0 : 4,
+        borderLeftWidth: left ? 4 : 0,
+        borderRightWidth: left ? 0 : 4,
         borderTopLeftRadius: top && left ? 12 : 0,
         borderTopRightRadius: top && !left ? 12 : 0,
         borderBottomLeftRadius: !top && left ? 12 : 0,
@@ -64,10 +64,10 @@ function Laser({ travel }: { travel: number }) {
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 4, right: 4, top: 0, height: 2 }, anim]}>
       <LinearGradient
-        colors={['transparent', colors['primary-container'], 'transparent']}
+        colors={['transparent', GOLD, 'transparent']}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
-        style={{ flex: 1, borderRadius: 9999, boxShadow: '0 0 14px 4px rgba(61,90,254,0.85)' }}
+        style={{ flex: 1, borderRadius: 9999, boxShadow: '0 0 14px 4px rgba(255,201,60,0.6)' }}
       />
     </Animated.View>
   );
@@ -203,7 +203,8 @@ export default function ScannerScreen() {
   };
 
   return (
-    <Screen tabBar={false} headerPadding={8} header={<FlowHeader title={t('scan.title')} />} bottomPad={8}>
+    <Screen tabBar={false} bottomPad={8}>
+      <Hdr inset={false} title={t('scan.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} backIcon="close" />
       <View className="flex-row items-center justify-between px-space-md pb-space-sm pt-space-xs">
         <View className="flex-row items-center gap-space-xs rounded-full px-space-md py-1.5" style={{ backgroundColor: glass(0.9), boxShadow: shadowSm }}>
           <Icon name="auto_awesome" size={16} color={colors.secondary} />
@@ -284,25 +285,10 @@ export default function ScannerScreen() {
       </View>
 
       {/* Modes */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4, gap: 4 }}>
-        {scanModes.map((m) => {
-          const active = mode === m.id;
-          return (
-            <Pressable
-              key={m.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => setMode(m.id)}
-              className="h-9 flex-row items-center gap-1.5 rounded-full px-space-md"
-              style={{ backgroundColor: active ? colors.primary : colors['surface-container-high'], boxShadow: active ? shadowSm : undefined }}
-            >
-              <Icon name={m.icon} size={16} color={active ? colors['on-primary'] : colors['on-surface-variant']} />
-              <Text variant="label-md" weight={active ? '800' : '700'} style={{ color: active ? colors['on-primary'] : colors['on-surface-variant'] }}>
-                {t(`scan.mode.${m.id}` as 'scan.mode.single')}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4, gap: 8 }}>
+        {scanModes.map((m) => (
+          <Chip key={m.id} icon={m.icon} label={t(`scan.mode.${m.id}` as 'scan.mode.single')} on={mode === m.id} onPress={() => setMode(m.id)} />
+        ))}
       </ScrollView>
 
       {/* Controls */}
@@ -311,13 +297,10 @@ export default function ScannerScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Capture question" onPress={capture} disabled={busy} style={{ opacity: busy ? 0.6 : 1 }}>
           {({ pressed }) => (
             <View
-              className="h-20 w-20 items-center justify-center rounded-full bg-primary-container p-1"
-              style={{ transform: [{ translateY: pressed ? 4 : 0 }], boxShadow: pressed ? `0 2px 0 0 ${colors.primary}` : `0 6px 0 0 ${colors.primary}` }}
+              style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: colors['surface-container-lowest'], alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] }}
             >
-              <View className="h-full w-full items-center justify-center rounded-full bg-surface-container-lowest">
-                <View className="h-12 w-12 items-center justify-center rounded-full bg-primary">
-                  <Icon name="document_scanner" size={26} color={colors['on-primary']} />
-                </View>
+              <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="document_scanner" size={26} color="#14142B" />
               </View>
             </View>
           )}
@@ -382,18 +365,8 @@ export default function ScannerScreen() {
               </Text>
             </View>
           ) : null}
-          <TactileButton label={t('scan.solve')} radius={12} labelWeight="800" leadingIcon="auto_awesome" trailingIcon="arrow_forward" disabled={!text.trim()} onPress={() => toTutor()} />
-          <Pressable
-            accessibilityRole="button"
-            disabled={!text.trim()}
-            onPress={() => toTutor(`${t('scan.similarPrompt')}\n\n`)}
-            className="h-11 flex-row items-center justify-center gap-1.5 rounded-xl bg-surface-container-high"
-          >
-            <Icon name="cached" size={18} color={colors.primary} />
-            <Text variant="label-md" weight="700" className="text-primary">
-              {t('scan.similar')}
-            </Text>
-          </Pressable>
+          <Btn tone="violet" icon="auto_awesome" trailingIcon="arrow_forward" label={t('scan.solve')} disabled={!text.trim()} onPress={() => toTutor()} />
+          <Btn tone="soft" icon="cached" label={t('scan.similar')} disabled={!text.trim()} onPress={() => toTutor(`${t('scan.similarPrompt')}\n\n`)} />
         </View>
       ) : null}
     </Screen>

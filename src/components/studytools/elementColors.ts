@@ -47,3 +47,17 @@ export const ELEMENT_TINT: Record<ElementCategory, ElementTint> = {
   lanthanide: { bg: '#fefce8', lip: '#fef08a', num: '#854d0e', sym: '#422006', mass: '#a16207' },
   actinide: { bg: '#fdf4ff', lip: '#f5d0fe', num: '#86198f', sym: '#4a044e', mass: '#a21caf' },
 };
+
+/** The kit tone each family wears in the redesigned table and on the element pages. */
+export const ELEMENT_TONE: Record<ElementCategory, 'orange' | 'gold' | 'violet' | 'pink' | 'mint' | 'teal' | 'lime' | 'rose' | 'cyan' | 'blue'> = {
+  'alkali-metal': 'orange',
+  'alkaline-earth-metal': 'gold',
+  'transition-metal': 'blue',
+  'post-transition-metal': 'cyan',
+  metalloid: 'teal',
+  nonmetal: 'mint',
+  halogen: 'pink',
+  'noble-gas': 'violet',
+  lanthanide: 'lime',
+  actinide: 'rose',
+};

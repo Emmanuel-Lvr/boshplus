@@ -1,15 +1,14 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { images } from '@/assets';
+import { Col, Note, T, kp, type Tone } from '@/components/kit';
 import { ChoiceCard } from '@/components/onboarding/ChoiceCard';
-import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { OllieStrip, OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { levelStatuses, nextJourneyRoute } from '@/data/onboarding';
 import { useOnboardingStore } from '@/store/onboarding';
-import { colors } from '@/theme';
+import type { ArtName } from '@/components/ui/ArtIcon';
+
+const STATUS_TONES: Tone[] = ['blue', 'orange', 'mint', 'gold'];
 
 export default function LevelStatusScreen() {
   const router = useRouter();
@@ -23,60 +22,41 @@ export default function LevelStatusScreen() {
       canContinue={status !== null}
       onContinue={() => router.push(nextJourneyRoute('status', { family: 'gce', level: 'a', status }) as never)}
     >
-      <View className="mb-space-md flex-row items-center gap-space-sm rounded-xl bg-surface-container-low p-space-sm">
-        <View className="relative h-12 w-12 items-center justify-center rounded-full bg-primary-fixed">
-          <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 36, height: 36 }} />
-          <View className="absolute -right-1 -top-1 h-4 w-4 items-center justify-center rounded-full bg-secondary">
-            <Icon name="auto_awesome" size={10} color={colors['on-secondary']} />
-          </View>
+      <Col gap={14}>
+        <OllieStrip title="Hey there!" body="Let’s dial in your personalized track" />
+        <Col gap={6}>
+          <T k="h1" accessibilityRole="header">
+            Where are you right now?
+          </T>
+          <T k="b" color={kp().sub}>
+            We adapt your study plan whether you have months or weeks left.
+          </T>
+        </Col>
+
+        <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
+          {levelStatuses.map((st, n) => (
+            <ChoiceCard
+              key={st.id}
+              index={n}
+              selected={status === st.id}
+              onPress={() => {
+                setStatus(st.id);
+                earn('status');
+              }}
+              icon={st.icon}
+              art={`stage-${st.id}` as ArtName}
+              tone={STATUS_TONES[n % STATUS_TONES.length]}
+              title={st.title}
+              description={st.blurb}
+              xp="inline"
+            />
+          ))}
         </View>
-        <View className="min-w-0 flex-1">
-          <Text variant="label-md" weight="800" numberOfLines={1}>
-            Hey there!
-          </Text>
-          <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-            Let&apos;s dial in your personalized track
-          </Text>
-        </View>
-      </View>
 
-      <View className="mb-space-lg gap-1">
-        <Text variant="headline-md" className="tracking-tight">
-          Where are you right now?
-        </Text>
-        <Text variant="body-md" className="text-on-surface-variant">
-          We adapt your study plan whether you have months or weeks left.
-        </Text>
-      </View>
-
-      <View accessibilityRole="radiogroup" className="mb-space-lg gap-3.5">
-        {levelStatuses.map((s, n) => (
-          <ChoiceCard
-            key={s.id}
-            index={n}
-            selected={status === s.id}
-            onPress={() => {
-              setStatus(s.id);
-              earn('status');
-            }}
-            icon={s.icon}
-            title={s.title}
-            description={s.blurb}
-            tile={{ bg: s.tile, color: s.iconColor }}
-            xp="inline"
-          />
-        ))}
-      </View>
-
-      <View className="flex-row items-start gap-space-sm rounded-xl bg-surface-container-high/60 p-3.5">
-        <Icon name="lightbulb" size={22} color={colors.secondary} />
-        <Text variant="body-sm" weight="600" className="flex-1 leading-relaxed">
-          <Text variant="body-sm" weight="800">
-            No pressure:{' '}
-          </Text>
-          Ollie customizes your revision velocity and daily targets accordingly.
-        </Text>
-      </View>
+        <Note icon="favorite" iconColor={kp().violetInk}>
+          No pressure: Ollie customizes your revision velocity and daily targets accordingly.
+        </Note>
+      </Col>
     </OnboardingScreen>
   );
 }

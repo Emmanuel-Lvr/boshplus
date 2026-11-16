@@ -2,17 +2,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { ToolScreen } from '@/components/studytools/parts';
+import { Col, K, KCard, KPill, Ms, Rise, Row, Sect, T, kp } from '@/components/kit';
 import { AwardChips, StatBox, secondsText } from '@/components/rooms/QuizStage';
-import { SectionTitle, SkeletonList, StatePanel, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
-import { Icon } from '@/components/ui/Icon';
-import { Reveal } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
+import { SkeletonList, StatePanel, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
+import { ToolScreen } from '@/components/studytools/parts';
 import { useT } from '@/i18n';
 import { subjectName } from '@/rooms/quiz/bank';
 import { quizRoomApi } from '@/rooms/quiz/api';
 import type { GameDetail, GameQuestion } from '@/rooms/quiz/types';
-import { colors, game, isDark } from '@/theme';
 
 const LETTERS = 'ABCDEF';
 
@@ -41,37 +38,38 @@ export default function GameReview() {
 
   const s = detail?.settings;
   return (
-    <ToolScreen title={s?.name ?? t('qr.review')} tool="room" fallback="/study-tools/rooms/history">
-      <View className="gap-space-md px-gutter pb-space-xl">
+    <ToolScreen title={s?.name ?? t('qr.review')} subtitle={[s?.level ? levelLabel(s.level) : null, s?.subject ? subjectName(s.subject) : null, topicLabel(t, s?.topic ?? null)].filter(Boolean).join(' · ')} tool="room" fallback="/study-tools/rooms/history">
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
         {error && !detail ? (
           <StatePanel pose="offline" title={t('qr.cantLoad')} body={error} action={t('qr.tryAgain')} onAction={() => setKick((k) => k + 1)} />
         ) : !detail ? (
           <SkeletonList count={4} height={110} />
         ) : (
           <>
-            <Text variant="label-md" className="text-on-surface-variant">
-              {[s?.level ? levelLabel(s.level) : null, s?.subject ? subjectName(s.subject) : null, topicLabel(t, s?.topic ?? null)].filter(Boolean).join(' · ')}
-            </Text>
-            <View className="flex-row gap-2">
-              <StatBox value={`#${detail.you.rank}`} label={t('qr.rank')} />
-              <StatBox value={String(detail.you.score)} label={t('qr.points')} />
-              <StatBox value={`${detail.you.accuracy}%`} label={t('qr.accuracy')} />
-              <StatBox value={secondsText(detail.you.avgMs)} label={t('qr.average')} />
-            </View>
+            <Row gap={8}>
+              <StatBox tone="gold" value={`#${detail.you.rank}`} label={t('qr.rank')} />
+              <StatBox tone="blue" value={String(detail.you.score)} label={t('qr.points')} />
+              <StatBox tone="mint" value={`${detail.you.accuracy}%`} label={t('qr.accuracy')} />
+              <StatBox tone="violet" value={secondsText(detail.you.avgMs)} label={t('qr.average')} />
+            </Row>
             <AwardChips awards={detail.you.awards} />
 
-            <SectionTitle>{t('qr.rankJourney')}</SectionTitle>
-            <RankJourney questions={detail.questions} />
+            <Col gap={8}>
+              <Sect title={t('qr.rankJourney')} />
+              <RankJourney questions={detail.questions} />
+            </Col>
 
-            <SectionTitle>{t('qr.everyQuestion')}</SectionTitle>
-            {detail.questions.map((q, i) => (
-              <Reveal key={q.index} index={i}>
-                <QuestionReview q={q} />
-              </Reveal>
-            ))}
+            <Col gap={10}>
+              <Sect title={t('qr.everyQuestion')} />
+              {detail.questions.map((q, i) => (
+                <Rise key={q.index} delay={Math.min(i, 6) * 50}>
+                  <QuestionReview q={q} />
+                </Rise>
+              ))}
+            </Col>
           </>
         )}
-      </View>
+      </Col>
     </ToolScreen>
   );
 }
@@ -79,89 +77,76 @@ export default function GameReview() {
 /** The rank after each question, as a row of steps: up, down or the same. */
 function RankJourney({ questions }: { questions: GameQuestion[] }) {
   const t = useT();
+  const p = kp();
   const steps = questions.filter((q) => q.rank !== null);
   if (!steps.length) return null;
   return (
-    <View className="flex-row flex-wrap gap-2" accessibilityRole="list">
+    <Row gap={8} wrap accessibilityRole="list">
       {steps.map((q, i) => {
         const before = i > 0 ? steps[i - 1].rank : null;
         const up = before !== null && q.rank! < before;
         const down = before !== null && q.rank! > before;
         return (
-          <View
-            key={q.index}
-            accessible
-            accessibilityLabel={t('qr.rankAfter', { n: q.index + 1, rank: q.rank ?? 0 })}
-            className="min-w-[60px] items-center rounded-2xl px-2 py-1.5"
-            style={{ backgroundColor: q.rank === 1 ? '#FFF1C9' : colors['surface-container-lowest'], borderWidth: 1, borderColor: colors['outline-variant'] }}
-          >
-            <Text variant="label-md" className="text-on-surface-variant">
+          <View key={q.index} accessible accessibilityLabel={t('qr.rankAfter', { n: q.index + 1, rank: q.rank ?? 0 })} style={{ minWidth: 60, alignItems: 'center', borderRadius: 14, paddingHorizontal: 8, paddingVertical: 6, backgroundColor: q.rank === 1 ? p.goldBg : p.card, borderWidth: 1.5, borderColor: q.rank === 1 ? K.gold : p.line }}>
+            <T k="tag" color={p.sub}>
               {t('qr.qShort', { n: q.index + 1 })}
-            </Text>
-            <View className="flex-row items-center gap-0.5">
-              {q.rank === 1 ? <Icon name="crown" size={14} color={game['yellow-edge']} /> : null}
-              <Text variant="body-md" weight="900">
+            </T>
+            <Row gap={2}>
+              {q.rank === 1 ? <Ms name="crown" fill size={14} color={K.gold} /> : null}
+              <T k="b" w="900">
                 #{q.rank}
-              </Text>
-              {up ? <Icon name="arrow_upward" size={14} color={game['mint-edge']} /> : down ? <Icon name="arrow_downward" size={14} color={colors.error} /> : null}
-            </View>
+              </T>
+              {up ? <Ms name="arrow_upward" size={14} color={p.mintInk} /> : down ? <Ms name="arrow_downward" size={14} color={p.roseInk} /> : null}
+            </Row>
           </View>
         );
       })}
-    </View>
+    </Row>
   );
 }
 
 function QuestionReview({ q }: { q: GameQuestion }) {
   const t = useT();
+  const p = kp();
   const right = q.isCorrect === true;
+  const tone = !q.asked || q.choice === null ? 'grey' : right ? 'mint' : 'rose';
   return (
-    <View className="gap-2 rounded-3xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-      <View className="flex-row items-center gap-2">
-        <Icon name={!q.asked ? 'remove' : right ? 'check_circle' : q.choice === null ? 'schedule' : 'cancel'} size={22} color={!q.asked ? colors.outline : right ? game['mint-edge'] : q.choice === null ? colors.outline : game['rose-edge']} />
-        <Text variant="label-md" weight="900" className="flex-1 uppercase tracking-wider text-on-surface-variant">
-          {t('qr.questionN', { n: q.index + 1 })} · {!q.asked ? t('qr.notAsked') : right ? t('qr.correctLabel') : q.choice === null ? t('qr.notAnswered') : t('qr.incorrectLabel')}
-        </Text>
-        {q.asked ? (
-          <Text variant="label-md" weight="900">
-            +{q.points}
-          </Text>
-        ) : null}
-      </View>
-      <Text variant="body-lg" weight="800">
+    <KCard style={{ gap: 8 }}>
+      <Row gap={8}>
+        <KPill upper tone={tone} icon={!q.asked ? 'remove' : right ? 'check_circle' : q.choice === null ? 'schedule' : 'cancel'} label={!q.asked ? t('qr.notAsked') : right ? t('qr.correctLabel') : q.choice === null ? t('qr.notAnswered') : t('qr.incorrectLabel')} />
+        <T k="tag" color={p.sub} style={{ flex: 1 }}>
+          {t('qr.questionN', { n: q.index + 1 })}
+        </T>
+        {q.asked ? <KPill xp label={`+${q.points}`} /> : null}
+      </Row>
+      <T k="b" w="800" size={16} lh={22}>
         {q.prompt}
-      </Text>
+      </T>
       {q.options.map((o, i) => {
         const isRight = i === q.correct;
         const mine = i === q.choice;
         return (
-          <View
-            key={i}
-            accessible
-            accessibilityLabel={`${LETTERS[i]}: ${o}${isRight ? `, ${t('qr.correctAnswer')}` : ''}${mine ? `, ${t('qr.yourAnswer')}` : ''}`}
-            className="min-h-[44px] flex-row items-center gap-2 rounded-xl px-3 py-2"
-            style={{ backgroundColor: isRight ? (isDark() ? '#10281a' : '#eafaf1') : mine ? (isDark() ? '#2a1219' : '#ffe4ea') : colors['surface-container'] }}
-          >
-            <Text variant="label-md" weight="900">
+          <View key={i} accessible accessibilityLabel={`${LETTERS[i]}: ${o}${isRight ? `, ${t('qr.correctAnswer')}` : ''}${mine ? `, ${t('qr.yourAnswer')}` : ''}`} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: isRight ? p.mintBg : mine ? p.roseBg : p.track }}>
+            <T k="lbl" w="900">
               {LETTERS[i]}
-            </Text>
-            <Text variant="body-sm" weight="700" className="flex-1">
+            </T>
+            <T k="sm" w="700" style={{ flex: 1 }}>
               {o}
-            </Text>
-            {isRight ? <Icon name="check" size={18} color={game['mint-edge']} /> : mine ? <Icon name="close" size={18} color="#9f1239" /> : null}
+            </T>
+            {isRight ? <Ms name="check_circle" fill size={18} color={p.mintInk} /> : mine ? <Ms name="cancel" fill size={18} color={p.roseInk} /> : null}
           </View>
         );
       })}
       {q.explanation ? (
-        <Text variant="body-sm" className="text-on-surface-variant">
+        <T k="sm" color={p.sub}>
           {q.explanation}
-        </Text>
+        </T>
       ) : null}
       {q.asked && q.responseMs !== null ? (
-        <Text variant="label-md" weight="800" className="text-on-surface-variant">
+        <T k="tag" color={p.sub} style={{ textTransform: 'none', letterSpacing: 0 }}>
           {t('qr.reviewLine', { time: secondsText(q.responseMs), speed: q.speedBonus, streak: q.streakBonus, rank: q.rank ?? 0 })}
-        </Text>
+        </T>
       ) : null}
-    </View>
+    </KCard>
   );
 }

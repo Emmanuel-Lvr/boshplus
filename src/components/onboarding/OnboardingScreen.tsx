@@ -1,18 +1,14 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { images } from '@/assets';
+import { Bar, Bob, Btn, Foot, IconBtn, KPill, LinkBtn, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
 import { useCountUp } from '@/components/ui/motion';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { JOURNEY_ROUTE, journeyPercent, type JourneyScreen } from '@/data/onboarding';
 import { useDraftPath, useOnboardingStore, useSetupXp } from '@/store/onboarding';
-import { colors } from '@/theme';
 
 export interface OnboardingScreenProps {
   step: JourneyScreen;
@@ -27,8 +23,8 @@ export interface OnboardingScreenProps {
 }
 
 /**
- * The journey header's row: back, Ollie with the running setup XP, and Skip. Used by every journey screen, account
- * creation included, so the whole flow reads as one. Having it on screen also records the step to resume at.
+ * The journey header's row (boards "Setup"): back, Ollie with the running setup XP, and Skip. Used by every journey screen,
+ * account creation included, so the whole flow reads as one. Having it on screen also records the step to resume at.
  */
 export function OnboardingHeader({ step, onSkip }: { step: JourneyScreen; onSkip?: () => void }) {
   const router = useRouter();
@@ -46,44 +42,17 @@ export function OnboardingHeader({ step, onSkip }: { step: JourneyScreen; onSkip
 
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Go back"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)/journey'))}
-        className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full"
-      >
-        <Icon name="arrow_back" size={24} color={colors['on-surface']} />
-      </Pressable>
-      <View className="flex-row items-center gap-space-sm">
-        {/* Ollie in a round, ringed badge (as in the flow and tutor headers) rather than a square picture whose pale corners show on the dark theme. */}
-        <View
-          accessible
-          accessibilityLabel="Professor Ollie"
-          className="overflow-hidden rounded-full bg-surface-container-high"
-          style={{ width: 34, height: 34, borderWidth: 2, borderColor: colors['primary-fixed'] }}
-        >
+      <IconBtn icon="arrow_back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)/journey'))} />
+      <Row gap={8}>
+        <View accessible accessibilityLabel="Professor Ollie" style={{ width: 32, height: 32, borderRadius: 16, overflow: 'hidden' }}>
           <Image source={images.mascotAvatar} contentFit="cover" style={{ width: '100%', height: '100%' }} />
         </View>
-        <View accessibilityLabel={`${xp} setup XP earned`} className="flex-row items-center gap-1.5 rounded-full bg-secondary-container/20 px-2.5 py-1">
-          <Icon name="bolt" size={16} color={colors.secondary} />
-          <Text variant="stats-counter" className="text-secondary" style={{ fontSize: 13, lineHeight: 18 }}>
-            {xp} XP
-          </Text>
-        </View>
-      </View>
+        <KPill xp icon="bolt" label={`${xp} XP`} accessibilityLabel={`${xp} setup XP earned`} />
+      </Row>
       {canSkip ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Skip the rest of personalisation"
-          onPress={onSkip ?? (() => router.push(JOURNEY_ROUTE.subjects as never))}
-          className="min-h-[44px] min-w-[44px] items-center justify-center"
-        >
-          <Text variant="label-md" className="text-on-surface-variant">
-            Skip
-          </Text>
-        </Pressable>
+        <LinkBtn label="Skip" color={kp().sub} accessibilityLabel="Skip the rest of personalisation" onPress={onSkip ?? (() => router.push(JOURNEY_ROUTE.subjects as never))} />
       ) : (
-        <View className="min-h-[44px] min-w-[44px]" />
+        <View style={{ minHeight: 44, minWidth: 44 }} />
       )}
     </>
   );
@@ -96,14 +65,14 @@ export function OnboardingProgress({ step }: { step: JourneyScreen }) {
   const status = useOnboardingStore((s) => s.status);
   const percent = journeyPercent(step, { family, level, status });
   return (
-    <View className="flex-row items-center gap-space-sm px-margin pb-space-sm">
-      <View className="flex-1">
-        <ProgressBar value={percent} height={8} trackColor={colors['surface-container']} />
+    <Row gap={10} style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+      <View style={{ flex: 1 }}>
+        <Bar value={percent} accessibilityLabel={`Setup ${percent}% done`} />
       </View>
-      <Text variant="label-sm" weight="800" className="text-outline">
-        BUILD YOUR JOURNEY
-      </Text>
-    </View>
+      <T k="tag" color={kp().mute}>
+        {`${percent}%`}
+      </T>
+    </Row>
   );
 }
 
@@ -116,14 +85,36 @@ export function OnboardingScreen({ step, children, onContinue, canContinue = tru
       header={<OnboardingHeader step={step} onSkip={onSkip} />}
       belowHeader={<OnboardingProgress step={step} />}
       footer={
-        <View className="w-full max-w-md self-center px-margin py-space-sm">
-          {footerNote}
-          <TactileButton label={continueLabel} trailingIcon="arrow_forward" disabled={!canContinue} onPress={onContinue} labelWeight="800" radius={12} />
-        </View>
+        <Foot>
+          <View style={{ width: '100%', maxWidth: 448, alignSelf: 'center' }}>
+            {footerNote}
+            <Btn tone={canContinue ? 'primary' : 'off'} label={continueLabel} trailingIcon="arrow_forward" disabled={!canContinue} onPress={onContinue} />
+          </View>
+        </Foot>
       }
       bottomPad={24}
     >
-      <View className="w-full max-w-md self-center px-margin pt-space-md">{children}</View>
+      <View style={{ width: '100%', maxWidth: 448, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 12 }}>{children}</View>
     </Screen>
+  );
+}
+
+/** Ollie in a small violet pill at the top of a setup step, with a title and one line. */
+export function OllieStrip({ title, body }: { title: string; body: string }) {
+  const p = kp();
+  return (
+    <View accessible accessibilityLabel={`Professor Ollie: ${title}. ${body}`} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingLeft: 8, paddingRight: 14, borderRadius: 999, backgroundColor: p.violetBg, maxWidth: '100%' }}>
+      <Bob>
+        <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 32, height: 32, borderRadius: 16 }} />
+      </Bob>
+      <View style={{ flexShrink: 1 }}>
+        <T k="sm" w="900">
+          {title}
+        </T>
+        <T k="sm" color={p.sub}>
+          {body}
+        </T>
+      </View>
+    </View>
   );
 }

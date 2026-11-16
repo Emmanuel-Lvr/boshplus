@@ -1,23 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { pathInfo } from '@/academic/types';
 import type { AcademicProfile } from '@/academic/types';
-import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
-import { Reveal } from '@/components/ui/motion';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
-import { tutorChipsFor } from '@/data/tutor';
+import { pathInfo } from '@/academic/types';
 import { getSubject } from '@/academic/subjects';
+import { Btn, Col, Hero, Ico, K, KCard, LinkBtn, Ms, Rise, Row, T, kp, type Tone } from '@/components/kit';
+import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
+import { tutorChipsFor } from '@/data/tutor';
 import { useMistakesStore } from '@/store/mistakes';
-import { useTopicPractice } from '@/store/topicPractice';
-import { useUserStore, useStreak } from '@/store/user';
-import { colors, subjects as subjectColors } from '@/theme';
 import type { Chat } from '@/store/tutor';
-import { ago, continueChat, daysToExam, greeting, mission, subjectCards } from '@/tutor/home';
+import { useTopicPractice } from '@/store/topicPractice';
+import { useStreak, useUserStore } from '@/store/user';
+import { ago, continueChat, daysToExam, greeting, mission } from '@/tutor/home';
 
-const tint = (key: string) => (subjectColors as Record<string, { color: string; edge: string }>)[key]?.color ?? colors.primary;
+const STARTER_TONES: Tone[] = ['violet', 'blue', 'gold', 'mint'];
 
 /**
  * Professor Ollie's home, where an empty chat starts: a greeting, the student's level and exam countdown, today's
@@ -32,7 +28,6 @@ export function TutorHome({
   listening,
   onAsk,
   onOpenChat,
-  onPickSubject,
 }: {
   profile: AcademicProfile;
   language: 'en' | 'fr';
@@ -42,174 +37,94 @@ export function TutorHome({
   listening: boolean;
   onAsk: (prompt: string, subjectId?: string | null) => void;
   onOpenChat: (id: string) => void;
-  onPickSubject: (id: string) => void;
 }) {
   const name = useUserStore((s) => s.name);
   const streak = useStreak();
   const history = useTopicPractice((s) => s.history);
   const mistakeItems = useMistakesStore((s) => s.items);
-  const [why, setWhy] = useState(false);
+  // The reason is shown from the start: it is the student's own numbers, and it is what makes the mission believable.
+  const [why, setWhy] = useState(true);
   const topics = useMemo(() => Object.values(history), [history]);
   const today = useMemo(() => mission(profile, topics, Object.values(mistakeItems)), [profile, topics, mistakeItems]);
   const resume = useMemo(() => continueChat(chats), [chats]);
-  const cards = useMemo(() => subjectCards(profile, topics), [profile, topics]);
   const days = daysToExam(profile.examDate);
   const info = pathInfo(profile.path);
   const focus = subject ? getSubject(subject)?.name : undefined;
-  const starters = tutorChipsFor(profile, language, focus);
+  // Starters for the chosen subject use the topic the student last practised in it, never a sample topic from elsewhere.
+  const lastTopic = subject ? topics.filter((x) => x.subjectId === subject && x.total > 0).sort((x, y) => y.at - x.at)[0]?.title : undefined;
+  const starters = tutorChipsFor(profile, language, focus, lastTopic);
 
+  const p = kp();
   return (
-    <View className="gap-space-md">
-      <View className="flex-row items-center gap-3">
-        <AnimatedOllie move={listening ? 'listening' : 'wave'} height={92} accessibilityLabel={listening ? undefined : 'Professor Ollie, your AI tutor'} />
-        <View className="flex-1">
-          <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
-            {greeting(new Date().getHours(), name)}
-          </Text>
-          <Text variant="body-md" className="text-on-surface-variant">
-            Ready to make progress today?
-          </Text>
-        </View>
-      </View>
-
-      <Reveal index={0}>
-        <View className="gap-2 rounded-[22px] bg-hero p-4" style={{ boxShadow: `0 4px 0 0 ${colors['hero-edge']}` }}>
-          <View className="flex-row items-center gap-2">
-            <Text variant="label-md" weight="900" className="flex-1 tracking-widest" style={{ color: '#bbc3ff' }} numberOfLines={1}>
-              {info.label.toUpperCase()} · {profile.subjects.length} SUBJECT{profile.subjects.length === 1 ? '' : 'S'}
-            </Text>
-            {streak > 0 ? (
-              <View className="h-7 flex-row items-center gap-1 rounded-full px-2.5" style={{ backgroundColor: 'rgba(253,199,58,0.18)' }}>
-                <Icon name="local_fire_department" size={16} color="#fdc73a" />
-                <Text variant="label-md" weight="900" style={{ color: '#fdc73a' }}>
-                  {streak}-day streak
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          {days !== null ? (
-            <View className="flex-row items-end gap-2.5">
-              <Text weight="900" style={{ fontSize: 40, lineHeight: 42, color: '#ffffff' }}>
-                {days}
-              </Text>
-              <Text variant="body-md" weight="700" className="pb-1" style={{ color: '#dee0ff' }}>
-                {days === 1 ? 'day' : 'days'} to your exam
-              </Text>
-            </View>
-          ) : (
-            <Text variant="body-md" style={{ color: '#dee0ff' }}>
-              Add your exam date in your academic profile to see a countdown here.
-            </Text>
-          )}
-        </View>
-      </Reveal>
+    <View style={{ gap: 16, paddingBottom: 24 }}>
+      {/* The one Ollie on this screen (the header has no avatar here), with what he would like to know. */}
+      <Col gap={6} style={{ alignItems: 'center' }}>
+        <AnimatedOllie move={listening ? 'listening' : 'wave'} height={128} accessibilityLabel={listening ? undefined : 'Professor Ollie, your AI tutor'} />
+        <T k="h1" center accessibilityRole="header">
+          What shall we work on?
+        </T>
+        <T k="sm" center color={p.sub}>
+          {greeting(new Date().getHours(), name)}
+          {days !== null ? ` · ${days} ${days === 1 ? 'day' : 'days'} to your ${info.short} exam${streak > 0 ? ` · ${streak}-day streak` : ''}` : ''}
+        </T>
+      </Col>
 
       {today ? (
-        <Reveal index={1}>
-          <View className="gap-2.5 rounded-[22px] bg-surface-container-lowest p-4" style={{ borderWidth: 2, borderColor: '#fdc73a' }}>
-            <View className="flex-row items-center gap-2">
-              <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: '#FFF1C9' }}>
-                <Icon name="flag" size={22} color="#8a6200" />
-              </View>
-              <Text variant="label-md" weight="900" className="flex-1 tracking-widest" style={{ color: '#8a6200' }}>
-                {today.source === 'start' ? 'A GOOD FIRST STEP' : "TODAY'S LEARNING MISSION"}
-              </Text>
-            </View>
-            <Text variant="headline-sm" className="text-on-surface">
+        <Rise>
+          <Hero style={{ gap: 10 }}>
+            <T k="tag" color={K.gold}>
+              {today.source === 'start' ? 'A GOOD FIRST STEP' : "TODAY'S LEARNING MISSION"}
+            </T>
+            <T k="h3" color="#ffffff">
               {today.title}
-            </Text>
+            </T>
             {why ? (
-              <Text variant="body-md" className="text-on-surface-variant">
+              <T k="sm" color={p.heroSub}>
                 {today.reason}
-              </Text>
+              </T>
             ) : null}
-            <View className="flex-row items-center gap-3">
-              <View className="flex-1">
-                <TactileButton label="Study this topic" leadingIcon="school" size="md" fullWidth onPress={() => onAsk(today.prompt, today.subjectId)} />
+            <Row gap={8}>
+              <View style={{ flex: 1 }}>
+                <Btn tone="gold" label="Study this topic" onPress={() => onAsk(today.prompt, today.subjectId)} />
               </View>
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: why }} onPress={() => setWhy((v) => !v)} className="h-11 justify-center">
-                <Text variant="label-lg" weight="800" className="text-primary">
-                  {why ? 'Hide' : 'Why this?'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </Reveal>
+              <LinkBtn color="#ffffff" label={why ? 'Hide' : 'Why this?'} onPress={() => setWhy((v) => !v)} accessibilityLabel={why ? 'Hide' : 'Why this?'} />
+            </Row>
+          </Hero>
+        </Rise>
       ) : null}
 
       {resume ? (
-        <Reveal index={2}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Continue: ${resume.title}`} onPress={() => onOpenChat(resume.id)} className="flex-row items-center gap-3 rounded-[20px] bg-surface-container px-3.5 py-3">
-            <View className="h-11 w-11 items-center justify-center rounded-2xl bg-primary-fixed">
-              <Icon name={(resume.subject && getSubject(resume.subject)?.icon) || 'forum'} size={24} color={colors.primary} />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
+        <KCard tight onPress={() => onOpenChat(resume.id)} accessibilityLabel={`Continue: ${resume.title}`}>
+          <Row gap={12}>
+            <Ico size="sm" tone="blue" icon="history" iconFill={false} />
+            <Col f1>
+              <T k="tag" color={p.sub} numberOfLines={1}>
                 Continue{resume.subject ? ` · ${getSubject(resume.subject)?.name ?? ''}` : ''} · {ago(resume.updatedAt)}
-              </Text>
-              <Text variant="body-md" weight="900" className="text-on-surface" numberOfLines={1}>
+              </T>
+              <T w="800" numberOfLines={1}>
                 {resume.title || 'Your last chat'}
-              </Text>
-            </View>
-            <Icon name="arrow_forward" size={22} color={colors.primary} />
-          </Pressable>
-        </Reveal>
+              </T>
+            </Col>
+            <Ms name="chevron_right" color={p.mute} />
+          </Row>
+        </KCard>
       ) : null}
 
-      {cards.length ? (
-        <View className="gap-2">
-          <Text variant="headline-sm" className="text-on-surface">
-            Your subjects
-          </Text>
-          <View className="flex-row flex-wrap" style={{ marginHorizontal: -5 }}>
-            {cards.map((c) => {
-              const on = c.id === subject;
-              return (
-                <View key={c.id} style={{ width: '50%', padding: 5 }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${c.name}${c.lastTopic ? `, last: ${c.lastTopic}` : ''}`}
-                    onPress={() => onPickSubject(c.id)}
-                    className="gap-1.5 rounded-[18px] bg-surface-container-lowest p-3"
-                    style={{ borderWidth: on ? 2 : 1, borderColor: on ? tint(c.key) : colors['outline-variant'] }}
-                  >
-                    <Icon name={c.icon} size={24} color={tint(c.key)} />
-                    <Text variant="body-md" weight="900" className="text-on-surface" numberOfLines={1}>
-                      {c.name}
-                    </Text>
-                    <Text variant="body-sm" className="text-on-surface-variant" numberOfLines={1}>
-                      {c.lastTopic ? `Last: ${c.lastTopic}` : 'Not practised yet'}
-                    </Text>
-                    <View className="h-1.5 overflow-hidden rounded-full bg-surface-container-high">
-                      {c.progress !== null ? <View className="h-1.5 rounded-full" style={{ width: `${Math.round(c.progress * 100)}%`, backgroundColor: tint(c.key) }} /> : null}
-                    </View>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
-
-      <View className="gap-2">
-        <Text variant="headline-sm" className="text-on-surface">
+      <Col gap={10}>
+        <T k="h3" accessibilityRole="header">
           {focus ? `Ask about ${focus}` : 'Ask Ollie'}
-        </Text>
-        {starters.map((s) => (
-          <Pressable
-            key={s.label}
-            accessibilityRole="button"
-            onPress={() => onAsk(s.prompt, subject ?? null)}
-            className="min-h-11 flex-row items-center gap-2.5 rounded-2xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5"
-          >
-            <Icon name={s.icon} size={20} color={s.color} />
-            <Text variant="body-md" weight="700" className="flex-1 text-on-surface">
-              {s.prompt}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+        </T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          {starters.slice(0, 4).map((x, i) => (
+            <View key={x.label} style={{ width: '47.5%', flexGrow: 1 }}>
+              <KCard tight onPress={() => onAsk(x.prompt, subject ?? null)} accessibilityLabel={x.prompt} style={{ gap: 8, minHeight: 96 }}>
+                <Ico tone={STARTER_TONES[i % STARTER_TONES.length]} icon={x.icon} />
+                <T w="800">{x.label}</T>
+              </KCard>
+            </View>
+          ))}
+        </View>
+      </Col>
     </View>
   );
 }

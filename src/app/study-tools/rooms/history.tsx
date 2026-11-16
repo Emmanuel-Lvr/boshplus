@@ -1,18 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
-
-import { ToolScreen } from '@/components/studytools/parts';
+import { Col, Ico, K, KCard, Ms, Rise, Row, T, kp } from '@/components/kit';
 import { SkeletonList, StatePanel, levelLabel } from '@/components/rooms/RoomUi';
-import { Icon } from '@/components/ui/Icon';
-import { Reveal } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
+import { ToolScreen } from '@/components/studytools/parts';
 import { useT } from '@/i18n';
 import { subjectName } from '@/rooms/quiz/bank';
 import { quizRoomApi } from '@/rooms/quiz/api';
 import type { HistoryGame } from '@/rooms/quiz/types';
 import { useSettingsStore } from '@/store/settings';
-import { colors, game } from '@/theme';
 
 /** Every finished game the student played, newest first; each opens its review. */
 export default function RoomHistory() {
@@ -40,9 +35,10 @@ export default function RoomHistory() {
 
   const date = (iso: string) => new Date(iso).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+  const p = kp();
   return (
     <ToolScreen title={t('qr.history')} tool="room" fallback="/study-tools/rooms">
-      <View className="gap-space-sm px-gutter pb-space-xl">
+      <Col gap={12} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
         {error && !games ? (
           <StatePanel pose="offline" title={t('qr.cantLoad')} body={error} action={t('qr.tryAgain')} onAction={() => setKick((k) => k + 1)} />
         ) : !games ? (
@@ -52,38 +48,43 @@ export default function RoomHistory() {
         ) : (
           games.map((g, i) => {
             const accuracy = g.questions ? Math.round((100 * g.correct) / g.questions) : 0;
+            const won = g.rank === 1 && g.players > 1;
             return (
-              <Reveal key={g.sessionId} index={i}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('qr.historyA11y', { name: g.name, rank: g.rank, n: g.players, score: g.score })}
-                  onPress={() => router.push(`/study-tools/rooms/game?session=${g.sessionId}` as never)}
-                  className="min-h-[76px] flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest px-3.5 py-3"
-                  style={{ borderWidth: 1, borderColor: colors['outline-variant'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-                >
-                  <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: g.rank === 1 && g.players > 1 ? '#FFF1C9' : colors['surface-container'] }}>
-                    <Text variant="headline-sm" weight="900" style={{ color: g.rank === 1 && g.players > 1 ? game['yellow-edge'] : colors['on-surface'] }}>
-                      #{g.rank}
-                    </Text>
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <Text variant="body-md" weight="900" numberOfLines={1}>
-                      {g.name}
-                    </Text>
-                    <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
-                      {[levelLabel(g.level), subjectName(g.subject), date(g.finishedAt)].join(' · ')}
-                    </Text>
-                    <Text variant="label-md" weight="800" className="text-on-surface-variant">
-                      {t('qr.historyLine', { score: g.score, accuracy, n: g.players })}
-                    </Text>
-                  </View>
-                  <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
-                </Pressable>
-              </Reveal>
+              <Rise key={g.sessionId} delay={Math.min(i, 6) * 50}>
+                <KCard tight onPress={() => router.push(`/study-tools/rooms/game?session=${g.sessionId}` as never)} accessibilityRole="button" accessibilityLabel={t('qr.historyA11y', { name: g.name, rank: g.rank, n: g.players, score: g.score })}>
+                  <Row gap={12}>
+                    {won ? (
+                      <Ico fill="gold">
+                        <T k="lbl" w="900" color={K.ink}>
+                          #{g.rank}
+                        </T>
+                      </Ico>
+                    ) : (
+                      <Ico tone="grey">
+                        <T k="lbl" w="900" color={p.sub}>
+                          #{g.rank}
+                        </T>
+                      </Ico>
+                    )}
+                    <Col f1>
+                      <T k="b" w="800" numberOfLines={1}>
+                        {g.name}
+                      </T>
+                      <T k="sm" color={p.sub} numberOfLines={1}>
+                        {[levelLabel(g.level), subjectName(g.subject), date(g.finishedAt)].join(' · ')}
+                      </T>
+                      <T k="sm" w="800" color={p.sub}>
+                        {t('qr.historyLine', { score: g.score, accuracy, n: g.players })}
+                      </T>
+                    </Col>
+                    <Ms name="chevron_right" color={p.mute} />
+                  </Row>
+                </KCard>
+              </Rise>
             );
           })
         )}
-      </View>
+      </Col>
     </ToolScreen>
   );
 }

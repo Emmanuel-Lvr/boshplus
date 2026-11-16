@@ -23,6 +23,8 @@ export interface SignUpController {
   signedInEmail: string | null;
   /** The first name the signed-in account already has (from Google or Apple), to fill in the name field. */
   signedInName: string | null;
+  /** How the signed-in account signs in, when it was made with Google or Apple (for the "Signed in with" card). */
+  signedInVia: 'google' | 'apple' | null;
   submit: (input: { name: string; email: string; password: string }) => void;
   verify: (code: string) => void;
   resend: () => void;
@@ -39,6 +41,7 @@ export function useDeviceSignUp(): SignUpController {
     codeEmail: '',
     signedInEmail: null,
     signedInName: null,
+    signedInVia: null,
     submit: ({ name, email }) => {
       finishSignUp({ name, email });
       useSessionStore.getState().signIn();
@@ -80,6 +83,8 @@ export function useAccountSignUp(): SignUpController {
 
   const signedInEmail = isSignedIn ? (user?.primaryEmailAddress?.emailAddress ?? '') : null;
   const signedInName = isSignedIn ? (user?.firstName?.trim() ?? '') : null;
+  const provider = isSignedIn ? String(user?.externalAccounts?.[0]?.provider ?? '') : '';
+  const signedInVia = provider.includes('google') ? 'google' : provider.includes('apple') ? 'apple' : null;
 
   return {
     step,
@@ -88,6 +93,7 @@ export function useAccountSignUp(): SignUpController {
     codeEmail,
     signedInEmail,
     signedInName,
+    signedInVia,
     submit: ({ name, email, password }) => {
       if (busy) return;
       if (isSignedIn) {

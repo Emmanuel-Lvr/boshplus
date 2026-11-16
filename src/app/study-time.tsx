@@ -1,55 +1,29 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
-
-import { FlowHeader } from '@/components/layout/FlowHeader';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Btn, Col, Field, Grid, Hdr, Hero, IconBtn, K, KCard, KPill, Ms, Note, Ring, Rise, Row, T, kp, tint } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { Reveal } from '@/components/ui/motion';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { Surface } from '@/components/ui/Surface';
-import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { dayKey } from '@/lib/progress';
-import {
-  GOAL_STEP,
-  formatDuration,
-  goalPercent,
-  heatmap,
-  minutesOf,
-  monthGrid,
-  shiftMonth,
-  studyStreak,
-  totals,
-  weekMinutes,
-  type HeatCell,
-} from '@/lib/study-time';
+import { addDays, dayKey } from '@/lib/progress';
+import { GOAL_STEP, formatDuration, goalPercent, heatmap, minutesOf, monthGrid, shiftMonth, studyStreak, totals, weekMinutes, weekStart, type HeatCell } from '@/lib/study-time';
 import { hasReport, weeklyReport } from '@/lib/today';
 import { useSettingsStore } from '@/store/settings';
 import { MAX_DAY_MINUTES, MAX_NOTE, minutesByDay, secOf, useStudyLog } from '@/store/studyLog';
 import { useUserStore } from '@/store/user';
-import { colors, FONT_SCALE_CAP } from '@/theme';
 
-const INPUT_FONT = { fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 21 } as const;
-const GAP = 3;
-
-/** How the heat levels look: faint for no study, then the brand colour getting stronger. */
-const HEAT: Record<HeatCell['level'], string> = {
-  0: colors['surface-container-high'],
-  1: `${colors.primary}40`,
-  2: `${colors.primary}80`,
-  3: `${colors.primary}BF`,
-  4: colors.primary,
-};
+const GAP = 2;
 
 const parse = (key: string) => {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y, m - 1, d);
 };
 
-/** Study time at a glance: a six-month heat map, a month calendar, a weekly goal, and a card for any day to see, add to or write a note on. */
+/** Study time at a glance: this week against the goal, day by day, the goal, last week, six months of days, a month calendar, and a card for any day to see, add to or write a note on. */
 export default function StudyTimeScreen() {
+  const router = useRouter();
   const t = useT();
+  const p = kp();
   const language = useSettingsStore((s) => s.language);
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
   const days = useStudyLog((s) => s.days);
@@ -59,7 +33,6 @@ export default function StudyTimeScreen() {
   const setWeeklyGoal = useStudyLog((s) => s.setWeeklyGoal);
   const daily = useUserStore((s) => s.daily);
   const { width } = useWindowDimensions();
-
   const today = dayKey();
   const [selected, setSelected] = useState(today);
   const [shown, setShown] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
@@ -71,9 +44,15 @@ export default function StudyTimeScreen() {
   const week = weekMinutes(today, byDay);
   const report = useMemo(() => weeklyReport(today, byDay, weeklyGoal), [today, byDay, weeklyGoal]);
   const streak = studyStreak(today, byDay);
-
+  const met = week >= weeklyGoal;
   const dayName = (key: string, options: Intl.DateTimeFormatOptions) => parse(key).toLocaleDateString(locale, options);
-  const weekdays = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' })), [locale]);
+  const monday = weekStart(today);
+  const thisWeek = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const high = Math.max(60, ...thisWeek.map((k) => byDay[k] ?? 0));
+  const todayMinutes = byDay[today] ?? 0;
+  const letter = (key: string) => dayName(key, { weekday: 'narrow' });
+
+  const HEAT: Record<HeatCell['level'], string> = { 0: p.track, 1: '#c9d2ff', 2: '#8a9bff', 3: K.blue, 4: p.hero === '#2f3a85' ? '#1b2163' : K.gold };
 
   const pick = (key: string) => {
     haptic.select();
@@ -83,127 +62,132 @@ export default function StudyTimeScreen() {
   };
 
   // The heat map's cell size comes from the room there is: screen width minus the page and card padding.
-  const cell = Math.max(8, Math.floor((width - 32 - 32 - GAP * (map.columns.length - 1)) / map.columns.length));
-
+  const cell = Math.max(6, Math.floor((width - 32 - 32 - GAP * (map.columns.length - 1)) / map.columns.length));
   const sel = days[selected];
   const selMinutes = minutesOf(secOf(sel));
   const future = selected > today;
   const log = daily[selected];
-  const facts = [log?.xp ? t('studytime.xp', { n: log.xp }) : null, log?.questions ? t('studytime.questions', { n: log.questions }) : null, log?.lessons ? t('studytime.lessons', { n: log.lessons }) : null].filter(Boolean);
+  const facts = [log?.xp ? t('studytime.xp', { n: log.xp }) : null, log?.questions ? t('studytime.questions', { n: log.questions }) : null, log?.lessons ? t('studytime.lessons', { n: log.lessons }) : null].filter(Boolean) as string[];
+  const dayLabel = (key: string, minutes: number) =>
+    minutes > 0 ? t('studytime.dayMinutes', { day: dayName(key, { day: 'numeric', month: 'long' }), time: formatDuration(minutes) }) : t('studytime.dayNone', { day: dayName(key, { day: 'numeric', month: 'long' }) });
 
   return (
-    <Screen header={<FlowHeader title={t('studytime.title')} />} headerPadding={8} tabBar={false} bottomPad={32}>
-      <View className="gap-space-md px-gutter pb-space-xl pt-space-sm">
-        {/* This week against the goal, and the streak */}
-        <Reveal index={0}>
-          <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-            <View className="flex-row items-end justify-between">
-              <View>
-                <Text variant="label-sm" className="uppercase tracking-wider text-on-surface-variant">
-                  {t('studytime.thisWeek')}
-                </Text>
-                <View className="flex-row items-baseline gap-1.5">
-                  <Text variant="display-hero" weight="900" style={{ fontSize: 30, lineHeight: 36, letterSpacing: 0 }}>
-                    {formatDuration(week)}
-                  </Text>
-                  <Text variant="body-sm" className="text-on-surface-variant">
-                    {t('studytime.ofGoal', { goal: formatDuration(weeklyGoal) })}
-                  </Text>
-                </View>
-              </View>
-              <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-fixed px-3 py-1.5">
-                <Icon name="local_fire_department" size={18} color={colors.secondary} />
-                <Text variant="label-md" weight="800" className="text-on-secondary-fixed">
-                  {streak === 0 ? t('studytime.noStreak') : streak === 1 ? t('studytime.streakOne') : t('studytime.streakMany', { n: streak })}
-                </Text>
-              </View>
-            </View>
-            <ProgressBar value={goalPercent(week, weeklyGoal)} height={10} />
-            <View className="flex-row items-center justify-between pt-1">
-              <Text variant="label-md" weight="700">
-                {t('studytime.weeklyGoal')}
-              </Text>
-              <View className="flex-row items-center gap-2">
-                <StepButton icon="remove" label={t('studytime.goalLess')} disabled={weeklyGoal <= GOAL_STEP} onPress={() => setWeeklyGoal(weeklyGoal - GOAL_STEP)} />
-                <Text variant="label-lg" weight="800" className="min-w-[56px] text-center">
-                  {formatDuration(weeklyGoal)}
-                </Text>
-                <StepButton icon="add" label={t('studytime.goalMore')} onPress={() => setWeeklyGoal(weeklyGoal + GOAL_STEP)} />
-              </View>
-            </View>
-          </Surface>
-        </Reveal>
+    <Screen tabBar={false} bottomPad={32}>
+      <Hdr inset={false} title={t('studytime.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} right={<IconBtn icon="add" label={t('studytime.addHeader')} onPress={() => pick(today)} />} />
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <Rise>
+          <Hero style={{ gap: 14 }}>
+            <Row gap={14}>
+              <Ring size="md" value={goalPercent(week, weeklyGoal)} color={K.gold} track="rgba(255,255,255,0.18)" hole={p.hero}>
+                {met ? <Ms name="trophy" fill size={32} color={K.gold} /> : <T k="h3" color="#ffffff">{`${goalPercent(week, weeklyGoal)}%`}</T>}
+              </Ring>
+              <Col gap={2} f1>
+                <T k="tag" color={K.gold}>
+                  {met ? t('studytime.goalReachedTag') : t('studytime.thisWeek')}
+                </T>
+                <T k="big" color="#ffffff" accessibilityRole="header">
+                  {formatDuration(week)}
+                </T>
+                <T k="sm" color={p.heroSub}>
+                  {t('studytime.ofGoal', { goal: formatDuration(weeklyGoal) })}
+                </T>
+              </Col>
+            </Row>
+            <Row gap={8}>
+              <KPill lg fill="orange" icon="local_fire_department" label={streak === 0 ? t('studytime.noStreak') : streak === 1 ? t('studytime.streakOne') : t('studytime.streakMany', { n: streak })} />
+            </Row>
+          </Hero>
+        </Rise>
 
-        {/* Last week: how it went against the goal and the week before */}
+        <Rise delay={60}>
+          <KCard style={{ gap: 12 }}>
+            <T k="h3" accessibilityRole="header">
+              {t('studytime.dayByDay')}
+            </T>
+            <View accessible accessibilityRole="image" accessibilityLabel={t('studytime.weekChart', { list: thisWeek.map((k) => `${dayName(k, { weekday: 'long' })} ${formatDuration(byDay[k] ?? 0)}`).join(', ') })} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 96 }}>
+              {thisWeek.map((k) => {
+                const m = byDay[k] ?? 0;
+                const isToday = k === today;
+                return (
+                  <View key={k} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%' }}>
+                    <View style={{ width: '100%', minHeight: 6, height: `${Math.round((m / high) * 76)}%`, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: m === 0 ? p.track : isToday ? K.gold : K.blue }} />
+                    <T k="tag" color={isToday ? p.primary : p.sub}>
+                      {letter(k)}
+                    </T>
+                  </View>
+                );
+              })}
+            </View>
+            <T k="sm" color={p.sub}>
+              {t('studytime.todaySoFar', { time: formatDuration(todayMinutes) })}
+            </T>
+          </KCard>
+        </Rise>
+
+        <Rise delay={120}>
+          <KCard style={{ gap: 12 }}>
+            <Row between>
+              <T k="h3" accessibilityRole="header">
+                {t('studytime.weeklyGoal')}
+              </T>
+              {met ? <KPill tone="gold" label={t('studytime.levelUpGoal')} /> : null}
+            </Row>
+            <Row gap={12}>
+              <IconBtn solid icon="remove" label={t('studytime.goalLess')} disabled={weeklyGoal <= GOAL_STEP} onPress={() => setWeeklyGoal(weeklyGoal - GOAL_STEP)} />
+              <Col f1 style={{ alignItems: 'center' }}>
+                <T k="h1">{formatDuration(weeklyGoal)}</T>
+                <T k="sm" color={p.sub}>
+                  {t('studytime.eachWeek')}
+                </T>
+              </Col>
+              <IconBtn solid icon="add" label={t('studytime.goalMore')} onPress={() => setWeeklyGoal(weeklyGoal + GOAL_STEP)} />
+            </Row>
+            <T k="sm" center color={p.sub}>
+              {met ? t('studytime.goalPast') : t('studytime.goalLeft', { time: formatDuration(weeklyGoal - week) })}
+            </T>
+          </KCard>
+        </Rise>
+
         {hasReport(report) ? (
-          <Reveal index={1}>
-            <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-              <View className="flex-row items-start justify-between">
-                <View>
-                  <Text variant="headline-sm">{t('studytime.lastWeek')}</Text>
-                  <Text variant="body-sm" className="text-on-surface-variant">
-                    {report.changePercent === null ? t('studytime.noWeekBefore') : report.changePercent === 0 ? t('studytime.sameAsBefore') : t(report.changePercent > 0 ? 'studytime.upBy' : 'studytime.downBy', { n: Math.abs(report.changePercent) })}
-                  </Text>
-                </View>
-                <View className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 ${report.goalMet ? 'bg-tertiary-fixed' : 'bg-surface-container'}`}>
-                  <Icon name={report.goalMet ? 'check_circle' : 'flag'} size={14} color={report.goalMet ? colors.tertiary : colors['on-surface-variant']} />
-                  <Text variant="label-sm" weight="800" style={{ color: report.goalMet ? colors.tertiary : colors['on-surface-variant'] }}>
-                    {report.goalMet ? t('studytime.goalMet') : t('studytime.goalMissed')}
-                  </Text>
-                </View>
-              </View>
-              <View className="flex-row items-end justify-between" style={{ height: 64 }}>
-                {report.days.map((m, i) => {
-                  const high = Math.max(...report.days, 1);
-                  return (
-                    <View key={i} className="flex-1 items-center justify-end gap-1">
-                      <View style={{ width: 14, height: Math.max(4, Math.round((m / high) * 44)), borderRadius: 4, backgroundColor: m > 0 ? colors.primary : colors['surface-container-high'] }} />
-                      <Text variant="label-sm" className="text-outline">
-                        {weekdays[i].slice(0, 1).toUpperCase()}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-              <View className="flex-row justify-between">
-                <Text variant="label-md" weight="800">
-                  {formatDuration(report.total)}
-                </Text>
-                <Text variant="label-md" className="text-on-surface-variant">
-                  {t('studytime.daysActive', { n: report.activeDays })}
-                  {report.best ? ` · ${t('studytime.bestOn', { day: dayName(report.best.key, { weekday: 'long' }), time: formatDuration(report.best.minutes) })}` : ''}
-                </Text>
-              </View>
-            </Surface>
-          </Reveal>
+          <Rise delay={180}>
+            <KCard style={{ gap: 10 }}>
+              <Row between>
+                <T k="h3" accessibilityRole="header">
+                  {t('studytime.lastWeek')}
+                </T>
+                <KPill tone={report.goalMet ? 'mint' : 'grey'} icon={report.goalMet ? 'check_circle' : 'flag'} label={report.goalMet ? t('studytime.goalMet') : t('studytime.goalMissed')} />
+              </Row>
+              <Grid cols={3} gap={8}>
+                <StatTile tone="blue" icon="schedule" value={formatDuration(report.total)} label={t('studytime.studiedTag')} />
+                <StatTile tone="mint" icon="event_available" value={String(report.activeDays)} label={t('studytime.daysTag')} />
+                <StatTile tone="gold" icon="star" value={report.best ? formatDuration(report.best.minutes) : '–'} label={t('studytime.bestDay')} />
+              </Grid>
+              <T k="sm" color={p.sub}>
+                {report.changePercent === null ? t('studytime.noWeekBefore') : report.changePercent === 0 ? t('studytime.sameAsBefore') : t(report.changePercent > 0 ? 'studytime.upBy' : 'studytime.downBy', { n: Math.abs(report.changePercent) })}
+                {report.best ? ` · ${t('studytime.bestOn', { day: dayName(report.best.key, { weekday: 'long' }), time: formatDuration(report.best.minutes) })}` : ''}
+              </T>
+            </KCard>
+          </Rise>
         ) : null}
 
-        {/* The heat map: six months, one square a day */}
-        <Reveal index={1}>
-          <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-            <View className="flex-row items-center justify-between">
-              <Text variant="headline-sm">{t('studytime.heatTitle')}</Text>
-              <View className="flex-row items-center gap-1">
-                <Text variant="label-sm" className="text-outline">
+        <Rise delay={240}>
+          <KCard style={{ gap: 12 }}>
+            <Row between>
+              <T k="h3" accessibilityRole="header">
+                {t('studytime.heatTitle')}
+              </T>
+              <Row gap={4} center>
+                <T k="tag" color={p.sub}>
                   {t('studytime.less')}
-                </Text>
+                </T>
                 {([0, 1, 2, 3, 4] as const).map((l) => (
                   <View key={l} style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: HEAT[l] }} />
                 ))}
-                <Text variant="label-sm" className="text-outline">
+                <T k="tag" color={p.sub}>
                   {t('studytime.more')}
-                </Text>
-              </View>
-            </View>
-            <View style={{ height: 14 }}>
-              {/* A month that starts fewer than 3 weeks before the next has no room for its name: it is left out. The labels sit on a
-                  fixed grid, so they keep their size whatever the phone's font setting. */}
-              {map.months.filter((m, i) => (map.months[i + 1]?.column ?? Infinity) - m.column >= 3).map((m) => (
-                <Text key={`${m.year}-${m.month}`} variant="label-sm" maxFontSizeMultiplier={1} className="text-outline" style={{ position: 'absolute', left: m.column * (cell + GAP) }}>
-                  {new Date(m.year, m.month, 1).toLocaleDateString(locale, { month: 'short' })}
-                </Text>
-              ))}
-            </View>
+                </T>
+              </Row>
+            </Row>
             <View style={{ flexDirection: 'row', gap: GAP }}>
               {map.columns.map((column, c) => (
                 <View key={c} style={{ gap: GAP }}>
@@ -211,193 +195,161 @@ export default function StudyTimeScreen() {
                     <Pressable
                       key={d.key}
                       accessibilityRole="button"
-                      accessibilityLabel={d.minutes > 0 ? t('studytime.dayMinutes', { day: dayName(d.key, { day: 'numeric', month: 'long' }), time: formatDuration(d.minutes) }) : t('studytime.dayNone', { day: dayName(d.key, { day: 'numeric', month: 'long' }) })}
+                      accessibilityLabel={dayLabel(d.key, d.minutes)}
                       accessibilityState={{ selected: d.key === selected, disabled: d.future }}
                       disabled={d.future}
                       onPress={() => pick(d.key)}
-                      style={{
-                        width: cell,
-                        height: cell,
-                        borderRadius: Math.max(2, Math.round(cell / 4)),
-                        backgroundColor: HEAT[d.level],
-                        opacity: d.future ? 0.35 : 1,
-                        borderWidth: d.key === selected ? 2 : 0,
-                        borderColor: colors['on-surface'],
-                      }}
+                      style={{ width: cell, height: cell, borderRadius: 3, backgroundColor: HEAT[d.level], opacity: d.future ? 0.35 : 1, borderWidth: d.key === selected ? 2 : 0, borderColor: p.text }}
                     />
                   ))}
                 </View>
               ))}
             </View>
-          </Surface>
-        </Reveal>
-
-        {/* Totals */}
-        <Reveal index={2} className="flex-row gap-space-sm">
-          <Tile label={t('studytime.total')} value={formatDuration(sum.totalMinutes)} />
-          <Tile label={t('studytime.activeDays')} value={String(sum.activeDays)} />
-          <Tile label={t('studytime.bestDay')} value={sum.best ? formatDuration(sum.best.minutes) : '–'} />
-        </Reveal>
-
-        {/* The month calendar */}
-        <Reveal index={3}>
-          <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-            <View className="flex-row items-center justify-between">
-              <Text variant="headline-sm" accessibilityRole="header">
-                {new Date(shown.year, shown.month, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' })}
-              </Text>
-              <View className="flex-row items-center gap-2">
-                <StepButton icon="chevron_left" label={t('studytime.prevMonth')} onPress={() => setShown((s) => shiftMonth(s.year, s.month, -1))} />
-                <StepButton icon="chevron_right" label={t('studytime.nextMonth')} onPress={() => setShown((s) => shiftMonth(s.year, s.month, 1))} />
-              </View>
+            <View style={{ height: 16 }}>
+              {/* A month that starts fewer than 3 weeks before the next has no room for its name: it is left out. */}
+              {map.months.filter((m, i) => (map.months[i + 1]?.column ?? Infinity) - m.column >= 3).map((m) => (
+                <T key={`${m.year}-${m.month}`} k="tag" color={p.sub} maxFontSizeMultiplier={1} style={{ position: 'absolute', left: m.column * (cell + GAP) }}>
+                  {new Date(m.year, m.month, 1).toLocaleDateString(locale, { month: 'short' })}
+                </T>
+              ))}
             </View>
-            <View className="flex-row">
-              {weekdays.map((w, i) => (
-                <Text key={i} variant="label-sm" className="flex-1 text-center text-outline">
-                  {w}
-                </Text>
+            <View style={{ height: 1.5, backgroundColor: p.line }} />
+            <Grid cols={3} gap={8}>
+              <Total value={formatDuration(sum.totalMinutes)} label={t('studytime.total')} />
+              <Total value={String(sum.activeDays)} label={t('studytime.activeDays')} />
+              <Total value={sum.best ? formatDuration(sum.best.minutes) : '–'} label={t('studytime.bestDay')} />
+            </Grid>
+          </KCard>
+        </Rise>
+
+        <Rise delay={300}>
+          <KCard style={{ gap: 12 }}>
+            <Row between>
+              <IconBtn icon="chevron_left" label={t('studytime.prevMonth')} onPress={() => setShown((s) => shiftMonth(s.year, s.month, -1))} />
+              <T k="h3" accessibilityRole="header">
+                {new Date(shown.year, shown.month, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' })}
+              </T>
+              <IconBtn icon="chevron_right" label={t('studytime.nextMonth')} onPress={() => setShown((s) => shiftMonth(s.year, s.month, 1))} />
+            </Row>
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              {grid[0].map((c) => (
+                <T key={c.key} k="tag" center color={p.mute} style={{ flex: 1 }}>
+                  {letter(c.key)}
+                </T>
               ))}
             </View>
             {grid.map((weekRow, r) => (
-              <View key={r} className="flex-row">
+              <View key={r} style={{ flexDirection: 'row', gap: 4 }}>
                 {weekRow.map((c) => {
                   const minutes = byDay[c.key] ?? 0;
                   const isSelected = c.key === selected;
                   const isToday = c.key === today;
+                  const bg = isSelected ? K.blue : minutes > 0 ? p.tint : 'transparent';
                   return (
-                    <View key={c.key} className="flex-1 items-center py-0.5">
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={minutes > 0 ? t('studytime.dayMinutes', { day: dayName(c.key, { day: 'numeric', month: 'long' }), time: formatDuration(minutes) }) : t('studytime.dayNone', { day: dayName(c.key, { day: 'numeric', month: 'long' }) })}
-                        accessibilityState={{ selected: isSelected }}
-                        onPress={() => pick(c.key)}
-                        className="h-11 w-11 items-center justify-center rounded-xl"
-                        style={{
-                          backgroundColor: isSelected ? colors.primary : minutes > 0 ? `${colors.primary}22` : 'transparent',
-                          borderWidth: isToday && !isSelected ? 2 : 0,
-                          borderColor: colors.primary,
-                          opacity: c.inMonth ? 1 : 0.35,
-                        }}
-                      >
-                        <Text variant="label-lg" weight={minutes > 0 || isToday ? '800' : '500'} style={{ color: isSelected ? colors['on-primary'] : colors['on-surface'] }}>
-                          {c.day}
-                        </Text>
-                        {minutes > 0 ? <View style={{ position: 'absolute', bottom: 4, width: 4, height: 4, borderRadius: 2, backgroundColor: isSelected ? colors['on-primary'] : colors.primary }} /> : null}
-                      </Pressable>
-                    </View>
+                    <Pressable
+                      key={c.key}
+                      accessibilityRole="button"
+                      accessibilityLabel={dayLabel(c.key, minutes)}
+                      accessibilityState={{ selected: isSelected }}
+                      onPress={() => pick(c.key)}
+                      style={{ flex: 1, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: c.inMonth ? 1 : 0.35, borderWidth: isToday && !isSelected ? 2 : 0, borderColor: K.blue, boxShadow: isSelected ? '0 3px 0 0 #2741d9' : undefined }}
+                    >
+                      <T w="800" size={13} color={isSelected ? '#ffffff' : minutes > 0 ? p.primary : p.sub}>
+                        {c.day}
+                      </T>
+                    </Pressable>
                   );
                 })}
               </View>
             ))}
-          </Surface>
-        </Reveal>
+          </KCard>
+        </Rise>
 
-        {/* The chosen day */}
-        <Reveal index={4}>
-          <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-            <View className="flex-row items-center justify-between">
-              <View className="flex-1">
-                <Text variant="headline-sm">{selected === today ? dayName(selected, { weekday: 'long' }) : dayName(selected, { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
-                <Text variant="body-sm" className="text-on-surface-variant">
-                  {future ? t('studytime.future') : selMinutes > 0 ? `${t('studytime.studied')}: ${formatDuration(selMinutes)}` : t('studytime.nothing')}
-                </Text>
-              </View>
+        <Rise delay={360}>
+          <KCard tight sel style={{ gap: 10 }}>
+            <Row between>
+              <T w="800" style={{ flex: 1 }} accessibilityRole="header">
+                {dayName(selected, { weekday: 'long', day: 'numeric', month: 'long' })}
+              </T>
+              {selected === today ? <KPill tone="blue" label={t('studytime.todayPill')} /> : null}
+            </Row>
+            <Row between>
+              <T k="sm" color={p.sub} style={{ flex: 1 }}>
+                {future ? t('studytime.future') : selMinutes > 0 ? `${t('studytime.studied')}: ${formatDuration(selMinutes)}` : t('studytime.nothing')}
+              </T>
               {selMinutes > 0 ? (
-                <Pressable accessibilityRole="button" onPress={() => setMinutes(selected, 0)} hitSlop={8} className="min-h-[36px] justify-center">
-                  <Text variant="label-md" className="text-on-surface-variant">
+                <Pressable accessibilityRole="button" onPress={() => setMinutes(selected, 0)} hitSlop={8} style={{ minHeight: 36, justifyContent: 'center' }}>
+                  <T k="lbl" color={p.sub}>
                     {t('studytime.clearTime')}
-                  </Text>
+                  </T>
                 </Pressable>
               ) : null}
-            </View>
+            </Row>
             {facts.length > 0 ? (
-              <View className="flex-row flex-wrap gap-1.5">
+              <Row gap={6} wrap>
                 {facts.map((f) => (
-                  <View key={String(f)} className="rounded-full bg-surface-container px-2.5 py-1">
-                    <Text variant="label-sm" weight="700">
-                      {f}
-                    </Text>
-                  </View>
+                  <KPill key={f} tone="grey" label={f} />
                 ))}
-              </View>
+              </Row>
             ) : null}
             {future ? null : (
               <>
-                <Text variant="label-md" weight="700" className="pt-1">
-                  {t('studytime.addTime')}
-                </Text>
-                <View className="flex-row gap-2">
+                <T k="lbl">{t('studytime.addTime')}</T>
+                <Row gap={8}>
                   {[15, 30, 60].map((m) => (
-                    <Pressable
+                    <Btn
                       key={m}
-                      accessibilityRole="button"
+                      sm
+                      flex
+                      tone="soft"
+                      icon="add"
+                      label={formatDuration(m)}
                       accessibilityLabel={`+${formatDuration(m)}`}
                       disabled={selMinutes >= MAX_DAY_MINUTES}
                       onPress={() => {
                         haptic.tap();
                         setMinutes(selected, selMinutes + m);
                       }}
-                      className="h-10 flex-1 items-center justify-center rounded-full bg-primary-fixed"
-                    >
-                      <Text variant="label-md" weight="800" className="text-primary">
-                        +{formatDuration(m)}
-                      </Text>
-                    </Pressable>
+                    />
                   ))}
-                </View>
-                <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-                  key={selected}
-                  defaultValue={sel?.note ?? ''}
-                  onEndEditing={(e) => setNote(selected, e.nativeEvent.text)}
-                  maxLength={MAX_NOTE}
-                  multiline
-                  placeholder={t('studytime.notePlaceholder')}
-                  placeholderTextColor={colors.outline}
-                  className="rounded-xl bg-surface-container-low px-3.5 py-3 text-on-surface"
-                  style={{ ...INPUT_FONT, minHeight: 56 }}
-                />
+                </Row>
+                <Field key={selected} defaultValue={sel?.note ?? ''} onEndEditing={(e) => setNote(selected, e.nativeEvent.text)} maxLength={MAX_NOTE} multiline placeholder={t('studytime.notePlaceholder')} style={{ minHeight: 56 }} />
               </>
             )}
-          </Surface>
-        </Reveal>
+          </KCard>
+        </Rise>
 
-        <Text variant="body-sm" className="px-1 text-center text-on-surface-variant">
+        <Note icon="info" iconColor={p.primary}>
           {t('studytime.howCounted')}
-        </Text>
+        </Note>
       </View>
     </Screen>
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+function StatTile({ tone, icon, value, label }: { tone: 'blue' | 'mint' | 'gold'; icon: string; value: string; label: string }) {
+  const look = tint(tone);
   return (
-    <Surface className="flex-1 items-center rounded-xl bg-surface-container-lowest px-2 py-space-sm">
-      <Text variant="headline-sm" weight="900">
+    <View style={{ alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 16, backgroundColor: look.bg }}>
+      <Ms name={icon} fill color={look.fg} />
+      <T k="num" color={look.fg}>
         {value}
-      </Text>
-      <Text variant="label-sm" className="text-on-surface-variant">
+      </T>
+      <T k="tag" color={look.fg}>
         {label}
-      </Text>
-    </Surface>
+      </T>
+    </View>
   );
 }
 
-function StepButton({ icon, label, onPress, disabled = false }: { icon: string; label: string; onPress: () => void; disabled?: boolean }) {
+function Total({ value, label }: { value: string; label: string }) {
+  const p = kp();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={() => {
-        haptic.tap();
-        onPress();
-      }}
-      hitSlop={6}
-      className="h-9 w-9 items-center justify-center rounded-full bg-surface-container"
-      style={{ opacity: disabled ? 0.4 : 1 }}
-    >
-      <Icon name={icon} size={20} color={colors['on-surface']} />
-    </Pressable>
+    <View style={{ alignItems: 'center' }}>
+      <T k="num">{value}</T>
+      <T k="tag" color={p.sub}>
+        {label}
+      </T>
+    </View>
   );
 }

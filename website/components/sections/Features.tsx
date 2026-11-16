@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { Card, IconCircle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -8,6 +8,7 @@ import type { Dict, Tone } from '@/content';
 import { dict } from '@/lib/dict';
 import { cn } from '@/lib/cn';
 import { toneVars } from '@/lib/tone';
+import { artFor, FeatureIcon } from '@/components/ui/FeatureIcon';
 
 type Words = Pick<Dict, 'images' | 'subjects' | 'ui'>;
 
@@ -16,9 +17,7 @@ function FeatureCard({ f, d }: { f: Dict['features']['big'][number]; d: Words })
   return (
     <Card as="article" tone={f.tone} edge lift className="group flex min-h-[400px] flex-col gap-4 overflow-hidden p-7 max-lg:min-h-0 max-lg:pb-24">
       <div className="flex items-start justify-between">
-        <IconCircle tone={f.tone} size={60}>
-          <Icon name={f.icon} fill size={30} />
-        </IconCircle>
+        <FeatureIcon icon={f.icon} title={f.title} tone={f.tone} size={60} iconSize={30} />
         <span
           aria-hidden
           className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-line text-ink transition-transform duration-300 group-hover:rotate-45 motion-reduce:transition-none"
@@ -157,9 +156,13 @@ function MoreCard({ f, d }: { f: Dict['features']['more'][number]; d: Words }) {
       )}
     >
       <div className={cn('flex flex-col gap-2.5', 'sync' in f && f.sync && 'sm:flex-[1_1_260px]')}>
-        <span style={toneVars(dark ? 'teal' : tone)} className="tone-fill tone-shadow inline-flex h-12 w-12 items-center justify-center rounded-full max-sm:h-10 max-sm:w-10">
-          <Icon name={f.icon} fill />
-        </span>
+        {artFor(f.icon, f.title) ? (
+          <Img src={artFor(f.icon, f.title)!} width={56} height={56} alt="" className="h-14 w-14 object-contain max-sm:h-12 max-sm:w-12" />
+        ) : (
+          <span style={toneVars(dark ? 'teal' : tone)} className="tone-fill tone-shadow inline-flex h-12 w-12 items-center justify-center rounded-full max-sm:h-10 max-sm:w-10">
+            <Icon name={f.icon} fill />
+          </span>
+        )}
         <h3 className={cn('text-lg leading-6 font-extrabold max-sm:text-[15px] max-sm:leading-5', dark ? 'text-white' : 'text-ink')}>{f.title}</h3>
         <p className={cn('text-sm leading-5 font-medium max-sm:text-[13px] max-sm:leading-[18px]', dark ? 'text-[#D9DDFB]' : 'text-ink-muted', !wide && art && 'sm:max-w-[13.2em]')}>{f.body}</p>
         {'chips' in f && f.chips ? (

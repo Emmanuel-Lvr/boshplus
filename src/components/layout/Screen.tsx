@@ -71,7 +71,7 @@ export function Screen({
   const [footerHeight, setFooterHeight] = useState(0);
 
   const fallbackTop = header ? insets.top + HEADER_HEIGHT : insets.top;
-  const top = topHeight || fallbackTop;
+  const top = header ? topHeight || fallbackTop : fallbackTop;
   // Room taken by the floating pill: its height plus the gap below it (which already clears the home indicator).
   const navReserve = tabBar ? NAV_HEIGHT + navBottomOffset(insets.bottom) : 0;
   const bottom = footer ? footerHeight + footerOffset : tabBar ? navReserve + 12 : insets.bottom;

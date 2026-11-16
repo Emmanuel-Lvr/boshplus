@@ -1,12 +1,77 @@
-{/* Article provisoire. Remplace ce texte par le vrai article ; le titre, la catégorie et l'image sont dans content/fr.ts → blog.posts. */}
+Pas besoin d'ordinateur portable pour commencer à programmer. Dans BoshPlus, tu peux écrire et lancer du vrai Python sur ton téléphone. Voici comment écrire ton premier programme, étape par étape.
 
-[Cet article n'est pas encore écrit. Écris-le ici en Markdown : titres, listes, **gras**, liens et même des composants React fonctionnent.]
+## Où le trouver
 
-## [Un premier titre de partie]
+Ouvre BoshPlus, va dans **Profil**, puis **Outils d'étude**, et ouvre **BoshPlus Codes**. Sous **Choose Your Language**, touche **Python** pour commencer un nouveau programme.
 
-[Un court paragraphe.]
+## Étape 1 : dire bonjour
 
-- [Un conseil]
-- [Un autre conseil]
+Tape cette ligne et appuie sur **Run** :
 
-> [Une courte citation ou l'idée clé à retenir.]
+```python
+print("Bonjour, BoshPlus !")
+```
+
+`print` affiche ce qui est entre les parenthèses. Les mots sont entre guillemets parce que c'est du **texte** (les programmeurs disent une *chaîne de caractères*). Tu devrais voir `Bonjour, BoshPlus !` s'afficher sous ton code.
+
+## Étape 2 : utiliser une variable
+
+Une variable est un nom qui garde une valeur, pour t'en servir plus tard :
+
+```python
+nom = "Amara"
+print("Bonjour,", nom)
+```
+
+Remplace `"Amara"` par ton prénom et relance.
+
+## Étape 3 : poser une question
+
+`input` permet à ton programme de poser une question et d'attendre la réponse :
+
+```python
+nom = input("Comment tu t'appelles ? ")
+print("Enchanté,", nom)
+```
+
+Quand tu le lances, tape ton prénom et valide.
+
+## Étape 4 : faire des calculs
+
+Python est une excellente calculatrice. Les nombres s'écrivent sans guillemets :
+
+```python
+longueur = 12
+largeur = 5
+aire = longueur * largeur
+print("L'aire est de", aire, "mètres carrés")
+```
+
+`*` veut dire multiplier, `/` diviser, `+` additionner et `-` soustraire.
+
+## Étape 5 : répéter avec une boucle
+
+Une boucle `for` répète des lignes pour toi. Celle-ci affiche la table de 7 :
+
+```python
+for n in range(1, 13):
+    print(n, "x 7 =", n * 7)
+```
+
+Les **espaces** au début de la deuxième ligne comptent : ils indiquent à Python quelles lignes sont dans la boucle.
+
+## Quand ça ne marche pas
+
+Les erreurs sont normales, même pour les programmeurs professionnels. Les plus fréquentes au début :
+
+- un **guillemet** ou une **parenthèse** oubliés ;
+- les **deux-points** `:` oubliés à la fin de la ligne `for` ;
+- un mauvais nombre d'**espaces** au début d'une ligne dans une boucle.
+
+Lis le message d'erreur : il indique en général la ligne du problème.
+
+## Et ensuite
+
+Essaie les **défis de code** de BoshPlus Codes. Chacun te demande d'écrire un petit programme ; BoshPlus vérifie s'il marche et te donne de l'XP.
+
+> **Défi :** modifie la boucle pour afficher la table de n'importe quel nombre tapé par l'utilisateur. (Indice : `int(input(...))` transforme le texte tapé en nombre.)

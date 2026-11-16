@@ -3,55 +3,60 @@ import { useRouter, type Href } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { pathInfo } from '@/academic';
+import { getSubject } from '@/academic';
 import { images } from '@/assets';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { Av, Bar, Btn, Col, Grid, Hero, Ico, K, KCard, KPill, LinkBtn, List, Ms, Ring, Rise, Row, RowI, Sect, T, kp, usePressed, type Tone } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { Reveal } from '@/components/ui/motion';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { resolveMistakes } from '@/data/mistakes';
-import { SmartRevisionCard } from '@/components/exam-centre/ProgressParts';
+import { useExamCentre } from '@/exam-centre/flag';
 import { band } from '@/exam-centre/readiness';
 import { useReadiness } from '@/exam-centre/useReadiness';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { useRevisionSummary } from '@/srs/summary';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { useProgress, useUserStore } from '@/store/user';
-import { colors, game } from '@/theme';
 
 /**
- * The Practice tab with the Exam Centre switched on: short daily practice, and the only home of revision. Today's plan first
- * (review cards, mistakes to fix, a drill on the topic Smart Revision picks), Smart Revision itself, the three ways to practise
- * (cards, the mistake bank, a topic drill), the student's topics with how strong each is, then help. Full papers live in the
- * Exam Centre, one link away; nothing here repeats it. Everything shown comes from the student's own practice.
+ * The Practice tab (board "Practice" of the app redesign): short daily practice, and the only home of revision. Today's
+ * practice first (how many questions today, then what to do in order: review cards, mistakes to fix, a drill on the weakest
+ * topic, one Start button), the three quick ways to practise, the student's topics with how strong each is, help from Ollie,
+ * and one link to full papers. Everything shown comes from the student's own practice.
  */
 
-/** Questions a day the bar measures today against. */
+/** Questions a day the ring measures today against. */
 export const DAILY_QUESTIONS = 30;
+/** Questions in one topic drill. */
+const DRILL_QUESTIONS = 5;
 
 interface PlanItem {
   key: string;
-  icon: string;
+  /** Its illustrated icon (components/ui/ArtIcon). */
+  art: ArtName;
   title: string;
+  /** The short line beside or under it: how long, or how many questions. */
   detail: string;
   go: Href;
 }
 
-const BAND_LOOK = {
-  strong: { bg: '#dcfce7', fg: '#14532d', bar: '#16A34A', label: 'practiceNext.strong' },
-  getting: { bg: '#dee0ff', fg: '#001356', bar: '#3d5afe', label: 'practiceNext.getting' },
-  weak: { bg: '#FFE7D1', fg: '#8a4500', bar: '#D66C00', label: 'practiceNext.weak' },
+const BAND = {
+  strong: { tone: 'mint', ink: 'mintInk', label: 'practiceNext.strong' },
+  getting: { tone: 'gold', ink: 'goldInk', label: 'practiceNext.getting' },
+  weak: { tone: 'rose', ink: 'roseInk', label: 'practiceNext.weak' },
 } as const;
+/** Tile colours for the topic rows, taken in turn so neighbours differ. */
+const TOPIC_TONES: Tone[] = ['blue', 'violet', 'pink', 'teal', 'orange'];
 
 export function PracticeNext() {
   const t = useT();
+  const p = kp();
   const router = useRouter();
-  const { streak, level } = useProgress();
+  const { streak } = useProgress();
   const profile = useAcademicProfile();
+  const centre = useExamCentre();
   const revision = useRevisionSummary();
   const mistakeItems = useMistakesStore((m) => m.items);
   const today = useUserStore((s) => s.daily[dayKey()]?.questions ?? 0);
@@ -61,202 +66,213 @@ export function PracticeNext() {
   const plan: PlanItem[] = [];
   if (revision.due > 0 || revision.fresh > 0) {
     const n = revision.due || revision.fresh;
-    plan.push({ key: 'review', icon: 'style', title: t('practiceNext.planReview', { n }), detail: t('practiceNext.minutes', { n: Math.max(2, Math.round(n * 0.5)) }), go: '/revise' });
+    plan.push({ key: 'review', art: 'review-cards', title: t('practiceNext.planReview', { n }), detail: t('practiceNext.minutes', { n: Math.max(2, Math.round(n * 0.5)) }), go: '/revise' });
   }
-  if (mistakes > 0) plan.push({ key: 'mistakes', icon: 'fact_check', title: t('practiceNext.planMistakes', { n: Math.min(mistakes, 10) }), detail: t('practiceNext.minutes', { n: Math.max(2, Math.round(Math.min(mistakes, 10) * 1.25)) }), go: { pathname: '/quiz', params: { mode: 'mistakes' } } });
-  if (r.pick) plan.push({ key: 'drill', icon: 'target', title: t('practiceNext.planDrill', { topic: r.pick.topic }), detail: r.pick.subject, go: { pathname: '/practice-topic', params: { subject: r.pick.subjectId, topic: r.pick.topic } } });
-  const todayPct = Math.min(100, Math.round((today / DAILY_QUESTIONS) * 100));
+  if (mistakes > 0) {
+    const n = Math.min(mistakes, 10);
+    plan.push({ key: 'mistakes', art: 'mistakes', title: t('practiceNext.planMistakes', { n }), detail: t('practiceNext.minutes', { n: Math.max(2, Math.round(n * 1.25)) }), go: { pathname: '/quiz', params: { mode: 'mistakes' } } });
+  }
+  if (r.pick) plan.push({ key: 'drill', art: 'drill', title: t('practiceNext.planDrill', { topic: r.pick.topic }), detail: t('px.qs', { n: DRILL_QUESTIONS }), go: { pathname: '/practice-topic', params: { subject: r.pick.subjectId, topic: r.pick.topic } } });
+
+  const left = Math.max(0, DAILY_QUESTIONS - today);
+  const countLine = t('practiceNext.todayCount', { n: today, goal: DAILY_QUESTIONS });
+  const title = plan.length || today > 0 ? countLine : t('practiceNext.caughtUp');
+  const sub = left === 0 ? t('px.goalDone') : plan.length ? (left === 1 ? t('px.leftOne') : t('px.left', { n: left })) : t('practiceNext.caughtUpBody');
+  const go = (href: Href) => {
+    haptic.tap();
+    router.push(href);
+  };
 
   return (
-    <Screen header={<AppHeader streak={streak} level={level} showStats={false} />} bottomPad={24}>
-      <View className="gap-5 px-gutter pt-2">
-        <Reveal index={0} className="flex-row items-start justify-between gap-3">
-          <View className="min-w-0 flex-1">
-            <Text variant="headline-lg-mobile" weight="900" accessibilityRole="header">
+    <Screen bottomPad={24}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 16 }}>
+        <Row gap={10} style={{ minHeight: 56 }}>
+          <Col f1>
+            <T k="h1" accessibilityRole="header">
               {t('practice.homeTitle')}
-            </Text>
-            <Text variant="body-sm" className="mt-0.5 text-on-surface-variant">
+            </T>
+            <T k="sm" color={p.sub}>
               {t('practiceNext.sub')}
-            </Text>
-          </View>
-          <View accessible accessibilityLabel={t('exams.statStreak') + `: ${streak}`} className="flex-row items-center gap-1 rounded-full bg-surface-container-lowest px-3 py-1.5" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-            <Icon name="local_fire_department" size={20} color={game.orange} />
-            <Text variant="label-lg" weight="900">
+            </T>
+          </Col>
+          <View accessible accessibilityLabel={t('px.streak', { n: streak })} style={{ height: 44, paddingHorizontal: 14, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line }}>
+            <Ms name="local_fire_department" size={20} color={K.orange} fill />
+            <T k="lbl" size={14} lh={18} w="900">
               {streak}
-            </Text>
+            </T>
           </View>
-        </Reveal>
+        </Row>
 
-        <Reveal index={1}>
-          <View className="gap-3 rounded-3xl p-space-md" style={{ backgroundColor: '#2f3a85', boxShadow: '0 5px 0 0 #1f2660' }}>
-            <View className="flex-row items-center gap-3">
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text variant="label-md" weight="900" className="uppercase" style={{ color: 'rgba(255,255,255,0.85)', letterSpacing: 1 }}>
+        <Rise>
+          <Hero style={{ gap: 14 }}>
+            <Row gap={14}>
+              <Ring size="md" value={Math.round((Math.min(today, DAILY_QUESTIONS) / DAILY_QUESTIONS) * 100)} color={K.gold} track="rgba(255,255,255,0.18)" hole={p.hero} accessibilityLabel={countLine}>
+                <T k="num" color="#ffffff">
+                  {today}
+                </T>
+                <T k="tag" color={p.heroSub}>
+                  {t('px.of', { goal: DAILY_QUESTIONS })}
+                </T>
+              </Ring>
+              <Col gap={4} f1>
+                <T k="tag" color={K.gold}>
                   {t('practiceNext.today')}
-                </Text>
-                <Text variant="body-lg" weight="900" style={{ color: '#ffffff' }}>
-                  {plan.length ? t('practiceNext.todayCount', { n: today, goal: DAILY_QUESTIONS }) : t('practiceNext.caughtUp')}
-                </Text>
-              </View>
-              <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 48, height: 48 }} accessibilityLabel={t('papers.ollieCheering')} />
-            </View>
-            <View className="h-2 overflow-hidden rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: DAILY_QUESTIONS, now: Math.min(today, DAILY_QUESTIONS) }}>
-              <View className="h-2 rounded-full" style={{ width: `${Math.max(2, todayPct)}%`, backgroundColor: game.yellow }} />
-            </View>
-            {plan.map((item, i) => (
-              <Pressable
-                key={item.key}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.title}. ${item.detail}`}
-                onPress={() => router.push(item.go)}
-                className="min-h-12 flex-row items-center gap-3 rounded-2xl px-3 py-2"
-                style={{ backgroundColor: i === 0 ? '#ffffff' : 'rgba(255,255,255,0.1)' }}
-              >
-                <Icon name={item.icon} size={22} color={i === 0 ? colors.primary : '#ffffff'} />
-                <View className="min-w-0 flex-1">
-                  <Text variant="body-md" weight="900" style={{ color: i === 0 ? colors['on-surface'] : '#ffffff' }}>
-                    {item.title}
-                  </Text>
-                  <Text variant="body-sm" style={{ color: i === 0 ? colors['on-surface-variant'] : 'rgba(255,255,255,0.8)' }}>
-                    {i === 0 ? `${item.detail} · ${t('practiceNext.upNext')}` : item.detail}
-                  </Text>
-                </View>
-                {i === 0 ? <Icon name="arrow_forward" size={22} color={colors.primary} /> : null}
-              </Pressable>
-            ))}
+                </T>
+                <T k="h2" color="#ffffff" accessibilityRole="header">
+                  {title}
+                </T>
+                <T k="sm" color={p.heroSub}>
+                  {sub}
+                </T>
+              </Col>
+            </Row>
             {plan.length ? (
-              <TactileButton label={t('practiceNext.go')} tone="reward" leadingIcon="play_arrow" onPress={() => router.push(plan[0].go)} />
-            ) : (
-              <Text variant="body-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                {t('practiceNext.caughtUpBody')}
-              </Text>
-            )}
-          </View>
-        </Reveal>
+              <View style={{ gap: 8 }}>
+                {plan.map((item, i) => (
+                  <PlanRow key={item.key} item={item} first={i === 0} onPress={() => go(item.go)} />
+                ))}
+              </View>
+            ) : null}
+            {plan.length ? <Btn tone="gold" label={t('practiceNext.go')} trailingIcon="arrow_forward" onPress={() => router.push(plan[0].go)} /> : null}
+          </Hero>
+        </Rise>
 
-        <Reveal index={2}>
-          <SmartRevisionCard pick={r.pick} />
-        </Reveal>
+        <Col gap={10}>
+          <Sect title={t('px.power')} />
+          <Grid cols={3}>
+            <Power art="review-cards" ink={p.violetInk} title={t('practice.reviewTitle')} detail={revision.due ? t('practice.due', { n: revision.due }) : revision.fresh ? t('practice.newCards', { n: revision.fresh }) : revision.total ? t('practice.caughtUp') : t('practice.learnFirst')} onPress={() => go('/revise')} delay={60} />
+            <Power art="mistakes" ink={p.roseInk} title={t('practiceNext.quickMistakes')} detail={mistakes ? t('practice.toFix', { n: mistakes }) : t('practice.allClear')} onPress={() => go('/mistakes')} delay={120} />
+            <Power art="drill" ink={p.primary} title={t('practice.card')} detail={t('px.fiveQuestions')} onPress={() => go('/practice-topic')} delay={180} />
+          </Grid>
+        </Col>
 
-        <View className="gap-2">
-          <Text variant="label-md" weight="900" className="uppercase text-on-surface-variant" style={{ letterSpacing: 1 }} accessibilityRole="header">
-            {t('practiceNext.quick')}
-          </Text>
-          <View className="flex-row flex-wrap" style={{ gap: 10 }}>
-            <Quick icon="style" bg={colors['tertiary-fixed']} fg={colors.tertiary} title={t('practice.reviewTitle')} detail={revision.due ? t('practice.due', { n: revision.due }) : revision.total ? t('practice.caughtUp') : t('practice.learnFirst')} onPress={() => router.push('/revise')} />
-            <Quick icon="fact_check" bg={colors['error-container']} fg={colors['on-error-container']} title={t('practiceNext.quickMistakes')} detail={mistakes ? t('practice.toFix', { n: mistakes }) : t('practice.allClear')} onPress={() => router.push('/mistakes')} />
-            <Quick icon="target" bg={colors['primary-fixed']} fg={colors.primary} title={t('practice.card')} detail={t('practiceNext.quickDrill')} onPress={() => router.push('/practice-topic')} />
-          </View>
-        </View>
-
-        <View className="gap-2">
-          <Text variant="label-md" weight="900" className="uppercase text-on-surface-variant" style={{ letterSpacing: 1 }} accessibilityRole="header">
-            {t('practiceNext.topics')}
-          </Text>
+        <Col gap={10}>
+          <Sect title={t('px.topics')} right={<LinkBtn label={t('px.practiseOne')} onPress={() => go('/practice-topic')} />} />
           {r.topics.length === 0 ? (
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {t('practiceNext.topicsEmpty')}
-            </Text>
+            <KCard tight flat>
+              <T k="sm" color={p.sub}>
+                {t('practiceNext.topicsEmpty')}
+              </T>
+            </KCard>
           ) : (
-            <View className="overflow-hidden rounded-[20px] bg-surface-container-lowest" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-              {r.topics.slice(0, 5).map((x, i) => {
+            <List>
+              {r.topics.slice(0, 5).map((x, i, all) => {
                 const pct = Math.round((x.right / Math.max(1, x.total)) * 100);
-                const look = BAND_LOOK[band(pct)];
+                const look = BAND[band(pct)];
                 return (
-                  <Pressable
+                  <RowI
                     key={`${x.subjectId}|${x.topic}`}
-                    accessibilityRole="button"
+                    last={i === all.length - 1}
                     accessibilityLabel={`${x.topic}, ${x.subject}. ${t(look.label)}, ${pct}%`}
-                    onPress={() => router.push({ pathname: '/practice-topic', params: { subject: x.subjectId, topic: x.topic } })}
-                    className="min-h-[60px] flex-row items-center gap-3 px-3 py-2"
-                    style={{ borderTopWidth: i ? 1 : 0, borderColor: colors['surface-container'] }}
+                    onPress={() => go({ pathname: '/practice-topic', params: { subject: x.subjectId, topic: x.topic } })}
                   >
-                    <View className="min-w-0 flex-1 gap-1">
-                      <Text variant="body-md" weight="800" numberOfLines={1}>
-                        {x.topic}
-                      </Text>
-                      <View className="h-1.5 overflow-hidden rounded-full bg-surface-container">
-                        <View className="h-1.5 rounded-full" style={{ width: `${Math.max(3, pct)}%`, backgroundColor: look.bar }} />
-                      </View>
-                    </View>
-                    <View className="rounded-lg px-2 py-1" style={{ backgroundColor: look.bg }}>
-                      <Text variant="label-sm" weight="900" style={{ color: look.fg }}>
-                        {t(look.label)}
-                      </Text>
-                    </View>
-                  </Pressable>
+                    <Ico size="sm" tone={TOPIC_TONES[i % TOPIC_TONES.length]} icon={getSubject(x.subjectId)?.icon ?? 'target'} iconFill={false} />
+                    <Col gap={6} f1>
+                      <Row between gap={8}>
+                        <T w="800" numberOfLines={1} style={{ flexShrink: 1 }}>
+                          {x.topic}
+                        </T>
+                        <T k="tag" color={p[look.ink]}>
+                          {t(look.label)}
+                        </T>
+                      </Row>
+                      <Bar thin tone={look.tone} value={Math.max(3, pct)} />
+                    </Col>
+                  </RowI>
                 );
               })}
-            </View>
+            </List>
           )}
-        </View>
+        </Col>
 
-        <View className="flex-row gap-3">
-          <Help icon="photo_camera" color={colors.primary} title={t('practice.scanTitle')} detail={t('practice.scanHelp')} onPress={() => router.push('/scanner')} />
-          <Help icon="auto_awesome" color={colors.tertiary} title={t('practice.ollieTitle')} detail={t('practice.ollieHelp')} onPress={() => router.push('/tutor')} />
-        </View>
+        <Col gap={10}>
+          <Sect title={t('px.stuck')} />
+          <Grid cols={2}>
+            <KCard tight onPress={() => go('/scanner')} accessibilityLabel={`${t('practice.scanTitle')}. ${t('practice.scanHelp')}`} style={{ gap: 8 }}>
+              <ArtIcon name="scan-single" size={48} />
+              <T w="800">{t('practice.scanTitle')}</T>
+              <T k="sm" color={p.sub}>
+                {t('practice.scanHelp')}
+              </T>
+            </KCard>
+            <KCard tight onPress={() => go('/tutor')} accessibilityLabel={`${t('practice.ollieTitle')}. ${t('practice.ollieHelp')}`} style={{ gap: 8 }}>
+              <Av source={images.mascotAvatar} />
+              <T w="800">{t('practice.ollieTitle')}</T>
+              <T k="sm" color={p.sub}>
+                {t('practice.ollieHelp')}
+              </T>
+            </KCard>
+          </Grid>
+        </Col>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.navigate('/past-questions')}
-          className="min-h-[60px] flex-row items-center gap-3 rounded-[20px] bg-surface-container-low px-4 py-3"
-        >
-          <Icon name="school" size={26} color={colors.primary} />
-          <View className="min-w-0 flex-1">
-            <Text variant="body-md" weight="900">
-              {t('practiceNext.fullPaper')}
-            </Text>
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {t('practiceNext.fullPaperBody', { short: pathInfo(profile.path).short })}
-            </Text>
-          </View>
-          <Icon name="arrow_forward" size={22} color={colors.primary} />
-        </Pressable>
+        <KCard onPress={() => router.navigate('/past-questions')} accessibilityLabel={`${t('practiceNext.fullPaper')} ${centre ? t('px.openCentre') : t('px.openPapers')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Image source={images.boss} contentFit="contain" style={{ width: 64, height: 64 }} />
+          <Col f1>
+            <T k="tag" color={p.primary}>
+              {t('px.bossTag')}
+            </T>
+            <T w="800">{t('practiceNext.fullPaper')}</T>
+            <T k="sm" color={p.sub}>
+              {centre ? t('px.openCentre') : t('px.openPapers')}
+            </T>
+          </Col>
+          <Ms name="arrow_forward" color={p.primary} />
+        </KCard>
       </View>
     </Screen>
   );
 }
 
-function Quick({ icon, bg, fg, title, detail, onPress }: { icon: string; bg: string; fg: string; title: string; detail: string; onPress: () => void }) {
+/** One line of today's plan inside the hero; the first one is lit up and carries the NEXT UP pill. */
+function PlanRow({ item, first, onPress }: { item: { art: ArtName; title: string; detail: string }; first: boolean; onPress: () => void }) {
+  const p = kp();
+  const t = useT();
+  const { pressed, ...press } = usePressed();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${detail}`}
+      accessibilityLabel={`${item.title}. ${item.detail}`}
       onPress={onPress}
-      className="min-h-[104px] gap-1.5 rounded-[18px] bg-surface-container-lowest p-3"
-      style={{ width: '31.5%', borderWidth: 1, borderColor: colors['outline-variant'] }}
+      {...press}
+      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: first || pressed ? 'rgba(255,255,255,0.12)' : 'transparent' }}
     >
-      <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: bg }}>
-        <Icon name={icon} size={22} color={fg} />
-      </View>
-      <Text variant="body-md" weight="900">
-        {title}
-      </Text>
-      <Text variant="body-sm" className="text-on-surface-variant" numberOfLines={2}>
-        {detail}
-      </Text>
+      <ArtIcon name={item.art} size={first ? 40 : 32} />
+      {first ? (
+        <Col f1>
+          <T w="800" color="#ffffff">
+            {item.title}
+          </T>
+          <T k="sm" color={p.heroSub}>
+            {item.detail}
+          </T>
+        </Col>
+      ) : (
+        <T w="700" color="#ffffff" style={{ flex: 1, minWidth: 0 }}>
+          {item.title}
+        </T>
+      )}
+      {first ? (
+        <KPill fill="gold" label={t('px.nextUp')} />
+      ) : (
+        <T k="tag" color={p.heroSub}>
+          {item.detail}
+        </T>
+      )}
     </Pressable>
   );
 }
 
-function Help({ icon, color, title, detail, onPress }: { icon: string; color: string; title: string; detail: string; onPress: () => void }) {
+/** One quick way to practise: a tinted icon, its name, and what is waiting there. */
+function Power({ art, ink, title, detail, onPress, delay }: { art: ArtName; ink: string; title: string; detail: string; onPress: () => void; delay: number }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${detail}`}
-      onPress={onPress}
-      className="min-h-16 flex-1 flex-row items-center gap-2 rounded-[18px] bg-surface-container-lowest px-3 py-2.5"
-      style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}
-    >
-      <Icon name={icon} size={24} color={color} />
-      <View className="min-w-0 flex-1">
-        <Text variant="body-md" weight="900">
-          {title}
-        </Text>
-        <Text variant="body-sm" className="text-on-surface-variant" numberOfLines={2}>
+    <Rise delay={delay}>
+      <KCard tight onPress={onPress} accessibilityLabel={`${title}. ${detail}`} style={{ gap: 8, minHeight: 116 }}>
+        <ArtIcon name={art} size={48} />
+        <T k="lbl">{title}</T>
+        <T k="tag" color={ink}>
           {detail}
-        </Text>
-      </View>
-    </Pressable>
+        </T>
+      </KCard>
+    </Rise>
   );
 }

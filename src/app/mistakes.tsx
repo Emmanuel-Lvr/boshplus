@@ -1,25 +1,20 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { images } from '@/assets';
 import { MistakeCard } from '@/components/game/MistakeCard';
-import { FlowHeader } from '@/components/layout/FlowHeader';
+import { Btn, Chip, Col, Foot, Hdr, IconBtn, K, KCard, KPill, Ms, Note, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
 import { PopIn } from '@/components/ui/motion';
-import { Surface } from '@/components/ui/Surface';
-import { TactileButton } from '@/components/ui/TactileButton';
+import { prioritise, resolveMistakes, REVIEW_BATCH } from '@/data/mistakes';
 import { weakSpotsPrompt } from '@/data/tutor-handoff';
 import { useT } from '@/i18n';
 import { openTutorWith } from '@/lib/tutor-handoff';
-import { useSettingsStore } from '@/store/settings';
-import { Text } from '@/components/ui/Text';
-import { prioritise, resolveMistakes, REVIEW_BATCH } from '@/data/mistakes';
 import { useAcademicPath } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
-import { colors, game, shadowSm, subjects } from '@/theme';
+import { useSettingsStore } from '@/store/settings';
 
 export default function MistakesScreen() {
   const router = useRouter();
@@ -62,122 +57,90 @@ export default function MistakesScreen() {
       ),
     );
 
+  const p = kp();
   return (
     <Screen
       tabBar={false}
-      headerPadding={8}
-      header={<FlowHeader title="My Mistakes" />}
       bottomPad={visible.length ? 24 : 40}
       footer={
         visible.length ? (
-          <View className="w-full max-w-[640px] self-center px-gutter py-space-md">
-            <TactileButton
-              label={`Fix ${batch} now (+${batch * 10} XP)`}
-              radius={12}
-              labelWeight="800"
-              leadingIcon="healing"
-              trailingIcon="arrow_forward"
-              onPress={startReview}
-            />
-          </View>
+          <Foot>
+            <Btn tone="gold" label={t('ms.fixNow', { n: batch, xp: batch * 10 })} trailingIcon="arrow_forward" onPress={startReview} />
+          </Foot>
         ) : undefined
       }
     >
-      <View className="gap-space-md px-gutter pt-space-md">
+      <Hdr
+        inset={false}
+        title={t('ms.title')}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        right={all.length ? <KPill lg tone="rose" label={t('ms.toFix', { n: all.length })} style={{ marginRight: 10 }} /> : undefined}
+      />
+      <View style={{ paddingHorizontal: 16, gap: 14 }}>
         {lastReview ? (
-          <View className="flex-row items-center gap-2.5 rounded-xl p-space-sm" style={{ backgroundColor: '#f0fdf4', boxShadow: shadowSm }}>
-            <Icon name={lastReview.fixed === lastReview.total ? 'verified' : 'trending_up'} size={22} color="#16A34A" />
-            <Text variant="body-sm" className="flex-1" style={{ color: '#14532d' }}>
-              <Text variant="body-sm" weight="800" style={{ color: '#14532d' }}>
-                {lastReview.fixed === lastReview.total ? 'Perfect! ' : lastReview.fixed === 0 ? 'Keep going! ' : 'Nice work! '}
-              </Text>
-              You fixed {lastReview.fixed} of {lastReview.total}
-              {lastReview.fixed < lastReview.total ? '. The rest stay here until you get them right.' : '.'}
-            </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => setLastReview(null)} hitSlop={8}>
-              <Icon name="close" size={18} color="#14532d" />
-            </Pressable>
-          </View>
+          <Note icon={lastReview.fixed === lastReview.total ? 'verified' : 'trending_up'} iconColor={p.mintInk} style={{ backgroundColor: p.mintBg }}>
+            <Row gap={8}>
+              <T k="sm" color={p.mintInk} style={{ flex: 1 }}>
+                <T k="sm" w="900" color={p.mintInk}>
+                  {`${lastReview.fixed === lastReview.total ? t('ms.perfect') : lastReview.fixed === 0 ? t('ms.keepGoing') : t('ms.nice')} `}
+                </T>
+                {t('ms.fixedOf', { fixed: lastReview.fixed, total: lastReview.total })}
+                {lastReview.fixed < lastReview.total ? ` ${t('ms.restStay')}` : ''}
+              </T>
+              <IconBtn icon="close" size={18} color={p.mintInk} label={t('ms.dismiss')} onPress={() => setLastReview(null)} />
+            </Row>
+          </Note>
         ) : null}
 
         {all.length === 0 ? (
-          <Surface className="items-center gap-3 rounded-2xl bg-surface-container-lowest p-space-lg">
+          <KCard flat style={{ alignItems: 'center', gap: 10 }}>
             <PopIn>
               <Image source={images.done} contentFit="contain" style={{ width: 154, height: 144 }} accessibilityLabel="Ollie with a finished checklist" />
             </PopIn>
-            <Text variant="headline-md" className="text-center">
-              No mistakes to fix!
-            </Text>
-            <Text variant="body-md" className="max-w-xs text-center text-on-surface-variant">
-              When you get a question wrong, it lands here so you can practise it until you get it right.
-            </Text>
-            <View className="mt-1 w-full">
-              <TactileButton label="Try a practice paper" radius={12} labelWeight="800" trailingIcon="arrow_forward" onPress={() => router.replace('/past-questions')} />
+            <T k="h2" center>
+              {t('ms.emptyTitle')}
+            </T>
+            <T k="b" center color={p.sub}>
+              {t('ms.emptyBody')}
+            </T>
+            <View style={{ alignSelf: 'stretch', marginTop: 4 }}>
+              <Btn label={t('ms.emptyCta')} trailingIcon="arrow_forward" onPress={() => router.replace('/past-questions')} />
             </View>
-          </Surface>
+          </KCard>
         ) : (
           <>
-            <Surface className="gap-3 rounded-2xl bg-surface-container-lowest p-space-md">
-              <View className="flex-row items-center gap-3.5">
-                <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: colors['error-container'], boxShadow: `0 3px 0 0 ${colors['error-container']}` }}>
-                  <Icon name="healing" size={30} color={colors.error} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text variant="headline-md">
-                    {all.length} {all.length === 1 ? 'question' : 'questions'} to fix
-                  </Text>
-                  <Text variant="body-sm" className="text-on-surface-variant">
-                    Get each one right in review to clear it.
-                  </Text>
-                </View>
-              </View>
+            <Row gap={12}>
+              <Image source={images.oops} contentFit="contain" style={{ width: 72, height: 72 }} accessibilityIgnoresInvertColors />
+              <Col gap={4} f1>
+                <T w="800">{t('ms.waiting')}</T>
+                <T k="sm" color={p.sub}>
+                  {t('ms.clear')}
+                </T>
+              </Col>
+            </Row>
 
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: activeFilter === null }}
-                  onPress={() => setFilter(null)}
-                  className="h-9 flex-row items-center gap-1.5 rounded-full px-3.5"
-                  style={{ backgroundColor: activeFilter === null ? colors['primary-container'] : colors['surface-container-lowest'], borderWidth: activeFilter === null ? 0 : 2, borderColor: game.line }}
-                >
-                  <Text variant="label-md" style={{ color: activeFilter === null ? '#ffffff' : game['ink-muted'] }}>
-                    All · {all.length}
-                  </Text>
-                </Pressable>
-                {bySubject.map(([id, s]) => {
-                  const on = activeFilter === id;
-                  const c = subjects[s.key];
-                  return (
-                    <Pressable
-                      key={id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      onPress={() => setFilter(id)}
-                      className="h-9 flex-row items-center gap-1.5 rounded-full px-3.5"
-                      style={{ backgroundColor: on ? c.color : colors['surface-container-lowest'], borderWidth: on ? 0 : 2, borderColor: game.line }}
-                    >
-                      {on ? null : <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} />}
-                      <Text variant="label-md" style={{ color: on ? '#ffffff' : game['ink-muted'] }}>
-                        {s.name} · {s.count}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </Surface>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+              <Chip label={t('ms.all', { n: all.length })} on={activeFilter === null} onPress={() => setFilter(null)} />
+              {bySubject.map(([id, s]) => (
+                <Chip key={id} label={`${s.name} · ${s.count}`} on={activeFilter === id} onPress={() => setFilter(id)} />
+              ))}
+            </ScrollView>
 
-            <Pressable accessibilityRole="button" onPress={coach} className="h-12 flex-row items-center justify-center gap-2 rounded-2xl bg-tertiary-fixed" style={{ boxShadow: `0 3px 0 0 ${colors['tertiary-fixed-dim']}` }}>
-              <Icon name="smart_toy" size={20} color={colors['on-tertiary-fixed']} />
-              <Text variant="label-lg" weight="800" className="text-on-tertiary-fixed">
-                {t('mistakes.coach')}
-              </Text>
-            </Pressable>
+            <KCard tight onPress={coach} accessibilityLabel={t('mistakes.coach')} bg={p.violetBg} borderColor={K.violet} lipColor={K.violet}>
+              <Row gap={12}>
+                <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 22 }} accessibilityIgnoresInvertColors />
+                <T w="800" color={p.violetInk} style={{ flex: 1 }}>
+                  {t('mistakes.coach')}
+                </T>
+                <Ms name="arrow_forward" color={p.violetInk} />
+              </Row>
+            </KCard>
 
-            <View className="gap-3.5">
+            <Col gap={14}>
               {visible.map((e) => (
                 <MistakeCard key={e.mistake.key} entry={e} />
               ))}
-            </View>
+            </Col>
           </>
         )}
       </View>

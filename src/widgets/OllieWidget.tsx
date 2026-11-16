@@ -150,28 +150,41 @@ const ollieWidget = (props: OllieWidgetProps, environment: WidgetEnvironment) =>
     );
   }
 
-  // The week, Monday to Sunday: a letter over each day, and in an orange bar a tick for each day studied (a hollow ring for today
-  // while it is still open, a faint dot for the rest).
-  const todayAt = props.week.findIndex((d) => d.today);
+  // The week, Monday to Sunday: a letter over each day and a circle under it. A day studied is an orange circle with a white
+  // tick, and days studied in a row join into one orange pill (like a streak you can see); a missed day is a faint circle and
+  // today, while it is still open, a faint circle with a white dot.
+  const slot = 19;
+  const gap = 3;
+  const runs: { on: boolean; days: number[] }[] = [];
+  props.week.forEach((day, i) => {
+    const last = runs[runs.length - 1];
+    if (day.on && last && last.on) last.days.push(i);
+    else runs.push({ on: day.on, days: [i] });
+  });
   const week = (
     <VStack alignment="leading" spacing={3} modifiers={[accessibilityLabel(`${props.week.filter((d) => d.on).length} days studied this week`)]}>
-      <HStack spacing={0}>
+      <HStack spacing={gap}>
         {props.week.map((day, i) => (
-          <Text key={i} modifiers={[frame({ width: 21 }), font({ size: 10, weight: 'heavy', design: 'rounded' }), foregroundStyle(day.today ? orange : soft), glow]}>{day.d}</Text>
+          <Text key={i} modifiers={[frame({ width: slot }), font({ size: 10, weight: 'heavy', design: 'rounded' }), foregroundStyle(day.today ? orange : soft), glow]}>{day.d}</Text>
         ))}
       </HStack>
-      <HStack spacing={0} modifiers={[padding({ vertical: 3 }), background('#FF9F1C', shapes.capsule())]}>
-        {props.week.map((day, i) => (
-          <ZStack key={i} modifiers={[frame({ width: 21, height: 15 })]}>
-            {day.on ? (
-              <Image systemName="checkmark" size={11} color={white} />
-            ) : i === todayAt ? (
-              <Rectangle modifiers={[frame({ width: 9, height: 9 }), foregroundStyle('#FFFFFFCC'), clipShape('circle')]} />
-            ) : (
-              <Rectangle modifiers={[frame({ width: 5, height: 5 }), foregroundStyle('#FFFFFF66'), clipShape('circle')]} />
-            )}
-          </ZStack>
-        ))}
+      <HStack spacing={gap}>
+        {runs.map((run, r) =>
+          run.on ? (
+            <HStack key={r} spacing={gap} modifiers={[background('#FF9F1C', shapes.capsule())]}>
+              {run.days.map((i) => (
+                <ZStack key={i} modifiers={[frame({ width: slot, height: slot })]}>
+                  <Image systemName="checkmark" size={10} color={white} />
+                </ZStack>
+              ))}
+            </HStack>
+          ) : (
+            <ZStack key={r} modifiers={[frame({ width: slot, height: slot })]}>
+              <Rectangle modifiers={[frame({ width: slot, height: slot }), foregroundStyle('#FFFFFF33'), clipShape('circle')]} />
+              {props.week[run.days[0]].today ? <Rectangle modifiers={[frame({ width: 7, height: 7 }), foregroundStyle('#FFFFFFDD'), clipShape('circle')]} /> : null}
+            </ZStack>
+          ),
+        )}
       </HStack>
     </VStack>
   );

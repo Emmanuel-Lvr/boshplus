@@ -2,6 +2,7 @@ import { courseStats, type Course, type Score } from '@/content';
 import type { AcademicPath } from '@/academic';
 import { getPaperSubjects, papersFor } from '@/data/past-questions';
 import { addDays, dayKey } from '@/lib/progress';
+import type { BadgeId } from '@/server/notifications';
 import type { Mistake } from '@/store/mistakes';
 import type { PaperResult } from '@/store/papers';
 import type { DayLog, Progress } from '@/store/user';
@@ -75,12 +76,15 @@ export function masteryRows(path: AcademicPath, best: Record<string, PaperResult
   return rows;
 }
 
-const BADGES = [
-  { icon: 'local_fire_department', label: '7-Day Streak', bg: '#ffdf9a', fg: '#251a00', edge: '#d9a726', target: 7, value: (p: Progress) => p.longestStreak },
-  { icon: 'hotel_class', label: '100 Solved', bg: '#fdc73a', fg: '#6f5400', edge: '#cf9b18', target: 100, value: (p: Progress) => p.questionsAnswered },
-  { icon: 'auto_stories', label: 'First Lesson', bg: '#dee0ff', fg: '#183ce6', edge: '#9fa8da', target: 1, value: (p: Progress) => p.lessonsDone },
-  { icon: 'military_tech', label: 'Quiz Master', bg: '#efecff', fg: '#757688', edge: '#c5c5d9', target: 50, value: (p: Progress) => p.questionsCorrect },
+const BADGES: { id: BadgeId; icon: string; label: string; bg: string; fg: string; edge: string; target: number; value: (p: Progress) => number }[] = [
+  { id: 'streak7', icon: 'local_fire_department', label: '7-Day Streak', bg: '#ffdf9a', fg: '#251a00', edge: '#d9a726', target: 7, value: (p: Progress) => p.longestStreak },
+  { id: 'solved100', icon: 'hotel_class', label: '100 Solved', bg: '#fdc73a', fg: '#6f5400', edge: '#cf9b18', target: 100, value: (p: Progress) => p.questionsAnswered },
+  { id: 'lesson1', icon: 'auto_stories', label: 'First Lesson', bg: '#dee0ff', fg: '#183ce6', edge: '#9fa8da', target: 1, value: (p: Progress) => p.lessonsDone },
+  { id: 'quizmaster', icon: 'military_tech', label: 'Quiz Master', bg: '#efecff', fg: '#757688', edge: '#c5c5d9', target: 50, value: (p: Progress) => p.questionsCorrect },
 ];
+
+/** The ids of the badges the student has earned. */
+export const earnedBadgeIds = (p: Progress): BadgeId[] => BADGES.filter((b) => b.value(p) >= b.target).map((b) => b.id);
 
 /** Earned badges first, each with progress towards its goal. */
 export function badgeList(p: Progress) {

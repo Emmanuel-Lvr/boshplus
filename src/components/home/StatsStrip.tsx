@@ -4,13 +4,15 @@ import { View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
-import { PressScale } from '@/components/ui/motion';
+import { Float, PressScale } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { levelTitle, streakNote } from '@/data/home';
 import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { rankArt } from '@/ranks';
 import { colors, game, liftOnDark } from '@/theme';
+import { flameCount, type FlameDay } from '@/lib/home-week';
+import { useSettingsStore } from '@/store/settings';
 
 export interface StatsStripProps {
   streak: number;
@@ -21,12 +23,17 @@ export interface StatsStripProps {
   /** XP earned inside the current level, and what the level costs. */
   xp: number;
   xpForNextLevel: number;
+  /** The seven days of this week, Monday first (see `weekFlames`). Without it the card shows only the three numbers. */
+  week?: FlameDay[];
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 /** The student's streak, XP and level in one row: the only place Home shows them. It opens the Profile. */
-export function StatsStrip({ streak, activeToday, totalXp, xpToday, level, xp, xpForNextLevel }: StatsStripProps) {
+export function StatsStrip({ streak, activeToday, totalXp, xpToday, level, xp, xpForNextLevel, week }: StatsStripProps) {
+  const language = useSettingsStore((s) => s.language);
+  const letters = language === 'fr' ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const flames = week ? flameCount(week) : 0;
   const router = useRouter();
   const t = useT();
   const title = t(`rank.${levelTitle(level).title}` as StringKey);
@@ -42,10 +49,13 @@ export function StatsStrip({ streak, activeToday, totalXp, xpToday, level, xp, x
       onPress={() => router.navigate('/(tabs)/profile')}
       scaleTo={0.98}
     >
-      <Card radius={20} className="flex-row py-3">
+      <Card radius={20} className="gap-3 py-3">
+        <View className="flex-row">
         <View className="flex-1 items-center gap-0.5 px-1.5">
           <View className="flex-row items-center gap-1">
-            <Icon name="local_fire_department" size={22} color={game.orange} />
+            <Float amplitude={0} tilt={7} duration={1500}>
+              <Icon name="local_fire_department" size={22} color={game.orange} />
+            </Float>
             <Text variant="stats-counter" weight="900">
               {streak}
             </Text>
@@ -79,6 +89,38 @@ export function StatsStrip({ streak, activeToday, totalXp, xpToday, level, xp, x
             {t('home.toNextLevel', { n: fmt(toNext), next: level + 1 })}
           </Text>
         </View>
+        </View>
+        {week ? (
+          <View className="gap-2 border-t-[1.5px] border-surface-variant px-3.5 pt-3">
+            <Text variant="label-md" weight="800" className="text-on-surface-variant">
+              {flames === 0 ? t('home.week.none') : flames === 1 ? t('home.week.flame1') : t('home.week.flames', { n: flames })}
+            </Text>
+            <View className="flex-row justify-between">
+              {week.map((d, i) => (
+                <View key={d.day} className="items-center gap-1">
+                  <View
+                    className="h-[34px] w-[34px] items-center justify-center rounded-full"
+                    style={
+                      d.state === 'done'
+                        ? { backgroundColor: 'rgba(255,143,31,0.18)' }
+                        : d.state === 'frozen'
+                          ? { backgroundColor: colors['tertiary-fixed'] }
+                          : d.state === 'today'
+                            ? { backgroundColor: colors['surface-container-lowest'], borderWidth: 2, borderColor: colors.primary }
+                            : { backgroundColor: d.state === 'future' ? colors['surface-container-low'] : colors['surface-container'] }
+                    }
+                  >
+                    {d.state === 'done' ? <Icon name="local_fire_department" size={20} color={game.orange} /> : null}
+                    {d.state === 'frozen' ? <Icon name="ac_unit" size={18} color={colors.tertiary} /> : null}
+                  </View>
+                  <Text variant="label-sm" weight="800" style={{ color: d.state === 'today' ? colors.primary : colors['on-surface-variant'] }}>
+                    {letters[i]}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
       </Card>
     </PressScale>
   );

@@ -1,19 +1,43 @@
 import * as Haptics from 'expo-haptics';
 import { memo, useMemo, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
 import { getSpecializations, type AcademicPath, type Specialization } from '@/academic';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { Col, IconBtn, Ico, KPill, List, Ms, Pop, Row, RowI, SearchBox, T, kp, type Tone } from '@/components/kit';
+import { SETUP_STEP_XP } from '@/data/onboarding';
 import { useT } from '@/i18n';
-import { colors, FONT_SCALE_CAP } from '@/theme';
 
 /** Lower-case, accent-free text so "genie" finds "Génie". */
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-const Row = memo(function Row({ item, selected, onSelect }: { item: Specialization; selected: boolean; onSelect: (id: string) => void }) {
+/** An icon for a programme, guessed from its field so the long list is easier to scan. */
+function iconFor(field: string, title: string): { icon: string; tone: Tone } {
+  const t = fold(`${field} ${title}`);
+  if (/software|programm|logiciel/.test(t)) return { icon: 'code', tone: 'blue' };
+  if (/network|reseau|telecom/.test(t)) return { icon: 'lan', tone: 'cyan' };
+  if (/database|donnees/.test(t)) return { icon: 'database', tone: 'cyan' };
+  if (/comput|informat/.test(t)) return { icon: 'computer', tone: 'cyan' };
+  if (/account|compta/.test(t)) return { icon: 'calculate', tone: 'teal' };
+  if (/bank|finance|banque/.test(t)) return { icon: 'account_balance', tone: 'teal' };
+  if (/market|commerce|sales|vente/.test(t)) return { icon: 'storefront', tone: 'gold' };
+  if (/manag|gestion|business|admin/.test(t)) return { icon: 'business_center', tone: 'teal' };
+  if (/health|sante|nurs|medic|pharm|laborat/.test(t)) return { icon: 'medical_services', tone: 'rose' };
+  if (/agri|food|aliment/.test(t)) return { icon: 'agriculture', tone: 'lime' };
+  if (/electr/.test(t)) return { icon: 'bolt', tone: 'gold' };
+  if (/civil|build|batiment|construct|archit/.test(t)) return { icon: 'apartment', tone: 'orange' };
+  if (/mechan|mecan|auto|industr/.test(t)) return { icon: 'precision_manufacturing', tone: 'orange' };
+  if (/tour|hotel|transport|logist/.test(t)) return { icon: 'luggage', tone: 'violet' };
+  if (/journal|communic|media|graphic/.test(t)) return { icon: 'campaign', tone: 'pink' };
+  return { icon: 'school', tone: 'violet' };
+}
+
+const ProgRow = memo(function ProgRow({ item, selected, last, onSelect }: { item: Specialization; selected: boolean; last: boolean; onSelect: (id: string) => void }) {
+  const p = kp();
+  const look = iconFor(item.blurb, item.title);
   return (
-    <Pressable
+    <RowI
+      last={last}
+      bg={selected ? p.tint : undefined}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={item.title}
@@ -21,16 +45,22 @@ const Row = memo(function Row({ item, selected, onSelect }: { item: Specializati
         Haptics.selectionAsync().catch(() => {});
         onSelect(item.id);
       }}
-      className={selected ? 'flex-row items-center gap-3 rounded-xl bg-surface-container-low px-4 py-3' : 'flex-row items-center gap-3 rounded-xl bg-surface-container-lowest px-4 py-3'}
-      style={{ boxShadow: `0 ${selected ? 3 : 2}px 0 0 ${selected ? colors.primary : colors['outline-variant']}` }}
     >
-      <View className="min-w-0 flex-1">
-        <Text variant="label-lg" weight="700">
+      {selected ? <Ico size="sm" icon={look.icon} fill="blue" /> : <Ico size="sm" icon={look.icon} tone={look.tone} />}
+      <Col gap={4} f1>
+        <T k="b" w={selected ? '800' : '700'}>
           {item.title}
-        </Text>
-      </View>
-      {selected ? <Icon name="check_circle" size={22} color={colors.primary} /> : null}
-    </Pressable>
+        </T>
+        {selected ? (
+          <Row>
+            <Pop>
+              <KPill xp icon="bolt" label={`+${SETUP_STEP_XP} XP`} />
+            </Pop>
+          </Row>
+        ) : null}
+      </Col>
+      {selected ? <Ms name="check_circle" fill color={p.primary} /> : <Ms name="radio_button_unchecked" color={p.mute} />}
+    </RowI>
   );
 });
 
@@ -40,57 +70,56 @@ const Row = memo(function Row({ item, selected, onSelect }: { item: Specializati
  */
 export function SpecialtyPicker({ path, selected, onSelect }: { path: AcademicPath; selected: string | null | undefined; onSelect: (id: string) => void }) {
   const t = useT();
+  const p = kp();
   const [query, setQuery] = useState('');
   const all = useMemo(() => getSpecializations(path), [path]);
 
   const groups = useMemo(() => {
     const q = fold(query.trim());
-    const hits = q ? all.filter((s) => fold(`${s.title} ${s.blurb}`).includes(q)) : all;
+    const hits = q ? all.filter((x) => fold(`${x.title} ${x.blurb}`).includes(q)) : all;
     const byField = new Map<string, Specialization[]>();
-    for (const s of hits) byField.set(s.blurb, [...(byField.get(s.blurb) ?? []), s]);
+    for (const x of hits) byField.set(x.blurb, [...(byField.get(x.blurb) ?? []), x]);
     return { hits: hits.length, fields: [...byField.entries()] };
   }, [all, query]);
 
   return (
-    <View className="gap-space-md">
-      <View className="h-12 flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest px-4" style={{ borderWidth: 2, borderColor: colors['surface-container-high'] }}>
-        <Icon name="search" size={22} color={colors['on-surface-variant']} />
-        <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('picker.search', { n: all.length })}
-          placeholderTextColor={colors.outline}
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          accessibilityLabel="Search programmes"
-          style={{ flex: 1, fontFamily: 'NunitoSans_600SemiBold', fontSize: 15, color: colors['on-surface'] }}
-        />
-        {query ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
-            <Icon name="close" size={20} color={colors['on-surface-variant']} />
-          </Pressable>
-        ) : null}
-      </View>
+    <Col gap={14}>
+      <SearchBox
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t('picker.search', { n: all.length })}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        accessibilityLabel="Search programmes"
+        right={query ? <IconBtn icon="close" label="Clear search" size={20} onPress={() => setQuery('')} /> : undefined}
+      />
 
       {groups.hits === 0 ? (
-        <Text variant="body-md" className="py-space-md text-center text-on-surface-variant">
+        <T k="b" center color={p.sub} style={{ paddingVertical: 16 }}>
           {t('picker.none', { q: query.trim() })}
-        </Text>
+        </T>
       ) : (
-        <View accessibilityRole="radiogroup" className="gap-space-md">
-          {groups.fields.map(([field, items]) => (
-            <View key={field} className="gap-2">
-              <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-                {field}
-              </Text>
-              {items.map((item) => (
-                <Row key={item.id} item={item} selected={selected === item.id} onSelect={onSelect} />
-              ))}
-            </View>
-          ))}
-        </View>
+        <List>
+          <View accessibilityRole="radiogroup">
+            {groups.fields.map(([field, items], gi) => (
+              <View key={field}>
+                <View style={{ minHeight: 36, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: p.halo, borderBottomWidth: 1.5, borderBottomColor: p.line, borderTopWidth: gi === 0 ? 0 : 1.5, borderTopColor: p.line }}>
+                  <T k="tag" color={p.sub} style={{ flex: 1 }} accessibilityRole="header">
+                    {field}
+                  </T>
+                  <T k="tag" color={p.mute}>
+                    {items.length}
+                  </T>
+                </View>
+                {items.map((item, i) => (
+                  <ProgRow key={item.id} item={item} selected={selected === item.id} last={i === items.length - 1} onSelect={onSelect} />
+                ))}
+              </View>
+            ))}
+          </View>
+        </List>
       )}
-    </View>
+    </Col>
   );
 }

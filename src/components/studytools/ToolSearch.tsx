@@ -6,6 +6,7 @@ import { useLab } from '@/components/studytools/lab';
 import { accentColors } from '@/components/studytools/accents';
 import { ELEMENT_TINT } from '@/components/studytools/elementColors';
 import { EmptyState, MathView, useCopy, usePressed } from '@/components/studytools/parts';
+import { ArtIcon, hasArt } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -203,9 +204,13 @@ export function ToolSearchResults({ query, onClear }: { query: string; onClear: 
             const accent = accentColors(t.accent);
             return (
               <ResultRow key={t.id} label={`${t.title}. ${t.description}`} onPress={() => router.push(t.href)}>
-                <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: accent.bg }}>
-                  <Icon name={t.icon} size={22} color={accent.fg} />
-                </View>
+                {hasArt(t.id) ? (
+                  <ArtIcon name={t.id} size={44} />
+                ) : (
+                  <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: accent.bg }}>
+                    <Icon name={t.icon} size={22} color={accent.fg} />
+                  </View>
+                )}
                 <View className="min-w-0 flex-1">
                   <Text variant="label-lg" weight="900" numberOfLines={1}>
                     {t.title}

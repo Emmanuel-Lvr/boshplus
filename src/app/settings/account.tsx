@@ -10,7 +10,7 @@ import { useSessionStore } from '@/store/session';
 export default function AccountSettings() {
   const t = useT();
   return (
-    <SettingsPage title={t('settings.rowAccount')}>
+    <SettingsPage title={t('settings.rowAccount')} crumb={t('settings.crumb')}>
       {accountsEnabled ? (
         <AccountCard />
       ) : (

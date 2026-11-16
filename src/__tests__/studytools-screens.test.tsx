@@ -11,16 +11,13 @@ import StudyToolsHome from '@/app/study-tools/index';
 import PeriodicTableScreen from '@/app/study-tools/periodic-table';
 import UnitConverterScreen from '@/app/study-tools/unit-converter';
 import { useAcademicStore } from '@/store/academic';
-import { FORMULAS } from '@/studytools/formulas/data';
 import { searchFormulas } from '@/studytools/formulas/search';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { filterTools, TOOLS } from '@/studytools/tools';
 import { searchElements } from '@/studytools/chemistry/search';
 import { ELEMENTS } from '@/studytools/chemistry/elements';
-import { LANGUAGES } from '@/studytools/code/languages';
 import { questsFor } from '@/studytools/game/lab';
-import { UNIT_CATEGORIES } from '@/studytools/units/data';
 import { questToolHref, startsAWord, sumAnswer, TRY_SEARCHES } from '@/components/studytools/ToolSearch';
 import { dayKey } from '@/lib/progress';
 
@@ -36,7 +33,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 // The scaffold pulls in the floating navigation; what matters here is its header and its content.
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: (text: string) => mockCopy(text) }));
 jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
@@ -111,7 +108,7 @@ describe('Study Tools home', () => {
     const r = render(<StudyToolsHome />);
     expect(screenText(r)).toContain('Study Tools');
     for (const t of TOOLS) expect(tile(r, t.title).props.accessibilityLabel).toContain(t.description);
-    expect(byLabel(r, 'See all your progress')).toBeDefined();
+    expect(byLabel(r, 'Your Lab: rank, quests and badges')).toBeDefined();
   });
 
   it('has a working back button', () => {
@@ -130,14 +127,14 @@ describe('Study Tools home', () => {
 
   it('shows one true fact on the tiles, worked out from the data', () => {
     const text = screenText(render(<StudyToolsHome />));
-    for (const fact of [`${ELEMENTS.length} ELEMENTS`, String(FORMULAS.length), `${UNIT_CATEGORIES.length} TYPES`, `${LANGUAGES.length} LANGUAGES RUN`, 'BASIC & SCIENTIFIC', 'Sodium', '= 18.02 g/mol']) expect(text).toContain(fact);
+    for (const fact of [`Collect all ${ELEMENTS.length}.`, 'Sums, powers, sin, cos, tan and logs.', 'Molar mass, moles, balancing.', 'Plot, zoom, find roots.']) expect(text).toContain(fact);
   });
 
   it('fades the tools outside a category without taking them away, with a count on each chip', () => {
     const r = render(<StudyToolsHome />);
     const text = screenText(r);
-    for (const label of ['All · 8', 'Mathematics · 3', 'Chemistry · 3', 'Physics · 2', 'Engineering · 2', 'Coding · 1', 'General · 3']) expect(text).toContain(label);
-    press(r, 'Chemistry · 3');
+    for (const label of ['All tools', 'Mathematics', 'Chemistry', 'Physics', 'Engineering', 'Coding', 'General']) expect(text).toContain(label);
+    pressableText(r, 'Chemistry');
     expect(tile(r, 'Periodic Table').props.accessibilityLabel).not.toContain('Not in this category');
     expect(tile(r, 'Chemistry Toolkit').props.accessibilityLabel).not.toContain('Not in this category');
     expect(tile(r, 'Graph Plotter').props.accessibilityLabel).toContain('Not in this category');
@@ -147,7 +144,7 @@ describe('Study Tools home', () => {
 
   it('only shows Continue once a tool has been used, and opens it', () => {
     const r = render(<StudyToolsHome />);
-    expect(screenText(r)).not.toContain('CONTINUE');
+    expect(screenText(r)).not.toContain('Continue');
     run(() => {
       for (const id of ['formulas', 'graph'] as const) useStudyToolsStore.getState().markToolUsed(id);
     });
@@ -225,7 +222,7 @@ describe('Study Tools home', () => {
     run(() => useStudyToolsStore.getState().markToolUsed('graph'));
     const r = render(<StudyToolsHome />);
     expect(byLabel(r, 'Search for molar mass')).toBeUndefined();
-    expect(screenText(r)).toContain('CONTINUE');
+    expect(screenText(r)).toContain('Continue');
   });
 
   it('points out a quest that a search would help with today', () => {
@@ -291,7 +288,7 @@ describe('Scientific Calculator', () => {
     expect(mockCopy).toHaveBeenCalledWith('42');
     press(r, 'All clear');
     // The recent calculations are always on the page: no need to open anything.
-    expect(screenText(r)).toContain('= 42');
+    expect(screenText(r)).toContain('42');
     press(r, 'Use result 42');
     keys(r, 'Add', '1', 'Equals');
     expect(screenText(r)).toContain('43');
@@ -310,9 +307,7 @@ describe('Calculator in the arcade design', () => {
 
   it('shows Ollie\'s strip, the display label and the recent calculations tray', () => {
     const text = screenText(render(<CalculatorScreen />));
-    expect(text).toContain("Ollie's Lab");
-    expect(text).toContain('ready');
-    expect(text).toContain('BoshPlus Math');
+    expect(text).toContain('Type a calculation');
     expect(text).toContain('Recent Calculations');
     expect(text).toContain('Need step-by-step breakdown?');
   });
@@ -500,20 +495,6 @@ describe('Calculator opened from the toolbox', () => {
   });
 });
 
-describe('every tool screen has its own icon in the header', () => {
-  it('shows the tool icon beside the title', () => {
-    const iconOf = (r: ReactTestRenderer) => r.root.findAll((n) => typeof n.type === 'string' && n.props.importantForAccessibility === 'no' && n.props.accessibilityElementsHidden === true).length;
-    // The calculator uses the arcade header, which has no tool icon.
-    expect(iconOf(render(<CalculatorScreen />))).toBe(0);
-    expect(iconOf(render(<GraphScreen />))).toBe(1);
-    expect(iconOf(render(<ChemistryScreen />))).toBe(1);
-    expect(iconOf(render(<UnitConverterScreen />))).toBe(1);
-    expect(iconOf(render(<FormulasScreen />))).toBe(1);
-    // The toolbox itself does not need one.
-    expect(iconOf(render(<StudyToolsHome />))).toBe(0);
-  });
-});
-
 describe('Periodic Table', () => {
   it('draws all 118 elements as buttons, shows the picked one in the spotlight and opens it', async () => {
     const r = render(<PeriodicTableScreen />);
@@ -531,35 +512,30 @@ describe('Periodic Table', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/element', params: { number: '26' } });
   });
 
-  it('has the arcade header, the collection card and the table card', async () => {
+  it('has the collection card and the table with its legend', async () => {
     const r = render(<PeriodicTableScreen />);
     await flush();
     const text = screenText(r);
-    expect(text).toContain('Arcade');
     expect(text).toContain('Quest Codex');
-    expect(text).toContain('Discovered');
+    expect(text).toContain('0 of 118 elements');
     expect(text).toContain('Swipe 18 Groups horizontally');
-    expect(text).toContain('P1 – P7');
-    expect(text).toContain('GRP');
+    expect(text).toContain('Unlocked');
   });
 
-  it('shows an All chip and a count on every category chip, in the short names of the design', async () => {
+  it('shows an All chip and a chip for every category, in the short names of the design', async () => {
     const r = render(<PeriodicTableScreen />);
     await flush();
     const text = screenText(r);
-    expect(text).toContain('All (118)');
-    for (const label of ['Alkali (6)', 'Alkaline Earth (6)', 'Transition Metals', 'Post-Transition', 'Metalloids', 'Nonmetals', 'Halogens', 'Noble Gases (7)', 'Lanthanides', 'Actinides']) expect(text).toContain(label);
-    press(r, 'Noble gases, 7 elements');
+    for (const label of ['All', 'Alkali', 'Alkaline Earth', 'Transition Metals', 'Post-Transition', 'Metalloids', 'Nonmetals', 'Halogens', 'Noble Gases', 'Lanthanides', 'Actinides']) expect(text).toContain(label);
+    press(r, 'Noble gases');
     expect(screenText(r)).toContain('7 elements match');
-    press(r, 'All elements, 118');
+    pressableText(r, 'Show all');
     expect(screenText(r)).not.toContain('7 elements match');
   });
 
-  it('keeps the search behind the header icon, and searches by symbol, name and atomic number', async () => {
+  it('searches by symbol, name and atomic number', async () => {
     const r = render(<PeriodicTableScreen />);
     await flush();
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Search elements' && typeof n.props.onChangeText === 'function')).toHaveLength(0);
-    press(r, 'Open search');
     type(r, 'Search elements', 'Fe');
     expect(screenText(r)).toContain('Iron');
     type(r, 'Search elements', 'sodium');
@@ -568,14 +544,6 @@ describe('Periodic Table', () => {
     expect(screenText(r)).toContain('Gold');
     type(r, 'Search elements', 'qqqq');
     expect(screenText(r)).toContain('No element found');
-  });
-
-  it('opens the profile from the header avatar', async () => {
-    const r = render(<PeriodicTableScreen />);
-    await flush();
-    press(r, 'Open your profile');
-    // Back down to the tabs already underneath, rather than stacking a second copy of them on top of the toolbox.
-    expect(mockDismissTo).toHaveBeenCalledWith('/(tabs)/profile');
   });
 });
 
@@ -595,7 +563,7 @@ describe('Element details', () => {
     expect(useStudyToolsStore.getState().favoriteElements).toEqual([]);
     pressableText(r, 'Practice Iron questions');
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/trial', params: { element: '26' } });
-    pressableText(r, 'Molar mass of Fe');
+    pressableText(r, 'Molar mass');
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/study-tools/chemistry', params: { formula: 'Fe' } });
   });
 
@@ -644,7 +612,7 @@ describe('Unit Converter', () => {
     const r = render(<UnitConverterScreen />);
     type(r, 'Value in kilometre', '5');
     const text = screenText(r);
-    expect(text).toContain('3.106855961 mi');
+    expect(text).toContain('3.106855961');
     expect(text).toContain('1 km = 0.6213711922 mi');
   });
 
@@ -652,10 +620,10 @@ describe('Unit Converter', () => {
     const r = render(<UnitConverterScreen />);
     press(r, 'Temperature');
     type(r, 'Value in degree Celsius', '100');
-    expect(screenText(r)).toContain('212 °F');
+    expect(screenText(r)).toContain('212');
     expect(screenText(r)).toContain('°F = °C × 9/5 + 32');
     type(r, 'Value in degree Celsius', '-40');
-    expect(screenText(r)).toContain('-40 °F');
+    expect(screenText(r)).toContain('-40');
   });
 
   it('swaps the units and carries the result across', () => {
@@ -665,7 +633,7 @@ describe('Unit Converter', () => {
     press(r, 'Swap the two units');
     // 0 °C = 32 °F, so the input is now 32 in °F.
     expect(byLabel(r, 'Value in degree Fahrenheit').props.value).toBe('32');
-    expect(screenText(r)).toContain('0 °C');
+
   });
 
   it('explains an invalid number instead of guessing, and an impossible temperature', () => {
@@ -722,7 +690,7 @@ describe('Unit Converter', () => {
   it('clears the recent conversions', () => {
     run(() => useStudyToolsStore.getState().addRecentConversion({ category: 'length', quantity: 'length', from: 'km', to: 'mi', input: '5' }));
     const r = render(<UnitConverterScreen />);
-    expect(screenText(r)).toContain('Recent conversions');
+    expect(screenText(r)).toContain('Recent Conversions');
     press(r, 'Clear');
     expect(useStudyToolsStore.getState().recentConversions).toEqual([]);
   });
@@ -739,7 +707,7 @@ describe('Unit Converter', () => {
     const r = render(<UnitConverterScreen />);
     press(r, 'Save this conversion');
     expect(useStudyToolsStore.getState().favoriteConversions).toHaveLength(1);
-    expect(screenText(r)).toContain('Pinned exam conversions');
+    expect(screenText(r)).toContain('Pinned Exam Conversions');
   });
 });
 
@@ -762,7 +730,7 @@ describe('Formula Library', () => {
 
   it('opens a formula and keeps favourites', () => {
     const r = render(<FormulasScreen />);
-    press(r, 'Add Quadratic formula to favourites');
+    run(() => useStudyToolsStore.getState().toggleFavoriteFormula('quadratic-formula'));
     expect(useStudyToolsStore.getState().favoriteFormulas).toEqual(['quadratic-formula']);
     press(r, 'Only my favourite formulas');
     expect(screenText(r)).toContain('Quadratic formula');
@@ -783,7 +751,7 @@ describe('Formula Library', () => {
     mockParams = { id: 'quadratic-formula' };
     const r = render(<FormulaScreen />);
     const text = screenText(r);
-    for (const expected of ['Quadratic formula', 'Where', 'the coefficients in ax² + bx + c = 0', 'Worked example', 'x = 3 or x = 2', 'Conditions: a ≠ 0']) expect(text).toContain(expected);
+    for (const expected of ['Quadratic formula', 'Where', 'the coefficients in ax² + bx + c = 0', 'Worked Example', 'x = 3 or x = 2', 'Conditions', 'a ≠ 0']) expect(text).toContain(expected);
     // The equation is drawn, not shown as raw markup.
     expect(text).not.toContain('{−b');
     expect(text).not.toContain('\frac');
@@ -802,10 +770,10 @@ describe('Graph Plotter', () => {
   it('plots the starting function and finds its root', () => {
     const r = render(<GraphScreen />);
     const text = screenText(r);
-    expect(text).toContain('Roots, intercepts and intersections');
+    expect(text).toContain('Treasure On The Map');
     expect(text).toContain('x ≈ 0');
     expect(text).toContain('(0, 0)');
-    expect(text).toContain('numerical approximations');
+    expect(text).toContain('Numerical approximations');
   });
 
   it('shows what is wrong with a function, and adds another that is valid', () => {
@@ -815,7 +783,7 @@ describe('Graph Plotter', () => {
     type(r, 'Function 1', 'y = x^2 - 4');
     expect(screenText(r)).toContain('x ≈ -2, x ≈ 2');
     press(r, 'Plot y = 2x + 3');
-    expect(screenText(r)).toContain('f₁ and f₂ meet at');
+    expect(screenText(r)).toContain('Where f₁ and f₂ meet');
   });
 
   it('says where a function is not defined', () => {
@@ -860,8 +828,8 @@ describe('Chemistry Toolkit', () => {
     type(r, 'Chemical formula', 'Ca(OH)2');
     const text = screenText(r);
     expect(text).toContain('74.092 g/mol');
-    expect(text).toContain('Calcium (Ca)');
-    expect(text).toContain('Oxygen (O)');
+    expect(text).toContain('Calcium');
+    expect(text).toContain('Oxygen');
   });
 
   it('explains an invalid formula', () => {

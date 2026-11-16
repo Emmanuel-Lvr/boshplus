@@ -25,7 +25,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('@/lib/consent', () => ({ ensureAiConsent: async () => true }));
 const mockTopics = jest.fn<() => Promise<unknown>>();
 jest.mock('@/lib/practice', () => ({ ...jest.requireActual<typeof import('@/lib/practice')>('@/lib/practice'), fetchTopics: () => mockTopics() }));

@@ -1,13 +1,12 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { images } from '@/assets';
 import { IntroHeader, IntroShell, IntroTitle } from '@/components/onboarding/IntroShell';
-import { Icon } from '@/components/ui/Icon';
-import { Float, SwapIn } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
+import { Bob, Bubble, Chip, Col, K, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
+import { SwapIn } from '@/components/ui/motion';
 import type { StringKey } from '@/i18n';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -39,97 +38,73 @@ export default function IntroTutorScreen() {
   const say = (s: string) => (s.startsWith('intro.') ? t(s as StringKey) : s);
   const talk = TALKS[pick];
 
+  const p = kp();
   const art = (
-    <View className="w-full gap-3.5">
-      <View className="w-full gap-3.5 rounded-3xl bg-surface-container-lowest p-space-md" style={{ minHeight: 360, boxShadow: `0 4px 0 0 ${colors['surface-container-highest']}` }}>
-        <Float style={{ position: 'absolute', right: 2, top: -34 }} tilt={-2} duration={3600}>
-          <Image source={images.tutor} contentFit="contain" style={{ width: 96, height: 96 }} accessibilityLabel={t('intro.tutorArt')} />
-        </Float>
+    <KCard borderColor={K.violet} lipColor={K.violet} style={{ width: '100%', gap: 12 }}>
+      <Row gap={10}>
+        <Bob>
+          <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityLabel={t('intro.tutorArt')} />
+        </Bob>
+        <Col f1>
+          <T w="900">{t('tutor.name')}</T>
+          <T k="tag" color={p.violetInk}>
+            {t('intro.tutorTag')}
+          </T>
+        </Col>
+        <KPill tone="violet" icon="auto_awesome" label="AI" />
+      </Row>
 
-        <View className="flex-row items-center gap-2.5">
-          <View className="h-10 w-10 items-center justify-center rounded-full bg-tertiary-fixed">
-            <Icon name="auto_awesome" size={22} color={colors.tertiary} />
-          </View>
-          <View>
-            <Text variant="label-lg" weight="900">
-              {t('tutor.name')}
-            </Text>
-            <Text variant="label-sm" className="text-tertiary">
-              {t('intro.tutorTag')}
-            </Text>
-          </View>
-        </View>
-        <View className="h-px bg-surface-container" />
+      <SwapIn key={pick} style={{ gap: 8, minHeight: 176, justifyContent: 'flex-end' }}>
+        <Bubble me style={{ alignSelf: 'flex-end', maxWidth: 262 }}>
+          {say(talk.q)}
+        </Bubble>
+        <Bubble style={{ alignSelf: 'flex-start', maxWidth: 286, backgroundColor: p.violetBg, borderColor: 'transparent' }}>
+          <Col gap={6}>
+            <T>{say(talk.a)}</T>
+            <Row gap={6}>
+              <Ms name="lightbulb" fill size={16} color={p.violetInk} />
+              <T k="lbl" color={p.violetInk} style={{ flexShrink: 1 }}>
+                {say(talk.tip)}
+              </T>
+            </Row>
+          </Col>
+        </Bubble>
+      </SwapIn>
 
-        <SwapIn key={pick} className="flex-1 gap-3">
-          <View className="self-end rounded-[18px] rounded-br-[4px] bg-primary-container px-3.5 py-2.5" style={{ maxWidth: 250 }}>
-            <Text variant="body-md" weight="700" style={{ color: '#ffffff', lineHeight: 21 }}>
-              {say(talk.q)}
-            </Text>
-          </View>
-          <View className="flex-row items-end gap-2">
-            <View className="h-8 w-8 items-center justify-center rounded-full bg-tertiary-fixed">
-              <Icon name="owl" size={18} color={colors.tertiary} />
-            </View>
-            <View className="shrink gap-2 rounded-[18px] rounded-bl-[4px] bg-surface-container-low px-3.5 py-3" style={{ maxWidth: 262 }}>
-              <Text variant="body-md" style={{ lineHeight: 21 }}>
-                {say(talk.a)}
-              </Text>
-              <View className="flex-row items-center gap-1.5">
-                <Icon name="lightbulb" size={16} color={colors.tertiary} />
-                <Text variant="label-md" weight="800" className="shrink text-tertiary">
-                  {say(talk.tip)}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </SwapIn>
-
-        {/* A picture of the question box, not a working one: the real tutor comes after sign-up. */}
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="h-12 flex-row items-center gap-2 rounded-full bg-surface-container-low pl-3.5 pr-1.5">
-          <Text variant="body-md" className="flex-1 text-on-surface-variant">
-            {t('intro.tutorAsk')}
-          </Text>
-          <View className="h-9 w-9 items-center justify-center">
-            <Icon name="document_scanner" size={22} color={colors['on-surface-variant']} />
-          </View>
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-tertiary">
-            <Icon name="mic" size={20} color="#ffffff" />
-          </View>
-        </View>
-      </View>
-
-      <View className="gap-2">
-        <Text variant="label-sm" className="pl-0.5 text-on-surface-variant">
+      <Col gap={6}>
+        <T k="tag" color={p.sub}>
           {t('intro.tutorTry')}
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
-          {TALKS.map((c, i) => {
-            const on = i === pick;
-            return (
-              <Pressable
-                key={c.icon}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => {
-                  haptic.select();
-                  setPick(i);
-                }}
-                className="h-10 flex-row items-center gap-1.5 rounded-full px-3"
-                style={{ borderWidth: 2, borderColor: on ? colors['primary-container'] : colors['surface-container-highest'], backgroundColor: on ? colors['primary-fixed'] : colors['surface-container-lowest'] }}
-              >
-                <Icon name={c.icon} size={16} color={c.iconColor} />
-                <Text variant="label-md" weight="800">
-                  {c.label ? t(c.label) : c.fixedLabel}
-                </Text>
-              </Pressable>
-            );
-          })}
+        </T>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 6, paddingTop: 2 }}>
+          {TALKS.map((c, i) => (
+            <Chip
+              key={c.icon}
+              icon={c.icon}
+              label={c.label ? t(c.label) : (c.fixedLabel ?? '')}
+              on={i === pick}
+              onPress={() => {
+                haptic.select();
+                setPick(i);
+              }}
+            />
+          ))}
+        </ScrollView>
+      </Col>
+
+      {/* A picture of the question box, not a working one: the real tutor comes after sign-up. */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 48, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 16, paddingLeft: 14, paddingRight: 4, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line }}>
+        <T color={p.mute} style={{ flex: 1 }}>
+          {t('intro.tutorAsk')}
+        </T>
+        <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <Ms name="mic" color={p.sub} />
+        </View>
+        <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <Ms name="photo_camera" color={p.sub} />
         </View>
       </View>
-    </View>
+    </KCard>
   );
-
   return (
     <IntroShell
       header={<IntroHeader step={3} onBack={() => router.back()} onSkip={() => router.push('/(auth)/journey')} />}

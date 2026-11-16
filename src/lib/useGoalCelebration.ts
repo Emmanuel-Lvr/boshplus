@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 
 import { dueCelebration } from '@/lib/goal-celebration';
 import { dayKey } from '@/lib/progress';
+import { sendGoalReached } from '@/notifications/milestones';
 import { minutesByDay, useStudyLog } from '@/store/studyLog';
 
 /** Home waits this long after it appears, so the celebration rises over a screen the student has already seen. */
@@ -21,7 +22,8 @@ export function useGoalCelebration(): void {
         const due = dueCelebration({ today: dayKey(), minutesByDay: minutesByDay(days), weeklyGoal, celebrated });
         if (!due) return;
         claim(due);
-        const params = due.kind === 'goal' ? { kind: 'goal', minutes: String(due.minutes), goal: String(due.goal) } : { kind: 'record', minutes: String(due.minutes) };
+        sendGoalReached(due.week, due.minutes, due.goal);
+        const params = { kind: 'goal', minutes: String(due.minutes), goal: String(due.goal) };
         router.push({ pathname: '/goal-celebration', params } as never);
       }, DELAY_MS);
       return () => clearTimeout(timer);

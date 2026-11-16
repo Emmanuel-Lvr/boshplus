@@ -1,14 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { Image } from 'expo-image';
+import { Platform, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { images } from '@/assets';
+import { Bob, Btn, Col, Field, Foot, Ico, K, KCard, KPill, LinkBtn, Ms, Pop, Row, T, kp } from '@/components/kit';
+import { OllieLine, StatusTag, difficultyLabel, levelLabel, roomSubjectLook, topicLabel } from '@/components/rooms/RoomUi';
 import { ToolScreen } from '@/components/studytools/parts';
-import { OllieLine, StatusTag, difficultyLabel, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
-import { Icon } from '@/components/ui/Icon';
-import { PopIn, useShake } from '@/components/ui/motion';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { useShake } from '@/components/ui/motion';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { subjectName } from '@/rooms/quiz/bank';
@@ -16,7 +17,7 @@ import { errorText, quizRoomApi, QuizRoomError } from '@/rooms/quiz/api';
 import { parseRoomCode } from '@/rooms/quiz/rules';
 import { sharedCountry } from '@/rooms/quiz/store';
 import type { RoomPeek } from '@/rooms/quiz/types';
-import { colors, FONT_SCALE_CAP } from '@/theme';
+import { FONT_SCALE_CAP } from '@/theme';
 
 const ALPHABET = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
 
@@ -88,125 +89,114 @@ export default function JoinWithCode() {
 
   const blocked = !!peek && !peek.member && (peek.expired || peek.locked);
   const needsPassword = !!peek && peek.hasPassword && !peek.member;
+  const p = kp();
+  const paste = async () => {
+    try {
+      const text = await Clipboard.getStringAsync();
+      if (text) onType(text);
+    } catch {
+      // Nothing to paste, or the phone said no: the field is still there to type in.
+    }
+  };
   return (
-    <ToolScreen title={t('qr.joinCode')} tool="room" fallback="/study-tools/rooms">
-      <View className="gap-space-lg px-gutter pb-space-xl">
-        <View className="items-center gap-1.5 pt-space-sm">
-          <View className="h-16 w-16 items-center justify-center rounded-3xl" style={{ backgroundColor: '#DCF7E6' }}>
-            <Icon name="key" size={36} color="#15803d" />
-          </View>
-          <Text variant="headline-sm" className="text-center" accessibilityRole="header">
+    <ToolScreen
+      title={t('qr.joinCode')}
+      tool="room"
+      fallback="/study-tools/rooms"
+      footer={
+        <Foot>
+          <Btn label={busy ? t('qr.joining') : peek?.member ? t('qr.backToRoom') : t('qr.joinRoom')} tone={!code || busy || looking || blocked || (needsPassword && !password) ? 'off' : 'primary'} disabled={!code || busy || looking || blocked || (needsPassword && !password)} onPress={join} />
+        </Foot>
+      }
+    >
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+        <Col gap={8} style={{ alignItems: 'center', paddingTop: 8 }}>
+          <Bob>
+            <Image source={images.friends} contentFit="contain" style={{ width: 240, height: 150 }} accessibilityIgnoresInvertColors />
+          </Bob>
+          <T k="h1" center accessibilityRole="header">
             {t('qr.enterCode')}
-          </Text>
-          <Text variant="body-md" className="text-center text-on-surface-variant">
+          </T>
+          <T k="b" center color={p.sub}>
             {t('qr.enterCodeBody')}
-          </Text>
-        </View>
+          </T>
+        </Col>
 
-        <Animated.View style={shake}>
-          <Pressable accessibilityRole="none" onPress={() => input.current?.focus()} className="flex-row items-center justify-center gap-1.5">
-            <Text variant="headline-sm" weight="900" className="text-on-surface-variant" style={{ letterSpacing: 2 }}>
-              BOSH –
-            </Text>
-            {[0, 1, 2, 3].map((i) => {
-              const ch = body[i] ?? '';
-              const active = i === body.length;
-              return (
-                <View
-                  key={i}
-                  className="h-16 w-12 items-center justify-center rounded-2xl bg-surface-container-lowest"
-                  style={{ borderWidth: 2, borderColor: ch || active ? colors['primary-container'] : colors['outline-variant'], boxShadow: `0 3px 0 0 ${ch || active ? colors['primary-container'] : colors['outline-variant']}` }}
-                >
-                  <Text weight="900" style={{ fontSize: 28, lineHeight: 34 }} maxFontSizeMultiplier={1.1}>
-                    {ch}
-                  </Text>
-                </View>
-              );
-            })}
-          </Pressable>
-        </Animated.View>
-        {/* One real input under the boxes: typing, pasting and screen readers all use it. */}
-        <TextInput
-          ref={input}
-          value={body}
-          onChangeText={onType}
-          autoFocus={!params.code}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={14}
-          accessibilityLabel={t('qr.codeA11y')}
-          maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-          textContentType="oneTimeCode"
-          style={{ height: 48, borderRadius: 14, textAlign: 'center', fontSize: 16, fontWeight: '700', color: colors['on-surface'], backgroundColor: colors['surface-container'] }}
-          placeholder={t('qr.codePlaceholder')}
-          placeholderTextColor={colors.outline}
-        />
+        <Col gap={8}>
+          <T k="lbl">{t('qr.codeLabel')}</T>
+          <Animated.View style={shake}>
+            <TextInput
+              ref={input}
+              value={body ? `BOSH-${body}` : ''}
+              onChangeText={onType}
+              autoFocus={!params.code}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              spellCheck={false}
+              maxLength={14}
+              accessibilityLabel={t('qr.codeA11y')}
+              maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+              placeholder="BOSH-7K9P"
+              placeholderTextColor={p.field}
+              style={{ height: 72, borderRadius: 16, borderWidth: 2, borderColor: error ? K.rose : K.blue, backgroundColor: p.card, textAlign: 'center', fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontWeight: '900', fontSize: 28, letterSpacing: 4, color: p.text }}
+            />
+          </Animated.View>
+          <Btn sm tone="soft" icon="content_paste" label={t('qr.paste')} onPress={() => void paste()} style={{ alignSelf: 'center', paddingHorizontal: 18 }} />
+        </Col>
 
         {looking ? (
-          <Text variant="body-sm" className="text-center text-on-surface-variant" accessibilityLiveRegion="polite">
+          <T k="sm" center color={p.sub} accessibilityLiveRegion="polite">
             {t('qr.lookingUp')}
-          </Text>
+          </T>
         ) : null}
 
         {peek ? (
-          <PopIn>
-            <View className="gap-2 rounded-3xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'], boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}>
-              <View className="flex-row items-start gap-space-sm">
-                <Icon name={peek.hasPassword ? 'lock' : 'meeting_room'} size={24} color={colors.tertiary} />
-                <View className="min-w-0 flex-1">
-                  <Text variant="body-lg" weight="900">
-                    {peek.name}
-                  </Text>
-                  <Text variant="label-md" className="text-on-surface-variant">
-                    {[levelLabel(peek.level), subjectName(peek.subject), topicLabel(t, peek.topic), difficultyLabel(t, peek.difficulty)].join(' · ')}
-                  </Text>
-                  <Text variant="label-md" className="text-on-surface-variant">
-                    {t('qr.hostedBy', { name: peek.hostName })} · {t('qr.playersOf', { n: peek.players, max: peek.maxPlayers })}
-                  </Text>
-                </View>
-                <StatusTag status={peek.status} />
-              </View>
-              {needsPassword ? (
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  placeholder={t('qr.roomPassword')}
-                  placeholderTextColor={colors.outline}
-                  accessibilityLabel={t('qr.roomPassword')}
-                  maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-                  onSubmitEditing={join}
-                  style={{ minHeight: 52, borderRadius: 14, paddingHorizontal: 14, fontSize: 16, fontWeight: '700', color: colors['on-surface'], backgroundColor: colors.surface, borderWidth: 2, borderColor: colors['outline-variant'] }}
-                />
+          <Pop>
+            <KCard borderColor={blocked ? undefined : K.mint} lipColor={blocked ? undefined : K.mint} style={{ gap: 10 }}>
+              {!blocked ? (
+                <Row gap={8} accessibilityRole="text" accessibilityLiveRegion="polite">
+                  <Ms name="check_circle" fill size={20} color={p.mintInk} />
+                  <T k="tag" color={p.mintInk}>
+                    {t('qr.roomFound')}
+                  </T>
+                </Row>
               ) : null}
+              <Row gap={12}>
+                <Ico icon={peek.hasPassword ? 'lock' : roomSubjectLook(peek.subject).icon} tone={roomSubjectLook(peek.subject).tone} round />
+                <Col f1>
+                  <T k="b" w="800" numberOfLines={1}>
+                    {peek.name}
+                  </T>
+                  <T k="sm" color={p.sub} numberOfLines={1}>
+                    {t('qr.hostedBy', { name: peek.hostName })}
+                  </T>
+                </Col>
+                <StatusTag status={peek.status} />
+              </Row>
+              <Row gap={6} wrap>
+                <KPill upper tone="blue" label={subjectName(peek.subject)} />
+                <KPill upper tone="grey" label={[levelLabel(peek.level), difficultyLabel(t, peek.difficulty)].join(' · ')} />
+                {peek.topic ? <KPill upper tone="grey" label={topicLabel(t, peek.topic)} /> : null}
+                <KPill upper tone="grey" label={t('qr.playersOf', { n: peek.players, max: peek.maxPlayers })} />
+              </Row>
+              {needsPassword ? <Field value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" placeholder={t('qr.roomPassword')} accessibilityLabel={t('qr.roomPassword')} onSubmitEditing={join} /> : null}
               {peek.approval && !peek.member ? <OllieLine text={t('qr.approvalNote', { name: peek.hostName })} /> : null}
               {peek.status !== 'waiting' && !peek.expired ? <OllieLine text={t('qr.lateNote')} /> : null}
-            </View>
-          </PopIn>
+            </KCard>
+          </Pop>
         ) : null}
 
         {error ? (
-          <View accessibilityRole="alert" className="flex-row items-start gap-2 rounded-2xl p-space-sm" style={{ backgroundColor: colors['error-container'] }}>
-            <Icon name="error" size={20} color={colors.error} />
-            <Text variant="body-sm" weight="700" className="flex-1" style={{ color: colors['on-error-container'] }}>
+          <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 16, padding: 12, backgroundColor: p.roseBg }}>
+            <Ms name="error" fill size={20} color={p.roseInk} />
+            <T k="sm" w="700" color={p.roseInk} style={{ flex: 1 }}>
               {error}
-            </Text>
+            </T>
           </View>
         ) : null}
 
-        <TactileButton
-          label={busy ? t('qr.joining') : peek?.member ? t('qr.backToRoom') : t('qr.joinRoom')}
-          leadingIcon="login"
-          disabled={!code || busy || looking || blocked || (needsPassword && !password)}
-          onPress={join}
-        />
-        <Pressable accessibilityRole="link" onPress={() => router.push('/study-tools/room' as never)} className="min-h-[48px] items-center justify-center">
-          <Text variant="label-md" weight="900" style={{ color: colors.primary }}>
-            {t('qr.focusCodeLink')}
-          </Text>
-        </Pressable>
-      </View>
+        <LinkBtn center label={t('qr.focusCodeLink')} onPress={() => router.push('/study-tools/room' as never)} />
+      </Col>
     </ToolScreen>
   );
 }

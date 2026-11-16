@@ -86,6 +86,12 @@ interface SpeakableLesson {
     | { type: 'example'; title: string; question: string; steps: string[]; answer: string }
     | { type: 'takeaway'; text: string }
     | { type: 'check'; prompt: string }
+    | { type: 'heading'; text: string }
+    | { type: 'list'; title: string; items: string[] }
+    | { type: 'table'; title: string; columns: string[]; rows: string[][] }
+    | { type: 'diagram'; title: string }
+    | { type: 'figure'; caption: string }
+    | { type: 'sources'; items: string[] }
   )[];
 }
 
@@ -105,6 +111,11 @@ export function lessonForSpeech(lesson: SpeakableLesson): string {
     else if (b.type === 'formula') parts.push(end(b.title), ...b.lines.map(end));
     else if (b.type === 'example') parts.push(end(`Example. ${b.title}`), end(b.question), ...b.steps.map(end), end(`So the answer is ${b.answer}`));
     else if (b.type === 'takeaway') parts.push(end(`Key takeaway: ${b.text}`));
+    else if (b.type === 'heading') parts.push(end(b.text));
+    else if (b.type === 'list') parts.push(end(b.title), ...b.items.map(end));
+    else if (b.type === 'table') parts.push(end(b.title), ...b.rows.map((r) => end(r.map((c, i) => `${b.columns[i] ?? ''} ${c}`.trim()).join(', '))));
+    // Pictures, diagrams and the source list are for looking at; only a diagram's title is said, so the student knows it is there.
+    else if (b.type === 'diagram') parts.push(end(`Diagram: ${b.title}`));
   }
   return parts.filter(Boolean).join(' ');
 }

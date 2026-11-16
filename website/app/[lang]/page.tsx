@@ -34,8 +34,9 @@ export default async function HomePage() {
       <ReadinessTeaser />
       <Pricing />
       <Testimonials />
-      <BlogPreview />
       <Faq />
+      {/* Hidden until at least one real article exists: the posts are bracketed placeholders for now. */}
+      {d.blog.posts.some((p) => !p.title.startsWith('[')) ? <BlogPreview /> : null}
       {/* Asking for donations comes after the product, proof and answers, just before the final call to action. */}
       <SupportSection />
       <CtaBanner />

@@ -1,15 +1,12 @@
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Btn, Hdr, kp } from '@/components/kit';
 import { ChatList } from '@/components/tutor/ChatList';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { stopSpeaking } from '@/lib/speech';
 import { useAcademicProfile } from '@/store/academic';
 import { useTutorStore, type Chat } from '@/store/tutor';
-import { colors } from '@/theme';
 
 const NO_CHATS: Chat[] = [];
 
@@ -31,24 +28,29 @@ export default function TutorHistoryScreen() {
     back();
   };
   return (
-    <View className="flex-1 gap-3 bg-surface px-4" style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom }}>
-      <View className="flex-row items-center gap-2">
-        <Pressable accessibilityRole="button" accessibilityLabel="Back to the chat" onPress={back} className="h-11 w-11 items-center justify-center rounded-2xl bg-surface-container">
-          <Icon name="arrow_back_ios_new" size={20} color={colors['on-surface']} />
-        </Pressable>
-        <Text variant="headline-md" className="flex-1 text-on-surface" accessibilityRole="header">
-          Your chats
-        </Text>
-        <TactileButton label="New" leadingIcon="add" size="sm" onPress={startNew} />
-      </View>
-      <ChatList
-        chats={chats}
-        activeId={activeId}
-        onOpen={open}
-        onNew={startNew}
-        onRename={(id, title) => useTutorStore.getState().renameChat(path, id, title)}
-        onDelete={(id) => useTutorStore.getState().deleteChat(path, id)}
+    <View style={{ flex: 1, backgroundColor: kp().bg, paddingBottom: insets.bottom }}>
+      <Hdr
+        title="Your chats"
+        onBack={back}
+        backLabel="Back to the chat"
+        right={
+          chats.length > 0 ? (
+            <View style={{ marginRight: 10 }}>
+              <Btn sm tone="violet" icon="add" label="New chat" onPress={startNew} />
+            </View>
+          ) : undefined
+        }
       />
+      <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 4 }}>
+        <ChatList
+          chats={chats}
+          activeId={activeId}
+          onOpen={open}
+          onNew={startNew}
+          onRename={(id, title) => useTutorStore.getState().renameChat(path, id, title)}
+          onDelete={(id) => useTutorStore.getState().deleteChat(path, id)}
+        />
+      </View>
     </View>
   );
 }

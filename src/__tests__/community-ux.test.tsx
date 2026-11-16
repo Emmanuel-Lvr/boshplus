@@ -16,7 +16,7 @@ let mockAccounts = false;
 let mockFeedError: CommunityError | null = null;
 let mockBoardError: CommunityError | null = null;
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/auth/config', () => ({
@@ -26,7 +26,7 @@ jest.mock('@/auth/config', () => ({
 }));
 jest.mock('@/auth/signout', () => ({ signOutStudent: (o: { wipe: boolean }) => mockSignOutStudent(o) }));
 jest.mock('@/sync', () => ({ syncNow: jest.fn(), waitForSync: jest.fn(async () => true) }));
-jest.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
+jest.mock('@/notifications/unread', () => ({ useUnreadCount: () => 0 }));
 // Each slot of the screen scaffold is labelled, so the tests can say where the switcher sits.
 jest.mock('@/components/layout/Screen', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -77,7 +77,7 @@ const pressable = (r: ReactTestRenderer | ReactTestInstance, text: string) => {
 };
 const tabs = (node: ReactTestInstance) => node.findAll((n) => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function');
 /** The switcher's tabs, described by what a student sees: label, and whether it is the open one. */
-const switcherOf = (node: ReactTestInstance) => tabs(node).map((t) => `${textOf(t).replace(/[\uE000-\uF8FF]/g, '')}${t.props.accessibilityState?.selected ? ' (open)' : ''}`);
+const switcherOf = (node: ReactTestInstance) => tabs(node).map((t) => `${t.props.accessibilityLabel}${t.props.accessibilityState?.selected ? ' (open)' : ''}`);
 
 const expired = () => new CommunityError(401, 'unauthorized', 'Please sign in again.');
 const offline = () => new CommunityError(0, 'offline', 'Could not reach the community. Check your connection and try again.');
@@ -99,22 +99,15 @@ afterEach(() => {
 });
 
 describe('the Weekly League / Student Forum switcher', () => {
-  it('is the same component, pinned in the same place, on both tabs', () => {
+  it('is the same switcher, in the same place at the top of both tabs', () => {
     const r = render();
-    const forumBar = slot(r, 'slot-below-header');
-    expect(switcherOf(forumBar)).toEqual(['Weekly League', 'Student Forum (open)']);
-    expect(tabs(slot(r, 'slot-body'))).toHaveLength(0);
-    const forumStyle = tabs(forumBar).map((t) => t.props.className);
+    expect(switcherOf(slot(r, 'slot-body')!)).toEqual(['Student Forum (open)', 'Weekly League']);
 
-    act(() => tabs(forumBar)[0].props.onPress());
-    const leagueBar = slot(r, 'slot-below-header');
-    expect(switcherOf(leagueBar)).toEqual(['Weekly League (open)', 'Student Forum']);
-    // Nothing left of the old in-page switcher on the league tab.
-    expect(tabs(slot(r, 'slot-body'))).toHaveLength(0);
-    expect(tabs(leagueBar).map((t) => t.props.className)).toEqual(forumStyle);
+    act(() => tabs(slot(r, 'slot-body')!)[1].props.onPress());
+    expect(switcherOf(slot(r, 'slot-body')!)).toEqual(['Student Forum', 'Weekly League (open)']);
 
-    act(() => tabs(leagueBar)[1].props.onPress());
-    expect(switcherOf(slot(r, 'slot-below-header'))).toEqual(['Weekly League', 'Student Forum (open)']);
+    act(() => tabs(slot(r, 'slot-body')!)[0].props.onPress());
+    expect(switcherOf(slot(r, 'slot-body')!)).toEqual(['Student Forum (open)', 'Weekly League']);
   });
 });
 
@@ -149,7 +142,7 @@ describe('when the league cannot load', () => {
   it('offers Try again and, for an expired login, Sign in again', () => {
     mockBoardError = expired();
     const r = render();
-    act(() => tabs(slot(r, 'slot-below-header'))[0].props.onPress());
+    act(() => tabs(slot(r, 'slot-body')!)[1].props.onPress());
     act(() => pressable(r, 'Try again').props.onPress());
     expect(mockReload).toHaveBeenCalledTimes(1);
     expect(pressable(r, 'Sign in again')).not.toBeNull();
@@ -158,7 +151,7 @@ describe('when the league cannot load', () => {
   it('offers Try again even for an error that is not worth retrying automatically', () => {
     mockBoardError = new CommunityError(404, 'missing', 'The league is not set up yet.');
     const r = render();
-    act(() => tabs(slot(r, 'slot-below-header'))[0].props.onPress());
+    act(() => tabs(slot(r, 'slot-body')!)[1].props.onPress());
     expect(pressable(r, 'Try again')).not.toBeNull();
     expect(pressable(r, 'Sign in again')).toBeNull();
   });

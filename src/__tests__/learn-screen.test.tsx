@@ -74,15 +74,30 @@ describe('Learn', () => {
     expect(text).toContain(`1 of ${unit2.lessons.length} lessons`);
   });
 
-  it('has one Start button, on the current lesson card', () => {
+  it('has one Start pill, on the current lesson, and the lesson opens from its circle', () => {
     const r = render();
     const text = textOf(r.root);
-    expect(text).toContain(`Lesson ${number}`);
     expect(text).toContain(current.title);
-    expect(text.match(/Start lesson/g)).toHaveLength(1);
-    expect(text).not.toContain('Continue quest');
-    press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes('Start lesson') && !textOf(n).includes(current.title));
+    expect(text.match(/START · \+/g)).toHaveLength(1);
+    expect(text).toContain(`START · +${current.xp} XP`);
+    expect(text).toContain(`${current.minutes} min · ${current.questions.length} Qs`);
+    press(r, label(`Lesson ${number}, ${current.title}. Start`));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });
+  });
+
+  it('shows what the unit has paid so far and the chest after the current lesson', () => {
+    const text = textOf(render().root);
+    expect(text).toContain(`${unit2.lessons[0].xp} XP earned`);
+    expect(text).toContain(`Finish Lesson ${number} to open the reward chest.`);
+    expect(text).toContain(`Opens after Lesson ${number}`);
+    expect(text).toContain('Boss stage');
+    expect(text).toContain(`Opens when all ${unit2.lessons.length} lessons are done.`);
+  });
+
+  it('says what the chest holds, and invents no extra reward', () => {
+    const r = render();
+    press(r, label('Reward chest'));
+    expect(textOf(r.root)).toContain(`This chest holds the ${current.xp} XP of Lesson ${number}.`);
   });
 
   it('switches units from a sheet that names every unit', () => {

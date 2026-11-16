@@ -17,6 +17,8 @@ export interface IconProps {
   name: string;
   size?: number;
   color?: string;
+  /** Draws the filled form of the icon (Material Symbols FILL 1). */
+  fill?: boolean;
   style?: StyleProp<TextStyle>;
 }
 
@@ -26,7 +28,7 @@ export interface IconProps {
  * Native text), so icons match the design exactly and every Stitch icon name works as-is.
  * `material-symbols.json` is generated from the font's own character map.
  */
-export function Icon({ name, size = 24, color, style }: IconProps) {
+export function Icon({ name, size = 24, color, fill, style }: IconProps) {
   const codepoint = CODEPOINTS[ALIASES[name] ?? name];
   if (codepoint === undefined) {
     if (__DEV__) console.warn(`[Icon] Unknown Material Symbols name: "${name}"`);
@@ -38,7 +40,7 @@ export function Icon({ name, size = 24, color, style }: IconProps) {
       allowFontScaling={false}
       style={[
         {
-          fontFamily: 'MaterialSymbolsOutlined_400Regular',
+          fontFamily: fill ? 'MaterialSymbolsOutlined_400Regular_Filled' : 'MaterialSymbolsOutlined_400Regular',
           fontSize: size,
           lineHeight: size,
           width: size,

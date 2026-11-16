@@ -26,7 +26,8 @@ export function FlowHeader({ title }: FlowHeaderProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          onPress={() => router.back()}
+          // Opened straight from the widget or a notification there is nothing behind: go Home instead.
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full"
         >
           <Icon name="arrow_back" size={24} color={colors['on-surface']} />

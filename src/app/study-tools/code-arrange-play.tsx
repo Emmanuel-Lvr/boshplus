@@ -7,22 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { images } from '@/assets';
 import { MONO } from '@/components/code/CodeEditor';
 import { CodeText, grammarOf } from '@/components/code/CodeText';
-import { LanguageLogo } from '@/components/code/parts';
+import { Btn, Col, Foot, IconBtn, K, KCard, KPill, LinkBtn, Ms, Note, Pop, Row, Sect, T, kp } from '@/components/kit';
 import { EmptyState } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { canArrange, correctCount, emptySlots, hintFor, isCorrect, isFull, makePuzzle, misplaced, place, remaining, take, type Hint, type PuzzleLine, type Slots } from '@/studytools/code/arrange';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
 import { CHALLENGES, findChallenge, LANGUAGE_NAME, type Challenge } from '@/studytools/code/challenges';
 import { recordLab, useLabStore } from '@/studytools/game/store';
-import { colors } from '@/theme';
 
-const GOOD = '#16a34a';
-const GOOD_BG = 'rgba(34,197,94,0.14)';
-const BAD = '#ff5a6e';
-const LINE_BG = 'rgba(148,163,184,0.12)';
 /** Misses before "Show me the order" is offered. */
 const MISSES_FOR_SHOW = 2;
 
@@ -34,12 +27,12 @@ export default function ArrangePlayRoute() {
   const challenge = findChallenge(id, generated);
   if (!challenge || !canArrange(challenge)) {
     return (
-      <View className="flex-1 justify-center bg-surface p-gutter">
+      <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
           icon="flag"
           title="Puzzle not found"
           body="It may have been removed. Pick one from the list."
-          action={<TactileButton label="See the puzzles" tone="soft" size="sm" onPress={() => router.replace('/study-tools/code-arrange')} />}
+          action={<Btn sm tone="soft" label="See the puzzles" onPress={() => router.replace('/study-tools/code-arrange')} />}
         />
       </View>
     );
@@ -133,6 +126,7 @@ function ArrangeScreen({ challenge }: { challenge: Challenge }) {
     if (!complete || finished) return;
     if (isCorrect(slots, puzzle)) {
       haptic.success();
+      playSound('complete');
       ease();
       clearFeedback();
       setOutcome('done');
@@ -146,6 +140,7 @@ function ArrangeScreen({ challenge }: { challenge: Challenge }) {
       return;
     }
     haptic.error();
+    playSound('wrong');
     ease();
     setHint(null);
     setWrong(misplaced(slots, puzzle));
@@ -179,235 +174,185 @@ function ArrangeScreen({ challenge }: { challenge: Challenge }) {
   const hintPiece = hint?.kind === 'place' ? hint.piece.id : null;
   const hintSlot = hint?.slot ?? null;
 
+  const p = kp();
+  const placed = slots.filter((x) => x !== null).length;
+  const lineBox = (edge: string) => ({ minHeight: 48, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: edge, backgroundColor: K.ink, boxShadow: '0 4px 0 0 #000', marginBottom: 4 });
+  const badge = (n: number, dark: boolean) => (
+    <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: dark ? 'rgba(255,255,255,0.16)' : p.track, alignItems: 'center', justifyContent: 'center' }}>
+      <RNText maxFontSizeMultiplier={1} style={{ fontFamily: MONO, fontSize: 12, fontWeight: '900', color: dark ? '#fff' : p.sub }}>
+        {n}
+      </RNText>
+    </View>
+  );
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-      <View className="flex-row items-center gap-space-xs px-2" style={{ height: 56 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/study-tools/code-arrange'))}
-          className="h-11 w-11 items-center justify-center rounded-xl"
-          style={{ backgroundColor: colors['surface-container'] }}
-        >
-          <Icon name="arrow_back_ios_new" size={20} color={colors['on-surface']} />
-        </Pressable>
-        <LanguageLogo language={challenge.language} size={34} />
-        <View className="min-w-0 flex-1">
-          <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary" numberOfLines={1}>
-            Arrange the lines · {LANGUAGE_NAME[challenge.language]}
-          </Text>
-          <Text variant="headline-sm" numberOfLines={1} accessibilityRole="header">
+    <View style={{ flex: 1, backgroundColor: p.bg, paddingTop: insets.top }}>
+      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 }}>
+        <IconBtn icon="arrow_back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/study-tools/code-arrange'))} />
+        <Col f1>
+          <T k="h3" numberOfLines={1} accessibilityRole="header">
             {challenge.title}
-          </Text>
-        </View>
-        {arranged[challenge.id] !== undefined || done ? <Icon name="check_circle" size={26} color={GOOD} /> : null}
+          </T>
+          <T k="tag" color={p.sub} numberOfLines={1}>
+            Arrange the lines
+          </T>
+        </Col>
+        {arranged[challenge.id] !== undefined || done ? <Ms name="check_circle" fill color={p.mintInk} /> : null}
+        <KPill upper tone="blue" label={LANGUAGE_NAME[challenge.language]} style={{ marginRight: 10, marginLeft: 6 }} />
       </View>
 
-      <ScrollView ref={scroller} className="flex-1" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
-        <View className="gap-1 rounded-3xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
+      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 16 }}>
+        <KCard style={{ gap: 6 }}>
+          <T k="tag" color={p.primary}>
             The task
-          </Text>
-          <Text variant="body-md" weight="700">
+          </T>
+          <T k="blg" w="700">
             {challenge.brief}
-          </Text>
-        </View>
+          </T>
+          <T k="sm" color={p.sub}>
+            The lines are mixed up. Tap them in the order the program runs. No typing.
+          </T>
+        </KCard>
 
-        {/* What the check found */}
         {hint && !finished ? (
-          <View className="flex-row items-center gap-2 rounded-2xl p-space-md" style={{ backgroundColor: '#fef3c7' }}>
-            <Icon name="lightbulb" size={22} color="#b45309" />
-            <Text variant="body-sm" weight="700" className="flex-1" style={{ color: '#78350f' }}>
-              {hint.kind === 'take' ? `Line ${hint.slot + 1} is in the wrong place. Tap it to take it back.` : `The highlighted line goes in line ${hint.slot + 1}.`}
-            </Text>
-          </View>
+          <Note icon="lightbulb" iconColor={p.goldInk} style={{ backgroundColor: p.goldBg }}>
+            {hint.kind === 'take' ? `Line ${hint.slot + 1} is in the wrong place. Tap it to take it back.` : `The highlighted line goes in line ${hint.slot + 1}.`}
+          </Note>
         ) : null}
 
-        {wrong.length > 0 && !finished ? (
-          <View className="gap-1 rounded-3xl p-space-md" style={{ backgroundColor: colors['error-container'] }}>
-            <Text variant="headline-sm" weight="900" style={{ color: colors['on-error-container'] }}>
-              {rightNow} of {puzzle.lines.length} lines are in the right place
-            </Text>
-            <Text variant="body-sm" style={{ color: colors['on-error-container'] }}>
-              The red lines need to move. Tap one to take it back, then add the line that belongs there. Think about what has to happen first.
-            </Text>
-            {misses >= MISSES_FOR_SHOW ? (
-              <Pressable accessibilityRole="button" onPress={show} className="min-h-[40px] justify-center">
-                <Text variant="label-lg" weight="800" style={{ color: colors['on-error-container'] }}>
-                  Show me the order
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-
-        {/* Your answer: one slot for each line */}
-        <View className="gap-1.5">
-          <View className="flex-row items-center justify-between">
-            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-              Your answer
-            </Text>
-            <Text variant="label-md" weight="800" style={{ color: complete ? colors.primary : colors['on-surface-variant'] }}>
-              {slots.filter((s) => s !== null).length} of {slots.length} placed
-            </Text>
-          </View>
-          <View style={{ backgroundColor: '#11131c', borderRadius: 16, padding: 8, gap: 4 }}>
-            {puzzle.fixed.map((line, i) => (
-              <View key={`fixed-${i}`} style={{ flexDirection: 'row', gap: 10, opacity: 0.55, minHeight: 28, alignItems: 'center' }}>
-                <RNText style={{ width: 22 }} />
+        <Col gap={8}>
+          <Sect
+            title="Your Answer"
+            right={
+              <T k="tag" color={complete ? p.primary : p.sub}>
+                {placed} of {slots.length} placed
+              </T>
+            }
+          />
+          {puzzle.fixed.map((line, i) => (
+            <View key={`fixed-${i}`} style={[lineBox(K.ink), { opacity: 0.6, boxShadow: undefined, marginBottom: 0 }]}>
+              <Ms name="lock" size={18} color="#9a9cb5" />
+              <View style={{ flex: 1 }}>
                 <CodeText code={line} grammar={grammar} />
               </View>
-            ))}
-            {slots.map((line, i) => {
-              const bad = wrong.includes(i);
-              const hinted = hintSlot === i;
-              const aimed = target === i && line === null;
-              if (line) {
-                return (
-                  <Pressable
-                    key={`slot-${i}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Line ${i + 1}: ${line.text.trim()}.${finished ? '' : ' Tap to take it back'}`}
-                    disabled={finished}
-                    onPress={() => takeBack(i)}
-                    style={{
-                      flexDirection: 'row',
-                      gap: 10,
-                      minHeight: 36,
-                      alignItems: 'center',
-                      borderRadius: 8,
-                      paddingHorizontal: 4,
-                      borderWidth: hinted ? 2 : 0,
-                      borderColor: '#fcd34d',
-                      backgroundColor: bad ? 'rgba(255,90,110,0.22)' : finished ? GOOD_BG : LINE_BG,
-                    }}
-                  >
-                    <RNText style={{ width: 22, textAlign: 'right', color: '#566074', fontFamily: MONO, fontSize: 13 }}>{i + 1}</RNText>
-                    <View style={{ flex: 1 }}>
-                      <CodeText code={line.text} grammar={grammar} />
-                    </View>
-                    {bad ? <Icon name="cancel" size={18} color={BAD} /> : finished ? <Icon name="check" size={18} color="#4ade80" /> : null}
-                  </Pressable>
-                );
-              }
+            </View>
+          ))}
+          {slots.map((line, i) => {
+            const bad = wrong.includes(i);
+            const hinted = hintSlot === i;
+            const aimed = target === i && line === null;
+            if (line) {
+              const ok = finished || (wrong.length > 0 && !bad);
               return (
-                <Pressable
-                  key={`slot-${i}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Empty line ${i + 1}${aimed ? ', next to fill' : '. Tap to fill this one next'}`}
-                  onPress={() => {
-                    haptic.select();
-                    setTarget(i === target ? null : i);
-                  }}
-                  style={{ flexDirection: 'row', gap: 10, minHeight: 36, alignItems: 'center', borderRadius: 8, paddingHorizontal: 4, borderWidth: aimed || hinted ? 2 : 1, borderStyle: aimed || hinted ? 'solid' : 'dashed', borderColor: hinted ? '#fcd34d' : aimed ? '#7b93ff' : '#334155' }}
-                >
-                  <RNText style={{ width: 22, textAlign: 'right', color: aimed ? '#7b93ff' : '#566074', fontFamily: MONO, fontSize: 13 }}>{i + 1}</RNText>
+                <Pressable key={`slot-${i}`} accessibilityRole="button" accessibilityLabel={`Line ${i + 1}: ${line.text.trim()}.${finished ? '' : ' Tap to take it back'}${bad ? ' In the wrong place.' : ''}`} disabled={finished} onPress={() => takeBack(i)} style={lineBox(hinted ? K.gold : bad ? K.rose : ok ? K.mint : K.ink)}>
+                  {badge(i + 1, true)}
+                  <View style={{ flex: 1 }}>
+                    <CodeText code={line.text} grammar={grammar} />
+                  </View>
+                  <Ms name={bad ? 'cancel' : ok ? 'check_circle' : 'close'} size={20} color={bad ? '#ff8fa3' : ok ? '#6ee7b7' : '#9a9cb5'} />
                 </Pressable>
               );
-            })}
-          </View>
-        </View>
+            }
+            return (
+              <Pressable
+                key={`slot-${i}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Empty line ${i + 1}${aimed ? ', next to fill' : '. Tap to fill this one next'}`}
+                onPress={() => {
+                  haptic.select();
+                  setTarget(i === target ? null : i);
+                }}
+                style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderStyle: aimed || hinted ? 'solid' : 'dashed', borderColor: hinted ? K.gold : aimed ? K.blue : p.line, backgroundColor: aimed ? p.tint : 'transparent' }}
+              >
+                {badge(i + 1, false)}
+                <T k="sm" color={aimed ? p.onTint : p.mute}>
+                  {aimed ? 'The next line you tap goes here' : 'Tap a line below'}
+                </T>
+              </Pressable>
+            );
+          })}
+        </Col>
 
-        {/* The lines still to place */}
         {pool.length > 0 && !finished ? (
-          <View className="gap-1.5">
-            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-              Lines to place · tap one to add it{target !== null ? ` to line ${target + 1}` : ''}
-            </Text>
-            <View style={{ gap: 6 }}>
-              {pool.map((piece) => {
-                const hinted = hintPiece === piece.id;
-                return (
-                  <Pressable
-                    key={piece.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Add: ${piece.text.trim()}`}
-                    onPress={() => put(piece)}
-                    className="rounded-2xl"
-                    style={{
-                      minHeight: 42,
-                      justifyContent: 'center',
-                      paddingHorizontal: 12,
-                      paddingVertical: 4,
-                      backgroundColor: '#11131c',
-                      borderWidth: hinted ? 2 : 0,
-                      borderColor: '#fcd34d',
-                      boxShadow: `0 3px 0 0 ${hinted ? '#f59e0b' : '#0b0d16'}`,
-                    }}
-                  >
-                    <CodeText code={piece.text} grammar={grammar} />
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
+          <Col gap={8}>
+            <Sect
+              title="The Lines"
+              right={
+                <T k="tag" color={p.sub}>
+                  {target !== null ? `Tap to place in line ${target + 1}` : 'Tap to place'}
+                </T>
+              }
+            />
+            {pool.map((piece) => (
+              <Pressable key={piece.id} accessibilityRole="button" accessibilityLabel={`Add: ${piece.text.trim()}`} onPress={() => put(piece)} style={lineBox(hintPiece === piece.id ? K.gold : K.ink)}>
+                <Ms name="drag_indicator" size={20} color="#9a9cb5" />
+                <View style={{ flex: 1 }}>
+                  <CodeText code={piece.text} grammar={grammar} />
+                </View>
+                <Ms name="north" size={20} color="#9a9cb5" />
+              </Pressable>
+            ))}
+          </Col>
         ) : null}
 
         {done ? (
-          <View className="gap-2">
-            <View className="flex-row items-center gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: GOOD_BG }}>
-              <Image source={images.celebrate} contentFit="contain" style={{ width: 72, height: 72 }} accessibilityLabel="Ollie cheering" />
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text variant="headline-sm" weight="900" style={{ color: GOOD }}>
-                  In order!
-                </Text>
-                <Text variant="body-sm" className="text-on-surface-variant">
-                  {misses === 0 ? 'First time, with every line where it belongs.' : `Every line is where it belongs, after ${misses} ${misses === 1 ? 'try' : 'tries'}.`}
-                  {gain > 0 ? ` +${gain} XP.` : ''}
-                </Text>
-              </View>
-            </View>
-            {next ? <TactileButton label={`Next: ${next.title}`} tone="primary" size="md" leadingIcon="arrow_forward" onPress={() => router.replace({ pathname: '/study-tools/code-arrange-play', params: { id: next.id } })} /> : null}
-            <TactileButton label="All puzzles" tone="soft" size="md" onPress={() => router.replace('/study-tools/code-arrange')} />
-          </View>
+          <Pop>
+            <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800">
+              <Row gap={12} accessibilityRole="alert">
+                <Image source={images.celebrate} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityLabel="Ollie cheering" />
+                <Col gap={2} f1>
+                  <T k="h3">In order!</T>
+                  <T k="sm" color={p.sub}>
+                    {misses === 0 ? 'First time, with every line where it belongs.' : `Every line is where it belongs, after ${misses} ${misses === 1 ? 'try' : 'tries'}.`}
+                  </T>
+                </Col>
+                {gain > 0 ? <KPill xp label={`+${gain} XP`} /> : null}
+              </Row>
+            </KCard>
+          </Pop>
         ) : null}
 
-        {outcome === 'shown' ? (
-          <View className="gap-2">
-            <Text variant="body-sm" className="text-on-surface-variant">
-              That is the order. Read it from the top and say what each line does, then try the next one.
-            </Text>
-            <TactileButton label="All puzzles" tone="soft" size="md" onPress={() => router.replace('/study-tools/code-arrange')} />
-          </View>
+        {wrong.length > 0 && !finished ? (
+          <KCard tight bg={p.roseBg} borderColor={K.rose} lipColor={K.roseEdge} style={{ gap: 8 }}>
+            <Row gap={10} top accessibilityRole="alert">
+              <Ms name="cancel" fill color={p.roseInk} />
+              <Col gap={2} f1>
+                <T k="b" w="800">
+                  Not quite — you’ve got this!
+                </T>
+                <T k="sm" color={p.sub}>
+                  {rightNow} of {puzzle.lines.length} lines are in the right place. The lines marked with a cross are in the wrong place. Tap one to take it out.
+                </T>
+              </Col>
+            </Row>
+            {misses >= MISSES_FOR_SHOW ? <LinkBtn label="Show me the order" onPress={show} /> : null}
+          </KCard>
         ) : null}
+
+        {outcome === 'shown' ? <Note icon="visibility">Here is the order. Read it from the top and say what each line does, then try the next one.</Note> : null}
       </ScrollView>
 
-      {!finished ? (
-        <View className="flex-row items-center gap-space-sm px-gutter pt-2 pb-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Undo the last line"
-            accessibilityState={{ disabled: history.length === 0 }}
-            onPress={undo}
-            className="items-center justify-center rounded-2xl"
-            style={{ width: 48, height: 52, opacity: history.length === 0 ? 0.4 : 1, backgroundColor: colors['surface-container'] }}
-          >
-            <Icon name="undo" size={22} color={colors['on-surface']} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Start over"
-            accessibilityState={{ disabled: history.length === 0 }}
-            onPress={reset}
-            className="items-center justify-center rounded-2xl"
-            style={{ width: 48, height: 52, opacity: history.length === 0 ? 0.4 : 1, backgroundColor: colors['surface-container'] }}
-          >
-            <Icon name="restart_alt" size={22} color={colors['on-surface']} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Hint"
-            onPress={showHint}
-            className="items-center justify-center rounded-2xl"
-            style={{ width: 48, height: 52, backgroundColor: '#fef3c7' }}
-          >
-            <Icon name="lightbulb" size={22} color="#b45309" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <TactileButton label="Check the order" tone="success" size="lg" leadingIcon="task_alt" labelWeight="900" disabled={!complete} onPress={check} />
-          </View>
-        </View>
-      ) : null}
+      <Foot style={{ paddingBottom: insets.bottom + 8 }}>
+        {finished ? (
+          <Btn label={next ? 'Next puzzle' : 'All puzzles'} onPress={() => (next ? router.replace({ pathname: '/study-tools/code-arrange-play', params: { id: next.id } }) : router.replace('/study-tools/code-arrange'))} />
+        ) : (
+          <Row gap={8}>
+            <FootTool icon="undo" label="Undo the last line" onPress={undo} enabled={history.length > 0} />
+            <FootTool icon="restart_alt" label="Start over" onPress={reset} enabled={history.length > 0} />
+            <FootTool icon="lightbulb" label="Hint" onPress={showHint} gold />
+            <Btn flex tone={complete ? 'mint' : 'off'} label="Check the order" disabled={!complete} onPress={check} />
+          </Row>
+        )}
+      </Foot>
     </View>
+  );
+}
+
+/** A small square button beside "Check the order". */
+function FootTool({ icon, label, onPress, enabled = true, gold = false }: { icon: string; label: string; onPress: () => void; enabled?: boolean; gold?: boolean }) {
+  const p = kp();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={onPress} style={{ width: 48, height: 56, marginBottom: 5, borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: enabled ? 1 : 0.4, backgroundColor: gold ? p.goldBg : p.card, borderWidth: 1.5, borderColor: gold ? K.gold : p.line }}>
+      <Ms name={icon} fill={gold} size={22} color={gold ? p.goldInk : p.text} />
+    </Pressable>
   );
 }

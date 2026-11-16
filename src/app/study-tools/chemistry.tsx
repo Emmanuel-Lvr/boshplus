@@ -1,27 +1,59 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Platform, ScrollView, View } from 'react-native';
 
-import { NewBadge } from '@/components/studytools/lab';
-import { Card, Chips, CopyButton, ErrorNote, Field, Note, Segmented, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { images } from '@/assets';
+import { Btn, Chip, Col, Field, Hero, IconBtn, Ico, K, KCard, KPill, List, Ms, Note, Row, RowI, Sect, Seg, T, kp, tint } from '@/components/kit';
+import { ELEMENT_TONE } from '@/components/studytools/elementColors';
+import { CopyButton, ToolScreen, useCopy, useToolUsed } from '@/components/studytools/parts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
+import { openTutorWith } from '@/lib/tutor-handoff';
 import { balanceEquation } from '@/studytools/chemistry/balance';
+import { getElementBySymbol } from '@/studytools/chemistry/elements';
 import { safeMolarMass } from '@/studytools/chemistry/formula';
 import { AVOGADRO, RELATIONS, solveMole, VARIABLE_INFO, type MoleInput, type MoleRelation, type MoleVariable } from '@/studytools/chemistry/moles';
 import { prettyEquation, prettyFormula as pretty } from '@/studytools/chemistry/pretty';
 import { recordLab } from '@/studytools/game/store';
 import { formatNumber } from '@/studytools/math/format';
-import { colors } from '@/theme';
 
 type Tab = 'mass' | 'balance' | 'moles';
+
+const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
+const mono = (size = 15) => ({ fontFamily: MONO, fontWeight: '800' as const, fontSize: size });
+
+/** A message under a calculator: what to type, or what went wrong. */
+function Problem({ children }: { children: string }) {
+  const p = kp();
+  return (
+    <View accessibilityRole="alert" style={{ borderRadius: 16, padding: 12, backgroundColor: p.roseBg, flexDirection: 'row', gap: 8 }}>
+      <Ms name="error" fill size={20} color={p.roseInk} />
+      <T k="sm" w="700" color={p.roseInk} style={{ flex: 1 }}>
+        {children}
+      </T>
+    </View>
+  );
+}
+
+function Examples({ items, onPick, format }: { items: string[]; onPick: (x: string) => void; format: (x: string) => string }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="toolbar" accessibilityLabel="Try one">
+      {items.map((x) => (
+        <Chip key={x} label={format(x)} onPress={() => onPick(x)} accessibilityLabel={`Use ${x}`} />
+      ))}
+    </ScrollView>
+  );
+}
+
+const SHARE_COLOURS = [K.gold, '#EC4899', K.mint, K.blue, K.violet, K.orange];
 
 /* ------------------------------------------------------------------ molar mass */
 
 function MolarMassTab({ initial }: { initial: string }) {
+  const p = kp();
   const [text, setText] = useState(initial);
   const result = useMemo(() => (text.trim() === '' ? null : safeMolarMass(text)), [text]);
+  const { copied, copy } = useCopy();
   // Counted once the student stops typing, so "C", "C6", "C6H" on the way to C6H12O6 are not three molar masses.
   const settled = result?.ok ? result.value.formula : null;
   useEffect(() => {
@@ -29,62 +61,109 @@ function MolarMassTab({ initial }: { initial: string }) {
     const id = setTimeout(() => recordLab('molar', settled), 1200);
     return () => clearTimeout(id);
   }, [settled]);
+  const total = result?.ok ? result.value.total : 0;
+  const shares = result?.ok ? result.value.lines.map((l, i) => ({ symbol: l.symbol, pct: total > 0 ? (l.subtotal / total) * 100 : 0, colour: SHARE_COLOURS[i % SHARE_COLOURS.length] })) : [];
+  const totalText = result?.ok ? formatNumber(Number(total.toFixed(3)), 8) : '';
   return (
-    <View className="gap-space-md">
-      <Field label="Chemical formula" value={text} onChangeText={setText} placeholder="e.g. Ca(OH)2" maxLength={60} error={result !== null && !result.ok} fontSize={20} />
-      <View className="flex-row flex-wrap gap-2">
-        {['H2O', 'CO2', 'NaCl', 'Ca(OH)2', 'C6H12O6', 'Al2(SO4)3', 'CuSO4.5H2O'].map((ex) => (
-          <Pressable key={ex} accessibilityRole="button" accessibilityLabel={`Use ${ex}`} onPress={() => setText(ex)} className="min-h-[36px] justify-center rounded-full bg-surface-container px-3">
-            <Text variant="label-md" weight="800" className="text-on-surface-variant">
-              {pretty(ex)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      {result === null ? <Note>Type a formula. Use capital letters for each element (Na, Cl), numbers for counts, and brackets for groups.</Note> : null}
-      {result && !result.ok ? <ErrorNote>{result.error}</ErrorNote> : null}
+    <Col gap={16}>
+      <Col gap={8}>
+        <T k="lbl">Chemical formula</T>
+        <Field value={text} onChangeText={setText} placeholder="e.g. Ca(OH)2" maxLength={60} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Chemical formula" style={[mono(16), { borderColor: result !== null && !result.ok ? K.rose : p.field }]} />
+        <Examples items={['H2O', 'CO2', 'NaCl', 'H2SO4', 'CaCO3', 'C6H12O6', 'CuSO4.5H2O']} onPick={setText} format={pretty} />
+      </Col>
+      {result === null ? <Note icon="info">Type a formula. Use capital letters for each element (Na, Cl), numbers for counts, and brackets for groups.</Note> : null}
+      {result && !result.ok ? <Problem>{result.error}</Problem> : null}
       {result?.ok ? (
-        <Card className="gap-space-sm">
-          <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-            Molar mass of {pretty(result.value.formula)}
-          </Text>
-          <Text variant="display-hero" weight="900" accessibilityLiveRegion="polite" className="text-primary" style={{ fontSize: 36, lineHeight: 44 }}>
-            {formatNumber(Number(result.value.total.toFixed(3)), 8)} g/mol
-          </Text>
-          <View>
-            {result.value.lines.map((l) => (
-              <View key={l.symbol} className="flex-row items-center justify-between gap-2 border-b border-outline-variant py-2">
-                <Text variant="body-md" weight="800" className="w-[34%]">
-                  {l.name} ({l.symbol})
-                </Text>
-                <Text variant="body-sm" className="min-w-0 flex-1 text-right text-on-surface-variant">
-                  {l.count} × {l.atomicMass}{l.approximate ? '*' : ''}
-                </Text>
-                <Text variant="body-md" weight="800" className="w-[24%] text-right">
-                  {formatNumber(Number(l.subtotal.toFixed(3)), 8)}
-                </Text>
-              </View>
-            ))}
-            <View className="flex-row justify-between pt-2">
-              <Text variant="body-md" weight="900">
-                Total
-              </Text>
-              <Text variant="body-md" weight="900">
-                {formatNumber(Number(result.value.total.toFixed(3)), 8)} g/mol
-              </Text>
+        <>
+          <Hero style={{ gap: 10 }}>
+            <Row between>
+              <T k="tag" color={K.gold}>
+                Molar mass of {pretty(result.value.formula)}
+              </T>
+              <IconBtn icon={copied ? 'check' : 'content_copy'} size={20} color="#fff" label="Copy the answer" onPress={() => copy(`${result.value.formula}: ${totalText} g/mol`)} />
+            </Row>
+            <Row gap={8} style={{ alignItems: 'baseline' }}>
+              <T k="hero" color="#fff" accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flexShrink: 1 }}>
+                {totalText}
+              </T>
+              <T k="h3" color="#fff">
+                g/mol
+              </T>
+            </Row>
+            <View accessible accessibilityRole="image" accessibilityLabel={`Share of the mass: ${shares.map((x) => `${x.symbol} ${Math.round(x.pct)}%`).join(', ')}`} style={{ flexDirection: 'row', height: 16, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.18)' }}>
+              {shares.map((x) => (
+                <View key={x.symbol} style={{ width: `${x.pct}%`, height: '100%', backgroundColor: x.colour }} />
+              ))}
             </View>
-          </View>
-          {result.value.approximate ? <Note>* This element has no standard atomic weight, so the mass number of its longest-lived isotope was used. The result is approximate.</Note> : null}
-          <CopyButton text={`${result.value.formula}: ${formatNumber(Number(result.value.total.toFixed(3)), 8)} g/mol`} label="Copy" />
-        </Card>
+            <Row gap={12} wrap>
+              {shares.map((x) => (
+                <Row key={x.symbol} gap={6}>
+                  <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: x.colour }} />
+                  <T k="sm" color="#c9ceff">
+                    {x.symbol} {x.pct < 1 ? '<1' : Math.round(x.pct)}%
+                  </T>
+                </Row>
+              ))}
+            </Row>
+          </Hero>
+
+          <Col gap={8}>
+            <Sect
+              title="Breakdown"
+              right={
+                <T k="tag" color={p.sub}>
+                  Atoms × mass
+                </T>
+              }
+            />
+            <List>
+              {result.value.lines.map((l) => {
+                const el = getElementBySymbol(l.symbol);
+                const c = tint(el ? ELEMENT_TONE[el.category] : 'grey');
+                return (
+                  <RowI key={l.symbol} accessibilityLabel={`${l.name}: ${l.count} times ${l.atomicMass}, ${formatNumber(Number(l.subtotal.toFixed(3)), 8)}`}>
+                    <Ico size="sm" bg={c.bg}>
+                      <T k="lbl" color={c.fg}>
+                        {l.symbol}
+                      </T>
+                    </Ico>
+                    <Col f1>
+                      <T k="b" w="800">
+                        {l.name}
+                      </T>
+                      <T k="sm" color={p.sub} style={{ fontFamily: MONO }}>
+                        {l.count} × {l.atomicMass}
+                        {l.approximate ? '*' : ''}
+                      </T>
+                    </Col>
+                    <T k="lbl" style={{ fontFamily: MONO }}>
+                      {formatNumber(Number(l.subtotal.toFixed(3)), 8)}
+                    </T>
+                  </RowI>
+                );
+              })}
+              <RowI last bg={p.halo}>
+                <T k="b" w="900" style={{ flex: 1 }}>
+                  Total
+                </T>
+                <T k="b" w="900" style={{ fontFamily: MONO }}>
+                  {totalText} g/mol
+                </T>
+              </RowI>
+            </List>
+            {result.value.approximate ? <Note icon="info">* This element has no standard atomic weight, so the mass number of its longest-lived isotope was used. The result is approximate.</Note> : null}
+            {/\(/.test(result.value.formula) ? <Note icon="lightbulb">A number after a bracket multiplies everything inside it.</Note> : null}
+          </Col>
+        </>
       ) : null}
-    </View>
+    </Col>
   );
 }
 
 /* ------------------------------------------------------------------ balancer */
 
 function BalanceTab() {
+  const p = kp();
   const [text, setText] = useState('');
   const [submitted, setSubmitted] = useState('');
   const result = useMemo(() => (submitted.trim() === '' ? null : balanceEquation(submitted)), [submitted]);
@@ -94,101 +173,93 @@ function BalanceTab() {
   }, [balancedText]);
   const run = () => setSubmitted(text);
   return (
-    <View className="gap-space-md">
-      <Field label="Chemical equation" value={text} onChangeText={(v) => { setText(v); }} onSubmit={run} placeholder="H2 + O2 -> H2O" maxLength={160} fontSize={18} />
-      <View className="flex-row flex-wrap gap-2">
-        {['H2 + O2 -> H2O', 'N2 + H2 -> NH3', 'C3H8 + O2 -> CO2 + H2O', 'Fe + O2 -> Fe2O3', 'Al + HCl -> AlCl3 + H2'].map((ex) => (
-          <Pressable
-            key={ex}
-            accessibilityRole="button"
-            accessibilityLabel={`Use ${ex}`}
-            onPress={() => {
-              setText(ex);
-              setSubmitted(ex);
-            }}
-            className="min-h-[36px] justify-center rounded-full bg-surface-container px-3"
-          >
-            <Text variant="label-md" weight="800" className="text-on-surface-variant">
-              {prettyEquation(ex.replace('->', '→'))}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <TactileButton label="Balance equation" size="md" trailingIcon="balance" onPress={run} disabled={text.trim() === ''} />
-      <Text variant="label-sm" className="text-on-surface-variant">
-        Write the arrow as -&gt; or =. Use + between substances. Charges (ions) are not supported.
-      </Text>
-      {result && !result.ok ? <ErrorNote>{result.error}</ErrorNote> : null}
+    <Col gap={16}>
+      <Col gap={8}>
+        <T k="lbl">Chemical equation</T>
+        <Field value={text} onChangeText={setText} onSubmitEditing={run} placeholder="H2 + O2 -> H2O" maxLength={160} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Chemical equation" style={mono(15)} />
+        <Examples
+          items={['H2 + O2 -> H2O', 'N2 + H2 -> NH3', 'C3H8 + O2 -> CO2 + H2O', 'Fe + O2 -> Fe2O3', 'Al + HCl -> AlCl3 + H2']}
+          onPick={(ex) => {
+            setText(ex);
+            setSubmitted(ex);
+          }}
+          format={(ex) => prettyEquation(ex.replace('->', '→'))}
+        />
+        <T k="sm" color={p.sub}>
+          Write the arrow as -&gt; or =. Use + between substances. Charges (ions) are not supported.
+        </T>
+      </Col>
+      <Btn icon="balance" label="Balance equation" tone={text.trim() === '' ? 'off' : 'primary'} disabled={text.trim() === ''} onPress={run} />
+      {result && !result.ok ? <Problem>{result.error}</Problem> : null}
       {result?.ok ? (
-        <Card className="gap-space-sm">
-          <NewBadge label="Balanced!" />
-          <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-            Balanced equation
-          </Text>
-          <Text variant="headline-md" weight="900" accessibilityLiveRegion="polite" className="text-primary" accessibilityLabel={`Balanced equation: ${result.balanced}`}>
+        <KCard style={{ gap: 10 }}>
+          <Row between>
+            <Row gap={8}>
+              <Ico size="sm" icon="balance" tone="violet" iconFill={false} />
+              <T k="b" w="800">
+                Balanced equation
+              </T>
+            </Row>
+            <KPill upper tone="mint" icon="check_circle" label="Balanced!" />
+          </Row>
+          <T k="sm" color={p.sub} style={{ fontFamily: MONO }}>
+            {submitted}
+          </T>
+          <T k="h3" color={p.primary} accessibilityLiveRegion="polite" accessibilityLabel={`Balanced equation: ${result.balanced}`}>
             {prettyEquation(result.balanced)}
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
+          </T>
+          <Row gap={6} wrap>
             {result.checks.map((c) => (
-              <View key={c.element} className="flex-row items-center gap-1 rounded-full bg-surface-container px-2.5 py-1">
-                <Icon name="check_circle" size={14} color={colors.secondary} />
-                <Text variant="label-sm" weight="800">
-                  {c.element}: {c.left} = {c.right}
-                </Text>
-              </View>
+              <KPill key={c.element} tone="grey" icon="check_circle" label={`${c.element}: ${c.left} = ${c.right}`} />
             ))}
-          </View>
-          <Text variant="label-md" weight="800" className="pt-1">
-            How it was balanced
-          </Text>
-          {result.steps.map((s, i) => (
-            <Text key={i} variant="body-sm" className="text-on-surface-variant">
-              {s}
-            </Text>
+          </Row>
+          <T k="lbl">How it was balanced</T>
+          {result.steps.map((st, i) => (
+            <Row key={i} gap={10} top>
+              <Ico size="sm" round fill="violet">
+                <T k="lbl" color="#fff">
+                  {i + 1}
+                </T>
+              </Ico>
+              <T k="sm" style={{ flex: 1 }}>
+                {st}
+              </T>
+            </Row>
           ))}
           <CopyButton text={result.balanced} label="Copy equation" />
-        </Card>
+        </KCard>
       ) : null}
-    </View>
+    </Col>
   );
 }
 
 /* ------------------------------------------------------------------ moles */
 
-const RELATION_CHIPS: { id: MoleRelation; label: string }[] = [
-  { id: 'mass', label: 'Mass & moles' },
-  { id: 'particles', label: 'Particles & moles' },
-  { id: 'concentration', label: 'Concentration' },
+const RELATION_ITEMS: { key: MoleRelation; label: string }[] = [
+  { key: 'mass', label: 'Mass' },
+  { key: 'particles', label: 'Particles' },
+  { key: 'concentration', label: 'Concentration' },
 ];
 
 function UnitChips({ variable, value, onChange }: { variable: MoleVariable; value: string; onChange: (id: string) => void }) {
   const units = VARIABLE_INFO[variable].units;
-  if (units.length === 1) return <Text variant="label-md" weight="800" className="text-on-surface-variant">{units[0].label}</Text>;
+  if (units.length === 1)
+    return (
+      <T k="sm" w="800" color={kp().sub}>
+        {units[0].label}
+      </T>
+    );
   return (
-    <View className="flex-row flex-wrap gap-1.5">
-      {units.map((u) => {
-        const selected = u.id === value;
-        return (
-          <Pressable
-            key={u.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            accessibilityLabel={`Unit ${u.label}`}
-            onPress={() => onChange(u.id)}
-            className="min-h-[36px] justify-center rounded-full px-3"
-            style={{ backgroundColor: selected ? colors['primary-container'] : colors['surface-container'] }}
-          >
-            <Text variant="label-md" weight="800" style={{ color: selected ? colors['on-primary'] : colors['on-surface'] }}>
-              {u.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Row gap={8} wrap>
+      {units.map((u) => (
+        <Chip key={u.id} label={u.label} on={u.id === value} onPress={() => onChange(u.id)} accessibilityLabel={`Unit ${u.label}`} />
+      ))}
+    </Row>
   );
 }
 
 function MolesTab() {
+  const p = kp();
   const [relation, setRelation] = useState<MoleRelation>('mass');
   const def = RELATIONS[relation];
   const [target, setTarget] = useState<MoleVariable>('n');
@@ -226,109 +297,93 @@ function MolesTab() {
   const ready = needed.every((v) => inputs[v] !== undefined);
 
   return (
-    <View className="gap-space-md">
-      <Chips label="What to calculate" value={relation} onChange={chooseRelation} options={RELATION_CHIPS} />
-      <Card className="gap-1">
-        <Text variant="headline-sm">{def.title}</Text>
-        <Text variant="headline-md" weight="900" className="text-primary">
+    <Col gap={16}>
+      <Seg items={RELATION_ITEMS} value={relation} onChange={chooseRelation} accessibilityLabel="What to calculate" />
+      <KCard tight style={{ gap: 4 }}>
+        <T k="tag" color={p.sub}>
+          {def.title}
+        </T>
+        <T k="h2" color={p.primary}>
           {def.equation}
-        </Text>
-        <Text variant="label-sm" className="text-on-surface-variant">
-          N_A = {AVOGADRO.toExponential(8).replace('e+', ' × 10^')} mol⁻¹ (Avogadro constant)
-        </Text>
-      </Card>
+        </T>
+        {relation === 'particles' ? (
+          <T k="sm" color={p.sub}>
+            N_A = {AVOGADRO.toExponential(8).replace('e+', ' × 10^')} mol⁻¹ (Avogadro constant)
+          </T>
+        ) : null}
+      </KCard>
 
-      <View className="gap-1.5">
-        <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-          Find
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
-          {def.variables.map((v) => {
-            const selected = v === target;
-            return (
-              <Pressable
-                key={v}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`Find ${VARIABLE_INFO[v].name}`}
-                onPress={() => chooseTarget(v)}
-                className="min-h-[40px] justify-center rounded-full px-4"
-                style={{ backgroundColor: selected ? colors['primary-container'] : colors['surface-container-lowest'], boxShadow: selected ? undefined : `0 2px 0 0 ${colors['outline-variant']}` }}
-              >
-                <Text variant="label-md" weight="800" style={{ color: selected ? colors['on-primary'] : colors['on-surface'] }}>
-                  {v} · {VARIABLE_INFO[v].name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <Col gap={8}>
+        <T k="lbl">Find</T>
+        <Row gap={8} wrap>
+          {def.variables.map((v) => (
+            <Chip key={v} label={`${v} · ${VARIABLE_INFO[v].name}`} on={v === target} onPress={() => chooseTarget(v)} accessibilityLabel={`Find ${VARIABLE_INFO[v].name}`} />
+          ))}
+        </Row>
+      </Col>
 
       {needed.map((v) => (
-        <View key={v} className="gap-1.5">
-          <Field
-            label={`${VARIABLE_INFO[v].name} (${v})`}
-            value={values[v]?.text ?? ''}
-            onChangeText={(t) => set(v, { text: t.replace(/[^0-9eE.,+\-]/g, '') })}
-            keyboardType="decimal-pad"
-            placeholder={`${VARIABLE_INFO[v].name} (${v})`}
-            maxLength={20}
-          />
+        <Col key={v} gap={8}>
+          <T k="lbl">
+            {VARIABLE_INFO[v].name} ({v})
+          </T>
+          <Field value={values[v]?.text ?? ''} onChangeText={(x) => set(v, { text: x.replace(/[^0-9eE.,+\-]/g, '') })} keyboardType="numbers-and-punctuation" placeholder={`${VARIABLE_INFO[v].name} (${v})`} maxLength={20} accessibilityLabel={`${VARIABLE_INFO[v].name} (${v})`} />
           <UnitChips variable={v} value={values[v]?.unit ?? VARIABLE_INFO[v].units[0].id} onChange={(u) => set(v, { unit: u })} />
           {v === 'M' ? (
-            <View className="gap-1.5 rounded-xl bg-surface-container-low p-2">
-              <Field label="Formula to get the molar mass from" value={formula} onChangeText={setFormula} placeholder="or type a formula, e.g. H2O" maxLength={40} autoCapitalize="none" />
-              {fromFormula && !fromFormula.ok ? <ErrorNote>{fromFormula.error}</ErrorNote> : null}
-              {fromFormula?.ok ? (
-                <TactileButton
-                  label={`Use M = ${formatNumber(Number(fromFormula.value.total.toFixed(3)), 8)} g/mol`}
-                  tone="soft"
-                  size="sm"
-                  onPress={() => set('M', { text: String(Number(fromFormula.value.total.toFixed(3))), unit: 'g/mol' })}
-                />
-              ) : null}
-            </View>
+            <KCard tight flat style={{ gap: 8 }}>
+              <Field value={formula} onChangeText={setFormula} placeholder="or type a formula, e.g. H2O" maxLength={40} autoCapitalize="none" accessibilityLabel="Formula to get the molar mass from" style={mono(15)} />
+              {fromFormula && !fromFormula.ok ? <Problem>{fromFormula.error}</Problem> : null}
+              {fromFormula?.ok ? <Btn sm tone="soft" label={`Use M = ${formatNumber(Number(fromFormula.value.total.toFixed(3)), 8)} g/mol`} onPress={() => set('M', { text: String(Number(fromFormula.value.total.toFixed(3))), unit: 'g/mol' })} /> : null}
+            </KCard>
           ) : null}
-        </View>
+        </Col>
       ))}
 
       {VARIABLE_INFO[target].units.length > 1 ? (
-        <View className="gap-1.5">
-          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-            Answer in
-          </Text>
-          <UnitChips variable={target} value={outUnit || VARIABLE_INFO[target].units[0].id} onChange={(u) => { setOutUnit(u); setCalculated(false); }} />
-        </View>
+        <Col gap={8}>
+          <T k="lbl">Answer in</T>
+          <UnitChips
+            variable={target}
+            value={outUnit || VARIABLE_INFO[target].units[0].id}
+            onChange={(u) => {
+              setOutUnit(u);
+              setCalculated(false);
+            }}
+          />
+        </Col>
       ) : null}
 
-      <TactileButton label="Calculate" size="md" trailingIcon="calculate" onPress={() => setCalculated(true)} disabled={!ready} />
+      <Btn icon="calculate" label="Calculate" tone={ready ? 'primary' : 'off'} disabled={!ready} onPress={() => setCalculated(true)} />
       {!ready ? (
-        <Text variant="label-sm" className="text-on-surface-variant">
+        <T k="sm" color={p.sub}>
           Enter {needed.map((v) => VARIABLE_INFO[v].name.toLowerCase()).join(' and ')} to calculate the {VARIABLE_INFO[target].name.toLowerCase()}.
-        </Text>
+        </T>
       ) : null}
 
-      {result && !result.ok ? <ErrorNote>{result.error}</ErrorNote> : null}
+      {result && !result.ok ? <Problem>{result.error}</Problem> : null}
       {result?.ok ? (
-        <Card className="gap-space-xs">
-          <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-            Working
-          </Text>
-          <Text variant="body-md" weight="700">
+        <KCard style={{ gap: 8 }}>
+          <Row gap={8}>
+            <Ico size="sm" icon="scale" tone="orange" iconFill={false} />
+            <T k="b" w="800">
+              Working
+            </T>
+          </Row>
+          <T k="b" w="800" style={{ fontFamily: MONO }}>
             {result.formula}
-          </Text>
-          <Text variant="body-sm" className="text-on-surface-variant">
+          </T>
+          <T k="sm" color={p.sub}>
             Given: {result.substitution}
-          </Text>
-          <View className="mt-1 rounded-xl bg-primary-fixed p-space-sm">
-            <Text variant="headline-md" weight="900" accessibilityLiveRegion="polite" className="text-primary">
+          </T>
+          <View style={{ borderRadius: 16, padding: 12, backgroundColor: p.tint }}>
+            <T k="h2" color={p.onTint} accessibilityLiveRegion="polite">
               {result.text}
-            </Text>
+            </T>
           </View>
           <CopyButton text={result.text} label="Copy answer" />
-        </Card>
+        </KCard>
       ) : null}
-    </View>
+    </Col>
   );
 }
 
@@ -337,53 +392,63 @@ function MolesTab() {
 export default function ChemistryScreen() {
   useToolUsed('chemistry');
   const router = useRouter();
+  const p = kp();
   const params = useLocalSearchParams<{ formula?: string; tab?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab === 'balance' || params.tab === 'moles' ? params.tab : 'mass');
+  const related = [
+    { art: 'periodic-table' as const, title: 'Periodic Table', body: 'Look up atomic masses and properties', go: () => router.push('/study-tools/periodic-table') },
+    { art: 'formulas' as const, title: 'Chemistry formulas', body: 'Moles, concentration, gas laws, pH', go: () => router.push({ pathname: '/study-tools/formulas', params: { subject: 'chemistry' } }) },
+    { art: 'unit-converter' as const, title: 'Mass and volume conversions', body: 'g, kg, mg and L, mL, dm³', go: () => router.push({ pathname: '/study-tools/unit-converter', params: { category: 'mass' } }) },
+  ];
 
   return (
     <ToolScreen tool="chemistry" title="Chemistry Toolkit" subtitle="Molar mass, equations and moles">
-      <View className="gap-space-md px-gutter">
-        <Segmented
-          label="Chemistry calculators"
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <Seg
+          items={[
+            { key: 'mass' as const, label: 'Molar mass' },
+            { key: 'balance' as const, label: 'Balance' },
+            { key: 'moles' as const, label: 'Moles' },
+          ]}
           value={tab}
           onChange={setTab}
-          options={[
-            { id: 'mass', label: 'Molar mass' },
-            { id: 'balance', label: 'Balance' },
-            { id: 'moles', label: 'Moles' },
-          ]}
+          accessibilityLabel="Tool"
         />
 
         {tab === 'mass' ? <MolarMassTab initial={params.formula ?? ''} /> : null}
         {tab === 'balance' ? <BalanceTab /> : null}
         {tab === 'moles' ? <MolesTab /> : null}
 
-        <View className="gap-space-xs pt-space-sm">
-          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-            Related tools
-          </Text>
-          {[
-            { icon: 'grid_view', title: 'Periodic Table', body: 'Look up atomic masses and properties', go: () => router.push('/study-tools/periodic-table') },
-            { icon: 'functions', title: 'Chemistry formulas', body: 'Moles, concentration, gas laws, pH', go: () => router.push({ pathname: '/study-tools/formulas', params: { subject: 'chemistry' } }) },
-            { icon: 'swap_horiz', title: 'Mass and volume conversions', body: 'g, kg, mg and L, mL, dm³', go: () => router.push({ pathname: '/study-tools/unit-converter', params: { category: 'mass' } }) },
-          ].map((l) => (
-            <Pressable key={l.title} accessibilityRole="button" accessibilityLabel={`${l.title}. ${l.body}`} onPress={l.go} className="min-h-[56px] flex-row items-center gap-3 rounded-xl bg-surface-container-lowest p-2.5">
-              <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-fixed">
-                <Icon name={l.icon} size={22} color={colors.primary} />
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text variant="label-md" weight="800">
-                  {l.title}
-                </Text>
-                <Text variant="body-sm" className="text-on-surface-variant">
-                  {l.body}
-                </Text>
-              </View>
-              <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
-            </Pressable>
-          ))}
-        </View>
-      </View>
+        <Col gap={8}>
+          <Sect title="More In The Toolkit" />
+          <List>
+            {related.map((l, i) => (
+              <RowI key={l.title} last={i === related.length - 1} onPress={l.go} accessibilityRole="button" accessibilityLabel={`${l.title}. ${l.body}`}>
+                <ArtIcon name={l.art} size={40} />
+                <Col f1>
+                  <T k="b" w="800">
+                    {l.title}
+                  </T>
+                  <T k="sm" color={p.sub}>
+                    {l.body}
+                  </T>
+                </Col>
+                <Ms name="chevron_right" color={p.mute} />
+              </RowI>
+            ))}
+          </List>
+        </Col>
+
+        <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => openTutorWith('Why do chemists count in moles? Explain simply, with one everyday example and one exam-style example.')} accessibilityRole="button" accessibilityLabel="Ask Ollie why chemists count in moles">
+          <Row gap={12}>
+            <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+            <T k="b" w="800" color={p.violetInk} style={{ flex: 1 }}>
+              Ask Ollie why chemists count in moles
+            </T>
+            <Ms name="arrow_forward" color={p.violetInk} />
+          </Row>
+        </KCard>
+      </Col>
     </ToolScreen>
   );
 }

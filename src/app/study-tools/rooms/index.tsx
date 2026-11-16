@@ -1,24 +1,21 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { countryName, OllieLine, SectionTitle, Sheet, Skeleton, StatusTag, Tag, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
-import { Icon } from '@/components/ui/Icon';
-import { Reveal } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { Btn, Chip, Col, Grid, Hero, IconBtn, Ico, K, KCard, KPill, LinkBtn, List, Ms, Rise, Row, RowI, Sect, T, Toggle, kp, type Tone } from '@/components/kit';
+import { countryName, OllieLine, Sheet, Skeleton, roomSubjectLook, statusLabel, topicLabel } from '@/components/rooms/RoomUi';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { subjectName } from '@/rooms/quiz/bank';
 import { quizRoomApi } from '@/rooms/quiz/api';
 import { COUNTRIES, type Country } from '@/rooms/quiz/rules';
 import { claimRewards, useQuizRoomPrefs } from '@/rooms/quiz/store';
 import type { HistoryGame, LiveStats, RoomCard } from '@/rooms/quiz/types';
 import { useAccountId } from '@/rooms/useAccount';
 import { useSettingsStore } from '@/store/settings';
-import { colors, game } from '@/theme';
 
 interface HomeData {
   live: LiveStats | null;
@@ -79,28 +76,35 @@ export default function StudyRoomsHome() {
     router.push(path as never);
   };
 
+  const p = kp();
+  const live = data?.live ?? null;
+  const pillStyle = { backgroundColor: 'rgba(255,255,255,0.14)' };
+
   return (
-    <ToolScreen title={t('qr.title')} tool="room" fallback="/study-tools" right={account ? <HeaderButton icon="history" label={t('qr.history')} onPress={() => go('/study-tools/rooms/history')} /> : undefined}>
-      <View className="gap-space-lg px-gutter pb-space-xl">
-        <Reveal index={0}>
-          <View className="overflow-hidden rounded-3xl px-space-md pt-space-md" style={{ backgroundColor: colors.hero, boxShadow: `0 5px 0 0 ${colors['hero-edge']}` }}>
-            <Text variant="label-md" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.85)' }}>
+    <ToolScreen title={t('qr.title')} tool="room" fallback="/study-tools" right={account ? <IconBtn icon="history" label={t('qr.history')} onPress={() => go('/study-tools/rooms/history')} /> : undefined}>
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <Rise>
+          <Hero style={{ gap: 10 }}>
+            <Image source={images.friends} contentFit="contain" style={{ width: '100%', height: 150 }} accessibilityLabel={t('qr.heroArt')} />
+            <T k="h2" color="#fff" accessibilityRole="header">
               {t('qr.heroKicker')}
-            </Text>
-            <Text variant="headline-md" weight="900" style={{ color: colors['on-primary'] }} accessibilityRole="header">
-              {data?.live && data.live.students > 0 ? t(data.live.students === 1 ? 'qr.studentsNowOne' : 'qr.studentsNow', { n: data.live.students }) : t('qr.heroTitle')}
-            </Text>
-            {data?.live ? (
-              <View className="mt-2 flex-row flex-wrap gap-2">
-                <HeroPill icon="radio_button_checked" text={t(data.live.rooms === 1 ? 'qr.liveRoomsOne' : 'qr.liveRooms', { n: data.live.rooms })} dot={game.mint} />
-                {data.live.countries > 0 ? <HeroPill icon="public" text={t('qr.countries', { n: data.live.countries })} /> : null}
-              </View>
+            </T>
+            {live ? (
+              <Row gap={6} wrap>
+                <KPill lg bg={pillStyle.backgroundColor} fg="#fff" accessibilityLabel={t(live.students === 1 ? 'qr.studentsNowOne' : 'qr.studentsNow', { n: live.students })}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: K.mint }} />
+                  <T k="lbl" size={14} lh={18} color="#fff">
+                    {t(live.students === 1 ? 'qr.studentsNowOne' : 'qr.studentsNow', { n: live.students })}
+                  </T>
+                </KPill>
+                <KPill lg bg={pillStyle.backgroundColor} fg="#fff" label={t(live.rooms === 1 ? 'qr.liveRoomsOne' : 'qr.liveRooms', { n: live.rooms })} />
+                {live.countries > 0 ? <KPill lg bg={pillStyle.backgroundColor} fg="#fff" label={t('qr.countries', { n: live.countries })} /> : null}
+              </Row>
             ) : account && !data ? (
-              <Skeleton height={28} style={{ marginTop: 8, width: 200, backgroundColor: 'rgba(255,255,255,0.15)' }} />
+              <Skeleton height={36} style={{ width: 200, backgroundColor: 'rgba(255,255,255,0.15)' }} />
             ) : null}
-            <Image source={images.friends} contentFit="contain" style={{ width: '100%', height: 150, marginTop: 8 }} accessibilityLabel={t('qr.heroArt')} />
-          </View>
-        </Reveal>
+          </Hero>
+        </Rise>
 
         {!account ? (
           <OllieLine text={t('qr.signInFirst')} />
@@ -110,193 +114,164 @@ export default function StudyRoomsHome() {
           <OllieLine text={t('qr.offlineHome')} tone="oops" />
         ) : null}
 
-        <Reveal index={1}>
-          <View className="flex-row flex-wrap gap-3">
-            <ActionTile icon="travel_explore" tint={colors['primary-fixed']} ink={colors.primary} title={t('qr.explore')} body={t('qr.exploreBody')} disabled={!account} onPress={() => go('/study-tools/rooms/explore')} />
-            <ActionTile icon="bolt" tint="#FFF1C9" ink="#8a6200" title={t('qr.quick')} body={t('qr.quickBody')} disabled={!account} onPress={() => go('/study-tools/rooms/quick')} />
-            <ActionTile icon="add_circle" tint={colors['tertiary-fixed']} ink={colors.tertiary} title={t('qr.create')} body={t('qr.createBody')} disabled={!account} onPress={() => go('/study-tools/rooms/create')} />
-            <ActionTile icon="key" tint="#DCF7E6" ink="#15803d" title={t('qr.joinCode')} body={t('qr.joinCodeBody')} disabled={!account} onPress={() => go('/study-tools/rooms/join')} />
-          </View>
-        </Reveal>
+        <Rise delay={80}>
+          <Col gap={8}>
+            <Sect title={t('qr.challenge')} />
+            <Grid cols={2}>
+              <ActionTile gold icon="bolt" title={t('qr.quick')} body={t('qr.quickBody')} disabled={!account} onPress={() => go('/study-tools/rooms/quick')} />
+              <ActionTile icon="travel_explore" art="explore" tone="blue" title={t('qr.explore')} body={t('qr.exploreBody')} disabled={!account} onPress={() => go('/study-tools/rooms/explore')} />
+              <ActionTile icon="add_circle" art="room-create" tone="mint" title={t('qr.create')} body={t('qr.createBody')} disabled={!account} onPress={() => go('/study-tools/rooms/create')} />
+              <ActionTile icon="key" art="room-join" tone="orange" title={t('qr.joinCode')} body={t('qr.joinCodeBody')} disabled={!account} onPress={() => go('/study-tools/rooms/join')} />
+            </Grid>
+          </Col>
+        </Rise>
 
-        {data?.mine || data?.last ? (
-          <View className="gap-2">
-            <SectionTitle>{t('qr.continue')}</SectionTitle>
-            {data.mine ? (
-              <RowCard icon="groups" tint={colors['tertiary-fixed']} ink={colors['on-tertiary-fixed']} title={t('qr.youAreIn', { name: data.mine.name })} body={t('qr.tapToGoBack')} onPress={() => go(`/study-tools/rooms/${data.mine!.id}`)} />
+        {data?.mine ? (
+          <KCard tight sel onPress={() => go(`/study-tools/rooms/${data.mine!.id}`)} accessibilityRole="button" accessibilityLabel={`${t('qr.youAreIn', { name: data.mine.name })}. ${t('qr.tapToGoBack')}`}>
+            <Row gap={12}>
+              <ArtIcon name="room-create" size={48} />
+              <Col f1>
+                <T k="b" w="800" numberOfLines={1}>
+                  {t('qr.youAreIn', { name: data.mine.name })}
+                </T>
+                <T k="sm" color={p.sub}>
+                  {t('qr.tapToGoBack')}
+                </T>
+              </Col>
+              <Ms name="chevron_right" color={p.mute} />
+            </Row>
+          </KCard>
+        ) : null}
+
+        {data?.last || (summary && (summary.games > 0 || summary.coins > 0)) ? (
+          <KCard
+            tight
+            style={{ gap: 10 }}
+            onPress={data?.last ? () => go(`/study-tools/rooms/game?session=${data.last!.sessionId}`) : undefined}
+            accessibilityRole={data?.last ? 'button' : undefined}
+            accessibilityLabel={data?.last ? `${t('qr.lastGame', { rank: data.last.rank, n: data.last.players })}. ${data.last.name}, ${t('qr.pointsN', { n: data.last.score })}` : undefined}
+          >
+            {data?.last ? (
+              <Row gap={12}>
+                <ArtIcon name="alert-league" size={48} />
+                <Col f1>
+                  <T k="b" w="800" numberOfLines={1}>
+                    {t('qr.lastGame', { rank: data.last.rank, n: data.last.players })}
+                  </T>
+                  <T k="sm" color={p.sub} numberOfLines={1}>
+                    {data.last.name} · {t('qr.pointsN', { n: data.last.score })}
+                  </T>
+                </Col>
+                <Ms name="chevron_right" color={p.mute} />
+              </Row>
             ) : null}
-            {data.last ? (
-              <RowCard
-                icon="emoji_events"
-                tint={colors['surface-container-lowest']}
-                ink={colors['on-surface']}
-                title={t('qr.lastGame', { rank: data.last.rank, n: data.last.players })}
-                body={`${data.last.name} · ${t('qr.pointsN', { n: data.last.score })}`}
-                onPress={() => go(`/study-tools/rooms/game?session=${data.last!.sessionId}`)}
-              />
+            {summary && (summary.games > 0 || summary.coins > 0) ? (
+              <Row gap={6} wrap>
+                <KPill upper tone="blue" label={t('qr.gamesN', { n: summary.games })} />
+                <KPill upper tone="gold" label={t('qr.winsN', { n: summary.wins })} />
+                <KPill upper tone="orange" label={t('qr.coinsN', { n: summary.coins })} />
+              </Row>
             ) : null}
-          </View>
+          </KCard>
         ) : null}
 
         {data?.rooms.length ? (
-          <View className="gap-2">
-            <SectionTitle
-              right={
-                <Pressable accessibilityRole="link" onPress={() => go('/study-tools/rooms/explore')} className="min-h-[44px] justify-center px-1">
-                  <Text variant="label-md" weight="900" style={{ color: colors.primary }}>
-                    {t('qr.seeAll')}
-                  </Text>
-                </Pressable>
-              }
-            >
-              {t('qr.liveNow')}
-            </SectionTitle>
-            {data.rooms.map((r) => (
-              <Pressable
-                key={r.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${r.name}, ${t('qr.playersOf', { n: r.players, max: r.maxPlayers })}`}
-                onPress={() => go('/study-tools/rooms/explore')}
-                className="min-h-[64px] flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest px-3 py-2"
-                style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}
-              >
-                <Icon name="quiz" size={26} color={colors.primary} />
-                <View className="min-w-0 flex-1">
-                  <Text variant="body-md" weight="900" numberOfLines={1}>
-                    {r.name}
-                  </Text>
-                  <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
-                    {[levelLabel(r.level), subjectName(r.subject), topicLabel(t, r.topic)].join(' · ')} · {t('qr.playersOf', { n: r.players, max: r.maxPlayers })}
-                  </Text>
-                </View>
-                <StatusTag status={r.status} />
+          <Col gap={8}>
+            <Sect title={t('qr.liveNow')} right={<LinkBtn label={t('qr.seeAll')} onPress={() => go('/study-tools/rooms/explore')} />} />
+            <List>
+              {data.rooms.map((r, i) => {
+                const look = roomSubjectLook(r.subject);
+                const waiting = r.status === 'waiting';
+                return (
+                  <RowI key={r.id} last={i === data.rooms.length - 1} onPress={() => go('/study-tools/rooms/explore')} accessibilityRole="button" accessibilityLabel={`${r.name}, ${t('qr.playersOf', { n: r.players, max: r.maxPlayers })}, ${statusLabel(t, r.status)}`}>
+                    <Ico icon={look.icon} tone={look.tone} />
+                    <Col f1>
+                      <T k="b" w="800" numberOfLines={1}>
+                        {r.name}
+                      </T>
+                      <T k="sm" color={p.sub} numberOfLines={1}>
+                        {[topicLabel(t, r.topic), t('qr.nOfMax', { n: r.players, max: r.maxPlayers }), statusLabel(t, r.status).toLowerCase()].join(' · ')}
+                      </T>
+                    </Col>
+                    {waiting ? (
+                      <View pointerEvents="none">
+                        <Btn sm label={t('qr.join')} style={{ paddingHorizontal: 16 }} />
+                      </View>
+                    ) : (
+                      <KPill upper tone="mint" label={t('qr.live')} />
+                    )}
+                  </RowI>
+                );
+              })}
+            </List>
+          </Col>
+        ) : null}
+
+        <KCard tight onPress={() => go('/study-tools/room')} accessibilityRole="button" accessibilityLabel={`${t('qr.focusTogether')}. ${t('qr.focusTogetherBody')}`}>
+          <Row gap={12}>
+            <ArtIcon name="room" size={48} />
+            <Col f1>
+              <T k="b" w="800">
+                {t('qr.focusTogether')}
+              </T>
+              <T k="sm" color={p.sub}>
+                {t('qr.focusTogetherBody')}
+              </T>
+            </Col>
+            <Ms name="chevron_right" color={p.mute} />
+          </Row>
+        </KCard>
+
+        {account ? (
+          <List>
+            <RowI last>
+              <Ico size="sm" icon="public" tone="grey" iconFill={false} />
+              <Pressable accessibilityRole="button" accessibilityLabel={t('qr.flagTitle')} accessibilityHint={showFlag && country ? t('qr.flagOn', { country: countryName(country, language) }) : t('qr.flagOff')} onPress={() => setFlagSheet(true)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+                <T k="b" w="800">
+                  {t('qr.flagTitle')}
+                </T>
+                <T k="sm" color={p.sub}>
+                  {showFlag && country ? t('qr.flagOn', { country: countryName(country, language) }) : t('qr.flagOff')}
+                </T>
               </Pressable>
-            ))}
-          </View>
+              <Toggle on={showFlag} label={t('qr.flagToggle')} onChange={(v) => setFlag(v, v ? (country ?? 'CM') : country)} />
+            </RowI>
+          </List>
         ) : null}
-
-        {summary && (summary.games > 0 || summary.coins > 0) ? (
-          <View className="flex-row gap-2">
-            <Tag icon="sports_esports" text={t('qr.gamesN', { n: summary.games })} />
-            <Tag icon="emoji_events" text={t('qr.winsN', { n: summary.wins })} />
-            <Tag icon="paid" text={t('qr.coinsN', { n: summary.coins })} color={game['yellow-edge']} />
-          </View>
-        ) : null}
-
-        <View className="gap-2">
-          <SectionTitle>{t('qr.moreWays')}</SectionTitle>
-          <RowCard icon="self_improvement" tint={colors['surface-container']} ink={colors['on-surface']} title={t('qr.focusTogether')} body={t('qr.focusTogetherBody')} onPress={() => go('/study-tools/room')} />
-          {account ? (
-            <RowCard
-              icon="flag"
-              tint={colors['surface-container']}
-              ink={colors['on-surface']}
-              title={t('qr.flagTitle')}
-              body={showFlag && country ? t('qr.flagOn', { country: countryName(country, language) }) : t('qr.flagOff')}
-              onPress={() => setFlagSheet(true)}
-            />
-          ) : null}
-        </View>
-      </View>
+      </Col>
 
       <Sheet visible={flagSheet} onClose={() => setFlagSheet(false)} title={t('qr.flagTitle')}>
-        <Text variant="body-sm" className="text-on-surface-variant">
+        <T k="sm" color={p.sub}>
           {t('qr.flagExplain')}
-        </Text>
-        <View className="min-h-[52px] flex-row items-center gap-space-sm">
-          <Text variant="body-md" weight="800" className="flex-1">
+        </T>
+        <Row gap={12} between style={{ minHeight: 52 }}>
+          <T k="b" w="800" style={{ flex: 1 }}>
             {t('qr.flagToggle')}
-          </Text>
-          <Switch accessibilityLabel={t('qr.flagToggle')} value={showFlag} onValueChange={(v) => setFlag(v, v ? (country ?? 'CM') : country)} />
-        </View>
+          </T>
+          <Toggle on={showFlag} label={t('qr.flagToggle')} onChange={(v) => setFlag(v, v ? (country ?? 'CM') : country)} />
+        </Row>
         {showFlag ? (
-          <View className="flex-row flex-wrap gap-2">
+          <Row gap={8} wrap>
             {COUNTRIES.map((c: Country) => (
-              <Pressable
-                key={c}
-                accessibilityRole="button"
-                accessibilityState={{ selected: c === country }}
-                accessibilityLabel={countryName(c, language)}
-                onPress={() => setFlag(true, c)}
-                className="min-h-[44px] justify-center rounded-full px-3"
-                style={{ backgroundColor: c === country ? colors['primary-container'] : colors['surface-container-lowest'], borderWidth: 1, borderColor: c === country ? colors['primary-container'] : colors['outline-variant'] }}
-              >
-                <Text variant="label-md" weight="800" style={{ color: c === country ? colors['on-primary'] : colors['on-surface'] }}>
-                  {countryName(c, language)}
-                </Text>
-              </Pressable>
+              <Chip key={c} label={countryName(c, language)} on={c === country} onPress={() => setFlag(true, c)} />
             ))}
-          </View>
+          </Row>
         ) : null}
       </Sheet>
     </ToolScreen>
   );
 }
 
-function HeaderButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function ActionTile({ icon, art, tone, gold, title, body, onPress, disabled }: { icon: string; art?: ArtName; tone?: Tone; gold?: boolean; title: string; body: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-12 w-12 items-center justify-center rounded-xl bg-surface-container">
-      <Icon name={icon} size={24} color={colors.primary} />
-    </Pressable>
-  );
-}
-
-function HeroPill({ icon, text, dot }: { icon: string; text: string; dot?: string }) {
-  return (
-    <View className="flex-row items-center gap-1.5 rounded-full px-2.5 py-1.5" style={{ backgroundColor: 'rgba(255,255,255,0.14)' }}>
-      {dot ? <View className="h-2 w-2 rounded-full" style={{ backgroundColor: dot }} /> : <Icon name={icon} size={16} color={colors['on-primary']} />}
-      <Text variant="label-md" weight="800" style={{ color: colors['on-primary'] }}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-function ActionTile({ icon, tint, ink, title, body, onPress, disabled }: { icon: string; tint: string; ink: string; title: string; body: string; onPress: () => void; disabled?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityHint={body}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className="min-h-[124px] gap-2 rounded-3xl bg-surface-container-lowest p-3.5"
-      style={{ flexBasis: '46%', flexGrow: 1, borderWidth: 1, borderColor: colors['outline-variant'], boxShadow: `0 4px 0 0 ${colors['outline-variant']}`, opacity: disabled ? 0.5 : 1 }}
-    >
-      <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: tint }}>
-        <Icon name={icon} size={26} color={ink} />
-      </View>
-      <Text variant="body-md" weight="900">
+    <KCard tight onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${title}. ${body}`} borderColor={gold ? K.gold : undefined} lipColor={gold ? '#E0A800' : undefined} style={{ gap: 6, opacity: disabled ? 0.5 : 1, minHeight: 128 }}>
+      {art ? <ArtIcon name={art} size={48} /> : gold ? <Ico icon={icon} fill="gold" /> : <Ico icon={icon} tone={tone} />}
+      <T k="b" w="800">
         {title}
-      </Text>
-      <Text variant="label-md" className="text-on-surface-variant">
+      </T>
+      <T k="sm" color={kp().sub}>
         {body}
-      </Text>
-    </Pressable>
+      </T>
+    </KCard>
   );
 }
-
-function RowCard({ icon, tint, ink, title, body, onPress }: { icon: string; tint: string; ink: string; title: string; body: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${body}`}
-      onPress={onPress}
-      className="min-h-[64px] flex-row items-center gap-space-sm rounded-2xl px-3.5 py-2.5"
-      style={{ backgroundColor: tint, borderWidth: tint === colors['surface-container-lowest'] ? 1 : 0, borderColor: colors['outline-variant'] }}
-    >
-      <Icon name={icon} size={26} color={ink === colors['on-surface'] ? colors.primary : ink} />
-      <View className="min-w-0 flex-1">
-        <Text variant="body-md" weight="900" style={{ color: ink }}>
-          {title}
-        </Text>
-        <Text variant="label-md" style={{ color: ink === colors['on-surface'] ? colors['on-surface-variant'] : ink }}>
-          {body}
-        </Text>
-      </View>
-      <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
-    </Pressable>
-  );
-}
-

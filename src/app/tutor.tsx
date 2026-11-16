@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
@@ -6,7 +5,6 @@ import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated'
 
 import { getSubject } from '@/academic/subjects';
 import { pathInfo } from '@/academic/types';
-import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { AnswerCard, type AnswerAction } from '@/components/tutor/AnswerCard';
@@ -19,6 +17,8 @@ import { TutorHeader } from '@/components/tutor/TutorHeader';
 import { TutorHome } from '@/components/tutor/TutorHome';
 import { FeedbackSheet, ModeSheet, SubjectSheet } from '@/components/tutor/TutorSheets';
 import { Icon } from '@/components/ui/Icon';
+import { Pulse } from '@/components/ui/motion';
+import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useVoiceInput } from '@/hooks/use-voice-input';
@@ -28,6 +28,7 @@ import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
 import { stopSpeaking } from '@/lib/speech';
+import { learningSnapshot } from '@/lib/learning-snapshot';
 import { makeCard, streamTutor, TutorError, TutorStreamError, type TutorStatus } from '@/lib/tutor';
 import { useStudyTimer } from '@/lib/useStudyTimer';
 import { usePremium } from '@/premium/store';
@@ -36,6 +37,7 @@ import { useSavedCards } from '@/store/savedCards';
 import { useScanStore } from '@/store/scan';
 import { useSettingsStore } from '@/store/settings';
 import { activeChatOf, FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, threadOf, useTutorStore, type Chat, type ChatOptions } from '@/store/tutor';
+import { kp } from '@/components/kit';
 import { colors, FONT_SCALE_CAP, glass } from '@/theme';
 
 const BUBBLE_RADIUS = 16;
@@ -49,14 +51,6 @@ const STATUS_LABEL: Record<TutorStatus, string> = {
   writing: 'Writing an answer…',
 };
 
-function OllieAvatar() {
-  return (
-    <View className="mt-1 h-8 w-8 overflow-hidden rounded-full bg-surface-container-high">
-      <Image source={images.tutorAvatar} contentFit="cover" style={{ width: '100%', height: '100%' }} />
-    </View>
-  );
-}
-
 /** The student's own message; a long one (a scanned question, a set of mistakes) collapses to a few lines. */
 function UserText({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
@@ -64,12 +58,12 @@ function UserText({ text }: { text: string }) {
   const long = text.length > 320;
   return (
     <View className="gap-1.5">
-      <Text variant="body-md" className="text-on-primary" numberOfLines={long && !open ? 6 : undefined}>
+      <Text variant="body-md" style={{ color: '#ffffff' }} numberOfLines={long && !open ? 6 : undefined}>
         {text}
       </Text>
       {long ? (
         <Pressable accessibilityRole="button" onPress={() => setOpen((v) => !v)} hitSlop={8}>
-          <Text variant="label-md" weight="800" className="text-on-primary" style={{ opacity: 0.85 }}>
+          <Text variant="label-md" weight="800" style={{ color: '#ffffff' }}>
             {open ? t('tutor.showLess') : t('tutor.showMore')}
           </Text>
         </Pressable>
@@ -81,26 +75,28 @@ function UserText({ text }: { text: string }) {
 /** A request that did not finish: what went wrong, in words, and what the student can do. */
 function Problem({ text, offline, latest, onRetry, onEdit }: { text: string; offline: boolean; latest: boolean; onRetry: () => void; onEdit: () => void }) {
   return (
-    <View className="min-w-0 shrink gap-2 rounded-[18px] border p-3.5" style={{ borderColor: colors['error-container'], backgroundColor: colors['surface-container-lowest'] }}>
-      <View className="flex-row items-start gap-2.5">
-        {offline ? <Icon name="wifi_off" size={26} color={colors.error} /> : <Image source={images.oops} contentFit="contain" style={{ width: 44, height: 50 }} />}
-        <View className="flex-1 gap-0.5">
-          <Text variant="body-md" weight="900" className="text-on-surface">
-            {offline ? "You're offline" : "Oops! I couldn't complete that answer."}
+    <View accessibilityLiveRegion="polite" style={{ minWidth: 0, flexShrink: 1, gap: 14, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: kp().line, backgroundColor: kp().card, boxShadow: `0 4px 0 0 ${kp().line}` }}>
+      <View className="flex-row items-start gap-3">
+        <View className="h-11 w-11 items-center justify-center rounded-[14px]" style={{ backgroundColor: offline ? colors['surface-container'] : colors['error-container'] }}>
+          <Icon name={offline ? 'wifi_off' : 'error'} size={24} color={offline ? colors['on-surface-variant'] : colors['on-error-container']} />
+        </View>
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="body-lg" weight="900" className="text-on-surface">
+            {offline ? "You're offline" : "Ollie couldn't finish that"}
           </Text>
           <Text variant="body-sm" className="text-on-surface-variant">
-            {offline ? 'Check your internet connection and try again. Your question is kept.' : text}
+            {offline ? 'Check your connection and try again. Your question is kept.' : text || 'Something went wrong while I was writing. Your question is kept.'}
           </Text>
         </View>
       </View>
       {latest ? (
-        <View className="flex-row flex-wrap gap-2">
-          <Pressable accessibilityRole="button" onPress={onRetry} className="h-11 justify-center rounded-xl bg-primary-container px-4" style={{ boxShadow: `0 3px 0 0 ${colors.primary}` }}>
+        <View className="flex-row gap-2">
+          <Pressable accessibilityRole="button" onPress={onRetry} className="h-12 flex-1 items-center justify-center rounded-2xl bg-primary-container" style={{ boxShadow: `0 4px 0 0 ${colors.primary}` }}>
             <Text variant="label-lg" weight="900" style={{ color: '#ffffff' }}>
               Try again
             </Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={onEdit} className="h-11 justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4">
+          <Pressable accessibilityRole="button" onPress={onEdit} className="h-12 flex-1 items-center justify-center rounded-2xl border border-outline-variant bg-surface-container-lowest">
             <Text variant="label-lg" weight="900" className="text-on-surface">
               Edit question
             </Text>
@@ -111,26 +107,48 @@ function Problem({ text, offline, latest, onRetry, onEdit }: { text: string; off
   );
 }
 
-/** The answer on its way: Ollie preparing it with what he is really doing, then the text as it is written. */
-function Streaming({ status, text }: { status: TutorStatus; text: string }) {
-  if (!text) {
-    return (
-      <Animated.View entering={FadeIn.duration(200)} className="flex-row items-center gap-2 self-start" accessibilityLiveRegion="polite">
-        <AnimatedOllie move="answering" height={56} />
-        <Text variant="label-lg" weight="800" style={{ color: colors.tertiary }}>
-          {STATUS_LABEL[status]}
-        </Text>
-      </Animated.View>
-    );
-  }
+const STAGE_NAME: Record<TutorStatus, string> = { reading: 'Reading', syllabus: 'Checking your syllabus', writing: 'Writing' };
+
+/** What Ollie is really doing, as the stages he has been through (the syllabus one only when his instructions carry it). */
+function Stages({ status, seen }: { status: TutorStatus; seen: TutorStatus[] }) {
+  const stages = (['reading', 'syllabus', 'writing'] as const).filter((x) => x === status || seen.includes(x));
   return (
-    <View className="flex-row items-start gap-space-xs self-start" style={{ maxWidth: '96%' }}>
-      <OllieAvatar />
-      <View className="min-w-0 shrink bg-surface-container-lowest p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopLeftRadius: 4, boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-        <AnswerView text={text} final={false} />
-        <View className="mt-1.5 h-4 w-1.5 rounded-sm bg-primary-container" accessibilityElementsHidden />
-      </View>
+    <View className="flex-row flex-wrap items-center gap-x-3.5 gap-y-1 pl-1" accessibilityLiveRegion="polite" accessibilityLabel={STATUS_LABEL[status]}>
+      {stages.map((x) =>
+        x === status ? (
+          <View key={x} className="flex-row items-center gap-1.5">
+            <Pulse>
+              <View className="h-2 w-2 rounded-full bg-primary-container" />
+            </Pulse>
+            <Text variant="label-md" weight="800">
+              {STAGE_NAME[x]}
+            </Text>
+          </View>
+        ) : (
+          <View key={x} className="flex-row items-center gap-1">
+            <Icon name="check" size={16} color={colors['on-surface-variant']} />
+            <Text variant="label-md" weight="800" className="text-on-surface-variant">
+              {STAGE_NAME[x]}
+            </Text>
+          </View>
+        ),
+      )}
     </View>
+  );
+}
+
+/** The answer on its way: the stages he is really in, then the text as it is written, with a caret. */
+function Streaming({ status, seen, text }: { status: TutorStatus; seen: TutorStatus[]; text: string }) {
+  return (
+    <Animated.View entering={FadeIn.duration(200)} className="min-w-0 shrink gap-2.5 self-start" style={{ maxWidth: '96%' }}>
+      <Stages status={status} seen={seen} />
+      {text ? (
+        <View style={{ minWidth: 0, flexShrink: 1, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: '#7C4DFF', backgroundColor: kp().card, boxShadow: '0 4px 0 0 #7C4DFF' }}>
+          <AnswerView text={text} final={false} />
+          <View className="mt-1.5 h-4 w-0.5 rounded-sm bg-on-surface" accessibilityElementsHidden />
+        </View>
+      ) : null}
+    </Animated.View>
   );
 }
 
@@ -146,7 +164,7 @@ export default function TutorScreen() {
   const defaultMode = useSettingsStore((st) => st.tutorMode);
   const [input, setInput] = useState('');
   /** The answer being written: what Ollie is doing and the text so far. */
-  const [live, setLive] = useState<{ status: TutorStatus; text: string } | null>(null);
+  const [live, setLive] = useState<{ status: TutorStatus; text: string; seen: TutorStatus[] } | null>(null);
   const busy = live !== null;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [farFromEnd, setFarFromEnd] = useState(false);
@@ -214,20 +232,22 @@ export default function TutorScreen() {
     // The chat's settings as they are now: a mission or starter may have just set the subject.
     const now = useTutorStore.getState();
     const current = activeChatOf(now, profile.path);
-    const settings: ChatOptions = current ? { subject: current.subject, mode: current.mode, level: current.level } : (now.nextOptions[profile.path] ?? {});
+    const settings: ChatOptions = current ? { subject: current.subject, mode: current.mode, level: current.level, lessonId: current.lessonId } : (now.nextOptions[profile.path] ?? {});
     const chatMode = settings.mode ?? defaultMode;
     const controller = new AbortController();
     request.current = controller;
-    setLive({ status: 'reading', text: '' });
+    setLive({ status: 'reading', text: '', seen: [] });
     const store = useTutorStore.getState();
     try {
       const answer = await streamTutor(profile, history, language, {
         mode: chatMode,
         level: settings.level ?? 'standard',
         focus: settings.subject,
+        lessonId: settings.lessonId,
+        progress: learningSnapshot(profile.path),
         signal: controller.signal,
-        onStatus: (status) => request.current === controller && setLive((l) => (l ? { ...l, status } : l)),
-        onText: (text) => request.current === controller && setLive((l) => (l ? { status: 'writing', text } : l)),
+        onStatus: (status) => request.current === controller && setLive((l) => (l ? { ...l, status, seen: l.seen.includes(l.status) ? l.seen : [...l.seen, l.status] } : l)),
+        onText: (text) => request.current === controller && setLive((l) => (l ? { status: 'writing', text, seen: l.seen.includes(l.status) ? l.seen : [...l.seen, l.status] } : l)),
       });
       if (request.current !== controller) return; // The student left this chat while it was being answered.
       if (answer.stopped) {
@@ -293,12 +313,15 @@ export default function TutorScreen() {
   useEffect(() => {
     if (!pendingScan) return;
     const id = setTimeout(() => {
+      const fromLesson = useScanStore.getState().pendingLesson;
       useScanStore.getState().setPending(null);
       // A scanned question, or a topic Ollie was asked about from another screen, gets a chat of its own.
       if (threadOf(useTutorStore.getState(), profile.path).length) {
         leaveChat();
         useTutorStore.getState().newChat(profile.path);
       }
+      // Opened from a lesson: the new chat remembers it, so Ollie reads that lesson's notes for every answer in it.
+      if (fromLesson) useTutorStore.getState().setOptions(profile.path, { lessonId: fromLesson });
       void send(pendingScan);
     }, 0);
     return () => clearTimeout(id);
@@ -416,7 +439,8 @@ export default function TutorScreen() {
   const canSend = input.trim().length > 0 && !busy && voice.state === 'idle';
   const recording = voice.state === 'recording';
   const transcribing = voice.state === 'transcribing';
-  const subtitle = [subjectName ?? 'All subjects', pathInfo(profile.path).short].join(' · ');
+  // The subject has its own chip right below, so the header only says which exam this is.
+  const subtitle = thread.length > 0 ? `${subjectName ?? 'All subjects'} · ${mode === 'direct' ? 'Direct' : 'Guided'}` : pathInfo(profile.path).label;
 
   const conversation = (
     <Screen
@@ -428,10 +452,12 @@ export default function TutorScreen() {
       header={
         <TutorHeader
           subtitle={subtitle}
-          typing={busy}
-          status={live ? STATUS_LABEL[live.status] : undefined}
+          typing={false}
+          onSubtitlePress={thread.length > 0 ? () => setSheet('subject') : undefined}
+          subtitleLabel={`Subject: ${subjectName ?? 'all subjects'}. Teaching style: ${mode === 'direct' ? 'Direct' : 'Guided'}. Change`}
           hasHistory={!wide && chats.length > 0}
           canStartNew={thread.length > 0}
+          showAvatar={thread.length > 0}
           onHistory={() => router.push('/tutor-history')}
           onNewChat={newChat}
         />
@@ -476,7 +502,7 @@ export default function TutorScreen() {
           ) : null}
 
           <View className="px-space-md pb-2">
-            <View className="flex-row items-end gap-1 rounded-3xl bg-surface-container-lowest p-1.5" style={{ boxShadow: `0 3px 0 0 ${recording ? colors.error : colors['outline-variant']}` }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, padding: 6, borderRadius: 28, borderWidth: 1.5, borderColor: recording ? colors.error : kp().line, backgroundColor: kp().card, boxShadow: `0 3px 0 0 ${recording ? colors.error : kp().line}` }}>
               {recording ? (
                 <RecordingBar getLevel={voice.getLevel} onCancel={voice.cancel} onDone={voice.toggle} />
               ) : (
@@ -503,9 +529,9 @@ export default function TutorScreen() {
                     disabled={!busy && !canSend}
                     onPress={busy ? stop : () => void send()}
                     className="h-11 w-11 items-center justify-center rounded-full"
-                    style={{ backgroundColor: busy ? colors['on-surface'] : canSend ? colors['primary-container'] : colors['surface-container-high'], boxShadow: !busy && canSend ? `0 3px 0 0 ${colors.primary}` : undefined }}
+                    style={{ backgroundColor: busy ? colors['on-surface'] : canSend ? '#7C4DFF' : kp().track, boxShadow: !busy && canSend ? '0 3px 0 0 #5b32c9' : undefined }}
                   >
-                    <Icon name={busy ? 'stop' : 'arrow_upward'} size={20} color={busy ? colors.surface : canSend ? colors['on-primary'] : colors.outline} />
+                    <Icon name={busy ? 'stop' : 'send'} size={20} color={busy ? colors.surface : canSend ? '#ffffff' : colors.outline} fill />
                   </Pressable>
                 </>
               )}
@@ -520,34 +546,36 @@ export default function TutorScreen() {
           containerY.current = e.nativeEvent.layout.y;
         }}
       >
-        {/* Subject and teaching style, always one tap away. */}
-        <View className="flex-row gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Subject: ${subjectName ?? 'all subjects'}. Change`}
-            onPress={() => setSheet('subject')}
-            className="h-10 min-w-0 flex-1 flex-row items-center gap-1.5 rounded-full bg-primary-fixed px-3"
-          >
-            <Icon name={(options.subject && getSubject(options.subject)?.icon) || 'apps'} size={18} color={colors['on-primary-fixed']} />
-            <Text variant="label-md" weight="900" numberOfLines={1} className="flex-1" style={{ color: colors['on-primary-fixed'] }}>
-              {subjectName ?? 'All subjects'}
-            </Text>
-            <Icon name="expand_more" size={18} color={colors['on-primary-fixed']} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Teaching style: ${mode === 'direct' ? 'Direct' : 'Guided'}. Change`}
-            onPress={() => setSheet('mode')}
-            className="h-10 flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
-          >
-            <Icon name={mode === 'direct' ? 'bolt' : 'conversion_path'} size={18} color={mode === 'direct' ? colors.primary : colors.tertiary} />
-            <Text variant="label-md" weight="800" className="text-on-surface">
-              {mode === 'direct' ? 'Direct' : 'Guided'}
-              {level === 'simpler' ? ' · Simpler' : level === 'challenge' ? ' · Challenge' : ''}
-            </Text>
-            <Icon name="expand_more" size={18} color={colors['on-surface']} />
-          </Pressable>
-        </View>
+        {/* Subject and teaching style: chips on the empty home; once a chat has started they sit in the header. */}
+        {thread.length === 0 ? (
+          <View className="flex-row gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Subject: ${subjectName ?? 'all subjects'}. Change`}
+              onPress={() => setSheet('subject')}
+              className="h-10 min-w-0 flex-1 flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
+            >
+              <Icon name={(options.subject && getSubject(options.subject)?.icon) || 'apps'} size={18} color={colors['on-surface-variant']} />
+              <Text variant="label-md" weight="800" numberOfLines={1} className="flex-1 text-on-surface">
+                {subjectName ?? 'All subjects'}
+              </Text>
+              <Icon name="expand_more" size={18} color={colors['on-surface-variant']} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Teaching style: ${mode === 'direct' ? 'Direct' : 'Guided'}. Change`}
+              onPress={() => setSheet('mode')}
+              className="h-10 flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
+            >
+              <Icon name={mode === 'direct' ? 'bolt' : 'conversion_path'} size={18} color={colors['on-surface-variant']} />
+              <Text variant="label-md" weight="800" className="text-on-surface">
+                {mode === 'direct' ? 'Direct' : 'Guided'}
+                {level === 'simpler' ? ' · Simpler' : level === 'challenge' ? ' · Challenge' : ''}
+              </Text>
+              <Icon name="expand_more" size={18} color={colors['on-surface-variant']} />
+            </Pressable>
+          </View>
+        ) : null}
 
         {thread.length === 0 ? (
           <TutorHome
@@ -558,7 +586,6 @@ export default function TutorScreen() {
             listening={recording}
             onAsk={askFromHome}
             onOpenChat={openChat}
-            onPickSubject={(id) => useTutorStore.getState().setOptions(profile.path, { subject: id === options.subject ? undefined : id })}
           />
         ) : null}
 
@@ -573,7 +600,7 @@ export default function TutorScreen() {
                 positions.current[m.id] = e.nativeEvent.layout.y;
               }}
             >
-              <View className="bg-primary-container p-space-md" style={{ borderRadius: BUBBLE_RADIUS, borderTopRightRadius: 4, boxShadow: `0 3px 0 0 ${colors.primary}` }}>
+              <View style={{ backgroundColor: '#3d5afe', padding: 14, borderRadius: BUBBLE_RADIUS + 2, borderBottomRightRadius: 6 }}>
                 <UserText text={m.text} />
               </View>
             </Animated.View>
@@ -581,13 +608,12 @@ export default function TutorScreen() {
             <Animated.View
               key={m.id}
               entering={FadeInUp.springify().damping(16)}
-              className="flex-row items-start gap-space-xs self-start"
+              className="self-start"
               style={{ maxWidth: '96%' }}
               onLayout={(e: LayoutChangeEvent) => {
                 positions.current[m.id] = e.nativeEvent.layout.y;
               }}
             >
-              <OllieAvatar />
               {m.error ? (
                 <Problem text={m.text} offline={m.text === 'offline'} latest={i === thread.length - 1 && !busy} onRetry={retry} onEdit={editLast} />
               ) : (
@@ -604,7 +630,7 @@ export default function TutorScreen() {
           ),
         )}
 
-        {live ? <Streaming status={live.status} text={live.text} /> : null}
+        {live ? <Streaming status={live.status} seen={live.seen} text={live.text} /> : null}
       </View>
     </Screen>
   );
@@ -613,9 +639,22 @@ export default function TutorScreen() {
     <View className="flex-1 flex-row bg-surface">
       {wide ? (
         <View className="border-r border-surface-container-high bg-surface-container-low px-4 pt-12" style={{ width: 340 }}>
-          <Text variant="headline-sm" className="mb-3 text-on-surface" accessibilityRole="header">
-            Your chats
-          </Text>
+          <View className="mb-3 flex-row items-center gap-2">
+            <Text variant="headline-sm" weight="900" className="flex-1 text-on-surface" accessibilityRole="header">
+              Your chats
+            </Text>
+            {chats.length > 0 ? (
+              <TactileButton
+                label="New chat"
+                leadingIcon="add"
+                size="sm"
+                onPress={() => {
+                  leaveChat();
+                  useTutorStore.getState().newChat(profile.path);
+                }}
+              />
+            ) : null}
+          </View>
           <ChatList
             chats={chats}
             activeId={activeChatId}
@@ -638,6 +677,8 @@ export default function TutorScreen() {
         chatHasAnswers={thread.some((m) => m.role === 'assistant' && !m.error)}
         onClose={() => setSheet(null)}
         onChoose={chooseSubject}
+        styleLabel={`${mode === 'direct' ? 'Direct' : 'Guided'}${level === 'simpler' ? ' · Simpler' : level === 'challenge' ? ' · Challenge' : ''}`}
+        onStyle={() => setSheet('mode')}
       />
       <ModeSheet visible={sheet === 'mode'} mode={mode} level={level} onClose={() => setSheet(null)} onChange={(next) => useTutorStore.getState().setOptions(profile.path, next)} />
       <FeedbackSheet

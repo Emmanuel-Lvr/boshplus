@@ -1,21 +1,18 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
 import { pathInfo } from '@/academic';
 import { images } from '@/assets';
-import { Chip, ChipRow, HndHeader, SkeletonCards, StateCard } from '@/components/hnd/HndUi';
+import { SkeletonCards, StateCard } from '@/components/hnd/HndUi';
+import { Btn, Chip, Col, Hdr, IconBtn, Note, SearchBox, Sect, Seg, T, kp } from '@/components/kit';
 import { LibraryPaperRow } from '@/components/library/PaperLibraryUi';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { t as tNow, useT } from '@/i18n';
 import { formatSize, KIND_KEY, libraryApi, LibraryError, type LibraryFacets, type LibraryFilters, type LibraryPaper, type PaperCheck } from '@/library/api';
 import type { RowState } from '@/library/state';
 import { useLibraryActions } from '@/library/useLibraryActions';
 import { useAcademicProfile } from '@/store/academic';
-import { colors, FONT_SCALE_CAP } from '@/theme';
 
 /**
  * Past-paper PDF library: real exam papers of the student's own path (server: /api/papers), 20 at a time, to download once
@@ -35,6 +32,7 @@ const asError = (e: unknown) => (e instanceof LibraryError ? e : new LibraryErro
 export default function PaperLibraryScreen() {
   const router = useRouter();
   const t = useT();
+  const p = kp();
   const profile = useAcademicProfile();
   const path = profile.path;
   const info = pathInfo(path);
@@ -97,13 +95,13 @@ export default function PaperLibraryScreen() {
     };
   }, [view, path, localIds]);
 
-  const stateOf = (p: LibraryPaper): RowState => actions.stateOf(p);
-  const act = (p: LibraryPaper, state: RowState) => actions.act(p, state, checks[p.id]?.version);
+  const stateOf = (paper: LibraryPaper): RowState => actions.stateOf(paper);
+  const act = (paper: LibraryPaper, state: RowState) => actions.act(paper, state, checks[paper.id]?.version);
   const { openReader, askDelete, localById } = actions;
 
-  const press = (p: LibraryPaper, state: RowState) => {
-    if (state.kind === 'read' || state.kind === 'update') openReader(p);
-    else if (state.kind === 'download' || state.kind === 'locked' || state.kind === 'expired') act(p, state);
+  const press = (paper: LibraryPaper, state: RowState) => {
+    if (state.kind === 'read' || state.kind === 'update') openReader(paper);
+    else if (state.kind === 'download' || state.kind === 'locked' || state.kind === 'expired') act(paper, state);
   };
 
   const more = async () => {
@@ -132,74 +130,81 @@ export default function PaperLibraryScreen() {
   const phoneBytes = local.papers.reduce((n, l) => n + l.paper.bytes, 0);
   const filtered = !!(subject || year || kind || filters.q || filters.specialty);
 
+  const chips = (children: React.ReactNode) => (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: 'center' }}>
+      {children}
+    </ScrollView>
+  );
+
   return (
-    <Screen headerPadding={16} header={<HndHeader title={t('library.title')} subtitle={`${info.short} · PDF`} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/past-questions'))} />} bottomPad={24}>
-      <View className="gap-space-md pb-space-md pt-space-sm">
-        <View className="mx-margin flex-row gap-2">
-          <Chip label={t('library.tabLibrary')} on={view === 'library'} onPress={() => setView('library')} />
-          <Chip label={local.papers.length ? t('library.onPhoneCount', { n: local.papers.length }) : t('library.onPhone')} on={view === 'phone'} onPress={() => setView('phone')} />
-        </View>
+    <Screen bottomPad={24}>
+      <Hdr inset={false} title={t('library.title')} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/past-questions'))} />
+      <View style={{ paddingHorizontal: 16, gap: 14 }}>
+        <Seg
+          accessibilityLabel={t('library.title')}
+          value={view}
+          onChange={setView}
+          items={[
+            { key: 'library', label: t('library.tabLibrary') },
+            { key: 'phone', label: local.papers.length ? t('library.onPhoneCount', { n: local.papers.length }) : t('library.onPhone'), icon: 'download_done' },
+          ]}
+        />
 
         {view === 'library' ? (
           <>
-            <View className="mx-margin flex-row items-center rounded-[20px] bg-surface-container-lowest px-3.5" style={{ boxShadow: '0 3px 0 0 #e2dfff', height: 48 }}>
-              <Icon name="search" size={20} color={colors.outline} />
-              <TextInput
-                maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-                value={query}
-                onChangeText={setQuery}
-                placeholder={t('library.search')}
-                placeholderTextColor={colors['outline-variant']}
-                returnKeyType="search"
-                autoCorrect={false}
-                className="ml-2 flex-1 text-on-surface"
-                style={{ fontSize: 16 }}
-                accessibilityLabel={t('library.searchA11y')}
-              />
-              {query ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={t('papers.clearSearch')} onPress={() => setQuery('')} hitSlop={8}>
-                  <Icon name="close" size={20} color={colors['on-surface-variant']} />
-                </Pressable>
-              ) : null}
-            </View>
+            <SearchBox
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('library.search')}
+              accessibilityLabel={t('library.searchA11y')}
+              returnKeyType="search"
+              autoCorrect={false}
+              right={query ? <IconBtn icon="close" label={t('papers.clearSearch')} onPress={() => setQuery('')} size={20} /> : undefined}
+            />
 
             {facets && facets.total > 0 ? (
-              <View className="gap-1">
-                {profile.specialization ? (
-                  <ChipRow>
-                    <Chip label={t('library.mine')} on={mine} onPress={() => setMine((v) => !v)} />
-                  </ChipRow>
-                ) : null}
-                {facets.subjects.length > 1 ? (
-                  <ChipRow>
-                    <Chip label={t('library.allSubjects')} on={!subject} onPress={() => setSubject(undefined)} />
-                    {facets.subjects
-                      .filter((s) => s.id)
-                      .map((s) => (
-                        <Chip key={s.id} label={s.name} on={subject === s.id} onPress={() => setSubject(subject === s.id ? undefined : s.id!)} />
-                      ))}
-                  </ChipRow>
-                ) : null}
-                {facets.years.length > 1 ? (
-                  <ChipRow label={t('library.year')}>
-                    <Chip small label={t('library.allYears')} on={!year} onPress={() => setYear(undefined)} />
-                    {facets.years.map((y) => (
-                      <Chip small key={y} label={String(y)} on={year === y} onPress={() => setYear(year === y ? undefined : y)} />
-                    ))}
-                  </ChipRow>
-                ) : null}
-                {facets.kinds.length > 1 ? (
-                  <ChipRow label={t('library.type')}>
-                    <Chip small label={t('library.allKinds')} on={!kind} onPress={() => setKind(undefined)} />
-                    {facets.kinds.map((k) => (
-                      <Chip small key={k} label={t(KIND_KEY[k])} on={kind === k} onPress={() => setKind(kind === k ? undefined : k)} />
-                    ))}
-                  </ChipRow>
-                ) : null}
-              </View>
+              <Col gap={8}>
+                {chips(
+                  <>
+                    {profile.specialization ? <Chip icon="school" iconFill label={t('library.mine')} on={mine} onPress={() => setMine((v) => !v)} /> : null}
+                    {facets.subjects.length > 1 ? <Chip label={t('library.allSubjects')} on={!subject} onPress={() => setSubject(undefined)} /> : null}
+                    {facets.subjects.length > 1
+                      ? facets.subjects
+                          .filter((s) => s.id)
+                          .map((s) => <Chip key={s.id} label={s.name} on={subject === s.id} onPress={() => setSubject(subject === s.id ? undefined : s.id!)} />)
+                      : null}
+                  </>,
+                )}
+                {facets.years.length > 1
+                  ? chips(
+                      <>
+                        <T k="tag" color={p.sub}>
+                          {t('library.year')}
+                        </T>
+                        <Chip label={t('library.allYears')} on={!year} onPress={() => setYear(undefined)} />
+                        {facets.years.map((y) => (
+                          <Chip key={y} label={String(y)} on={year === y} onPress={() => setYear(year === y ? undefined : y)} />
+                        ))}
+                      </>,
+                    )
+                  : null}
+                {facets.kinds.length > 1
+                  ? chips(
+                      <>
+                        <T k="tag" color={p.sub}>
+                          {t('library.type')}
+                        </T>
+                        <Chip label={t('library.allKinds')} on={!kind} onPress={() => setKind(undefined)} />
+                        {facets.kinds.map((k) => (
+                          <Chip key={k} label={t(KIND_KEY[k])} on={kind === k} onPress={() => setKind(kind === k ? undefined : k)} />
+                        ))}
+                      </>,
+                    )
+                  : null}
+              </Col>
             ) : null}
 
-            <View className="gap-3 px-margin">
+            <Col gap={12}>
               {loading ? <SkeletonCards /> : null}
 
               {!loading && list.error ? (
@@ -212,63 +217,64 @@ export default function PaperLibraryScreen() {
               ) : null}
 
               {!loading && !list.error && list.items.length === 0 ? (
-                filtered ? (
-                  <StateCard image={images.thinking} title={t('library.noMatch')} action={t('library.clearFilters')} onAction={clearFilters} />
-                ) : (
-                  <StateCard image={images.thinking} title={t('library.empty', { short: info.short })} />
-                )
+                filtered ? <StateCard image={images.thinking} title={t('library.noMatch')} action={t('library.clearFilters')} onAction={clearFilters} /> : <StateCard image={images.thinking} title={t('library.empty', { short: info.short })} />
               ) : null}
 
               {!loading && !list.error && list.items.length ? (
-                <View className="flex-row items-center justify-between pt-1">
-                  <Text variant="label-lg" className="text-on-surface">
-                    {list.items.length === 1 && !list.next ? t('papers.countOne') : t('papers.count', { n: `${list.items.length}${list.next ? '+' : ''}` })}
-                  </Text>
-                  <Text variant="label-sm" className="text-outline">
-                    {t('library.newest')}
-                  </Text>
-                </View>
+                <Sect
+                  title={t('ec.realThing')}
+                  right={
+                    <Col>
+                      <T k="tag" color={p.sub} style={{ textAlign: 'right' }}>
+                        {list.items.length === 1 && !list.next ? t('papers.countOne') : t('papers.count', { n: `${list.items.length}${list.next ? '+' : ''}` })}
+                      </T>
+                      <T k="tag" color={p.mute} style={{ textAlign: 'right' }}>
+                        {t('library.newest')}
+                      </T>
+                    </Col>
+                  }
+                />
               ) : null}
 
               {!loading && !list.error
-                ? list.items.map((p) => {
-                    const state = stateOf(p);
-                    return <LibraryPaperRow key={p.id} paper={p} state={state} onPress={() => press(p, state)} onAction={() => act(p, state)} onLongPress={() => askDelete(p)} />;
+                ? list.items.map((paper) => {
+                    const state = stateOf(paper);
+                    return <LibraryPaperRow key={paper.id} paper={paper} state={state} onPress={() => press(paper, state)} onAction={() => act(paper, state)} onLongPress={() => askDelete(paper)} />;
                   })
                 : null}
 
-              {!loading && list.next ? <TactileButton label={moreBusy ? t('library.loading') : t('library.more')} tone="outline" size="sm" disabled={moreBusy} onPress={more} /> : null}
-            </View>
+              {!loading && list.next ? <Btn tone="ghost" label={moreBusy ? t('library.loading') : t('library.more')} disabled={moreBusy} onPress={more} /> : null}
+            </Col>
           </>
         ) : (
-          <View className="gap-3 px-margin">
-            <Text variant="body-sm" className="text-on-surface-variant">
+          <Col gap={12}>
+            <T k="sm" color={p.sub}>
               {local.papers.length
                 ? t('library.phoneSummary', { count: local.papers.length === 1 ? t('papers.countOne') : t('papers.count', { n: local.papers.length }), size: formatSize(phoneBytes) })
                 : t('library.phoneNote')}
-            </Text>
+            </T>
             {local.error ? <StateCard image={images.offline} title={local.error} /> : null}
-            {local.ready && !local.error && onPhone.length === 0 ? (
-              <StateCard image={images.thinking} title={t('library.nothing')} action={t('library.browse')} onAction={() => setView('library')} />
-            ) : null}
-            {onPhone.map((p) => {
-              const check = checks[p.id];
+            {local.ready && !local.error && onPhone.length === 0 ? <StateCard image={images.thinking} title={t('library.nothing')} action={t('library.browse')} onAction={() => setView('library')} /> : null}
+            {onPhone.map((paper) => {
+              const check = checks[paper.id];
               // A corrected copy on the server shows as an update; the row reads the newer version from the check.
-              const shown = check?.status === 'published' && check.version && check.version > p.version ? { ...p, version: check.version } : p;
+              const shown = check?.status === 'published' && check.version && check.version > paper.version ? { ...paper, version: check.version } : paper;
               const state = stateOf(shown);
               return (
-                <View key={p.id} className="gap-1">
-                  <LibraryPaperRow paper={p} state={state} onPress={() => press(shown, state)} onAction={() => act(shown, state)} onLongPress={() => askDelete(p)} />
+                <Col key={paper.id} gap={4}>
+                  <LibraryPaperRow paper={paper} state={state} onPress={() => press(shown, state)} onAction={() => act(shown, state)} onLongPress={() => askDelete(paper)} />
                   {check?.status === 'gone' ? (
-                    <Text variant="label-sm" className="px-2 text-on-surface-variant">
+                    <T k="tag" color={p.sub} style={{ paddingHorizontal: 8 }}>
                       {t('library.gone')}
-                    </Text>
+                    </T>
                   ) : null}
-                </View>
+                </Col>
               );
             })}
-          </View>
+          </Col>
         )}
+
+        <Note>{t('ec.offlineNoteBody')}</Note>
       </View>
     </Screen>
   );

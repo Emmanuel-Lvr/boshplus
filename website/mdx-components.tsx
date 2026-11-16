@@ -12,6 +12,13 @@ const components: MDXComponents = {
   strong: (props) => <strong className="font-extrabold text-ink" {...props} />,
   blockquote: (props) => <blockquote className="rounded-card border-l-0 bg-tint p-5 text-[17px] font-semibold text-ink" {...props} />,
   code: (props) => <code className="rounded-md bg-tint px-1.5 py-0.5 font-mono text-[0.9em] text-primary" {...props} />,
+  // A block of code (the coding posts): a dark box like the app's code editor, scrolling sideways on a narrow phone.
+  pre: (props) => (
+    <pre
+      className="overflow-x-auto rounded-card bg-[#14142B] px-5 py-4 font-mono text-[15px] leading-6 text-[#E2E4F3] [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit"
+      {...props}
+    />
+  ),
 };
 
 export function useMDXComponents(): MDXComponents {

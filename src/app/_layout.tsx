@@ -143,10 +143,13 @@ function RootStack() {
           <Stack.Screen name="study-plan" />
           <Stack.Screen name="discussion" />
           <Stack.Screen name="moderation" />
+          <Stack.Screen name="explore" />
+          <Stack.Screen name="api-management" />
           <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
           {/* A short Ollie celebration for the week's study goal or a best day, over Home. */}
           <Stack.Screen name="goal-celebration" options={{ presentation: 'transparentModal', animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="paywall" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="rate-app" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         </Stack.Protected>
         <Stack.Protected guard={!ready}>
           <Stack.Screen name="(auth)" />

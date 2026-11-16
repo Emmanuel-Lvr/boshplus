@@ -5,13 +5,23 @@ import { ollieAnimations } from '@/assets';
 
 export type OllieMove = keyof typeof ollieAnimations;
 
-/** Width ÷ height of each animation: the original GIFs are square; the smoothed WebP are cropped to the owl. */
+/** Width ÷ height of each animation. All are cropped to the same height band, so Ollie is the same size in every one. */
 const ASPECT: Record<OllieMove, number> = {
-  explaining: 0.913,
-  reading: 0.851,
-  answering: 1,
-  listening: 1,
-  wave: 1,
+  explaining: 0.815,
+  reading: 0.674,
+  answering: 0.761,
+  listening: 0.719,
+  wave: 0.711,
+  locked: 0.609,
+  offline: 0.819,
+  thinking: 0.672,
+  trophy: 0.632,
+  premium: 0.665,
+  hint: 0.601,
+  done: 0.723,
+  books: 0.634,
+  arrive: 0.952,
+  peek: 0.819,
 };
 
 const LABEL: Record<OllieMove, string> = {
@@ -20,6 +30,16 @@ const LABEL: Record<OllieMove, string> = {
   answering: 'Professor Ollie preparing an answer',
   listening: 'Professor Ollie listening',
   wave: 'Professor Ollie waving hello',
+  locked: 'Professor Ollie holding a padlock',
+  offline: 'Professor Ollie with no connection',
+  thinking: 'Professor Ollie thinking',
+  trophy: 'Professor Ollie holding a trophy',
+  premium: 'Professor Ollie wearing a crown',
+  hint: 'Professor Ollie with an idea',
+  done: 'Professor Ollie giving a thumbs up',
+  books: 'Professor Ollie carrying his books',
+  arrive: 'Professor Ollie flying in',
+  peek: 'Professor Ollie peeking in',
 };
 
 /**

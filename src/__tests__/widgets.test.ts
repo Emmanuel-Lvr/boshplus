@@ -456,8 +456,9 @@ describe('the scene behind the home-screen card', () => {
   });
 
   it('welcomes back a student who lost a streak, and starts a new student fresh', () => {
-    expect(sceneAt({ streak: 0, longestStreak: 21, lastActive: '2026-09-01' })).toMatchObject({ scene: 'back', headline: 'Welcome back', message: 'Your best was 21 days. Beat it!' });
-    expect(sceneAt({ streak: 0, longestStreak: 0, lastActive: null })).toMatchObject({ scene: 'new', headline: 'Start a streak' });
+    // Signed in, the headline is always the student's streak, 0 included.
+    expect(sceneAt({ streak: 0, longestStreak: 21, lastActive: '2026-09-01' })).toMatchObject({ scene: 'back', headline: '0 days', headlineShort: '0', message: 'Your best was 21 days. Beat it!' });
+    expect(sceneAt({ streak: 0, longestStreak: 0, lastActive: null })).toMatchObject({ scene: 'new', headline: '0 days', headlineShort: '0' });
   });
 
   it('says "1 day", and has a scene when signed out', () => {

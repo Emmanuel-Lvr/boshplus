@@ -1,16 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { images } from '@/assets';
 import { AiPaperCard } from '@/components/exam-centre/ExamCatalogue';
 import { ReportSheet, type ReportTarget } from '@/components/exam-centre/ReportSheet';
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
-import { Chip, HndHeader, StateCard } from '@/components/hnd/HndUi';
+import { StateCard } from '@/components/hnd/HndUi';
+import { Bar, Col, Hdr, IconBtn, KCard, Note, Row, Sect, Seg, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { LibraryPaperRow } from '@/components/library/PaperLibraryUi';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
 import { bytesUsed, formatStorage, officialEntries, pdfEntries, usedShare } from '@/exam-centre/library';
 import { useT } from '@/i18n';
@@ -22,7 +21,7 @@ import { usePremium } from '@/premium/store';
 import { useAcademicProfile } from '@/store/academic';
 import { useAiPapers } from '@/store/ai-papers';
 import { usePapersStore } from '@/store/papers';
-import { colors } from '@/theme';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 
 /**
  * My Study Library: everything kept on this phone in one place. Downloads: official past papers (downloading, waiting, failed,
@@ -31,6 +30,7 @@ import { colors } from '@/theme';
  */
 export default function StudyLibraryScreen() {
   const t = useT();
+  const kp0 = kp();
   const router = useRouter();
   const path = useAcademicProfile().path;
   const premium = usePremium();
@@ -107,43 +107,43 @@ export default function StudyLibraryScreen() {
   const empty = official.length === 0 && pdfs.length === 0;
 
   return (
-    <Screen tabBar={false} headerPadding={16} header={<HndHeader title={t('studyLibrary.title')} subtitle={t('exams.title')} onBack={back} />} bottomPad={24}>
-      <View className="gap-space-md pb-space-md pt-space-sm">
-        <View className="mx-margin flex-row gap-2">
-          <Chip label={t('studyLibrary.downloads')} on={view === 'downloads'} onPress={() => setView('downloads')} />
-          <Chip label={savedPapers.length ? t('studyLibrary.savedCount', { n: savedPapers.length }) : t('studyLibrary.saved')} on={view === 'saved'} onPress={() => setView('saved')} />
-        </View>
+    <Screen tabBar={false} bottomPad={24}>
+      <Hdr inset={false} title={t('studyLibrary.title')} onBack={back} />
+      <View style={{ paddingHorizontal: 16, gap: 14 }}>
+        <Seg
+          accessibilityLabel={t('studyLibrary.title')}
+          value={view}
+          onChange={setView}
+          items={[
+            { key: 'downloads', label: t('studyLibrary.downloads'), icon: 'download_done' },
+            { key: 'saved', label: savedPapers.length ? t('studyLibrary.savedCount', { n: savedPapers.length }) : t('studyLibrary.saved'), icon: 'bookmark' },
+          ]}
+        />
 
         {view === 'downloads' ? (
-          <View className="gap-3 px-margin">
-            <View className="gap-1.5 rounded-2xl bg-surface-container-lowest p-3" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-              <View className="flex-row justify-between gap-2">
-                <Text variant="label-lg" weight="800">
-                  {t('studyLibrary.used', { size: formatStorage(used) })}
-                </Text>
+          <Col gap={12}>
+            <KCard flat style={{ gap: 8 }}>
+              <Row between gap={8}>
+                <T k="lbl">{t('studyLibrary.used', { size: formatStorage(used) })}</T>
                 {free !== null ? (
-                  <Text variant="label-lg" className="text-on-surface-variant">
+                  <T k="lbl" color={kp0.sub}>
                     {t('studyLibrary.free', { size: formatStorage(free) })}
-                  </Text>
+                  </T>
                 ) : null}
-              </View>
-              <View className="h-2 overflow-hidden rounded-full bg-surface-container" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: usedShare(used, free) }}>
-                <View className="h-2 rounded-full bg-primary" style={{ width: `${usedShare(used, free)}%` }} />
-              </View>
-            </View>
+              </Row>
+              <Bar thin value={usedShare(used, free)} accessibilityLabel={`${usedShare(used, free)}%`} />
+            </KCard>
 
             {local.error ? <StateCard image={images.offline} title={local.error} /> : null}
             {local.ready && empty ? <StateCard image={images.thinking} title={t('studyLibrary.empty')} action={t('studyLibrary.browse')} onAction={() => router.navigate({ pathname: '/past-questions', params: { section: 'exams', source: 'official' } })} /> : null}
 
             {official.length ? (
-              <View className="gap-3">
-                <Text variant="headline-sm" accessibilityRole="header">
-                  {t('exams.officialTitle')}
-                </Text>
+              <Col gap={10}>
+                <Sect title={t('exams.officialTitle')} />
                 {official.map(({ paper, onPhone, gone }) => {
                   const state = actions.stateOf(paper);
                   return (
-                    <View key={paper.id} className="gap-1">
+                    <Col key={paper.id} gap={4}>
                       <LibraryPaperRow
                         paper={paper}
                         state={state}
@@ -153,67 +153,48 @@ export default function StudyLibraryScreen() {
                         onLongPress={() => officialMenu(paper, onPhone)}
                       />
                       {gone ? (
-                        <Text variant="body-sm" className="px-2 text-on-surface-variant">
+                        <T k="sm" color={kp0.sub} style={{ paddingHorizontal: 8 }}>
                           {t('library.gone')}
-                        </Text>
+                        </T>
                       ) : null}
-                    </View>
+                    </Col>
                   );
                 })}
-              </View>
+              </Col>
             ) : null}
 
             {pdfs.length ? (
-              <View className="gap-3">
-                <Text variant="headline-sm" accessibilityRole="header">
-                  {t('studyLibrary.pdfsTitle')}
-                </Text>
+              <Col gap={10}>
+                <Sect title={t('studyLibrary.pdfsTitle')} />
                 {pdfs.map(({ paper, bytes }) => (
-                  <Pressable
-                    key={paper.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${paper.subject} · ${paper.label}. ${t('papers.open')}`}
-                    onPress={() => void openOrForget(paper)}
-                    onLongPress={() => pdfMenu(paper)}
-                    className="gap-2 rounded-[20px] bg-surface-container-lowest p-space-md"
-                    style={{ boxShadow: '0 4px 0 0 #e2dfff' }}
-                  >
+                  <KCard key={paper.id} onPress={() => void openOrForget(paper)} accessibilityLabel={`${paper.subject} · ${paper.label}. ${t('papers.open')}`} style={{ gap: 8 }}>
                     <SourceBadge source="ai" />
-                    <View className="flex-row items-center gap-3">
-                      <Icon name="picture_as_pdf" size={26} color={colors.primary} />
-                      <View className="min-w-0 flex-1">
-                        <Text variant="body-lg" weight="800" numberOfLines={2}>
+                    <Row gap={12}>
+                      <ArtIcon name="premium-download" size={48} />
+                      <Col f1>
+                        <T w="800" numberOfLines={2}>
                           {paper.subject} · {paper.label}
-                        </Text>
-                        <Text variant="body-sm" className="text-on-surface-variant">
+                        </T>
+                        <T k="sm" color={kp0.sub}>
                           {t('studyLibrary.pdfLine', { size: formatBytes(bytes) })}
-                        </Text>
-                      </View>
-                      <Pressable accessibilityRole="button" accessibilityLabel={t('studyLibrary.more')} onPress={() => pdfMenu(paper)} hitSlop={6} className="h-11 w-11 items-center justify-center rounded-xl">
-                        <Icon name="more_vert" size={22} color={colors['on-surface-variant']} />
-                      </Pressable>
-                    </View>
-                  </Pressable>
+                        </T>
+                      </Col>
+                      <IconBtn icon="more_vert" label={t('studyLibrary.more')} onPress={() => pdfMenu(paper)} />
+                    </Row>
+                  </KCard>
                 ))}
-              </View>
+              </Col>
             ) : null}
 
-            {!empty ? (
-              <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container-low p-3">
-                <Icon name="verified_user" size={20} color={colors.primary} />
-                <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant">
-                  {t('studyLibrary.note')}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+            {!empty ? <Note icon="verified_user" iconColor={kp0.primary}>{t('studyLibrary.note')}</Note> : null}
+          </Col>
         ) : (
-          <View className="gap-3 px-margin">
+          <Col gap={12}>
             {savedPapers.length === 0 ? <StateCard image={images.thinking} title={t('studyLibrary.savedEmpty')} /> : null}
             {savedPapers.map((p) => (
               <AiPaperCard key={p.id} paper={p} best={best[p.id]} answered={sessions[p.id]?.answers.length} locked={!p.free && !premium} onPress={() => router.push(!p.free && !premium ? '/paywall' : { pathname: '/exam', params: { paper: p.id } })} />
             ))}
-          </View>
+          </Col>
         )}
       </View>
       <ReportSheet target={report} onClose={() => setReport(null)} />

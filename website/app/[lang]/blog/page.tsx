@@ -20,7 +20,7 @@ export default async function BlogPage() {
       <header className="flex flex-col gap-4 border-b-[1.5px] border-line bg-surface px-4 py-12 sm:px-14">
         <div className="intro flex flex-wrap items-center gap-2.5">
           <Pill icon="article">{blog.pill}</Pill>
-          <span className="label rounded-full border-[1.5px] border-dashed border-line px-3 py-1.5 text-ink-muted">{blog.placeholderLabel}</span>
+          {blog.placeholderLabel ? <span className="label rounded-full border-[1.5px] border-dashed border-line px-3 py-1.5 text-ink-muted">{blog.placeholderLabel}</span> : null}
         </div>
         <h1 style={{ ['--d' as string]: '0.06s' }} className="intro-text text-[clamp(2.1rem,1.5rem+2.4vw,3.4rem)] leading-[1.06] font-black tracking-[-0.03em] text-ink">{blog.headline}</h1>
         <p style={{ ['--d' as string]: '0.12s' }} className="intro-text max-w-[36em] text-[17px] leading-[26px] font-semibold text-ink-muted">{blog.intro}</p>

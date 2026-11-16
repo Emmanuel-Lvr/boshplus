@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle, type ScrollViewInstance } from 'react-native';
 
+import { Chip as KitChip, Ico as KitIco, IconBtn as KitIconBtn, KCard as KitCard, Note as KitNote, SearchBox, Seg, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -11,10 +12,9 @@ import { haptic } from '@/lib/haptics';
 import { toPlainText, parseMarkup, type MathNode } from '@/studytools/formulas/markup';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
-import { getTool, type ToolId } from '@/studytools/tools';
+import type { ToolId } from '@/studytools/tools';
 import { colors, FONT_SCALE_CAP } from '@/theme';
 
-import { accentColors } from './accents';
 
 /** Records that a tool was opened (for "Recently used"), once per visit. */
 export function useToolUsed(id: ToolId) {
@@ -57,18 +57,22 @@ export interface ToolScreenProps {
   arcade?: boolean;
   /** Lets a screen scroll its page (to bring a card into view). */
   scrollRef?: React.Ref<ScrollViewInstance>;
+  /** A bar fixed to the bottom of the screen (the design's `foot`), for the one main action. */
+  footer?: ReactNode;
+  /** What the back button does instead of going back (a room asks before leaving). */
+  onBack?: () => void;
+  backIcon?: string;
+  backLabel?: string;
 }
 
 /** The frame of every Study Tools screen: back button, title, and room above the keyboard. */
-export function ToolScreen({ title, subtitle, children, right, scrollEnabled, tool, fallback = '/study-tools', titleBadge, arcade: arcadeProp, scrollRef }: ToolScreenProps) {
+export function ToolScreen({ title, subtitle, children, right, scrollEnabled, tool, fallback = '/study-tools', titleBadge, arcade: arcadeProp, scrollRef, footer, onBack, backIcon = 'arrow_back', backLabel = 'Go back' }: ToolScreenProps) {
   const arcade = Boolean(titleBadge) || Boolean(arcadeProp);
   const router = useRouter();
   // The badge beside the title is decoration: on a narrow phone with a large font setting it would cut the title short
   // ("Periodic T…"), so it steps aside there (same rule as the app header's stat pills).
   const { width, fontScale } = useWindowDimensions();
   const roomForBadge = width >= 390 || fontScale <= 1.15;
-  const info = tool ? getTool(tool) : undefined;
-  const accent = info ? accentColors(info.accent) : null;
   const keyboard = useKeyboardHeight();
   return (
     <Screen
@@ -76,41 +80,30 @@ export function ToolScreen({ title, subtitle, children, right, scrollEnabled, to
       headerPadding={8}
       scrollEnabled={scrollEnabled}
       scrollRef={scrollRef}
+      footer={footer}
+      footerOffset={footer && keyboard > 0 ? keyboard : undefined}
       bottomPad={keyboard > 0 ? keyboard : 24}
       header={
         <>
           <View className="min-w-0 flex-1 flex-row items-center gap-space-xs">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))}
-              className={arcade ? 'h-11 w-11 items-center justify-center rounded-xl' : 'min-h-[44px] min-w-[44px] items-center justify-center rounded-full'}
-              style={arcade ? { backgroundColor: colors['surface-container'] } : undefined}
-            >
-              <Icon name={arcade ? 'arrow_back_ios_new' : 'arrow_back'} size={arcade ? 20 : 24} color={colors['on-surface']} />
-            </Pressable>
-            {info && accent && !arcade ? (
-              <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: accent.bg }} accessibilityElementsHidden importantForAccessibility="no">
-                <Icon name={info.icon} size={22} color={accent.fg} />
-              </View>
-            ) : null}
+            <KitIconBtn icon={backIcon} label={backLabel} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace(fallback as never)))} />
             <View className="min-w-0 flex-1">
               {titleBadge && roomForBadge ? (
                 <View className="flex-row items-center gap-1.5">
-                  <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1} className="shrink">
+                  <T k="h3" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>
                     {title}
-                  </Text>
+                  </T>
                   {titleBadge}
                 </View>
               ) : (
-                <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1}>
+                <T k="h3" accessibilityRole="header" numberOfLines={1}>
                   {title}
-                </Text>
+                </T>
               )}
               {subtitle && !arcade ? (
-                <Text variant="label-sm" numberOfLines={1} className="text-on-surface-variant">
+                <T k="tag" color={kp().sub} numberOfLines={1}>
                   {subtitle}
-                </Text>
+                </T>
               ) : null}
             </View>
           </View>
@@ -132,7 +125,7 @@ export function usePressed() {
   return { pressed, handlers: { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) } };
 }
 
-/** A round icon-only button with a real label for screen readers. */
+/** A round icon-only button with a real label for screen readers (the kit's solid round button; an active one is tinted). */
 export function IconButton({
   icon,
   label,
@@ -151,6 +144,7 @@ export function IconButton({
   color?: string;
 }) {
   const { pressed, handlers } = usePressed();
+  const p = kp();
   return (
     <Pressable
       accessibilityRole="button"
@@ -166,39 +160,34 @@ export function IconButton({
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: size / 2,
-        backgroundColor: active ? colors['primary-fixed'] : pressed ? colors['surface-container-high'] : colors['surface-container'],
+        borderWidth: 1.5,
+        borderColor: active ? '#3d5afe' : p.line,
+        backgroundColor: active ? p.tint : p.card,
+        marginBottom: pressed ? 0 : 3,
+        transform: [{ translateY: pressed ? 3 : 0 }],
+        boxShadow: pressed ? undefined : `0 3px 0 0 ${active ? '#3d5afe' : p.line}`,
         opacity: disabled ? 0.4 : 1,
       }}
     >
-      <Icon name={icon} size={Math.round(size * 0.5)} color={color ?? (active ? colors.primary : colors['on-surface-variant'])} />
+      <Icon name={icon} size={Math.round(size * 0.5)} color={color ?? (active ? p.primary : p.text)} />
     </Pressable>
   );
 }
 
 export function SearchField({ value, onChangeText, placeholder, label }: { value: string; onChangeText: (v: string) => void; placeholder: string; label: string }) {
   return (
-    <View className="min-h-[48px] flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-3" style={{ boxShadow: `0 2px 0 0 ${colors['outline-variant']}` }}>
-      <Icon name="search" size={22} color={colors['on-surface-variant']} />
-      <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.outline}
-        accessibilityLabel={label}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        clearButtonMode="never"
-        maxLength={80}
-        className="min-w-0 flex-1 py-3 text-on-surface"
-        style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15 }}
-      />
-      {value.length > 0 ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => onChangeText('')} hitSlop={8} className="h-9 w-9 items-center justify-center rounded-full">
-          <Icon name="cancel" size={20} color={colors['on-surface-variant']} />
-        </Pressable>
-      ) : null}
-    </View>
+    <SearchBox
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      accessibilityLabel={label}
+      autoCapitalize="none"
+      autoCorrect={false}
+      returnKeyType="search"
+      clearButtonMode="never"
+      maxLength={80}
+      right={value.length > 0 ? <KitIconBtn icon="cancel" label="Clear search" onPress={() => onChangeText('')} size={20} /> : undefined}
+    />
   );
 }
 
@@ -213,73 +202,19 @@ export interface ChipOption<T extends string> {
 /** A single-choice row of chips that scrolls sideways on a narrow phone. */
 export function Chips<T extends string>({ options, value, onChange, label }: { options: ChipOption<T>[]; value: T; onChange: (id: T) => void; label: string }) {
   return (
-    // The vertical padding is room for the chips' bottom "lip": a scroll view clips whatever sticks out of it, which made the
-    // white chips look cut off. The negative margin gives that room back so the row takes no extra space in the layout.
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityLabel={label}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 5 }}
-      style={{ marginHorizontal: -16, marginBottom: -2 }}
-    >
-      {options.map((o) => {
-        const selected = o.id === value;
-        return (
-          <Pressable
-            key={o.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            accessibilityLabel={`${o.label}${o.count !== undefined ? `, ${o.count}` : ''}`}
-            onPress={() => {
-              haptic.select();
-              onChange(o.id);
-            }}
-            className="min-h-[40px] flex-row items-center gap-1.5 rounded-full px-4"
-            style={{
-              backgroundColor: selected ? colors['primary-container'] : colors['surface-container-lowest'],
-              // A hairline as well as the lip, so a white chip on the pale canvas has an edge on every side.
-              borderWidth: 1,
-              borderColor: selected ? colors['primary-container'] : colors['outline-variant'],
-              boxShadow: selected ? undefined : `0 2px 0 0 ${colors['outline-variant']}`,
-            }}
-          >
-            {o.dot ? <View className="h-3 w-3 rounded-full" style={{ backgroundColor: o.dot }} /> : null}
-            <Text variant="label-md" weight="700" style={{ color: selected ? colors['on-primary'] : colors['on-surface'] }}>
-              {o.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16 }}>
+      {options.map((o) => (
+        <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <KitChip label={o.label} accessibilityLabel={`${o.label}${o.count !== undefined ? `, ${o.count}` : ''}`} on={o.id === value} onPress={() => onChange(o.id)} />
+        </View>
+      ))}
     </ScrollView>
   );
 }
 
 /** Two or three choices side by side (Degrees | Radians). */
 export function Segmented<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T; onChange: (id: T) => void; label: string }) {
-  return (
-    <View accessibilityRole="tablist" accessibilityLabel={label} className="flex-row rounded-xl bg-surface-container p-1">
-      {options.map((o) => {
-        const selected = o.id === value;
-        return (
-          <Pressable
-            key={o.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onPress={() => {
-              haptic.select();
-              onChange(o.id);
-            }}
-            className="min-h-[40px] flex-1 items-center justify-center rounded-lg px-2"
-            style={{ backgroundColor: selected ? colors['surface-container-lowest'] : 'transparent', boxShadow: selected ? '0 1px 2px rgba(0,0,0,0.08)' : undefined }}
-          >
-            <Text variant="label-md" weight="800" numberOfLines={1} style={{ color: selected ? colors.primary : colors['on-surface-variant'] }}>
-              {o.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  return <Seg accessibilityLabel={label} value={value} onChange={onChange} items={options.map((o) => ({ key: o.id, label: o.label }))} />;
 }
 
 /** Copies text and shows "Copied" for a moment. */
@@ -322,49 +257,42 @@ export function CopyButton({ text, label = 'Copy', disabled }: { text: string; l
 }
 
 export function EmptyState({ icon, title, body, action }: { icon: string; title: string; body: string; action?: ReactNode }) {
+  const p = kp();
   return (
-    <View className="items-center gap-space-sm rounded-xl bg-surface-container-lowest px-space-md py-space-lg">
-      <View className="h-14 w-14 items-center justify-center rounded-full bg-surface-container">
-        <Icon name={icon} size={28} color={colors['on-surface-variant']} />
-      </View>
-      <Text variant="headline-sm" className="text-center">
+    <KitCard flat style={{ alignItems: 'center', gap: 10 }}>
+      <KitIco size="lg" round tone="grey" icon={icon} iconFill={false} />
+      <T k="h3" center>
         {title}
-      </Text>
-      <Text variant="body-sm" className="text-center text-on-surface-variant">
+      </T>
+      <T k="sm" center color={p.sub}>
         {body}
-      </Text>
+      </T>
       {action}
-    </View>
+    </KitCard>
   );
 }
 
 export function ErrorNote({ children }: { children: ReactNode }) {
+  const p = kp();
   return (
-    <View accessibilityRole="alert" className="flex-row items-start gap-2 rounded-xl p-space-sm" style={{ backgroundColor: colors['error-container'] }}>
-      <Icon name="error" size={20} color={colors.error} />
-      <Text variant="body-sm" weight="600" className="min-w-0 flex-1" style={{ color: colors['on-error-container'] }}>
+    <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 16, backgroundColor: p.roseBg }}>
+      <Icon name="error" size={20} color={p.roseInk} fill />
+      <T k="sm" w="700" color={p.roseInk} style={{ flex: 1, minWidth: 0 }}>
         {children}
-      </Text>
+      </T>
     </View>
   );
 }
 
 export function Note({ children, icon = 'info' }: { children: ReactNode; icon?: string }) {
-  return (
-    <View className="flex-row items-start gap-2 rounded-xl bg-primary-fixed/40 p-space-sm">
-      <Icon name={icon} size={20} color={colors.primary} />
-      <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant">
-        {children}
-      </Text>
-    </View>
-  );
+  return <KitNote icon={icon}>{typeof children === 'string' ? children : <T k="sm" color={kp().sub}>{children}</T>}</KitNote>;
 }
 
-export function Card({ children, style, className = '' }: { children: ReactNode; style?: StyleProp<ViewStyle>; className?: string }) {
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle>; className?: string }) {
   return (
-    <View className={`rounded-xl bg-surface-container-lowest p-space-md ${className}`} style={[{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }, style]}>
+    <KitCard flat style={style as ViewStyle}>
       {children}
-    </View>
+    </KitCard>
   );
 }
 
@@ -397,10 +325,7 @@ export function Field({
   fontSize?: number;
 }) {
   return (
-    <View
-      className="min-h-[52px] flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-3"
-      style={{ boxShadow: `0 2px 0 0 ${error ? colors.error : colors['outline-variant']}` }}
-    >
+    <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1.5, borderColor: error ? '#FF4D6D' : kp().line, backgroundColor: kp().card }}>
       <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
         value={value}
         onChangeText={onChangeText}

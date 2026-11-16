@@ -1,0 +1,6706 @@
+[
+ {
+  "subjectId": "al-bio",
+  "phrases": [
+   {
+    "phrase": "Microscopy",
+    "topic": "Microscopy"
+   },
+   {
+    "phrase": "uses of microscopes",
+    "topic": "Microscopy"
+   },
+   {
+    "phrase": "electron microscope",
+    "topic": "Microscopy"
+   },
+   {
+    "phrase": "parts of the light microscope",
+    "topic": "Microscopy"
+   },
+   {
+    "phrase": "wet mounts",
+    "topic": "Microscopy"
+   },
+   {
+    "phrase": "magnification",
+    "topic": "Microscopy"
+   },
+   {
+    "phrase": "measuring size",
+    "topic": "Microscopy"
+   },
+   {
+    "phrase": "Organisms and the Variety of Life",
+    "topic": "Organisms and the Variety of Life"
+   },
+   {
+    "phrase": "taxonomy",
+    "topic": "Organisms and the Variety of Life"
+   },
+   {
+    "phrase": "binomial nomenclature",
+    "topic": "Organisms and the Variety of Life"
+   },
+   {
+    "phrase": "five kingdoms",
+    "topic": "Organisms and the Variety of Life"
+   },
+   {
+    "phrase": "viruses",
+    "topic": "Organisms and the Variety of Life"
+   },
+   {
+    "phrase": "bacteria",
+    "topic": "Organisms and the Variety of Life"
+   },
+   {
+    "phrase": "protoctista",
+    "topic": "Organisms and the Variety of Life"
+   },
+   {
+    "phrase": "fungi",
+    "topic": "Organisms and the Variety of Life"
+   },
+   {
+    "phrase": "Biomolecules",
+    "topic": "Biomolecules"
+   },
+   {
+    "phrase": "carbohydrates",
+    "topic": "Biomolecules"
+   },
+   {
+    "phrase": "lipids",
+    "topic": "Biomolecules"
+   },
+   {
+    "phrase": "proteins",
+    "topic": "Biomolecules"
+   },
+   {
+    "phrase": "nucleic acids",
+    "topic": "Biomolecules"
+   },
+   {
+    "phrase": "food tests",
+    "topic": "Biomolecules"
+   },
+   {
+    "phrase": "Gene Control and Protein Synthesis",
+    "topic": "Gene Control and Protein Synthesis"
+   },
+   {
+    "phrase": "genetic code",
+    "topic": "Gene Control and Protein Synthesis"
+   },
+   {
+    "phrase": "introns",
+    "topic": "Gene Control and Protein Synthesis"
+   },
+   {
+    "phrase": "exons",
+    "topic": "Gene Control and Protein Synthesis"
+   },
+   {
+    "phrase": "Jacob-Monod hypothesis",
+    "topic": "Gene Control and Protein Synthesis"
+   },
+   {
+    "phrase": "DNA replication",
+    "topic": "Gene Control and Protein Synthesis"
+   },
+   {
+    "phrase": "transcription",
+    "topic": "Gene Control and Protein Synthesis"
+   },
+   {
+    "phrase": "translation",
+    "topic": "Gene Control and Protein Synthesis"
+   },
+   {
+    "phrase": "Enzymology",
+    "topic": "Enzymology"
+   },
+   {
+    "phrase": "structure of enzymes",
+    "topic": "Enzymology"
+   },
+   {
+    "phrase": "cofactors",
+    "topic": "Enzymology"
+   },
+   {
+    "phrase": "mechanism of action",
+    "topic": "Enzymology"
+   },
+   {
+    "phrase": "factors affecting activity",
+    "topic": "Enzymology"
+   },
+   {
+    "phrase": "inhibitors",
+    "topic": "Enzymology"
+   },
+   {
+    "phrase": "Cytology",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "plant",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "animal cells",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "cell wall",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "membrane",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "transport diffusion",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "osmosis",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "active transport",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "organelles",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "hypotonic",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "hypertonic",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "isotonic solutions",
+    "topic": "Cytology"
+   },
+   {
+    "phrase": "Plant Tissues",
+    "topic": "Plant Tissues"
+   },
+   {
+    "phrase": "classification of plant tissues",
+    "topic": "Plant Tissues"
+   },
+   {
+    "phrase": "xylem",
+    "topic": "Plant Tissues"
+   },
+   {
+    "phrase": "phloem",
+    "topic": "Plant Tissues"
+   },
+   {
+    "phrase": "Animal Tissues",
+    "topic": "Animal Tissues"
+   },
+   {
+    "phrase": "levels of organisation",
+    "topic": "Animal Tissues"
+   },
+   {
+    "phrase": "body systems",
+    "topic": "Animal Tissues"
+   },
+   {
+    "phrase": "Environmental Biology",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "ecosystems",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "energy flow",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "carbon",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "nitrogen",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "water cycles",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "food chains",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "pyramids",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "succession",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "pollution",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "climate change",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "natural disasters",
+    "topic": "Environmental Biology"
+   },
+   {
+    "phrase": "Biotechnology and Genetic Engineering",
+    "topic": "Biotechnology and Genetic Engineering"
+   },
+   {
+    "phrase": "biotechnological processes",
+    "topic": "Biotechnology and Genetic Engineering"
+   },
+   {
+    "phrase": "food technology",
+    "topic": "Biotechnology and Genetic Engineering"
+   },
+   {
+    "phrase": "genetic engineering",
+    "topic": "Biotechnology and Genetic Engineering"
+   },
+   {
+    "phrase": "insulin",
+    "topic": "Biotechnology and Genetic Engineering"
+   },
+   {
+    "phrase": "DNA fingerprinting",
+    "topic": "Biotechnology and Genetic Engineering"
+   },
+   {
+    "phrase": "monoclonal antibodies",
+    "topic": "Biotechnology and Genetic Engineering"
+   },
+   {
+    "phrase": "genetic counselling",
+    "topic": "Biotechnology and Genetic Engineering"
+   },
+   {
+    "phrase": "Agriculture: Plant Production",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "soil",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "fertilizers",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "amendments",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "plant nutrition",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "plant diseases",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "farming methods",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "sustainable farming",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "Cameroon crops",
+    "topic": "Agriculture: Plant Production"
+   },
+   {
+    "phrase": "Coordination in Plants",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "plant hormones",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "tropism",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "nastism",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "taxism",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "photoperiodism",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "phytochrome",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "vernalisation",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "gibberellins",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "dormancy",
+    "topic": "Coordination in Plants"
+   },
+   {
+    "phrase": "Growth and Development in Plants and Insects",
+    "topic": "Growth and Development in Plants and Insects"
+   },
+   {
+    "phrase": "types of growth",
+    "topic": "Growth and Development in Plants and Insects"
+   },
+   {
+    "phrase": "growth curves",
+    "topic": "Growth and Development in Plants and Insects"
+   },
+   {
+    "phrase": "primary growth in flowering plants",
+    "topic": "Growth and Development in Plants and Insects"
+   },
+   {
+    "phrase": "growth in insects",
+    "topic": "Growth and Development in Plants and Insects"
+   },
+   {
+    "phrase": "hormones",
+    "topic": "Growth and Development in Plants and Insects"
+   },
+   {
+    "phrase": "apical dominance",
+    "topic": "Growth and Development in Plants and Insects"
+   },
+   {
+    "phrase": "Nutrition in Plants",
+    "topic": "Nutrition in Plants"
+   },
+   {
+    "phrase": "mineral nutrition",
+    "topic": "Nutrition in Plants"
+   },
+   {
+    "phrase": "deficiency",
+    "topic": "Nutrition in Plants"
+   },
+   {
+    "phrase": "transpiration",
+    "topic": "Nutrition in Plants"
+   },
+   {
+    "phrase": "photosynthesis pigments",
+    "topic": "Nutrition in Plants"
+   },
+   {
+    "phrase": "spectra",
+    "topic": "Nutrition in Plants"
+   },
+   {
+    "phrase": "dark reactions",
+    "topic": "Nutrition in Plants"
+   },
+   {
+    "phrase": "translocation",
+    "topic": "Nutrition in Plants"
+   },
+   {
+    "phrase": "Gaseous Exchange and Cellular Respiration",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "gaseous exchange in plants",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "respiratory surfaces",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "pigments",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "aerobic",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "anaerobic respiration",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "glycolysis",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "TCA cycle",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "electron transport",
+    "topic": "Gaseous Exchange and Cellular Respiration"
+   },
+   {
+    "phrase": "Reproduction in Plants",
+    "topic": "Reproduction in Plants"
+   },
+   {
+    "phrase": "vegetative propagation",
+    "topic": "Reproduction in Plants"
+   },
+   {
+    "phrase": "flower structure",
+    "topic": "Reproduction in Plants"
+   },
+   {
+    "phrase": "pollination",
+    "topic": "Reproduction in Plants"
+   },
+   {
+    "phrase": "fertilization",
+    "topic": "Reproduction in Plants"
+   },
+   {
+    "phrase": "fruits",
+    "topic": "Reproduction in Plants"
+   },
+   {
+    "phrase": "seed dispersal",
+    "topic": "Reproduction in Plants"
+   },
+   {
+    "phrase": "seed germination",
+    "topic": "Reproduction in Plants"
+   },
+   {
+    "phrase": "Classical Genetics",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "Mendel",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "Morgan",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "monohybrid",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "dihybrid crosses",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "gene interaction",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "multiple alleles",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "linkage",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "interpreting genetic results",
+    "topic": "Classical Genetics"
+   },
+   {
+    "phrase": "Evolution",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "Malthus",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "Wallace",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "Darwin",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "Darwinism",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "neo-Darwinism",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "sources of variation",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "mechanisms of evolution",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "speciation",
+    "topic": "Evolution"
+   },
+   {
+    "phrase": "Nutrition in Animals and Humans",
+    "topic": "Nutrition in Animals and Humans"
+   },
+   {
+    "phrase": "classes of food",
+    "topic": "Nutrition in Animals and Humans"
+   },
+   {
+    "phrase": "balanced diet",
+    "topic": "Nutrition in Animals and Humans"
+   },
+   {
+    "phrase": "digestive system",
+    "topic": "Nutrition in Animals and Humans"
+   },
+   {
+    "phrase": "diseases",
+    "topic": "Nutrition in Animals and Humans"
+   },
+   {
+    "phrase": "absorption",
+    "topic": "Nutrition in Animals and Humans"
+   },
+   {
+    "phrase": "Transport in Animals and Humans",
+    "topic": "Transport in Animals and Humans"
+   },
+   {
+    "phrase": "blood vessels",
+    "topic": "Transport in Animals and Humans"
+   },
+   {
+    "phrase": "heart",
+    "topic": "Transport in Animals and Humans"
+   },
+   {
+    "phrase": "blood groups",
+    "topic": "Transport in Animals and Humans"
+   },
+   {
+    "phrase": "lymphatic system",
+    "topic": "Transport in Animals and Humans"
+   },
+   {
+    "phrase": "immune system",
+    "topic": "Transport in Animals and Humans"
+   },
+   {
+    "phrase": "first aid for bleeding",
+    "topic": "Transport in Animals and Humans"
+   },
+   {
+    "phrase": "Gaseous Exchange and Respiratory Diseases",
+    "topic": "Gaseous Exchange and Respiratory Diseases"
+   },
+   {
+    "phrase": "human respiratory system",
+    "topic": "Gaseous Exchange and Respiratory Diseases"
+   },
+   {
+    "phrase": "ventilation",
+    "topic": "Gaseous Exchange and Respiratory Diseases"
+   },
+   {
+    "phrase": "control",
+    "topic": "Gaseous Exchange and Respiratory Diseases"
+   },
+   {
+    "phrase": "respiratory diseases",
+    "topic": "Gaseous Exchange and Respiratory Diseases"
+   },
+   {
+    "phrase": "effects of smoking",
+    "topic": "Gaseous Exchange and Respiratory Diseases"
+   },
+   {
+    "phrase": "Homeostasis",
+    "topic": "Homeostasis"
+   },
+   {
+    "phrase": "control of body temperature",
+    "topic": "Homeostasis"
+   },
+   {
+    "phrase": "blood sugar",
+    "topic": "Homeostasis"
+   },
+   {
+    "phrase": "water",
+    "topic": "Homeostasis"
+   },
+   {
+    "phrase": "salt",
+    "topic": "Homeostasis"
+   },
+   {
+    "phrase": "heart rate",
+    "topic": "Homeostasis"
+   },
+   {
+    "phrase": "diabetes",
+    "topic": "Homeostasis"
+   },
+   {
+    "phrase": "Excretion and Osmoregulation",
+    "topic": "Excretion and Osmoregulation"
+   },
+   {
+    "phrase": "excretory system",
+    "topic": "Excretion and Osmoregulation"
+   },
+   {
+    "phrase": "kidney structure",
+    "topic": "Excretion and Osmoregulation"
+   },
+   {
+    "phrase": "urine formation",
+    "topic": "Excretion and Osmoregulation"
+   },
+   {
+    "phrase": "water balance",
+    "topic": "Excretion and Osmoregulation"
+   },
+   {
+    "phrase": "liver",
+    "topic": "Excretion and Osmoregulation"
+   },
+   {
+    "phrase": "Reproduction in Humans",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "reproductive systems",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "puberty",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "gamete formation",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "fertilization to birth",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "pregnancy",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "birth control",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "STIs",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "HIV/AIDS",
+    "topic": "Reproduction in Humans"
+   },
+   {
+    "phrase": "Growth and Development in Humans",
+    "topic": "Growth and Development in Humans"
+   },
+   {
+    "phrase": "factors affecting growth in humans",
+    "topic": "Growth and Development in Humans"
+   },
+   {
+    "phrase": "disorders",
+    "topic": "Growth and Development in Humans"
+   },
+   {
+    "phrase": "harmful",
+    "topic": "Growth and Development in Humans"
+   },
+   {
+    "phrase": "helpful practices",
+    "topic": "Growth and Development in Humans"
+   },
+   {
+    "phrase": "Genetics in Humans",
+    "topic": "Genetics in Humans"
+   },
+   {
+    "phrase": "mutation",
+    "topic": "Genetics in Humans"
+   },
+   {
+    "phrase": "variation",
+    "topic": "Genetics in Humans"
+   },
+   {
+    "phrase": "population genetics",
+    "topic": "Genetics in Humans"
+   },
+   {
+    "phrase": "genetic diseases",
+    "topic": "Genetics in Humans"
+   },
+   {
+    "phrase": "counselling",
+    "topic": "Genetics in Humans"
+   },
+   {
+    "phrase": "pedigrees",
+    "topic": "Genetics in Humans"
+   },
+   {
+    "phrase": "Coordination in Animals",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "nose",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "skin",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "neurons",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "impulse transmission",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "brain",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "spinal cord",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "reflexes",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "endocrine glands",
+    "topic": "Coordination in Animals"
+   },
+   {
+    "phrase": "Support and Movement",
+    "topic": "Support and Movement"
+   },
+   {
+    "phrase": "types of skeleton",
+    "topic": "Support and Movement"
+   },
+   {
+    "phrase": "human skeleton",
+    "topic": "Support and Movement"
+   },
+   {
+    "phrase": "long bone",
+    "topic": "Support and Movement"
+   },
+   {
+    "phrase": "joints",
+    "topic": "Support and Movement"
+   },
+   {
+    "phrase": "muscles",
+    "topic": "Support and Movement"
+   },
+   {
+    "phrase": "first aid for fractures",
+    "topic": "Support and Movement"
+   },
+   {
+    "phrase": "First Aid",
+    "topic": "First Aid"
+   },
+   {
+    "phrase": "first aid box",
+    "topic": "First Aid"
+   },
+   {
+    "phrase": "first aid for sports injuries",
+    "topic": "First Aid"
+   },
+   {
+    "phrase": "road accidents",
+    "topic": "First Aid"
+   },
+   {
+    "phrase": "animal bites",
+    "topic": "First Aid"
+   },
+   {
+    "phrase": "asthma",
+    "topic": "First Aid"
+   },
+   {
+    "phrase": "Agriculture: Animal Production",
+    "topic": "Agriculture: Animal Production"
+   },
+   {
+    "phrase": "rearing techniques",
+    "topic": "Agriculture: Animal Production"
+   },
+   {
+    "phrase": "animal nutrition",
+    "topic": "Agriculture: Animal Production"
+   },
+   {
+    "phrase": "rations",
+    "topic": "Agriculture: Animal Production"
+   },
+   {
+    "phrase": "animal diseases",
+    "topic": "Agriculture: Animal Production"
+   },
+   {
+    "phrase": "sustainable rearing of snail",
+    "topic": "Agriculture: Animal Production"
+   },
+   {
+    "phrase": "fish",
+    "topic": "Agriculture: Animal Production"
+   },
+   {
+    "phrase": "birds",
+    "topic": "Agriculture: Animal Production"
+   },
+   {
+    "phrase": "livestock",
+    "topic": "Agriculture: Animal Production"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-chem",
+  "phrases": [
+   {
+    "phrase": "Atomic Structure, Bonding & Intermolecular Forces",
+    "topic": "Atomic Structure, Bonding & Intermolecular Forces"
+   },
+   {
+    "phrase": "Chemical Energetics & Thermodynamics",
+    "topic": "Chemical Energetics & Thermodynamics"
+   },
+   {
+    "phrase": "Chemical & Ionic Equilibria",
+    "topic": "Chemical & Ionic Equilibria"
+   },
+   {
+    "phrase": "Reaction Kinetics & Electrochemistry",
+    "topic": "Reaction Kinetics & Electrochemistry"
+   },
+   {
+    "phrase": "Inorganic Periodicity & s-Block Elements",
+    "topic": "Inorganic Periodicity & s-Block Elements"
+   },
+   {
+    "phrase": "Halogens & Transition Metal Chemistry",
+    "topic": "Halogens & Transition Metal Chemistry"
+   },
+   {
+    "phrase": "Fundamental Organic Chemistry & Hydrocarbons",
+    "topic": "Fundamental Organic Chemistry & Hydrocarbons"
+   },
+   {
+    "phrase": "Carbonyls, Nitrogen Compounds, Polymers & Spectroscopy",
+    "topic": "Carbonyls, Nitrogen Compounds, Polymers & Spectroscopy"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-cs",
+  "phrases": [
+   {
+    "phrase": "Computer Applications and Socio-economic Implications",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "computer system",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "communication tools",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "general purpose applications",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "ergonomics",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "green computing",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "computer crime",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "copyright",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "data protection",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "IEEE",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "ACM codes",
+    "topic": "Computer Applications and Socio-economic Implications"
+   },
+   {
+    "phrase": "Software and Operating Systems",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "application software",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "compilation stages",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "types of OS",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "process states",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "scheduling FCFS",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "round robin",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "deadlock",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "memory paging",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "segmentation",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "virtual memory",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "file systems",
+    "topic": "Software and Operating Systems"
+   },
+   {
+    "phrase": "Computer Networks, Data Communication and Security",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "topologies",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "network devices",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "transmission media",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "simplex",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "duplex",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "malware",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "firewall",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "encryption",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "parity",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "checksums",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "TCP/IP",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "internet services",
+    "topic": "Computer Networks, Data Communication and Security"
+   },
+   {
+    "phrase": "Data Structures and Algorithms",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "data types",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "arrays",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "records",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "linked lists",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "stacks",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "queues",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "binary trees",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "flowcharts",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "pseudocode",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "design strategies",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "sorting",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "searching",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "recursion",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "Big-Oh",
+    "topic": "Data Structures and Algorithms"
+   },
+   {
+    "phrase": "Programming",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "language classification",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "paradigms",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "OOP concepts",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "syntax",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "semantics",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "variables",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "loops",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "procedures",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "errors",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "debugging",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "searching code",
+    "topic": "Programming"
+   },
+   {
+    "phrase": "Software Development I",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "development models waterfall",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "spiral",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "prototype",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "requirements",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "design",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "verification",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "validation",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "testing types",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "project management activities",
+    "topic": "Software Development I"
+   },
+   {
+    "phrase": "Computer Science Project",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "starting an IT business",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "job planning",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "spreadsheet functions",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "formulae",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "RDBMS",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "SQL basics",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "HTML with PHP",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "MySQL",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "object-oriented programs",
+    "topic": "Computer Science Project"
+   },
+   {
+    "phrase": "Computer Organization and Architecture",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "computer types",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "RISC",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "CISC",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "Von Neumann",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "Flynn",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "memory hierarchy",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "fetch-decode-execute",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "interrupts",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "assembly language",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "addressing modes",
+    "topic": "Computer Organization and Architecture"
+   },
+   {
+    "phrase": "Binary Arithmetic, Logic Gates and Digital Circuits",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "number bases",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "one's",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "two's complement",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "logic gates",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "truth tables",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "Boolean algebra",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "De Morgan",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "Karnaugh maps",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "adders",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "flip-flops",
+    "topic": "Binary Arithmetic, Logic Gates and Digital Circuits"
+   },
+   {
+    "phrase": "Information Systems",
+    "topic": "Information Systems"
+   },
+   {
+    "phrase": "components of an IS",
+    "topic": "Information Systems"
+   },
+   {
+    "phrase": "information flow",
+    "topic": "Information Systems"
+   },
+   {
+    "phrase": "management levels",
+    "topic": "Information Systems"
+   },
+   {
+    "phrase": "data flow diagrams",
+    "topic": "Information Systems"
+   },
+   {
+    "phrase": "development phases",
+    "topic": "Information Systems"
+   },
+   {
+    "phrase": "Database Systems",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "database types",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "keys",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "relationships",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "joins",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "referential integrity",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "ER diagrams",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "normalisation to BCNF",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "dependencies",
+    "topic": "Database Systems"
+   },
+   {
+    "phrase": "Software Development II",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "problem-solving strategies",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "algorithm complexity",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "finite state machines",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "Turing machines",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "SDLC",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "data collection",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "testing",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "test data",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "Gantt",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "PERT",
+    "topic": "Software Development II"
+   },
+   {
+    "phrase": "critical path",
+    "topic": "Software Development II"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-econ",
+  "phrases": [
+   {
+    "phrase": "Resource Allocation",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "scarcity",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "choice",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "opportunity cost",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "production possibility curve",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "economic systems",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "factors of production",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "returns",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "economies of scale",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "business units",
+    "topic": "Resource Allocation"
+   },
+   {
+    "phrase": "Demand, Supply and Elasticity",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "utility",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "indifference curves",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "demand",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "supply",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "shifts",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "equilibrium",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "consumer",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "producer surplus",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "elasticities",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "taxes",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "subsidies",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "cobweb",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "buffer stocks",
+    "topic": "Demand, Supply and Elasticity"
+   },
+   {
+    "phrase": "Costs and Market Structures",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "short",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "long-run costs",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "revenue",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "profit maximisation",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "perfect competition",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "monopoly",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "price discrimination",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "monopolistic competition",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "oligopoly",
+    "topic": "Costs and Market Structures"
+   },
+   {
+    "phrase": "Rewards to Factors of Production",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "wages",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "trade unions",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "monopsony",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "interest",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "rent",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "economic rent",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "transfer earnings",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "profit",
+    "topic": "Rewards to Factors of Production"
+   },
+   {
+    "phrase": "National Income",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "measuring national income",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "circular flow",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "consumption",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "saving",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "investment",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "equilibrium income",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "inflationary",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "deflationary gaps",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "multiplier",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "accelerator",
+    "topic": "National Income"
+   },
+   {
+    "phrase": "Money and Banking",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "functions of money",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "supply of money",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "quantity theory",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "commercial banks",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "credit creation",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "central bank",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "monetary policy",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "microfinance",
+    "topic": "Money and Banking"
+   },
+   {
+    "phrase": "Public Finance",
+    "topic": "Public Finance"
+   },
+   {
+    "phrase": "taxation",
+    "topic": "Public Finance"
+   },
+   {
+    "phrase": "incidence",
+    "topic": "Public Finance"
+   },
+   {
+    "phrase": "direct",
+    "topic": "Public Finance"
+   },
+   {
+    "phrase": "indirect taxes",
+    "topic": "Public Finance"
+   },
+   {
+    "phrase": "budget",
+    "topic": "Public Finance"
+   },
+   {
+    "phrase": "fiscal policy",
+    "topic": "Public Finance"
+   },
+   {
+    "phrase": "national debt",
+    "topic": "Public Finance"
+   },
+   {
+    "phrase": "International Economics",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "comparative advantage",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "protection",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "terms of trade",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "balance of payments",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "World Bank",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "CEMAC",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "exchange rates",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "devaluation",
+    "topic": "International Economics"
+   },
+   {
+    "phrase": "Growth, Development and Policy",
+    "topic": "Growth, Development and Policy"
+   },
+   {
+    "phrase": "economic growth",
+    "topic": "Growth, Development and Policy"
+   },
+   {
+    "phrase": "development",
+    "topic": "Growth, Development and Policy"
+   },
+   {
+    "phrase": "trade cycle",
+    "topic": "Growth, Development and Policy"
+   },
+   {
+    "phrase": "unemployment",
+    "topic": "Growth, Development and Policy"
+   },
+   {
+    "phrase": "inflation",
+    "topic": "Growth, Development and Policy"
+   },
+   {
+    "phrase": "Phillips curve",
+    "topic": "Growth, Development and Policy"
+   },
+   {
+    "phrase": "privatisation",
+    "topic": "Growth, Development and Policy"
+   },
+   {
+    "phrase": "population",
+    "topic": "Growth, Development and Policy"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-food",
+  "phrases": [
+   {
+    "phrase": "Application of Nutritional Science",
+    "topic": "Application of Nutritional Science"
+   },
+   {
+    "phrase": "cookery",
+    "topic": "Application of Nutritional Science"
+   },
+   {
+    "phrase": "nutrition terms",
+    "topic": "Application of Nutritional Science"
+   },
+   {
+    "phrase": "food groups",
+    "topic": "Application of Nutritional Science"
+   },
+   {
+    "phrase": "functions of nutrients",
+    "topic": "Application of Nutritional Science"
+   },
+   {
+    "phrase": "food tests",
+    "topic": "Application of Nutritional Science"
+   },
+   {
+    "phrase": "food composition table",
+    "topic": "Application of Nutritional Science"
+   },
+   {
+    "phrase": "Digestion and Food Security",
+    "topic": "Digestion and Food Security"
+   },
+   {
+    "phrase": "digestion",
+    "topic": "Digestion and Food Security"
+   },
+   {
+    "phrase": "absorption",
+    "topic": "Digestion and Food Security"
+   },
+   {
+    "phrase": "food security levels",
+    "topic": "Digestion and Food Security"
+   },
+   {
+    "phrase": "government policies",
+    "topic": "Digestion and Food Security"
+   },
+   {
+    "phrase": "Consumer Education and Food Quality",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "adulteration",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "misbranding",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "food standards",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "labelling",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "advertising",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "food laws",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "sensory evaluation",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "entrepreneurship",
+    "topic": "Consumer Education and Food Quality"
+   },
+   {
+    "phrase": "Food, Health and Disease",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "diabetes",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "peptic ulcer",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "anaemia",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "obesity",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "goitre",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "gout",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "hypertension",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "vulnerable groups",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "dietary management",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "food allergy",
+    "topic": "Food, Health and Disease"
+   },
+   {
+    "phrase": "Enzymes, Beverages and Emulsions",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "enzymes",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "alcoholic",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "non-alcoholic beverages",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "fermentation",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "emulsions",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "emulsifiers",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "margarine",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "butter",
+    "topic": "Enzymes, Beverages and Emulsions"
+   },
+   {
+    "phrase": "Oils, Fats and Cereals",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "fatty acids",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "triglycerides",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "cholesterol",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "lecithin",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "making local oils",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "wheat",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "maize processing",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "milling",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "local flours",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "bread making",
+    "topic": "Oils, Fats and Cereals"
+   },
+   {
+    "phrase": "Food Contaminants, Additives and Preservatives",
+    "topic": "Food Contaminants, Additives and Preservatives"
+   },
+   {
+    "phrase": "agricultural chemicals",
+    "topic": "Food Contaminants, Additives and Preservatives"
+   },
+   {
+    "phrase": "antibiotics",
+    "topic": "Food Contaminants, Additives and Preservatives"
+   },
+   {
+    "phrase": "lead",
+    "topic": "Food Contaminants, Additives and Preservatives"
+   },
+   {
+    "phrase": "radioactive fallout",
+    "topic": "Food Contaminants, Additives and Preservatives"
+   },
+   {
+    "phrase": "classes of additives",
+    "topic": "Food Contaminants, Additives and Preservatives"
+   },
+   {
+    "phrase": "food legislation",
+    "topic": "Food Contaminants, Additives and Preservatives"
+   },
+   {
+    "phrase": "acids as preservatives",
+    "topic": "Food Contaminants, Additives and Preservatives"
+   },
+   {
+    "phrase": "Community Health and Nutrition",
+    "topic": "Community Health and Nutrition"
+   },
+   {
+    "phrase": "community food production",
+    "topic": "Community Health and Nutrition"
+   },
+   {
+    "phrase": "food habits",
+    "topic": "Community Health and Nutrition"
+   },
+   {
+    "phrase": "taboos",
+    "topic": "Community Health and Nutrition"
+   },
+   {
+    "phrase": "fads",
+    "topic": "Community Health and Nutrition"
+   },
+   {
+    "phrase": "protein-energy malnutrition",
+    "topic": "Community Health and Nutrition"
+   },
+   {
+    "phrase": "micronutrient deficiencies",
+    "topic": "Community Health and Nutrition"
+   },
+   {
+    "phrase": "water",
+    "topic": "Community Health and Nutrition"
+   },
+   {
+    "phrase": "sanitation",
+    "topic": "Community Health and Nutrition"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-further-math",
+  "phrases": [
+   {
+    "phrase": "Proof and Continuity",
+    "topic": "Proof and Continuity"
+   },
+   {
+    "phrase": "propositions",
+    "topic": "Proof and Continuity"
+   },
+   {
+    "phrase": "quantifiers",
+    "topic": "Proof and Continuity"
+   },
+   {
+    "phrase": "proof by deduction",
+    "topic": "Proof and Continuity"
+   },
+   {
+    "phrase": "induction",
+    "topic": "Proof and Continuity"
+   },
+   {
+    "phrase": "contradiction",
+    "topic": "Proof and Continuity"
+   },
+   {
+    "phrase": "continuity",
+    "topic": "Proof and Continuity"
+   },
+   {
+    "phrase": "intermediate value theorem",
+    "topic": "Proof and Continuity"
+   },
+   {
+    "phrase": "Hyperbolic Functions",
+    "topic": "Hyperbolic Functions"
+   },
+   {
+    "phrase": "identities",
+    "topic": "Hyperbolic Functions"
+   },
+   {
+    "phrase": "derivatives",
+    "topic": "Hyperbolic Functions"
+   },
+   {
+    "phrase": "integrals",
+    "topic": "Hyperbolic Functions"
+   },
+   {
+    "phrase": "inverse hyperbolic functions",
+    "topic": "Hyperbolic Functions"
+   },
+   {
+    "phrase": "logarithmic forms",
+    "topic": "Hyperbolic Functions"
+   },
+   {
+    "phrase": "Sequences and Series",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "convergence",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "monotone",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "bounded sequences",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "method of differences",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "comparison",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "ratio tests",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "Maclaurin",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "Taylor series",
+    "topic": "Sequences and Series"
+   },
+   {
+    "phrase": "Further Complex Numbers",
+    "topic": "Further Complex Numbers"
+   },
+   {
+    "phrase": "de Moivre's theorem",
+    "topic": "Further Complex Numbers"
+   },
+   {
+    "phrase": "modulus inequalities",
+    "topic": "Further Complex Numbers"
+   },
+   {
+    "phrase": "loci in the Argand diagram",
+    "topic": "Further Complex Numbers"
+   },
+   {
+    "phrase": "transformations w = f",
+    "topic": "Further Complex Numbers"
+   },
+   {
+    "phrase": "Further Calculus",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "partial fractions",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "substitutions",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "reduction formulae",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "curve sketching with asymptotes",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "arc length",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "surfaces of revolution",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "mean values",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "Pappus",
+    "topic": "Further Calculus"
+   },
+   {
+    "phrase": "Differential Equations",
+    "topic": "Differential Equations"
+   },
+   {
+    "phrase": "separable",
+    "topic": "Differential Equations"
+   },
+   {
+    "phrase": "integrating factor",
+    "topic": "Differential Equations"
+   },
+   {
+    "phrase": "homogeneous",
+    "topic": "Differential Equations"
+   },
+   {
+    "phrase": "second order with constant coefficients",
+    "topic": "Differential Equations"
+   },
+   {
+    "phrase": "modelling",
+    "topic": "Differential Equations"
+   },
+   {
+    "phrase": "numerical step-by-step methods",
+    "topic": "Differential Equations"
+   },
+   {
+    "phrase": "Polar Coordinates and Conics",
+    "topic": "Polar Coordinates and Conics"
+   },
+   {
+    "phrase": "polar curves",
+    "topic": "Polar Coordinates and Conics"
+   },
+   {
+    "phrase": "tangents",
+    "topic": "Polar Coordinates and Conics"
+   },
+   {
+    "phrase": "parabola",
+    "topic": "Polar Coordinates and Conics"
+   },
+   {
+    "phrase": "ellipse",
+    "topic": "Polar Coordinates and Conics"
+   },
+   {
+    "phrase": "hyperbola",
+    "topic": "Polar Coordinates and Conics"
+   },
+   {
+    "phrase": "rectangular hyperbola",
+    "topic": "Polar Coordinates and Conics"
+   },
+   {
+    "phrase": "parametric forms",
+    "topic": "Polar Coordinates and Conics"
+   },
+   {
+    "phrase": "Vectors and Linear Algebra",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "vector",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "triple scalar products",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "planes",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "skew lines",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "linear transformations",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "3 by 3 determinants",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "inverses",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "image",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "kernel",
+    "topic": "Vectors and Linear Algebra"
+   },
+   {
+    "phrase": "Groups and Number Theory",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "group axioms",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "Cayley tables",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "cyclic groups",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "Lagrange's theorem",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "isomorphism",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "Euclidean algorithm",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "Diophantine equations",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "congruences",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "Fermat's little theorem",
+    "topic": "Groups and Number Theory"
+   },
+   {
+    "phrase": "Further Mechanics",
+    "topic": "Further Mechanics"
+   },
+   {
+    "phrase": "damped harmonic motion",
+    "topic": "Further Mechanics"
+   },
+   {
+    "phrase": "moments of inertia",
+    "topic": "Further Mechanics"
+   },
+   {
+    "phrase": "rotational dynamics",
+    "topic": "Further Mechanics"
+   },
+   {
+    "phrase": "forces in three dimensions",
+    "topic": "Further Mechanics"
+   },
+   {
+    "phrase": "radial",
+    "topic": "Further Mechanics"
+   },
+   {
+    "phrase": "transverse components",
+    "topic": "Further Mechanics"
+   },
+   {
+    "phrase": "oblique impact",
+    "topic": "Further Mechanics"
+   },
+   {
+    "phrase": "Probability Distributions",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "expectation",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "variance",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "binomial",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "geometric",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "Poisson",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "continuous random variables",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "uniform",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "exponential",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "normal distributions",
+    "topic": "Probability Distributions"
+   },
+   {
+    "phrase": "approximations",
+    "topic": "Probability Distributions"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-geology",
+  "phrases": [
+   {
+    "phrase": "Introduction to Geology and the Earth",
+    "topic": "Introduction to Geology and the Earth"
+   },
+   {
+    "phrase": "branches of geology",
+    "topic": "Introduction to Geology and the Earth"
+   },
+   {
+    "phrase": "rock cycle",
+    "topic": "Introduction to Geology and the Earth"
+   },
+   {
+    "phrase": "solar system",
+    "topic": "Introduction to Geology and the Earth"
+   },
+   {
+    "phrase": "origin",
+    "topic": "Introduction to Geology and the Earth"
+   },
+   {
+    "phrase": "nature of the Earth",
+    "topic": "Introduction to Geology and the Earth"
+   },
+   {
+    "phrase": "Surface Processes",
+    "topic": "Surface Processes"
+   },
+   {
+    "phrase": "weathering",
+    "topic": "Surface Processes"
+   },
+   {
+    "phrase": "rivers",
+    "topic": "Surface Processes"
+   },
+   {
+    "phrase": "waves",
+    "topic": "Surface Processes"
+   },
+   {
+    "phrase": "glaciers",
+    "topic": "Surface Processes"
+   },
+   {
+    "phrase": "wind",
+    "topic": "Surface Processes"
+   },
+   {
+    "phrase": "mass wasting",
+    "topic": "Surface Processes"
+   },
+   {
+    "phrase": "Sedimentary Geology",
+    "topic": "Sedimentary Geology"
+   },
+   {
+    "phrase": "sedimentary processes",
+    "topic": "Sedimentary Geology"
+   },
+   {
+    "phrase": "textures",
+    "topic": "Sedimentary Geology"
+   },
+   {
+    "phrase": "structures",
+    "topic": "Sedimentary Geology"
+   },
+   {
+    "phrase": "facies",
+    "topic": "Sedimentary Geology"
+   },
+   {
+    "phrase": "environments",
+    "topic": "Sedimentary Geology"
+   },
+   {
+    "phrase": "Fossils and Stratigraphy",
+    "topic": "Fossils and Stratigraphy"
+   },
+   {
+    "phrase": "fossilisation",
+    "topic": "Fossils and Stratigraphy"
+   },
+   {
+    "phrase": "uses of fossils",
+    "topic": "Fossils and Stratigraphy"
+   },
+   {
+    "phrase": "dating",
+    "topic": "Fossils and Stratigraphy"
+   },
+   {
+    "phrase": "geologic time scale",
+    "topic": "Fossils and Stratigraphy"
+   },
+   {
+    "phrase": "unconformities",
+    "topic": "Fossils and Stratigraphy"
+   },
+   {
+    "phrase": "correlation",
+    "topic": "Fossils and Stratigraphy"
+   },
+   {
+    "phrase": "Minerals and Crystals",
+    "topic": "Minerals and Crystals"
+   },
+   {
+    "phrase": "physical properties of minerals",
+    "topic": "Minerals and Crystals"
+   },
+   {
+    "phrase": "rock-forming minerals",
+    "topic": "Minerals and Crystals"
+   },
+   {
+    "phrase": "crystal symmetry",
+    "topic": "Minerals and Crystals"
+   },
+   {
+    "phrase": "systems",
+    "topic": "Minerals and Crystals"
+   },
+   {
+    "phrase": "silicate classification",
+    "topic": "Minerals and Crystals"
+   },
+   {
+    "phrase": "Tectonics and Structural Geology",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "Earth's interior",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "isostasy",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "mountain building",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "continental drift",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "sea-floor spreading",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "plate tectonics",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "folds",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "faults",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "joints",
+    "topic": "Tectonics and Structural Geology"
+   },
+   {
+    "phrase": "Igneous and Metamorphic Geology",
+    "topic": "Igneous and Metamorphic Geology"
+   },
+   {
+    "phrase": "magma",
+    "topic": "Igneous and Metamorphic Geology"
+   },
+   {
+    "phrase": "crystallisation",
+    "topic": "Igneous and Metamorphic Geology"
+   },
+   {
+    "phrase": "volcanoes",
+    "topic": "Igneous and Metamorphic Geology"
+   },
+   {
+    "phrase": "igneous textures",
+    "topic": "Igneous and Metamorphic Geology"
+   },
+   {
+    "phrase": "grades",
+    "topic": "Igneous and Metamorphic Geology"
+   },
+   {
+    "phrase": "facies of metamorphism",
+    "topic": "Igneous and Metamorphic Geology"
+   },
+   {
+    "phrase": "Environmental Geology",
+    "topic": "Environmental Geology"
+   },
+   {
+    "phrase": "geologic hazards",
+    "topic": "Environmental Geology"
+   },
+   {
+    "phrase": "mitigation",
+    "topic": "Environmental Geology"
+   },
+   {
+    "phrase": "pollution",
+    "topic": "Environmental Geology"
+   },
+   {
+    "phrase": "climate change",
+    "topic": "Environmental Geology"
+   },
+   {
+    "phrase": "greenhouse effect",
+    "topic": "Environmental Geology"
+   },
+   {
+    "phrase": "Resources and Map Work",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "soil",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "ore deposits",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "mining",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "prospecting",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "building materials",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "groundwater",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "aquifers",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "geological maps",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "cross-sections",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "three-point problem",
+    "topic": "Resources and Map Work"
+   },
+   {
+    "phrase": "Geology of Cameroon",
+    "topic": "Geology of Cameroon"
+   },
+   {
+    "phrase": "Cameroon Volcanic Line",
+    "topic": "Geology of Cameroon"
+   },
+   {
+    "phrase": "sedimentary basins",
+    "topic": "Geology of Cameroon"
+   },
+   {
+    "phrase": "lakes",
+    "topic": "Geology of Cameroon"
+   },
+   {
+    "phrase": "mineral resources",
+    "topic": "Geology of Cameroon"
+   },
+   {
+    "phrase": "hazards of Cameroon",
+    "topic": "Geology of Cameroon"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-ict",
+  "phrases": [
+   {
+    "phrase": "Computing Systems and Components",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "generations of computers",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "memory",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "storage",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "RISC",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "CISC",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "interrupts",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "operating systems",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "commands",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "file formats",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "compression",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "troubleshooting",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "ergonomics",
+    "topic": "Computing Systems and Components"
+   },
+   {
+    "phrase": "Impacting Society with Digital Technology",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "information systems TPS",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "monitoring",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "control",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "automation",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "effects of ICT",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "legislation",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "digital divide",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "computer crime",
+    "topic": "Impacting Society with Digital Technology"
+   },
+   {
+    "phrase": "Building ICT Systems",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "SDLC models",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "relational databases",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "E-R diagrams",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "normalisation",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "testing",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "binary arithmetic",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "logic gates",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "Boolean algebra",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "algorithms",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "programming paradigms",
+    "topic": "Building ICT Systems"
+   },
+   {
+    "phrase": "Communication, Resource Sharing and Information Security",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "network types",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "topologies",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "transmission modes",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "media",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "protocols",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "internet services",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "e-commerce",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "security",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "HTML",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "JavaScript",
+    "topic": "Communication, Resource Sharing and Information Security"
+   },
+   {
+    "phrase": "Practical Problem Solving in the Digital World",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "project management",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "spreadsheet formulae",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "charts",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "RDBMS",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "cloud computing SaaS",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "PaaS",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "IaaS",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "green computing",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "object-oriented programming",
+    "topic": "Practical Problem Solving in the Digital World"
+   },
+   {
+    "phrase": "mini projects",
+    "topic": "Practical Problem Solving in the Digital World"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-math",
+  "phrases": [
+   {
+    "phrase": "Pure Mathematics",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "Algebra & Functions",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "polynomials",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "partial fractions",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "exponentials/logs",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "AP/GP",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "binomial theorem",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "Trigonometry & Vectors",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "compound angles",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "harmonic form",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "3D vectors",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "dot/cross product",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "lines",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "planes",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "Calculus",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "first principles",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "product/quotient/chain",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "implicit",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "parametric differentiation",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "integration techniques",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "Taylor/Maclaurin",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "differential equations",
+    "topic": "Pure Mathematics"
+   },
+   {
+    "phrase": "Mechanics",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "Kinematics & Dynamics",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "constant acceleration",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "projectiles",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "Newton laws",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "friction",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "connected particles",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "collisions",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "circular motion",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "Statics & Energy",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "equilibrium",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "moments",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "centre of mass",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "Hooke law",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "elastic energy",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "work-energy",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "power",
+    "topic": "Mechanics"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-math-stats",
+  "phrases": [
+   {
+    "phrase": "Algebra, Series & Functions",
+    "topic": "Algebra, Series & Functions"
+   },
+   {
+    "phrase": "polynomial theorems",
+    "topic": "Algebra, Series & Functions"
+   },
+   {
+    "phrase": "partial fractions",
+    "topic": "Algebra, Series & Functions"
+   },
+   {
+    "phrase": "progressions",
+    "topic": "Algebra, Series & Functions"
+   },
+   {
+    "phrase": "binomial expansion",
+    "topic": "Algebra, Series & Functions"
+   },
+   {
+    "phrase": "composition",
+    "topic": "Algebra, Series & Functions"
+   },
+   {
+    "phrase": "inverses",
+    "topic": "Algebra, Series & Functions"
+   },
+   {
+    "phrase": "Calculus & Coordinate Geometry",
+    "topic": "Calculus & Coordinate Geometry"
+   },
+   {
+    "phrase": "differentiation",
+    "topic": "Calculus & Coordinate Geometry"
+   },
+   {
+    "phrase": "integration substitution",
+    "topic": "Calculus & Coordinate Geometry"
+   },
+   {
+    "phrase": "differential equations",
+    "topic": "Calculus & Coordinate Geometry"
+   },
+   {
+    "phrase": "lines",
+    "topic": "Calculus & Coordinate Geometry"
+   },
+   {
+    "phrase": "circles",
+    "topic": "Calculus & Coordinate Geometry"
+   },
+   {
+    "phrase": "Trigonometry & Vectors",
+    "topic": "Trigonometry & Vectors"
+   },
+   {
+    "phrase": "identities",
+    "topic": "Trigonometry & Vectors"
+   },
+   {
+    "phrase": "addition/double angle",
+    "topic": "Trigonometry & Vectors"
+   },
+   {
+    "phrase": "vector operations",
+    "topic": "Trigonometry & Vectors"
+   },
+   {
+    "phrase": "dot product",
+    "topic": "Trigonometry & Vectors"
+   },
+   {
+    "phrase": "Data Representation & Probability",
+    "topic": "Data Representation & Probability"
+   },
+   {
+    "phrase": "summary statistics",
+    "topic": "Data Representation & Probability"
+   },
+   {
+    "phrase": "counting",
+    "topic": "Data Representation & Probability"
+   },
+   {
+    "phrase": "probability rules",
+    "topic": "Data Representation & Probability"
+   },
+   {
+    "phrase": "conditional probability",
+    "topic": "Data Representation & Probability"
+   },
+   {
+    "phrase": "Bayes",
+    "topic": "Data Representation & Probability"
+   },
+   {
+    "phrase": "Distributions & Inference",
+    "topic": "Distributions & Inference"
+   },
+   {
+    "phrase": "discrete/continuous distributions",
+    "topic": "Distributions & Inference"
+   },
+   {
+    "phrase": "Normal",
+    "topic": "Distributions & Inference"
+   },
+   {
+    "phrase": "sampling distributions",
+    "topic": "Distributions & Inference"
+   },
+   {
+    "phrase": "hypothesis testing",
+    "topic": "Distributions & Inference"
+   }
+  ]
+ },
+ {
+  "subjectId": "al-physics",
+  "phrases": [
+   {
+    "phrase": "Physical Quantities and Measurement",
+    "topic": "Physical Quantities and Measurement"
+   },
+   {
+    "phrase": "SI units",
+    "topic": "Physical Quantities and Measurement"
+   },
+   {
+    "phrase": "homogeneity of equations",
+    "topic": "Physical Quantities and Measurement"
+   },
+   {
+    "phrase": "vectors",
+    "topic": "Physical Quantities and Measurement"
+   },
+   {
+    "phrase": "null methods",
+    "topic": "Physical Quantities and Measurement"
+   },
+   {
+    "phrase": "precision",
+    "topic": "Physical Quantities and Measurement"
+   },
+   {
+    "phrase": "accuracy",
+    "topic": "Physical Quantities and Measurement"
+   },
+   {
+    "phrase": "cathode ray oscilloscope",
+    "topic": "Physical Quantities and Measurement"
+   },
+   {
+    "phrase": "Mechanics",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "equations of motion",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "circular motion",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "moments",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "equilibrium",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "Newton's laws",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "momentum",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "collisions",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "energy",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "power",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "Oscillations and Waves",
+    "topic": "Oscillations and Waves"
+   },
+   {
+    "phrase": "simple harmonic motion",
+    "topic": "Oscillations and Waves"
+   },
+   {
+    "phrase": "damping",
+    "topic": "Oscillations and Waves"
+   },
+   {
+    "phrase": "resonance",
+    "topic": "Oscillations and Waves"
+   },
+   {
+    "phrase": "progressive waves",
+    "topic": "Oscillations and Waves"
+   },
+   {
+    "phrase": "Doppler effect",
+    "topic": "Oscillations and Waves"
+   },
+   {
+    "phrase": "stationary waves",
+    "topic": "Oscillations and Waves"
+   },
+   {
+    "phrase": "Thermal Physics and Materials",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "thermometers",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "first",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "second laws",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "specific",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "latent heat",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "thermal conduction",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "kinetic theory",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "pV = nRT",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "stress",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "strain",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "Young modulus",
+    "topic": "Thermal Physics and Materials"
+   },
+   {
+    "phrase": "Atomic and Nuclear Physics",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "I = nAve",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "semiconductors",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "diodes",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "transistors",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "logic gates",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "alpha scattering",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "radioactive decay law",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "half-life",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "binding energy",
+    "topic": "Atomic and Nuclear Physics"
+   },
+   {
+    "phrase": "Fields",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "gravitation",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "orbits",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "electric fields",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "potential",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "capacitors",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "time constant",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "magnetic flux density",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "forces on currents",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "moving charges",
+    "topic": "Fields"
+   },
+   {
+    "phrase": "Current Electricity",
+    "topic": "Current Electricity"
+   },
+   {
+    "phrase": "resistivity",
+    "topic": "Current Electricity"
+   },
+   {
+    "phrase": "internal resistance",
+    "topic": "Current Electricity"
+   },
+   {
+    "phrase": "Kirchhoff's laws",
+    "topic": "Current Electricity"
+   },
+   {
+    "phrase": "potential dividers",
+    "topic": "Current Electricity"
+   },
+   {
+    "phrase": "Wheatstone bridge",
+    "topic": "Current Electricity"
+   },
+   {
+    "phrase": "potentiometer",
+    "topic": "Current Electricity"
+   },
+   {
+    "phrase": "Wave Phenomena and Optics",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "superposition",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "interference",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "Young's double slit",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "diffraction grating",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "polarisation",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "electromagnetic spectrum",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "refraction",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "lenses",
+    "topic": "Wave Phenomena and Optics"
+   },
+   {
+    "phrase": "Electromagnetic Induction and A.C.",
+    "topic": "Electromagnetic Induction and A.C."
+   },
+   {
+    "phrase": "Faraday's",
+    "topic": "Electromagnetic Induction and A.C."
+   },
+   {
+    "phrase": "Lenz's laws",
+    "topic": "Electromagnetic Induction and A.C."
+   },
+   {
+    "phrase": "transformers",
+    "topic": "Electromagnetic Induction and A.C."
+   },
+   {
+    "phrase": "r.m.s. values",
+    "topic": "Electromagnetic Induction and A.C."
+   },
+   {
+    "phrase": "rectification",
+    "topic": "Electromagnetic Induction and A.C."
+   },
+   {
+    "phrase": "reactance",
+    "topic": "Electromagnetic Induction and A.C."
+   },
+   {
+    "phrase": "impedance",
+    "topic": "Electromagnetic Induction and A.C."
+   },
+   {
+    "phrase": "Quantum Physics",
+    "topic": "Quantum Physics"
+   },
+   {
+    "phrase": "photoelectric effect",
+    "topic": "Quantum Physics"
+   },
+   {
+    "phrase": "photons",
+    "topic": "Quantum Physics"
+   },
+   {
+    "phrase": "de Broglie wavelength",
+    "topic": "Quantum Physics"
+   },
+   {
+    "phrase": "energy levels",
+    "topic": "Quantum Physics"
+   },
+   {
+    "phrase": "line spectra",
+    "topic": "Quantum Physics"
+   },
+   {
+    "phrase": "uncertainty principle",
+    "topic": "Quantum Physics"
+   },
+   {
+    "phrase": "Options: Energy, Communication, Electronics, Medical Physics",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "energy resources",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "environment",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "radio",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "mobile phones",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "op-amps",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "transistor circuits",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "ultrasound",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "X-rays",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   },
+   {
+    "phrase": "scanners",
+    "topic": "Options: Energy, Communication, Electronics, Medical Physics"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-addmath",
+  "phrases": [
+   {
+    "phrase": "Circular Measure and Trigonometry",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "radians",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "arc length",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "sector area",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "ratios of any angle",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "graphs of sin",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "identities",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "sine",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "cosine rules",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "trigonometric equations",
+    "topic": "Circular Measure and Trigonometry"
+   },
+   {
+    "phrase": "Permutations, Combinations and the Binomial Theorem",
+    "topic": "Permutations, Combinations and the Binomial Theorem"
+   },
+   {
+    "phrase": "arrangements",
+    "topic": "Permutations, Combinations and the Binomial Theorem"
+   },
+   {
+    "phrase": "selections",
+    "topic": "Permutations, Combinations and the Binomial Theorem"
+   },
+   {
+    "phrase": "Pascal's triangle",
+    "topic": "Permutations, Combinations and the Binomial Theorem"
+   },
+   {
+    "phrase": "ⁿ expansion",
+    "topic": "Permutations, Combinations and the Binomial Theorem"
+   },
+   {
+    "phrase": "general term",
+    "topic": "Permutations, Combinations and the Binomial Theorem"
+   },
+   {
+    "phrase": "Sequences",
+    "topic": "Sequences"
+   },
+   {
+    "phrase": "arithmetic",
+    "topic": "Sequences"
+   },
+   {
+    "phrase": "geometric sequences",
+    "topic": "Sequences"
+   },
+   {
+    "phrase": "Σ notation",
+    "topic": "Sequences"
+   },
+   {
+    "phrase": "sums",
+    "topic": "Sequences"
+   },
+   {
+    "phrase": "means",
+    "topic": "Sequences"
+   },
+   {
+    "phrase": "sum to infinity",
+    "topic": "Sequences"
+   },
+   {
+    "phrase": "Coordinate Geometry and Vectors",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "distance",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "midpoint",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "equation of a line",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "parallel",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "perpendicular lines",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "angle between lines",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "vectors",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "unit vectors i",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "position vectors",
+    "topic": "Coordinate Geometry and Vectors"
+   },
+   {
+    "phrase": "Linear Programming",
+    "topic": "Linear Programming"
+   },
+   {
+    "phrase": "inequalities in two variables",
+    "topic": "Linear Programming"
+   },
+   {
+    "phrase": "feasible region",
+    "topic": "Linear Programming"
+   },
+   {
+    "phrase": "objective function",
+    "topic": "Linear Programming"
+   },
+   {
+    "phrase": "maximum",
+    "topic": "Linear Programming"
+   },
+   {
+    "phrase": "minimum",
+    "topic": "Linear Programming"
+   },
+   {
+    "phrase": "Matrices, Transformations and Groups",
+    "topic": "Matrices, Transformations and Groups"
+   },
+   {
+    "phrase": "2 by 2 transformation matrices",
+    "topic": "Matrices, Transformations and Groups"
+   },
+   {
+    "phrase": "combined transformations",
+    "topic": "Matrices, Transformations and Groups"
+   },
+   {
+    "phrase": "invariant points",
+    "topic": "Matrices, Transformations and Groups"
+   },
+   {
+    "phrase": "lines",
+    "topic": "Matrices, Transformations and Groups"
+   },
+   {
+    "phrase": "binary operations",
+    "topic": "Matrices, Transformations and Groups"
+   },
+   {
+    "phrase": "groups",
+    "topic": "Matrices, Transformations and Groups"
+   },
+   {
+    "phrase": "subgroups",
+    "topic": "Matrices, Transformations and Groups"
+   },
+   {
+    "phrase": "Polynomials, Indices, Logarithms and Surds",
+    "topic": "Polynomials, Indices, Logarithms and Surds"
+   },
+   {
+    "phrase": "remainder",
+    "topic": "Polynomials, Indices, Logarithms and Surds"
+   },
+   {
+    "phrase": "factor theorems",
+    "topic": "Polynomials, Indices, Logarithms and Surds"
+   },
+   {
+    "phrase": "cubic equations",
+    "topic": "Polynomials, Indices, Logarithms and Surds"
+   },
+   {
+    "phrase": "laws of logarithms",
+    "topic": "Polynomials, Indices, Logarithms and Surds"
+   },
+   {
+    "phrase": "change of base",
+    "topic": "Polynomials, Indices, Logarithms and Surds"
+   },
+   {
+    "phrase": "surds",
+    "topic": "Polynomials, Indices, Logarithms and Surds"
+   },
+   {
+    "phrase": "absolute value inequalities",
+    "topic": "Polynomials, Indices, Logarithms and Surds"
+   },
+   {
+    "phrase": "Quadratic Functions",
+    "topic": "Quadratic Functions"
+   },
+   {
+    "phrase": "graphs of quadratics",
+    "topic": "Quadratic Functions"
+   },
+   {
+    "phrase": "completing the square",
+    "topic": "Quadratic Functions"
+   },
+   {
+    "phrase": "product of roots",
+    "topic": "Quadratic Functions"
+   },
+   {
+    "phrase": "Differentiation and Integration",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "first principles",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "product",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "quotient",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "chain rules",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "tangents",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "normals",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "stationary points",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "integration of powers of x",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "definite integrals",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "area under a curve",
+    "topic": "Differentiation and Integration"
+   },
+   {
+    "phrase": "Mechanics",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "kinematics with calculus",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "relative velocity",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "Newton's laws",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "connected particles",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "momentum",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "impulse",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "forces",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "moments",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "friction",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "equilibrium",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "energy",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "power",
+    "topic": "Mechanics"
+   },
+   {
+    "phrase": "Statistics and Probability",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "grouped data",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "ogives",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "mean",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "median",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "mode",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "index numbers",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "quartiles",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "variance",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "standard deviation",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "probability rules",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "conditional probability",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "binomial distribution",
+    "topic": "Statistics and Probability"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-bio",
+  "phrases": [
+   {
+    "phrase": "Living Organisms, Cell Structure & Organisation",
+    "topic": "Living Organisms, Cell Structure & Organisation"
+   },
+   {
+    "phrase": "cell ultrastructure",
+    "topic": "Living Organisms, Cell Structure & Organisation"
+   },
+   {
+    "phrase": "nomenclature",
+    "topic": "Living Organisms, Cell Structure & Organisation"
+   },
+   {
+    "phrase": "diffusion",
+    "topic": "Living Organisms, Cell Structure & Organisation"
+   },
+   {
+    "phrase": "osmosis",
+    "topic": "Living Organisms, Cell Structure & Organisation"
+   },
+   {
+    "phrase": "active transport",
+    "topic": "Living Organisms, Cell Structure & Organisation"
+   },
+   {
+    "phrase": "Plant Nutrition & Transport",
+    "topic": "Plant Nutrition & Transport"
+   },
+   {
+    "phrase": "photosynthesis",
+    "topic": "Plant Nutrition & Transport"
+   },
+   {
+    "phrase": "leaf anatomy",
+    "topic": "Plant Nutrition & Transport"
+   },
+   {
+    "phrase": "mineral nutrition",
+    "topic": "Plant Nutrition & Transport"
+   },
+   {
+    "phrase": "xylem/phloem",
+    "topic": "Plant Nutrition & Transport"
+   },
+   {
+    "phrase": "transpiration",
+    "topic": "Plant Nutrition & Transport"
+   },
+   {
+    "phrase": "Animal Nutrition, Respiration & Circulation",
+    "topic": "Animal Nutrition, Respiration & Circulation"
+   },
+   {
+    "phrase": "digestion",
+    "topic": "Animal Nutrition, Respiration & Circulation"
+   },
+   {
+    "phrase": "breathing",
+    "topic": "Animal Nutrition, Respiration & Circulation"
+   },
+   {
+    "phrase": "respiration",
+    "topic": "Animal Nutrition, Respiration & Circulation"
+   },
+   {
+    "phrase": "heart",
+    "topic": "Animal Nutrition, Respiration & Circulation"
+   },
+   {
+    "phrase": "blood",
+    "topic": "Animal Nutrition, Respiration & Circulation"
+   },
+   {
+    "phrase": "Excretion, Homeostasis & Coordination",
+    "topic": "Excretion, Homeostasis & Coordination"
+   },
+   {
+    "phrase": "kidney",
+    "topic": "Excretion, Homeostasis & Coordination"
+   },
+   {
+    "phrase": "thermoregulation",
+    "topic": "Excretion, Homeostasis & Coordination"
+   },
+   {
+    "phrase": "nervous system",
+    "topic": "Excretion, Homeostasis & Coordination"
+   },
+   {
+    "phrase": "eye/ear",
+    "topic": "Excretion, Homeostasis & Coordination"
+   },
+   {
+    "phrase": "hormones",
+    "topic": "Excretion, Homeostasis & Coordination"
+   },
+   {
+    "phrase": "Reproduction, Genetics & Ecology",
+    "topic": "Reproduction, Genetics & Ecology"
+   },
+   {
+    "phrase": "reproduction",
+    "topic": "Reproduction, Genetics & Ecology"
+   },
+   {
+    "phrase": "Mendelian genetics",
+    "topic": "Reproduction, Genetics & Ecology"
+   },
+   {
+    "phrase": "ecosystems",
+    "topic": "Reproduction, Genetics & Ecology"
+   },
+   {
+    "phrase": "food webs",
+    "topic": "Reproduction, Genetics & Ecology"
+   },
+   {
+    "phrase": "cycles",
+    "topic": "Reproduction, Genetics & Ecology"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-chem",
+  "phrases": [
+   {
+    "phrase": "Atoms, the Periodic Table and Bonding (Form 3)",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "subatomic particles",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "isotopes",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "relative atomic mass",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "electronic configuration",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "groups",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "periods",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "ionic",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "covalent",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "metallic bonding",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "giant",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "molecular structures",
+    "topic": "Atoms, the Periodic Table and Bonding (Form 3)"
+   },
+   {
+    "phrase": "Acids, Alkalis and Indicators (Form 3)",
+    "topic": "Acids, Alkalis and Indicators (Form 3)"
+   },
+   {
+    "phrase": "indicators",
+    "topic": "Acids, Alkalis and Indicators (Form 3)"
+   },
+   {
+    "phrase": "strong",
+    "topic": "Acids, Alkalis and Indicators (Form 3)"
+   },
+   {
+    "phrase": "weak acids",
+    "topic": "Acids, Alkalis and Indicators (Form 3)"
+   },
+   {
+    "phrase": "neutralisation",
+    "topic": "Acids, Alkalis and Indicators (Form 3)"
+   },
+   {
+    "phrase": "reactions of acids",
+    "topic": "Acids, Alkalis and Indicators (Form 3)"
+   },
+   {
+    "phrase": "acidic",
+    "topic": "Acids, Alkalis and Indicators (Form 3)"
+   },
+   {
+    "phrase": "amphoteric oxides",
+    "topic": "Acids, Alkalis and Indicators (Form 3)"
+   },
+   {
+    "phrase": "Non-metals (Form 3)",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "halogens",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "oxygen",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "sulphur",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "nitrogen",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "ammonia",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "nitric acid",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "phosphorus",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "carbon",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "oxides",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "hydrogen",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "preparation",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "tests",
+    "topic": "Non-metals (Form 3)"
+   },
+   {
+    "phrase": "Moles, Formulae and Equations (Form 4)",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "mole",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "Avogadro constant",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "empirical",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "molecular formulae",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "balancing equations",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "limiting reagents",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "percentage yield",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "gas volumes",
+    "topic": "Moles, Formulae and Equations (Form 4)"
+   },
+   {
+    "phrase": "Electrochemistry and Redox (Form 4)",
+    "topic": "Electrochemistry and Redox (Form 4)"
+   },
+   {
+    "phrase": "electrolysis of molten",
+    "topic": "Electrochemistry and Redox (Form 4)"
+   },
+   {
+    "phrase": "aqueous electrolytes",
+    "topic": "Electrochemistry and Redox (Form 4)"
+   },
+   {
+    "phrase": "preferential discharge",
+    "topic": "Electrochemistry and Redox (Form 4)"
+   },
+   {
+    "phrase": "Faraday's laws",
+    "topic": "Electrochemistry and Redox (Form 4)"
+   },
+   {
+    "phrase": "electrochemical series",
+    "topic": "Electrochemistry and Redox (Form 4)"
+   },
+   {
+    "phrase": "oxidising",
+    "topic": "Electrochemistry and Redox (Form 4)"
+   },
+   {
+    "phrase": "reducing agents",
+    "topic": "Electrochemistry and Redox (Form 4)"
+   },
+   {
+    "phrase": "Solutions and Titration (Form 4)",
+    "topic": "Solutions and Titration (Form 4)"
+   },
+   {
+    "phrase": "standard solutions",
+    "topic": "Solutions and Titration (Form 4)"
+   },
+   {
+    "phrase": "concentration in mol dm⁻³",
+    "topic": "Solutions and Titration (Form 4)"
+   },
+   {
+    "phrase": "acid-base titration calculations",
+    "topic": "Solutions and Titration (Form 4)"
+   },
+   {
+    "phrase": "Metals and Salts (Form 4)",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "alkali",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "alkaline earth metals",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "hard water",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "iron",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "copper",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "identification of cations",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "anions",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "preparing salts",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "solubility curves",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "action of heat on salts",
+    "topic": "Metals and Salts (Form 4)"
+   },
+   {
+    "phrase": "Organic Chemistry (Form 4)",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "homologous series",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "crude oil",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "cracking",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "alkanes",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "alkenes",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "alcohols",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "carboxylic acids",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "esters",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "polymerisation",
+    "topic": "Organic Chemistry (Form 4)"
+   },
+   {
+    "phrase": "Gases and Energetics (Form 5)",
+    "topic": "Gases and Energetics (Form 5)"
+   },
+   {
+    "phrase": "kinetic theory",
+    "topic": "Gases and Energetics (Form 5)"
+   },
+   {
+    "phrase": "gas laws",
+    "topic": "Gases and Energetics (Form 5)"
+   },
+   {
+    "phrase": "exothermic",
+    "topic": "Gases and Energetics (Form 5)"
+   },
+   {
+    "phrase": "endothermic reactions",
+    "topic": "Gases and Energetics (Form 5)"
+   },
+   {
+    "phrase": "heats of combustion",
+    "topic": "Gases and Energetics (Form 5)"
+   },
+   {
+    "phrase": "Hess's law",
+    "topic": "Gases and Energetics (Form 5)"
+   },
+   {
+    "phrase": "Rates of Reaction and Equilibrium (Form 5)",
+    "topic": "Rates of Reaction and Equilibrium (Form 5)"
+   },
+   {
+    "phrase": "surface area",
+    "topic": "Rates of Reaction and Equilibrium (Form 5)"
+   },
+   {
+    "phrase": "concentration",
+    "topic": "Rates of Reaction and Equilibrium (Form 5)"
+   },
+   {
+    "phrase": "temperature",
+    "topic": "Rates of Reaction and Equilibrium (Form 5)"
+   },
+   {
+    "phrase": "catalysts",
+    "topic": "Rates of Reaction and Equilibrium (Form 5)"
+   },
+   {
+    "phrase": "reversible reactions",
+    "topic": "Rates of Reaction and Equilibrium (Form 5)"
+   },
+   {
+    "phrase": "Haber",
+    "topic": "Rates of Reaction and Equilibrium (Form 5)"
+   },
+   {
+    "phrase": "Contact processes",
+    "topic": "Rates of Reaction and Equilibrium (Form 5)"
+   },
+   {
+    "phrase": "Chemistry in Society (Form 5)",
+    "topic": "Chemistry in Society (Form 5)"
+   },
+   {
+    "phrase": "extraction of aluminium",
+    "topic": "Chemistry in Society (Form 5)"
+   },
+   {
+    "phrase": "titanium",
+    "topic": "Chemistry in Society (Form 5)"
+   },
+   {
+    "phrase": "industrial chemicals",
+    "topic": "Chemistry in Society (Form 5)"
+   },
+   {
+    "phrase": "soap",
+    "topic": "Chemistry in Society (Form 5)"
+   },
+   {
+    "phrase": "fertilisers",
+    "topic": "Chemistry in Society (Form 5)"
+   },
+   {
+    "phrase": "polymers",
+    "topic": "Chemistry in Society (Form 5)"
+   },
+   {
+    "phrase": "environmental effects",
+    "topic": "Chemistry in Society (Form 5)"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-commerce",
+  "phrases": [
+   {
+    "phrase": "Commerce and Production",
+    "topic": "Commerce and Production"
+   },
+   {
+    "phrase": "role",
+    "topic": "Commerce and Production"
+   },
+   {
+    "phrase": "classification of commerce",
+    "topic": "Commerce and Production"
+   },
+   {
+    "phrase": "production",
+    "topic": "Commerce and Production"
+   },
+   {
+    "phrase": "factors of production",
+    "topic": "Commerce and Production"
+   },
+   {
+    "phrase": "division of labour",
+    "topic": "Commerce and Production"
+   },
+   {
+    "phrase": "specialisation",
+    "topic": "Commerce and Production"
+   },
+   {
+    "phrase": "The Enterprise",
+    "topic": "The Enterprise"
+   },
+   {
+    "phrase": "types of enterprise",
+    "topic": "The Enterprise"
+   },
+   {
+    "phrase": "departments",
+    "topic": "The Enterprise"
+   },
+   {
+    "phrase": "operating cycle",
+    "topic": "The Enterprise"
+   },
+   {
+    "phrase": "economic",
+    "topic": "The Enterprise"
+   },
+   {
+    "phrase": "social roles",
+    "topic": "The Enterprise"
+   },
+   {
+    "phrase": "support for SMEs",
+    "topic": "The Enterprise"
+   },
+   {
+    "phrase": "Business Ownership",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "sole trader",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "partnership",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "limited companies",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "public corporations",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "co-operatives",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "capital",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "sources of finance",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "privatisation",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "multinationals",
+    "topic": "Business Ownership"
+   },
+   {
+    "phrase": "Buying and Selling",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "sales contract",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "credit sales",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "hire purchase",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "enquiry",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "quotation",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "order",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "invoice",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "credit",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "debit notes",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "delivery terms",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "documents of payment",
+    "topic": "Buying and Selling"
+   },
+   {
+    "phrase": "Intermediaries of Trade",
+    "topic": "Intermediaries of Trade"
+   },
+   {
+    "phrase": "wholesalers",
+    "topic": "Intermediaries of Trade"
+   },
+   {
+    "phrase": "retailers",
+    "topic": "Intermediaries of Trade"
+   },
+   {
+    "phrase": "forms of retail organisation",
+    "topic": "Intermediaries of Trade"
+   },
+   {
+    "phrase": "distribution channels",
+    "topic": "Intermediaries of Trade"
+   },
+   {
+    "phrase": "agents",
+    "topic": "Intermediaries of Trade"
+   },
+   {
+    "phrase": "warehousing",
+    "topic": "Intermediaries of Trade"
+   },
+   {
+    "phrase": "Post and Telecommunications",
+    "topic": "Post and Telecommunications"
+   },
+   {
+    "phrase": "post office services",
+    "topic": "Post and Telecommunications"
+   },
+   {
+    "phrase": "telephone",
+    "topic": "Post and Telecommunications"
+   },
+   {
+    "phrase": "mobile phone companies",
+    "topic": "Post and Telecommunications"
+   },
+   {
+    "phrase": "recent developments",
+    "topic": "Post and Telecommunications"
+   },
+   {
+    "phrase": "Transport",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "road",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "rail",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "inland waterways",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "pipeline",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "air transport",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "choice of transport",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "bill of lading",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "charter party",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "containerisation",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "ports",
+    "topic": "Transport"
+   },
+   {
+    "phrase": "Banking",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "central bank",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "commercial",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "merchant",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "development banks",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "accounts",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "cheques",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "loans",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "overdrafts",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "clearing",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "microfinance",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "money transfer",
+    "topic": "Banking"
+   },
+   {
+    "phrase": "Business Performance",
+    "topic": "Business Performance"
+   },
+   {
+    "phrase": "turnover",
+    "topic": "Business Performance"
+   },
+   {
+    "phrase": "rate of turnover",
+    "topic": "Business Performance"
+   },
+   {
+    "phrase": "gross",
+    "topic": "Business Performance"
+   },
+   {
+    "phrase": "net profit",
+    "topic": "Business Performance"
+   },
+   {
+    "phrase": "balance sheet",
+    "topic": "Business Performance"
+   },
+   {
+    "phrase": "return on capital",
+    "topic": "Business Performance"
+   },
+   {
+    "phrase": "Marketing Communication",
+    "topic": "Marketing Communication"
+   },
+   {
+    "phrase": "advertising",
+    "topic": "Marketing Communication"
+   },
+   {
+    "phrase": "sales promotion",
+    "topic": "Marketing Communication"
+   },
+   {
+    "phrase": "public relations",
+    "topic": "Marketing Communication"
+   },
+   {
+    "phrase": "personal selling",
+    "topic": "Marketing Communication"
+   },
+   {
+    "phrase": "Consumer Protection",
+    "topic": "Consumer Protection"
+   },
+   {
+    "phrase": "price",
+    "topic": "Consumer Protection"
+   },
+   {
+    "phrase": "quality control",
+    "topic": "Consumer Protection"
+   },
+   {
+    "phrase": "protection by law",
+    "topic": "Consumer Protection"
+   },
+   {
+    "phrase": "government",
+    "topic": "Consumer Protection"
+   },
+   {
+    "phrase": "agencies",
+    "topic": "Consumer Protection"
+   },
+   {
+    "phrase": "Insurance",
+    "topic": "Insurance"
+   },
+   {
+    "phrase": "insurance contracts",
+    "topic": "Insurance"
+   },
+   {
+    "phrase": "insurable risks",
+    "topic": "Insurance"
+   },
+   {
+    "phrase": "premium",
+    "topic": "Insurance"
+   },
+   {
+    "phrase": "principles of insurance",
+    "topic": "Insurance"
+   },
+   {
+    "phrase": "life assurance",
+    "topic": "Insurance"
+   },
+   {
+    "phrase": "reinsurance",
+    "topic": "Insurance"
+   },
+   {
+    "phrase": "types of policy",
+    "topic": "Insurance"
+   },
+   {
+    "phrase": "International Trade",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "reasons",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "benefits",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "imports",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "exports",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "terms of trade",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "balance of payments",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "documents",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "Incoterms",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "payment methods",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "trade associations",
+    "topic": "International Trade"
+   },
+   {
+    "phrase": "chambers of commerce",
+    "topic": "International Trade"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-cs",
+  "phrases": [
+   {
+    "phrase": "Operating System and Networks (Form 3)",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "network types",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "topologies",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "client-server",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "peer to peer",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "IP addressing",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "network equipment",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "Internet",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "ISPs",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "search engines",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "social networks",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "role of the operating system",
+    "topic": "Operating System and Networks (Form 3)"
+   },
+   {
+    "phrase": "Application Packages and Algorithm Concepts (Form 3)",
+    "topic": "Application Packages and Algorithm Concepts (Form 3)"
+   },
+   {
+    "phrase": "word processing",
+    "topic": "Application Packages and Algorithm Concepts (Form 3)"
+   },
+   {
+    "phrase": "mail merge",
+    "topic": "Application Packages and Algorithm Concepts (Form 3)"
+   },
+   {
+    "phrase": "spreadsheets",
+    "topic": "Application Packages and Algorithm Concepts (Form 3)"
+   },
+   {
+    "phrase": "presentations",
+    "topic": "Application Packages and Algorithm Concepts (Form 3)"
+   },
+   {
+    "phrase": "databases",
+    "topic": "Application Packages and Algorithm Concepts (Form 3)"
+   },
+   {
+    "phrase": "algorithm characteristics",
+    "topic": "Application Packages and Algorithm Concepts (Form 3)"
+   },
+   {
+    "phrase": "dry run",
+    "topic": "Application Packages and Algorithm Concepts (Form 3)"
+   },
+   {
+    "phrase": "Hardware Systems and System Maintenance (Form 4)",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "input",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "output devices",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "memory",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "processor",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "machine cycle",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "motherboard",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "application software",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "logic gates",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "viruses",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "antivirus",
+    "topic": "Hardware Systems and System Maintenance (Form 4)"
+   },
+   {
+    "phrase": "Number Systems and Software Development Tools (Form 4)",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "data",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "information",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "number bases",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "conversion",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "binary arithmetic",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "ASCII",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "units of measurement",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "file formats",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "data types",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "programming languages",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "paradigms",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "control structures",
+    "topic": "Number Systems and Software Development Tools (Form 4)"
+   },
+   {
+    "phrase": "Information Systems and Data Resource Management (Form 5)",
+    "topic": "Information Systems and Data Resource Management (Form 5)"
+   },
+   {
+    "phrase": "types of information system",
+    "topic": "Information Systems and Data Resource Management (Form 5)"
+   },
+   {
+    "phrase": "system development life cycle",
+    "topic": "Information Systems and Data Resource Management (Form 5)"
+   },
+   {
+    "phrase": "feasibility study",
+    "topic": "Information Systems and Data Resource Management (Form 5)"
+   },
+   {
+    "phrase": "data capture",
+    "topic": "Information Systems and Data Resource Management (Form 5)"
+   },
+   {
+    "phrase": "validation",
+    "topic": "Information Systems and Data Resource Management (Form 5)"
+   },
+   {
+    "phrase": "implementation methods",
+    "topic": "Information Systems and Data Resource Management (Form 5)"
+   },
+   {
+    "phrase": "documentation",
+    "topic": "Information Systems and Data Resource Management (Form 5)"
+   },
+   {
+    "phrase": "Technology and Society, People and Computer Systems (Form 5)",
+    "topic": "Technology and Society, People and Computer Systems (Form 5)"
+   },
+   {
+    "phrase": "effects of computers on health",
+    "topic": "Technology and Society, People and Computer Systems (Form 5)"
+   },
+   {
+    "phrase": "society",
+    "topic": "Technology and Society, People and Computer Systems (Form 5)"
+   },
+   {
+    "phrase": "computer crime",
+    "topic": "Technology and Society, People and Computer Systems (Form 5)"
+   },
+   {
+    "phrase": "malware",
+    "topic": "Technology and Society, People and Computer Systems (Form 5)"
+   },
+   {
+    "phrase": "privacy",
+    "topic": "Technology and Society, People and Computer Systems (Form 5)"
+   },
+   {
+    "phrase": "ethics",
+    "topic": "Technology and Society, People and Computer Systems (Form 5)"
+   },
+   {
+    "phrase": "project management",
+    "topic": "Technology and Society, People and Computer Systems (Form 5)"
+   },
+   {
+    "phrase": "Software Development and Projects (Form 5)",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "algorithms",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "pseudocode",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "complexity",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "simple code",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "JavaScript",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "multimedia",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "web publishing",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "graphics",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "minor projects",
+    "topic": "Software Development and Projects (Form 5)"
+   },
+   {
+    "phrase": "reports",
+    "topic": "Software Development and Projects (Form 5)"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-food",
+  "phrases": [
+   {
+    "phrase": "Food, Nutrition and Health",
+    "topic": "Food, Nutrition and Health"
+   },
+   {
+    "phrase": "health",
+    "topic": "Food, Nutrition and Health"
+   },
+   {
+    "phrase": "well-being",
+    "topic": "Food, Nutrition and Health"
+   },
+   {
+    "phrase": "malnutrition",
+    "topic": "Food, Nutrition and Health"
+   },
+   {
+    "phrase": "balanced diet",
+    "topic": "Food, Nutrition and Health"
+   },
+   {
+    "phrase": "functions of food",
+    "topic": "Food, Nutrition and Health"
+   },
+   {
+    "phrase": "dietary guidelines",
+    "topic": "Food, Nutrition and Health"
+   },
+   {
+    "phrase": "careers",
+    "topic": "Food, Nutrition and Health"
+   },
+   {
+    "phrase": "Nutrients",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "carbohydrates",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "fats",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "oils",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "proteins",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "vitamins",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "minerals",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "water",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "energy value",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "deficiency diseases such as kwashiorkor",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "marasmus",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "rickets",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "night blindness",
+    "topic": "Nutrients"
+   },
+   {
+    "phrase": "Study of Foods",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "composition",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "nutritive value of foods",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "production",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "processing of cereals",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "meat",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "fish",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "eggs",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "milk",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "fruits",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "vegetables",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "additives",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "labelling",
+    "topic": "Study of Foods"
+   },
+   {
+    "phrase": "Food Choices and Meal Planning",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "meals for babies",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "adolescents",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "pregnant women",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "elderly",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "vegetarians",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "invalids",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "special occasions",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "packed meals",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "portions",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "budgeting",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "fibre",
+    "topic": "Food Choices and Meal Planning"
+   },
+   {
+    "phrase": "Digestion and Absorption",
+    "topic": "Digestion and Absorption"
+   },
+   {
+    "phrase": "digestive system",
+    "topic": "Digestion and Absorption"
+   },
+   {
+    "phrase": "enzymes",
+    "topic": "Digestion and Absorption"
+   },
+   {
+    "phrase": "actions",
+    "topic": "Digestion and Absorption"
+   },
+   {
+    "phrase": "absorption",
+    "topic": "Digestion and Absorption"
+   },
+   {
+    "phrase": "Hygiene, Food Safety and Spoilage",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "personal",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "kitchen hygiene",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "safe storage",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "natural decay",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "bacteria",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "moulds",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "yeasts",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "food poisoning",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "conditions for bacterial growth",
+    "topic": "Hygiene, Food Safety and Spoilage"
+   },
+   {
+    "phrase": "Food Preservation",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "aims",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "principles",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "heat",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "drying",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "removing air",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "cold",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "chemicals",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "left-over cookery",
+    "topic": "Food Preservation"
+   },
+   {
+    "phrase": "The Kitchen and its Equipment",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "kitchen planning",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "labour-saving equipment",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "refrigerator",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "freezer",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "pressure cooker",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "microwave",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "vacuum flask",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "kitchen safety",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "first aid",
+    "topic": "The Kitchen and its Equipment"
+   },
+   {
+    "phrase": "Food Preparation and Food Science",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "cooking methods",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "effects of cooking",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "browning",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "caramelisation",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "gelatinisation",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "coagulation",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "heat transfer",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "raising agents",
+    "topic": "Food Preparation and Food Science"
+   },
+   {
+    "phrase": "Entertaining",
+    "topic": "Entertaining"
+   },
+   {
+    "phrase": "host",
+    "topic": "Entertaining"
+   },
+   {
+    "phrase": "hostess",
+    "topic": "Entertaining"
+   },
+   {
+    "phrase": "table manners",
+    "topic": "Entertaining"
+   },
+   {
+    "phrase": "setting",
+    "topic": "Entertaining"
+   },
+   {
+    "phrase": "formal",
+    "topic": "Entertaining"
+   },
+   {
+    "phrase": "informal service",
+    "topic": "Entertaining"
+   },
+   {
+    "phrase": "waiting at table",
+    "topic": "Entertaining"
+   },
+   {
+    "phrase": "invitations",
+    "topic": "Entertaining"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-geo",
+  "phrases": [
+   {
+    "phrase": "Map Reading and Interpretation",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "map skills",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "marginal information",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "conventional signs",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "grid references",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "directions",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "bearings",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "scale",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "relief",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "drainage",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "land use",
+    "topic": "Map Reading and Interpretation"
+   },
+   {
+    "phrase": "Physical Geography",
+    "topic": "Physical Geography"
+   },
+   {
+    "phrase": "earth in the solar system",
+    "topic": "Physical Geography"
+   },
+   {
+    "phrase": "hydrology",
+    "topic": "Physical Geography"
+   },
+   {
+    "phrase": "meteorology",
+    "topic": "Physical Geography"
+   },
+   {
+    "phrase": "climatology",
+    "topic": "Physical Geography"
+   },
+   {
+    "phrase": "weather elements",
+    "topic": "Physical Geography"
+   },
+   {
+    "phrase": "climate",
+    "topic": "Physical Geography"
+   },
+   {
+    "phrase": "Human Geography",
+    "topic": "Human Geography"
+   },
+   {
+    "phrase": "population",
+    "topic": "Human Geography"
+   },
+   {
+    "phrase": "settlement",
+    "topic": "Human Geography"
+   },
+   {
+    "phrase": "economic activities",
+    "topic": "Human Geography"
+   },
+   {
+    "phrase": "with examples from less",
+    "topic": "Human Geography"
+   },
+   {
+    "phrase": "more industrialised countries",
+    "topic": "Human Geography"
+   },
+   {
+    "phrase": "The Geography of Cameroon",
+    "topic": "The Geography of Cameroon"
+   },
+   {
+    "phrase": "human",
+    "topic": "The Geography of Cameroon"
+   },
+   {
+    "phrase": "physical geography of Cameroon",
+    "topic": "The Geography of Cameroon"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-math",
+  "phrases": [
+   {
+    "phrase": "Numbers",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "number sets",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "number bases",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "fractions",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "decimals",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "approximation",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "standard form",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "money",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "percentages",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "interest",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "profit",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "loss",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "ratio",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "rates",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "scales",
+    "topic": "Numbers"
+   },
+   {
+    "phrase": "Sets and Logic",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "set notation",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "Venn diagrams",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "subsets",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "power sets",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "truth tables",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "conditional",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "converse",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "contrapositive",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "De Morgan's laws",
+    "topic": "Sets and Logic"
+   },
+   {
+    "phrase": "Functions",
+    "topic": "Functions"
+   },
+   {
+    "phrase": "relations",
+    "topic": "Functions"
+   },
+   {
+    "phrase": "arrow diagrams",
+    "topic": "Functions"
+   },
+   {
+    "phrase": "Cartesian products",
+    "topic": "Functions"
+   },
+   {
+    "phrase": "domain",
+    "topic": "Functions"
+   },
+   {
+    "phrase": "range",
+    "topic": "Functions"
+   },
+   {
+    "phrase": "composite",
+    "topic": "Functions"
+   },
+   {
+    "phrase": "inverse functions",
+    "topic": "Functions"
+   },
+   {
+    "phrase": "Euclidean Geometry",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "angles",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "triangles",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "quadrilaterals",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "polygons",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "solids",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "nets",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "similarity",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "congruency",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "symmetry",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "circle theorems",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "constructions",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "loci",
+    "topic": "Euclidean Geometry"
+   },
+   {
+    "phrase": "Mensuration",
+    "topic": "Mensuration"
+   },
+   {
+    "phrase": "perimeter",
+    "topic": "Mensuration"
+   },
+   {
+    "phrase": "area of plane figures",
+    "topic": "Mensuration"
+   },
+   {
+    "phrase": "arcs",
+    "topic": "Mensuration"
+   },
+   {
+    "phrase": "sectors",
+    "topic": "Mensuration"
+   },
+   {
+    "phrase": "segments",
+    "topic": "Mensuration"
+   },
+   {
+    "phrase": "surface area",
+    "topic": "Mensuration"
+   },
+   {
+    "phrase": "volume of solids",
+    "topic": "Mensuration"
+   },
+   {
+    "phrase": "Coordinate Geometry and Graphs",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "midpoint",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "length",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "gradient",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "y = mx + c",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "parallel",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "perpendicular lines",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "drawing",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "reading graphs",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "graphical solution of equations",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "travel graphs",
+    "topic": "Coordinate Geometry and Graphs"
+   },
+   {
+    "phrase": "Algebra and Networks",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "expansion",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "factorization",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "change of subject",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "linear",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "simultaneous",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "quadratic equations",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "factor",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "remainder theorems",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "inequalities",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "indices",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "sequences",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "progressions",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "variation",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "networks",
+    "topic": "Algebra and Networks"
+   },
+   {
+    "phrase": "Trigonometry",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "Pythagoras' theorem",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "sine",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "cosine",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "tangent",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "special angles",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "elevation",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "depression",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "bearings",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "3-D problems",
+    "topic": "Trigonometry"
+   },
+   {
+    "phrase": "Vectors",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "column vectors",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "magnitude",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "direction",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "addition",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "scalar multiples",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "parallel vectors",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "position vectors",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "vector geometry",
+    "topic": "Vectors"
+   },
+   {
+    "phrase": "Matrices and Transformations",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "matrix operations",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "determinant",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "solving simultaneous equations",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "translation",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "reflection",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "rotation",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "enlargement",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "shear",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "stretch",
+    "topic": "Matrices and Transformations"
+   },
+   {
+    "phrase": "Statistics and Probability",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "data display",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "mean",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "median",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "mode",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "grouped data",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "quartiles",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "cumulative frequency",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "probability of single",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "combined events",
+    "topic": "Statistics and Probability"
+   },
+   {
+    "phrase": "tree diagrams",
+    "topic": "Statistics and Probability"
+   }
+  ]
+ },
+ {
+  "subjectId": "ol-physics",
+  "phrases": [
+   {
+    "phrase": "Forces",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "vectors",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "scalars",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "types of force",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "weight",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "mass",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "free-body diagrams",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "Newton's laws",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "moments",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "couples",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "equilibrium",
+    "topic": "Forces"
+   },
+   {
+    "phrase": "Motion",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "speed",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "velocity",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "acceleration",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "equations of motion",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "distance-time",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "velocity-time graphs",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "measuring g",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "momentum",
+    "topic": "Motion"
+   },
+   {
+    "phrase": "Energy, Work, Machines and Power",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "sources of energy",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "conservation of energy",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "levers",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "pulleys",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "inclined planes",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "mechanical advantage",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "velocity ratio",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "efficiency",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "power",
+    "topic": "Energy, Work, Machines and Power"
+   },
+   {
+    "phrase": "Properties of Matter",
+    "topic": "Properties of Matter"
+   },
+   {
+    "phrase": "density",
+    "topic": "Properties of Matter"
+   },
+   {
+    "phrase": "pressure in solids",
+    "topic": "Properties of Matter"
+   },
+   {
+    "phrase": "liquids",
+    "topic": "Properties of Matter"
+   },
+   {
+    "phrase": "gases",
+    "topic": "Properties of Matter"
+   },
+   {
+    "phrase": "atmospheric pressure",
+    "topic": "Properties of Matter"
+   },
+   {
+    "phrase": "p = hρg",
+    "topic": "Properties of Matter"
+   },
+   {
+    "phrase": "Hooke's law",
+    "topic": "Properties of Matter"
+   },
+   {
+    "phrase": "Temperature and Heat",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "thermometers",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "fixed points",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "Celsius",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "Kelvin",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "specific heat capacity",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "latent heat",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "conduction",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "convection",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "radiation",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "thermal expansion",
+    "topic": "Temperature and Heat"
+   },
+   {
+    "phrase": "Electricity",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "static charge",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "current",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "e.m.f",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "Ohm's law",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "resistors in series",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "parallel",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "energy",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "cost in kWh",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "fuses",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "earthing",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "house wiring",
+    "topic": "Electricity"
+   },
+   {
+    "phrase": "Electromagnetism",
+    "topic": "Electromagnetism"
+   },
+   {
+    "phrase": "magnets",
+    "topic": "Electromagnetism"
+   },
+   {
+    "phrase": "fields",
+    "topic": "Electromagnetism"
+   },
+   {
+    "phrase": "magnetic effect of a current",
+    "topic": "Electromagnetism"
+   },
+   {
+    "phrase": "force on a conductor",
+    "topic": "Electromagnetism"
+   },
+   {
+    "phrase": "electromagnetic induction",
+    "topic": "Electromagnetism"
+   },
+   {
+    "phrase": "transformer",
+    "topic": "Electromagnetism"
+   },
+   {
+    "phrase": "Modern Physics",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "semiconductors",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "diodes",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "atom",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "nucleus",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "alpha",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "beta",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "gamma radiation",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "half-life",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "dangers of radioisotopes",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "fission",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "fusion",
+    "topic": "Modern Physics"
+   },
+   {
+    "phrase": "Waves, Sound and Light",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "v = fλ",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "reflection",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "refraction",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "diffraction",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "interference",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "sound",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "pitch",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "loudness",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "refractive index",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "total internal reflection",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "lenses",
+    "topic": "Waves, Sound and Light"
+   },
+   {
+    "phrase": "electromagnetic spectrum",
+    "topic": "Waves, Sound and Light"
+   }
+  ]
+ }
+]

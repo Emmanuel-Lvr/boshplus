@@ -122,8 +122,8 @@ describe('the onboarding draft on the phone', () => {
 describe('the intro screen', () => {
   it('starts fresh when there is nothing to come back to', () => {
     const r = render(<JourneyIntroScreen />);
-    expect(textOf(r.root)).toContain("LET'S BUILD IT");
-    expect(textOf(r.root)).not.toContain('PICK UP WHERE YOU LEFT OFF');
+    expect(textOf(r.root)).toContain("Let’s build it");
+    expect(textOf(r.root)).not.toContain('Pick up where you left off');
   });
 
   it('offers to pick up where the student left off, reopening each step in order', () => {
@@ -132,7 +132,7 @@ describe('the intro screen', () => {
     s.setYear('hnd-1');
     s.setAt('specialty');
     const r = render(<JourneyIntroScreen />);
-    press(r, 'PICK UP WHERE YOU LEFT OFF');
+    press(r, 'Pick up where you left off');
     expect(mockPush.mock.calls.map((c) => c[0])).toEqual([JOURNEY_ROUTE.path, JOURNEY_ROUTE.year, JOURNEY_ROUTE.specialty]);
     expect(useOnboardingStore.getState().family).toBe('hnd');
   });
@@ -164,7 +164,7 @@ describe('one header for the whole journey', () => {
     s.earn('level');
     const r = render(<SubjectsScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('BUILD YOUR JOURNEY');
+    expect(text).toMatch(/\d+%/);
     expect(text).toContain('XP');
     expect(text).not.toMatch(/Step \d+ of \d+/);
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Go back' && typeof n.props.onPress === 'function')).toHaveLength(1);
@@ -203,13 +203,13 @@ describe('one header for the whole journey', () => {
     expect(journeyPercent('avatar', HND)).toBeLessThan(100);
   });
 
-  it('shows sign-up as the last step of the same flow, without the separate "Create Account" bar', () => {
+  it('shows sign-up as the last step of the same flow (the setup quest), without the separate "Create Account" bar', () => {
     useOnboardingStore.getState().setFamily('hnd');
     const r = render(<SignUpScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('BUILD YOUR JOURNEY');
+    expect(text).toContain('SETUP QUEST');
     expect(text).not.toContain('Create Account');
-    expect(text).toContain('Create your account');
+    expect(text).toContain('Last step: your account');
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Skip the rest of personalisation')).toHaveLength(0);
     expect(useOnboardingStore.getState().at).toBe('account');
   });

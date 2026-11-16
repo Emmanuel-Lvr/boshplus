@@ -1,12 +1,77 @@
-{/* Placeholder post. Replace this file's text with the real article; the title, tag and card art live in content/en.ts → blog.posts. */}
+You do not need a laptop to start programming. In BoshPlus you can write and run real Python on your phone. Here is how to write your first program, step by step.
 
-[This post hasn't been written yet. Write it here in Markdown: headings, lists, **bold**, links and even React components work.]
+## Where to find it
 
-## [A first section heading]
+Open BoshPlus, go to **Profile**, then **Study Tools**, and open **BoshPlus Codes**. Under **Choose your language**, tap **Python** to start a new program.
 
-[A short paragraph.]
+## Step 1: say hello
 
-- [A tip]
-- [Another tip]
+Type this line and press **Run**:
 
-> [A short quote or key takeaway.]
+```python
+print("Hello, BoshPlus!")
+```
+
+`print` shows whatever is inside the brackets. The words are in quotation marks because they are **text** (programmers call it a *string*). You should see `Hello, BoshPlus!` appear below your code.
+
+## Step 2: use a variable
+
+A variable is a name that stores a value, so you can use it later:
+
+```python
+name = "Amara"
+print("Hello,", name)
+```
+
+Change `"Amara"` to your own name and run it again.
+
+## Step 3: ask the user
+
+`input` lets your program ask a question and wait for an answer:
+
+```python
+name = input("What is your name? ")
+print("Nice to meet you,", name)
+```
+
+When you run it, type your name and press enter.
+
+## Step 4: do some maths
+
+Python is a very good calculator. Numbers are written without quotation marks:
+
+```python
+length = 12
+width = 5
+area = length * width
+print("The area is", area, "square metres")
+```
+
+`*` means multiply, `/` divide, `+` add and `-` subtract.
+
+## Step 5: repeat with a loop
+
+A `for` loop repeats lines for you. This one prints the 7 times table:
+
+```python
+for n in range(1, 13):
+    print(n, "x 7 =", n * 7)
+```
+
+The **spaces** at the start of the second line matter: they tell Python which lines belong inside the loop.
+
+## When something goes wrong
+
+Errors are normal, even for professional programmers. The most common ones at the start are:
+
+- a missing **quotation mark** or **bracket**;
+- a missing **colon** `:` at the end of the `for` line;
+- the wrong number of **spaces** at the start of a line inside a loop.
+
+Read the error message: it usually tells you the line where the problem is.
+
+## What next
+
+Try the **coding challenges** in BoshPlus Codes. Each one asks you to write a small program, and BoshPlus checks if it works and gives you XP.
+
+> **Challenge:** change the loop to print the times table of any number the user types in. (Hint: `int(input(...))` turns typed text into a number.)

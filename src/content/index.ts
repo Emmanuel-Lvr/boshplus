@@ -4,6 +4,7 @@ import type { AcademicPath } from '@/academic/types';
 import type { QuizQuestion } from '@/data/quiz';
 
 import { bioAL } from './bio-al';
+import generated from './generated.json';
 import { chemOL } from './chem-ol';
 import { csAL } from './cs-al';
 import { csOL } from './cs-ol';
@@ -19,7 +20,35 @@ export type { Course, Lesson, LessonBlock, Unit } from './types';
  * Every course in the app. Private on purpose: screens reach courses only through the path-scoped
  * accessors below, so a course from another academic path can never be listed by accident.
  */
-const ALL_COURSES: Course[] = [mathsAL, csAL, ictAL, csOL, bioAL, mathsOL, physicsOL, chemOL];
+const ALL_COURSES: Course[] = withGenerated([mathsAL, csAL, ictAL, csOL, bioAL, mathsOL, physicsOL, chemOL], generated as GeneratedFile);
+
+interface GeneratedFile {
+  lessons: { courseId: string; unitId: string; unitTitle: string; lesson: Lesson }[];
+}
+
+/**
+ * Adds the lessons the lesson engine wrote and the owner approved (scripts/knowledge/export-lessons.mjs writes
+ * generated.json) to their courses: into an existing unit when its id matches, otherwise into a unit of their own at the
+ * end of the course. Courses are copied, never changed in place.
+ */
+function withGenerated(courses: Course[], file: GeneratedFile): Course[] {
+  if (!file?.lessons?.length) return courses;
+  return courses.map((course) => {
+    const mine = file.lessons.filter((g) => g.courseId === course.id);
+    if (!mine.length) return course;
+    const units = course.units.map((u) => ({ ...u, lessons: [...u.lessons] }));
+    for (const g of mine) {
+      if (units.some((u) => u.lessons.some((l) => l.id === g.lesson.id))) continue;
+      let unit = units.find((u) => u.id === g.unitId);
+      if (!unit) {
+        unit = { id: g.unitId, title: g.unitTitle, short: g.unitTitle.slice(0, 24), blurb: g.unitTitle, lessons: [] };
+        units.push(unit);
+      }
+      unit.lessons.push(g.lesson);
+    }
+    return { ...course, units };
+  });
+}
 
 /** The courses of one academic path. */
 export const getCourses = (path: AcademicPath): Course[] => getContentForAcademicPath(ALL_COURSES, path);

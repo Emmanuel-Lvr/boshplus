@@ -1,4 +1,4 @@
-import { MaterialSymbolsOutlined_400Regular } from '@expo-google-fonts/material-symbols-outlined';
+import { MaterialSymbolsOutlined_400Regular, MaterialSymbolsOutlined_400Regular_Filled } from '@expo-google-fonts/material-symbols-outlined';
 import {
   NunitoSans_400Regular,
   NunitoSans_500Medium,
@@ -13,6 +13,8 @@ export type FontWeight = '400' | '500' | '600' | '700' | '800' | '900';
 /** One loaded font file per weight — React Native does not synthesise weights for custom fonts. */
 export const FONT_ASSETS = {
   MaterialSymbolsOutlined_400Regular,
+  /** The same icons filled in (the redesign's `fill` icons). Same codepoints as the outlined file. */
+  MaterialSymbolsOutlined_400Regular_Filled,
   NunitoSans_400Regular,
   NunitoSans_500Medium,
   NunitoSans_600SemiBold,

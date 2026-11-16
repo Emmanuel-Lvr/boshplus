@@ -331,7 +331,7 @@ describe('search', () => {
     expect(has(root, '1 QUESTION · BEST MATCH FIRST')).toBe(true);
     expect(has(root, 'This paper · 1')).toBe(true);
     expect(has(root, 'All papers · 6')).toBe(true);
-    await press(root, 'Search all papers');
+    await press(root, 'All papers · 6');
     await act(async () => {
       jest.advanceTimersByTime(400);
     });

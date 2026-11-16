@@ -264,9 +264,10 @@ export function sceneFor(input: WidgetInput, at: Date, props: CardProps): Pick<O
   const activeToday = input.lastActive === dayKey(at);
   if (streak === 0) {
     const best = input.longestStreak;
+    // The headline is always the student's own streak, even at 0: the line under it says what to do about it.
     return best > 0
-      ? { scene: 'back', headline: 'Welcome back', headlineShort: 'Hi again', message: `Your best was ${best} ${best === 1 ? 'day' : 'days'}. Beat it!` }
-      : { scene: 'new', headline: 'Start a streak', headlineShort: 'Start', message: 'Your first lesson takes a few minutes.' };
+      ? { scene: 'back', headline: days, headlineShort: '0', message: `Your best was ${best} ${best === 1 ? 'day' : 'days'}. Beat it!` }
+      : { scene: 'new', headline: days, headlineShort: '0', message: 'One quick lesson starts your streak.' };
   }
   if (activeToday && isStreakMilestone(streak)) return { scene: 'milestone', headline: days, headlineShort: String(streak), message: `${streak} days in a row. Amazing!` };
   if (activeToday) return { scene: 'done', headline: days, headlineShort: String(streak), message: props.doneToday ? 'All done for today. Rest easy!' : 'Streak safe today. Keep going?' };

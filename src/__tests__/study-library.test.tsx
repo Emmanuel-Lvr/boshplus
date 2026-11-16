@@ -25,7 +25,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('@/lib/pdf', () => ({ ...jest.requireActual<typeof import('@/lib/pdf')>('@/lib/pdf'), pdfExists: () => true, openPdf: jest.fn(async () => true), deletePdf: jest.fn() }));
 const mockCheck = jest.fn<(path: string, ids: string[]) => Promise<unknown>>();
 jest.mock('@/library/api', () => ({ ...jest.requireActual<typeof import('@/library/api')>('@/library/api'), libraryApi: { check: (...a: [string, string[]]) => mockCheck(...a) } }));

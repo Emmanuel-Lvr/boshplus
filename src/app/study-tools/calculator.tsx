@@ -1,23 +1,20 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
-import { pathInfo } from '@/academic';
 import { images } from '@/assets';
-import { IconButton, ToolScreen, useCopy, usePressed, useToolUsed } from '@/components/studytools/parts';
+import { Col, IconBtn, K, KCard, LinkBtn, List, Ms, Note, Row, RowI, Sect, Seg, T, kp } from '@/components/kit';
+import { ToolScreen, useCopy, usePressed, useToolUsed } from '@/components/studytools/parts';
 import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { openTutorWith } from '@/lib/tutor-handoff';
-import { useAcademicProfile } from '@/store/academic';
 import { currentValue, initialCalcState, insertValue, missingClosers, pressKey, preview, shownResult, type CalcKey, type CalcState } from '@/studytools/calculator/engine';
 import { ACTION_XP, DAILY_ACTION_XP_CAP, dayFor } from '@/studytools/game/lab';
 import { labStateOf, recordLab, useLabStore } from '@/studytools/game/store';
 import { expressionText, formatNumber, groupDigits } from '@/studytools/math/format';
 import { useStudyToolsStore } from '@/studytools/store';
-import { colors } from '@/theme';
 
 type KeyStyle = 'number' | 'operator' | 'function' | 'action' | 'equals' | 'memory' | 'ans' | 'clear' | 'utility';
 
@@ -79,19 +76,20 @@ function scientific(second: boolean): KeyDef[][] {
 /** One key: a tinted tile on a solid lip of its own hue that the key sinks into when pressed. */
 function KeyButton({ def, height, onPress, onLong, active, dim, radius = 12 }: { def: KeyDef; height: number; onPress: () => void; onLong?: () => void; active?: boolean; dim?: boolean; radius?: number }) {
   const { pressed, handlers } = usePressed();
-  const palette: Record<KeyStyle, { bg: string; fg: string; edge: string }> = {
-    number: { bg: colors['surface-container-lowest'], fg: colors['on-surface'], edge: colors['surface-container-highest'] },
-    operator: { bg: colors['primary-container'], fg: colors['on-primary-container'], edge: colors.primary },
-    function: { bg: colors['tertiary-fixed'], fg: colors['on-tertiary-fixed'], edge: colors['tertiary-fixed-dim'] },
-    action: { bg: active ? colors['primary-container'] : colors['tertiary-fixed'], fg: active ? colors['on-primary'] : colors['on-tertiary-fixed'], edge: active ? colors.primary : colors['tertiary-fixed-dim'] },
-    equals: { bg: colors['secondary-container'], fg: colors['on-secondary-container'], edge: '#d9a712' },
-    memory: { bg: colors['surface-container'], fg: colors['on-surface-variant'], edge: '#d9d7f7' },
-    ans: { bg: colors['secondary-fixed'], fg: colors['on-secondary-fixed'], edge: colors['secondary-fixed-dim'] },
-    clear: { bg: colors['error-container'], fg: colors['on-error-container'], edge: colors['error-container'] },
-    utility: { bg: colors['surface-container-high'], fg: colors['on-surface'], edge: '#d9d7f7' },
+  const p = kp();
+  const palette: Record<KeyStyle, { bg: string; fg: string; edge: string; border?: string }> = {
+    number: { bg: p.card, fg: p.text, edge: p.line, border: p.line },
+    operator: { bg: p.tint, fg: p.onTint, edge: p.tintEdge, border: p.tintEdge },
+    function: { bg: p.violetBg, fg: p.violetInk, edge: 'transparent' },
+    action: { bg: active ? K.violet : p.violetBg, fg: active ? '#ffffff' : p.violetInk, edge: 'transparent' },
+    equals: { bg: K.gold, fg: K.onXp, edge: '#E0A800', border: '#E0A800' },
+    memory: { bg: p.track, fg: p.sub, edge: 'transparent' },
+    ans: { bg: p.goldBg, fg: p.goldInk, edge: 'transparent' },
+    clear: { bg: p.track, fg: K.rose, edge: p.line },
+    utility: { bg: p.track, fg: p.text, edge: p.line },
   };
-  const { bg, fg, edge } = palette[def.style];
-  const lip = height >= 48 ? 4 : 3;
+  const { bg, fg, edge, border } = palette[def.style];
+  const lip = edge === 'transparent' ? 0 : 3;
   const label = def.label;
   return (
     <Pressable
@@ -111,88 +109,34 @@ function KeyButton({ def, height, onPress, onLong, active, dim, radius = 12 }: {
         justifyContent: 'center',
         borderRadius: radius,
         backgroundColor: bg,
-        opacity: dim ? 0.5 : 1,
-        transform: [{ translateY: pressed ? lip - 1 : 0 }],
-        boxShadow: pressed ? undefined : `0 ${lip}px 0 0 ${edge}`,
+        borderWidth: border ? 1.5 : 0,
+        borderColor: border,
+        opacity: dim ? 0.5 : pressed && lip === 0 ? 0.7 : 1,
+        transform: [{ translateY: pressed && lip > 0 ? lip : 0 }],
+        boxShadow: pressed || lip === 0 ? undefined : `0 ${lip}px 0 0 ${edge}`,
       }}
     >
       {def.icon ? (
         <Icon name={def.icon} size={22} color={fg} />
       ) : (
         // A fixed size by label length, not adjustsFontSizeToFit: on iOS that shrinks labels in a flex row to a speck.
-        <Text variant="headline-sm" weight={def.style === 'number' ? '700' : '800'} numberOfLines={1} style={{ color: fg, fontSize: def.style === 'equals' ? 26 : def.style === 'number' || def.style === 'operator' ? 22 : label.length > 3 ? 14 : 16 }}>
+        <T k="b" w={def.style === 'number' || def.style === 'operator' || def.style === 'equals' ? '900' : '800'} numberOfLines={1} maxFontSizeMultiplier={1.15} color={fg} size={def.style === 'equals' || def.style === 'number' || def.style === 'operator' ? 22 : label.length > 3 ? 13 : 14} lh={def.style === 'equals' || def.style === 'number' || def.style === 'operator' ? 26 : 18}>
           {label}
-        </Text>
+        </T>
       )}
       {def.badge ? (
-        <View pointerEvents="none" style={{ position: 'absolute', top: -4, right: -3, borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: colors['secondary-fixed'] }}>
-          <Text weight="900" allowFontScaling={false} style={{ fontSize: 9, lineHeight: 12, color: colors['on-secondary-fixed'] }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: -4, right: -3, borderRadius: 9, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: K.xp }}>
+          <T k="tag" w="900" allowFontScaling={false} size={9} lh={12} color={K.onXp} style={{ textTransform: 'none', letterSpacing: 0 }}>
             {def.badge}
-          </Text>
+          </T>
         </View>
       ) : null}
     </Pressable>
   );
 }
 
-/** A two-way switch in a tinted tray: the chosen side sits up in a tile with a lip. */
-function Switch<T extends string>({ options, value, onChange, label, activeTone }: { options: { id: T; label: string; icon?: string; a11y?: string }[]; value: T; onChange: (id: T) => void; label: string; activeTone: 'blue' | 'white' }) {
-  return (
-    <View accessibilityRole="tablist" accessibilityLabel={label} className="flex-row gap-1 rounded-xl p-1" style={{ backgroundColor: colors['surface-container'] }}>
-      {options.map((o) => {
-        const selected = o.id === value;
-        const fg = selected ? (activeTone === 'blue' ? colors['on-primary-container'] : colors.primary) : colors['on-surface-variant'];
-        return (
-          <Pressable
-            key={o.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            accessibilityLabel={o.a11y}
-            onPress={() => {
-              haptic.select();
-              onChange(o.id);
-            }}
-            className="min-h-[32px] flex-row items-center justify-center gap-1 rounded-lg px-3"
-            style={{
-              backgroundColor: selected ? (activeTone === 'blue' ? colors['primary-container'] : colors['surface-container-lowest']) : 'transparent',
-              boxShadow: selected ? `0 2px 0 0 ${activeTone === 'blue' ? colors.primary : colors['outline-variant']}` : undefined,
-              opacity: selected ? 1 : 0.75,
-            }}
-          >
-            {o.icon ? <Icon name={o.icon} size={14} color={fg} /> : null}
-            <Text variant="label-md" weight="800" style={{ color: fg }}>
-              {o.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/** A small square control with a lip (the speaker, the star, clear history). */
-function SquareButton({ icon, label, onPress, color, size = 32 }: { icon: string; label: string; onPress: () => void; color?: string; size?: number }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        haptic.select();
-        onPress();
-      }}
-      hitSlop={6}
-      className="items-center justify-center rounded-lg"
-      style={{ width: size, height: size, backgroundColor: colors['surface-container'], boxShadow: '0 2px 0 0 #d9d7f7' }}
-    >
-      <Icon name={icon} size={18} color={color ?? colors['on-surface-variant']} />
-    </Pressable>
-  );
-}
-
 export default function CalculatorScreen() {
   useToolUsed('calculator');
-  const router = useRouter();
-  const profile = useAcademicProfile();
   const angle = useStudyToolsStore((s) => s.calcAngle);
   const setAngle = useStudyToolsStore((s) => s.setCalcAngle);
   const mode = useStudyToolsStore((s) => s.calcMode);
@@ -266,17 +210,13 @@ export default function CalculatorScreen() {
 
   const day = dayFor(lab, dayKey());
   const xpLeft = day.xp < DAILY_ACTION_XP_CAP;
-  const calcsToday = day.counts.calc ?? 0;
-  const info = pathInfo(profile.path);
-  const quote = calcsToday === 0 ? 'Let’s crunch some numbers!' : `${calcsToday} ${calcsToday === 1 ? 'calculation' : 'calculations'} today. Keep rocking!`;
 
   // Keys grow with the phone, so a tall screen is used instead of left empty; on a shorter phone the page scrolls rather than
   // squeezing the keys further.
   const compact = mode === 'scientific';
-  const SCI_KEY = 42;
   const fixed = compact ? 690 : 560;
   // The design's keys are 48 to 52 pt tall; a tall phone gets the top of that range, a short one scrolls.
-  const keyHeight = Math.max(46, Math.min(52, Math.floor((windowHeight - fixed) / MAIN.length)));
+  const keyHeight = Math.max(50, Math.min(58, Math.floor((windowHeight - fixed) / MAIN.length)));
 
   const confirmClear = () =>
     Alert.alert('Clear history?', 'Your saved calculations will be deleted from this phone.', [
@@ -294,109 +234,81 @@ export default function CalculatorScreen() {
 
   const visibleHistory = showHistory ? history.slice(0, 20) : history.slice(0, 3);
 
+  const p = kp();
+  const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
+  const flipAngle = () => {
+    haptic.select();
+    setAngle(angle === 'deg' ? 'rad' : 'deg');
+  };
+  const ask = () => {
+    haptic.tap();
+    const sum = state.expression || lastAnswer?.expression;
+    openTutorWith(sum ? `Explain, step by step, how to work out ${sum}${state.answer !== null && state.justEvaluated ? ` (the calculator says ${formatNumber(state.answer)})` : ''}. Show each step in the right order.` : 'Show me, step by step, how to work out a scientific calculator sum such as sin(30) + 2 × 4².');
+  };
+  const quick = (label: string, value: string, a11y: string, onPress: () => void, on?: boolean) => (
+    <Pressable key={label} accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={on !== undefined ? { selected: on } : undefined} onPress={onPress} hitSlop={4} style={{ borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: on ? K.violet : 'rgba(255,255,255,0.08)' }}>
+      <T k="tag" color={on ? '#fff' : '#9aa0c8'} numberOfLines={1} style={{ maxWidth: 150 }}>
+        {label}
+        {value ? <T k="tag" color="#ffffff">{` ${value}`}</T> : null}
+      </T>
+    </Pressable>
+  );
+
   return (
     <ToolScreen
-      arcade
       title="Scientific Calculator"
       right={
-        <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.dismissTo('/(tabs)/profile')} hitSlop={6}>
-          <View className="h-8 w-8 items-center justify-center rounded-full" style={{ backgroundColor: colors.primary }}>
-            <Icon name="person" size={18} color={colors['on-primary']} />
-          </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Angle mode: ${angle === 'deg' ? 'degrees' : 'radians'}. Tap to change.`} onPress={flipAngle} style={{ height: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: p.line, backgroundColor: p.card, boxShadow: `0 3px 0 0 ${p.line}`, justifyContent: 'center', marginRight: 6 }}>
+          <T k="lbl" size={14}>
+            {angle === 'deg' ? 'DEG' : 'RAD'}
+          </T>
         </Pressable>
       }
     >
-      <View className="gap-2.5 px-gutter">
-        {/* Ollie's strip: who is watching, what they say, and the two small switches */}
-        <View className="flex-row items-center justify-between rounded-xl p-2" style={{ backgroundColor: colors['surface-container-low'] }}>
-          <View className="min-w-0 flex-1 flex-row items-center gap-2">
-            <View className="h-8 w-8 items-center justify-center overflow-hidden rounded-full" style={{ backgroundColor: colors['secondary-fixed'], boxShadow: '0 2px 0 0 #d9a712' }}>
-              <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 28, height: 28 }} accessibilityLabel="Ollie" />
-            </View>
-            <View className="min-w-0 flex-1">
-              <View className="flex-row items-center gap-1">
-                <Text variant="label-sm" weight="800">
-                  Ollie&apos;s Lab
-                </Text>
-                <View className="rounded-full px-1.5 py-0.5" style={{ backgroundColor: colors['primary-fixed'] }}>
-                  <Text variant="label-sm" weight="800" className="uppercase" style={{ fontSize: 10, color: colors['on-primary-fixed'] }}>
-                    {info.short} ready
-                  </Text>
-                </View>
-              </View>
-              <View className="flex-row items-center gap-1">
-                <Text variant="body-sm" numberOfLines={1} className="shrink" style={{ fontSize: 11, color: colors['on-surface-variant'] }}>
-                  “{quote}”
-                </Text>
-                <Icon name="auto_awesome" size={12} color={colors.secondary} />
-              </View>
-            </View>
-          </View>
-        </View>
+      <Col gap={12} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <Seg
+          items={[
+            { key: 'basic' as const, label: 'Basic' },
+            { key: 'scientific' as const, label: 'Scientific' },
+          ]}
+          value={mode}
+          onChange={setMode}
+          accessibilityLabel="Mode"
+        />
 
-        {/* Mode and angle */}
-        <View className="flex-row items-center justify-between gap-2">
-          <Switch
-            label="Calculator keys"
-            activeTone="blue"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { id: 'basic', label: 'Basic' },
-              { id: 'scientific', label: 'Scientific', icon: 'functions' },
-            ]}
-          />
-          <View className="flex-row items-center gap-1.5">
-            <Switch
-              label="Angle mode"
-              activeTone="white"
-              value={angle}
-              // Pressing the side that is already chosen flips it, so a single tap anywhere on the switch always changes the angle.
-              onChange={(id) => setAngle(id === angle ? (angle === 'deg' ? 'rad' : 'deg') : id)}
-              options={[
-                { id: 'deg', label: 'DEG', a11y: angle === 'deg' ? 'Angle mode: degrees. Tap to change.' : 'Degrees' },
-                { id: 'rad', label: 'RAD', a11y: angle === 'rad' ? 'Angle mode: radians. Tap to change.' : 'Radians' },
-              ]}
-            />
-            <SquareButton icon="delete_sweep" label="Clear history" onPress={confirmClear} size={36} />
-          </View>
-        </View>
-
-        {/* The display card */}
-        <View className="overflow-hidden rounded-2xl bg-surface-container-lowest p-4" style={{ boxShadow: `0 4px 0 0 ${colors['surface-container-highest']}` }}>
-          <View pointerEvents="none" style={{ position: 'absolute', right: -28, top: -28, width: 112, height: 112, borderRadius: 56, backgroundColor: colors['primary-fixed'], opacity: 0.3 }} />
-          <View className="mb-2 flex-row items-center justify-between">
-            <View className="flex-row items-center gap-1.5">
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: '#10b981' }} />
-              <Text variant="label-sm" weight="800" className="uppercase tracking-wider" style={{ fontSize: 10, color: colors.outline }}>
-                BoshPlus Math
-              </Text>
+        <View style={{ backgroundColor: K.ink, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 6, boxShadow: '0 4px 0 0 #000' }}>
+          <Row gap={6} between>
+            <Row gap={6} wrap f1>
+              {[lastAnswer, previousAnswer].map((h, i) =>
+                h
+                  ? quick(i === 0 ? 'ANS' : 'PREV', groupDigits(formatNumber(h.result)), `Recent answer ${formatNumber(h.result)}, from ${h.expression}. Tap to use it.`, () => {
+                      haptic.tap();
+                      setState((st) => insertValue(st, expressionText(h.result)));
+                    })
+                  : null,
+              )}
               {memory !== 0 ? (
-                <View accessible accessibilityLabel={`Memory holds ${formatNumber(memory)}`} className="rounded-full px-2 py-0.5" style={{ backgroundColor: colors['tertiary-fixed'] }}>
-                  <Text variant="label-sm" weight="900" style={{ color: colors.tertiary, fontSize: 10 }}>
+                <View accessible accessibilityLabel={`Memory holds ${formatNumber(memory)}`}>
+                  <T k="tag" color={K.gold}>
                     M
-                  </Text>
+                  </T>
                 </View>
               ) : null}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Copy result"
-              disabled={!shown}
-              onPress={() => copy(shown?.text ?? '')}
-              className="flex-row items-center gap-1 rounded-full px-2 py-0.5"
-              style={{ backgroundColor: 'rgba(222,224,255,0.5)', opacity: shown ? 1 : 0.5 }}
-            >
-              <Icon name={copied ? 'check' : 'content_copy'} size={13} color={colors.primary} />
-              <Text variant="label-md" weight="700" style={{ fontSize: 11, color: colors.primary }}>
-                {copied ? 'Copied' : 'Tap to copy'}
-              </Text>
-            </Pressable>
-          </View>
+            </Row>
+            {quick(
+              'a/b',
+              '',
+              'Show answers as fractions',
+              () => {
+                haptic.select();
+                setShowFraction((v) => !v);
+              },
+              showFraction,
+            )}
+          </Row>
 
-          <View className="flex-row items-center gap-1">
-            <IconButton icon="chevron_left" label="Move the cursor left" size={30} disabled={state.expression === '' || (state.cursor === 0 && !state.justEvaluated)} onPress={() => press({ type: 'move', direction: -1 })} />
-            <IconButton icon="chevron_right" label="Move the cursor right" size={30} disabled={state.expression === '' || state.justEvaluated || state.cursor >= state.expression.length} onPress={() => press({ type: 'move', direction: 1 })} />
+          <Row gap={2}>
+            <IconBtn icon="chevron_left" label="Move the cursor left" color="#9aa0c8" size={22} disabled={state.expression === '' || (state.cursor === 0 && !state.justEvaluated)} onPress={() => press({ type: 'move', direction: -1 })} />
             <ScrollView
               ref={expressionScroll}
               horizontal
@@ -404,32 +316,33 @@ export default function CalculatorScreen() {
               contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' }}
               onContentSizeChange={() => state.cursor >= state.expression.length && expressionScroll.current?.scrollToEnd({ animated: false })}
               accessibilityLabel={`Expression: ${state.expression || 'empty'}`}
-              style={{ flex: 1, minHeight: 34 }}
+              style={{ flex: 1, minHeight: 30 }}
             >
               {state.expression === '' ? (
-                <Text variant="body-md" weight="600" style={{ color: colors.outline }}>
+                <T k="b" color="#6b7199">
                   Type a calculation
-                </Text>
+                </T>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text variant="body-lg" numberOfLines={1} style={{ fontSize: 22, lineHeight: 30, color: colors['on-surface-variant'] }}>
+                  <T numberOfLines={1} color="#c9ceff" style={{ fontFamily: mono, fontWeight: '700', fontSize: 16, lineHeight: 22 }}>
                     {state.expression.slice(0, state.cursor)}
-                  </Text>
+                  </T>
                   {/* The caret: where the next key goes. Hidden while an answer is showing. */}
-                  {state.justEvaluated ? null : <View style={{ width: 2.5, height: 22, borderRadius: 2, backgroundColor: colors.primary, marginHorizontal: 1 }} />}
-                  <Text variant="body-lg" numberOfLines={1} style={{ fontSize: 22, lineHeight: 30, color: colors['on-surface-variant'] }}>
+                  {state.justEvaluated ? null : <View style={{ width: 2, height: 18, borderRadius: 2, backgroundColor: K.gold, marginHorizontal: 1 }} />}
+                  <T numberOfLines={1} color="#c9ceff" style={{ fontFamily: mono, fontWeight: '700', fontSize: 16, lineHeight: 22 }}>
                     {state.expression.slice(state.cursor)}
-                  </Text>
+                  </T>
                   {/* Brackets still open, drawn faintly: "=" closes them. */}
                   {!state.justEvaluated && missingClosers(state.expression) > 0 ? (
-                    <Text variant="body-lg" numberOfLines={1} style={{ fontSize: 22, lineHeight: 30, color: colors['outline-variant'] }}>
+                    <T numberOfLines={1} color="#4a4f7a" style={{ fontFamily: mono, fontWeight: '700', fontSize: 16, lineHeight: 22 }}>
                       {')'.repeat(missingClosers(state.expression))}
-                    </Text>
+                    </T>
                   ) : null}
                 </View>
               )}
             </ScrollView>
-          </View>
+            <IconBtn icon="chevron_right" label="Move the cursor right" color="#9aa0c8" size={22} disabled={state.expression === '' || state.justEvaluated || state.cursor >= state.expression.length} onPress={() => press({ type: 'move', direction: 1 })} />
+          </Row>
 
           {/* An error takes the answer's place instead of a box that pushes the keys down. */}
           <Pressable
@@ -438,133 +351,81 @@ export default function CalculatorScreen() {
             accessibilityLiveRegion="polite"
             disabled={!shown}
             onPress={() => copy(shown?.text ?? '')}
-            style={{ minHeight: 50, justifyContent: 'center', marginTop: 2 }}
+            style={{ minHeight: 50, justifyContent: 'center' }}
           >
             {state.error ? (
-              <View className="flex-row items-center justify-end gap-2">
-                <Icon name="error" size={22} color={colors.error} />
-                <Text variant="headline-sm" weight="800" numberOfLines={2} className="min-w-0 flex-shrink text-right" style={{ color: colors.error }}>
+              <Row gap={8} style={{ justifyContent: 'flex-end' }}>
+                <Ms name="error" fill size={22} color="#ff8fa3" />
+                <T k="h3" numberOfLines={2} color="#ff8fa3" style={{ flexShrink: 1, textAlign: 'right' }}>
                   {state.error}
-                </Text>
-              </View>
+                </T>
+              </Row>
             ) : (
-              <View className="flex-row items-baseline justify-end gap-2">
+              <Row gap={8} style={{ justifyContent: 'flex-end', alignItems: 'baseline' }}>
                 {shown ? (
-                  <View className="rounded-lg px-1.5 py-0.5" style={{ backgroundColor: 'rgba(16,185,129,0.14)' }}>
-                    <Text variant="headline-sm" weight="800" style={{ color: '#059669' }}>
-                      {approximate ? '≈' : '='}
-                    </Text>
-                  </View>
+                  <T k="h3" color={approximate ? K.gold : '#6ee7b7'}>
+                    {approximate ? '≈' : '='}
+                  </T>
                 ) : null}
-                <Text
-                  variant="display-hero"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.4}
-                  className="min-w-0 flex-shrink text-right"
-                  style={{ fontSize: 38, lineHeight: 46, color: shown ? colors['on-surface'] : colors['on-surface-variant'], opacity: shown ? 1 : 0.7 }}
-                >
+                <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} color="#ffffff" maxFontSizeMultiplier={1.1} style={{ flexShrink: 1, textAlign: 'right', fontWeight: '900', fontSize: 44, lineHeight: 50, letterSpacing: -0.5, opacity: shown ? 1 : 0.7 }}>
                   {groupDigits(resultText) || '0'}
-                </Text>
-              </View>
+                </T>
+              </Row>
             )}
           </Pressable>
-          {fractionText ? (
-            <Text variant="label-md" weight="800" className="text-right text-primary">
-              = {fractionText}
-            </Text>
-          ) : null}
-
-          {/* Quick answers: ANS and PREV put the number back in the sum; a/b shows a fraction */}
-          <View className="mt-2 flex-row items-center gap-1.5 pt-2" style={{ borderTopWidth: 1, borderTopColor: colors['surface-container'] }}>
-            {[lastAnswer, previousAnswer].map((h, i) =>
-              h ? (
-                <Pressable
-                  key={h.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Recent answer ${formatNumber(h.result)}, from ${h.expression}. Tap to use it.`}
-                  onPress={() => {
-                    haptic.tap();
-                    setState((st) => insertValue(st, expressionText(h.result)));
-                  }}
-                  className="rounded-lg px-2 py-1"
-                  style={{ backgroundColor: colors['surface-container'], boxShadow: '0 2px 0 0 #d9d7f7' }}
-                >
-                  <Text variant="label-sm" weight="700" numberOfLines={1} style={{ fontSize: 11, maxWidth: 140 }}>
-                    {i === 0 ? 'ANS' : 'PREV'} <Text variant="label-sm" weight="900" style={{ fontSize: 11, color: colors.primary }}>= {groupDigits(formatNumber(h.result))}</Text>
-                  </Text>
-                </Pressable>
-              ) : null,
-            )}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Use pi over four"
-              onPress={() => {
-                haptic.tap();
-                setState((st) => insertValue(st, expressionText(Math.PI / 4)));
-              }}
-              className="rounded-lg px-2 py-1"
-              style={{ backgroundColor: colors['surface-container'], boxShadow: '0 2px 0 0 #d9d7f7' }}
-            >
-              <Text variant="label-sm" weight="700" style={{ fontSize: 11 }}>
-                π/4 <Text variant="label-sm" weight="900" style={{ fontSize: 11, color: colors.tertiary }}>= 0.785</Text>
-              </Text>
+          <Row gap={8} between>
+            <Pressable accessibilityRole="button" accessibilityLabel="Copy result" disabled={!shown} onPress={() => copy(shown?.text ?? '')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: shown ? 1 : 0.4 }}>
+              <Ms name={copied ? 'check' : 'content_copy'} size={14} color={copied ? '#6ee7b7' : '#9aa0c8'} />
+              <T k="tag" color={copied ? '#6ee7b7' : '#9aa0c8'}>
+                {copied ? 'Copied' : 'Copy'}
+              </T>
             </Pressable>
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityState={{ checked: showFraction }}
-              accessibilityLabel="Show answers as fractions"
-              onPress={() => {
-                haptic.select();
-                setShowFraction((v) => !v);
-              }}
-              className="rounded-lg px-2 py-1"
-              style={{ backgroundColor: showFraction ? colors['primary-container'] : colors['surface-container'], boxShadow: '0 2px 0 0 #d9d7f7' }}
-            >
-              <Text variant="label-sm" weight="800" style={{ fontSize: 11, color: showFraction ? colors['on-primary'] : colors['on-surface'] }}>
-                a/b
-              </Text>
-            </Pressable>
-          </View>
+            {fractionText ? (
+              <T k="lbl" color={K.gold}>
+                = {fractionText}
+              </T>
+            ) : null}
+          </Row>
         </View>
 
         {/* Memory registers, and ANS */}
-        <View className="flex-row gap-1.5">
+        <Row gap={6}>
           {memoryRow.map(({ key, def, op }) => (
             <KeyButton key={key} def={def} height={36} dim={op === 'clear' || op === 'recall' ? memory === 0 : false} onPress={() => (op ? memoryKey(op) : press(def.key))} />
           ))}
-        </View>
+        </Row>
 
         {/* Scientific rows, or the brackets row in Basic mode */}
         {mode === 'scientific' ? (
-          <View className="gap-1.5">
+          <Col gap={6}>
             {sciKeys.map((row, i) => (
-              <View key={i} className="flex-row gap-1.5">
+              <Row key={i} gap={6}>
                 {row.map((def) => (
-                  <KeyButton key={def.label} def={def} height={SCI_KEY} active={def.label === '2nd' ? inverse : undefined} onPress={() => press(def.key, def.second)} />
+                  <KeyButton key={def.label} def={def} height={44} active={def.label === '2nd' ? inverse : undefined} onPress={() => press(def.key, def.second)} />
                 ))}
-              </View>
+              </Row>
             ))}
-          </View>
+          </Col>
         ) : (
-          <View className="flex-row gap-1.5">
+          <Row gap={6}>
             {BASIC_EXTRA.map((def) => (
               <KeyButton key={def.label} def={def} height={44} onPress={() => press(def.key)} />
             ))}
-          </View>
+          </Row>
         )}
 
         {/* The main pad */}
-        <View className="gap-1.5 pt-1">
+        <Col gap={8}>
           {MAIN.map((row, i) => (
-            <View key={i} className="flex-row gap-1.5">
+            <Row key={i} gap={8}>
               {row.map((def) => {
                 const withBadge = def.style === 'equals' && xpLeft ? { ...def, badge: `+${ACTION_XP.calc} XP` } : def;
                 return (
                   <KeyButton
                     key={def.label}
                     def={withBadge}
-                    height={i === 0 ? Math.min(keyHeight, 48) : keyHeight}
+                    height={i === 0 ? Math.min(keyHeight, 50) : keyHeight}
+                    radius={16}
                     onPress={() => press(def.key)}
                     onLong={
                       def.long
@@ -577,101 +438,66 @@ export default function CalculatorScreen() {
                   />
                 );
               })}
-            </View>
+            </Row>
           ))}
-        </View>
+        </Col>
 
-        {/* Recent calculations */}
-        <View className="mt-1 gap-2 rounded-2xl p-3" style={{ backgroundColor: colors['surface-container-low'] }}>
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-1.5">
-              <Icon name="history" size={16} color={colors.primary} />
-              <Text variant="label-md" weight="800">
-                Recent Calculations
-              </Text>
-            </View>
-            {history.length > 3 || showHistory ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={showHistory ? 'Hide history' : 'Show history'} onPress={() => setShowHistory((v) => !v)} hitSlop={8}>
-                <Text variant="label-sm" weight="700" style={{ fontSize: 11, color: colors.outline }}>
-                  {showHistory ? 'Show less' : 'Slide for more'}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
+        <Col gap={8}>
+          <Sect title="Recent Calculations" right={history.length > 0 ? <LinkBtn label="Clear" onPress={confirmClear} /> : undefined} />
           {visibleHistory.length === 0 ? (
-            <Text variant="body-sm" className="text-on-surface-variant">
-              Press = and your calculations are kept here, so you can use an answer again.
-            </Text>
+            <Note icon="history">Press = and your calculations are kept here, so you can use an answer again.</Note>
           ) : (
-            visibleHistory.map((h) => (
-              <View key={h.id} className="flex-row items-center justify-between gap-2 rounded-xl p-2" style={{ backgroundColor: colors['surface-container-lowest'], boxShadow: '0 2px 0 0 #efecff' }}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Use expression ${h.expression}`}
+            <List>
+              {visibleHistory.map((h, i) => (
+                <RowI
+                  key={h.id}
+                  last={i === visibleHistory.length - 1}
                   onPress={() => {
                     haptic.tap();
-                    setState((s) => insertValue(s, h.expression));
+                    setState((st) => insertValue(st, h.expression));
                   }}
-                  className="min-w-0 flex-1"
-                >
-                  <Text variant="body-sm" weight="500" numberOfLines={1} style={{ fontSize: 12, color: colors['on-surface-variant'] }}>
-                    {h.expression}
-                  </Text>
-                  <Text variant="headline-sm" weight="800" numberOfLines={1}>
-                    = {groupDigits(formatNumber(h.result))}
-                  </Text>
-                </Pressable>
-                <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Use result ${formatNumber(h.result)}`}
-                  onPress={() => {
-                    haptic.tap();
-                    setState((s) => insertValue(s, expressionText(h.result)));
-                  }}
-                  className="rounded-lg px-2.5 py-1"
-                  style={{ backgroundColor: colors['primary-fixed'], boxShadow: `0 2px 0 0 ${colors['primary-fixed-dim']}` }}
+                  accessibilityLabel={`${h.expression} equals ${formatNumber(h.result)}. Use the expression again`}
                 >
-                  <Text variant="label-sm" weight="800" style={{ color: colors['on-primary-fixed'] }}>
-                    Reuse
-                  </Text>
-                </Pressable>
-              </View>
-            ))
+                  <Col f1>
+                    <T k="sm" color={p.sub} numberOfLines={1} style={{ fontFamily: mono }}>
+                      {h.expression}
+                    </T>
+                    <T k="b" w="800" numberOfLines={1}>
+                      {groupDigits(formatNumber(h.result))}
+                    </T>
+                  </Col>
+                  <IconBtn
+                    icon="north_west"
+                    color={p.mute}
+                    label={`Use result ${formatNumber(h.result)}`}
+                    onPress={() => {
+                      haptic.tap();
+                      setState((st) => insertValue(st, expressionText(h.result)));
+                    }}
+                  />
+                </RowI>
+              ))}
+            </List>
           )}
-        </View>
+          {history.length > 3 ? <LinkBtn center label={showHistory ? 'Show less' : `Show all ${Math.min(history.length, 20)}`} trailingIcon={showHistory ? 'expand_less' : 'expand_more'} onPress={() => setShowHistory((v) => !v)} /> : null}
+        </Col>
 
-        {/* The tutor, for a step-by-step breakdown */}
-        <View className="flex-row items-center justify-between gap-3 rounded-2xl p-3.5" style={{ backgroundColor: 'rgba(119,72,250,0.1)' }}>
-          <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-            <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: colors.tertiary, boxShadow: '0 3px 0 0 #4f00d0' }}>
-              <Icon name="psychology" size={20} color={colors['on-tertiary']} />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text variant="label-md" weight="800" style={{ color: colors.tertiary }}>
+        <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={ask} accessibilityRole="button" accessibilityLabel="Ask the tutor to explain this calculation">
+          <Row gap={12}>
+            <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+            <Col f1>
+              <T k="b" w="800" color={p.violetInk}>
                 Need step-by-step breakdown?
-              </Text>
-              <Text variant="body-sm" className="text-on-surface-variant">
-                Ask AI Tutor to resolve this formula
-              </Text>
-            </View>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Ask the tutor to explain this calculation"
-            onPress={() => {
-              haptic.tap();
-              const sum = state.expression || lastAnswer?.expression;
-              openTutorWith(sum ? `Explain, step by step, how to work out ${sum}${state.answer !== null && state.justEvaluated ? ` (the calculator says ${formatNumber(state.answer)})` : ''}. Show each step in the right order.` : 'Show me, step by step, how to work out a scientific calculator sum such as sin(30) + 2 × 4².');
-            }}
-            className="rounded-xl px-3 py-1.5"
-            style={{ backgroundColor: colors.tertiary, boxShadow: '0 3px 0 0 #4f00d0' }}
-          >
-            <Text variant="label-sm" weight="800" style={{ color: colors['on-tertiary'] }}>
-              Explain
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+              </T>
+              <T k="sm" color={p.sub}>
+                Ask AI Tutor to resolve this formula.
+              </T>
+            </Col>
+            <Ms name="arrow_forward" color={p.violetInk} />
+          </Row>
+        </KCard>
+      </Col>
     </ToolScreen>
   );
 }

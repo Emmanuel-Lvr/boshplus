@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { images } from '@/assets';
-import { Icon } from '@/components/ui/Icon';
+import { Chip, Col, Hero, K, KCard, Ms, Note, Row, T, kp } from '@/components/kit';
 import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { isWorking, type ScanQuestion } from '@/smartscan/api';
 import type { SmartScanState } from '@/smartscan/useSmartScan';
-import { colors } from '@/theme';
 
 import { listPages, PageTiles, QuestionCard, ScanProgress, ScanState } from './ScanParts';
 
@@ -61,8 +59,8 @@ export function QuestionsView({ scan, onExtract, onOpen, onPage, onOriginal, onP
   }
   if (doc === undefined) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator color={colors.primary} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={kp().primary} />
       </View>
     );
   }
@@ -78,11 +76,11 @@ export function QuestionsView({ scan, onExtract, onOpen, onPage, onOriginal, onP
     return (
       <ScanState image={images.oops} title="We couldn't read this paper" body="None of its pages could be read reliably, so nothing was guessed. You can still read the PDF, and try SmartScan again later.">
         {scan.problem ? (
-          <Text variant="body-sm" className="text-center text-error">
+          <T k="sm" center color={K.rose}>
             {scan.problem.message}
-          </Text>
+          </T>
         ) : null}
-        <View className="flex-1" />
+        <View style={{ flex: 1 }} />
         <TactileButton label={scan.starting ? 'Trying…' : 'Try again'} leadingIcon="refresh" onPress={onExtract} disabled={scan.starting} fullWidth />
         <TactileButton label="Read the PDF" tone="soft" leadingIcon="picture_as_pdf" onPress={onOriginal} fullWidth />
       </ScanState>
@@ -90,8 +88,8 @@ export function QuestionsView({ scan, onExtract, onOpen, onPage, onOriginal, onP
   }
   if (!data) {
     return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator color={colors.primary} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={kp().primary} />
       </View>
     );
   }
@@ -111,7 +109,7 @@ export function QuestionsView({ scan, onExtract, onOpen, onPage, onOriginal, onP
                 : 'SmartScan found no numbered questions on its pages.'
         }
       >
-        <View className="flex-1" />
+        <View style={{ flex: 1 }} />
         <TactileButton label="Read the PDF" leadingIcon="picture_as_pdf" onPress={onOriginal} fullWidth />
       </ScanState>
     );
@@ -119,74 +117,54 @@ export function QuestionsView({ scan, onExtract, onOpen, onPage, onOriginal, onP
 
   const shown = section ? questions.filter((q) => q.section === section) : questions;
   return (
-    <ScrollView contentContainerClassName="gap-3 px-4 pb-8 pt-1">
-      <View className="flex-row items-center gap-2.5 rounded-2xl bg-hero px-3.5 py-3">
-        <Icon name="auto_awesome" size={26} color="#fdc73a" />
-        <View className="flex-1">
-          <Text variant="body-lg" weight="900" style={{ color: '#ffffff' }}>
+    <ScrollView contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 4 }}>
+      <Hero style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
+        <Ms name="auto_awesome" fill size={26} color={K.gold} />
+        <Col f1>
+          <T w="900" color="#ffffff">
             {questions.length} question{questions.length === 1 ? '' : 's'}
             {sections.length ? ` · ${sections.length} section${sections.length === 1 ? '' : 's'}` : ''}
-          </Text>
-          <Text variant="body-sm" style={{ color: '#dee0ff' }}>
+          </T>
+          <T k="sm" color={kp().heroSub}>
             From {doc.pagesTotal ?? '?'} pages. Wording kept exactly as printed.
-          </Text>
-        </View>
-      </View>
-
+          </T>
+        </Col>
+      </Hero>
       {doc.pagesFailed.length ? (
-        <Pressable accessibilityRole="button" onPress={() => setShowFailed((v) => !v)} className="gap-2 rounded-2xl bg-error-container px-3.5 py-3">
-          <View className="flex-row items-start gap-2">
-            <Icon name="error" size={20} color={colors['on-error-container']} />
-            <Text variant="body-sm" weight="800" className="flex-1" style={{ color: colors['on-error-container'] }}>
+        <KCard tight bg={kp().roseBg} borderColor={K.rose} lipColor={K.rose} onPress={() => setShowFailed((v) => !v)} accessibilityRole="button" style={{ gap: 8 }}>
+          <Row gap={8} top>
+            <Ms name="error" fill size={20} color={kp().roseInk} />
+            <T k="sm" w="800" color={kp().roseInk} style={{ flex: 1 }}>
               {`We couldn't read ${listPages(doc.pagesFailed)}, so questions on ${doc.pagesFailed.length === 1 ? 'it' : 'them'} may be missing. Nothing was guessed. Read ${doc.pagesFailed.length === 1 ? 'that page' : 'those pages'} in the PDF.`}
-            </Text>
-            <Icon name={showFailed ? 'expand_less' : 'expand_more'} size={20} color={colors['on-error-container']} />
-          </View>
+            </T>
+            <Ms name={showFailed ? 'expand_less' : 'expand_more'} size={20} color={kp().roseInk} />
+          </Row>
           {showFailed && doc.pagesTotal ? <PageTiles total={doc.pagesTotal} failed={doc.pagesFailed} /> : null}
-        </Pressable>
+        </KCard>
       ) : null}
       {doc.held ? (
-        <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container px-3.5 py-2.5">
-          <Icon name="rate_review" size={20} color={colors.secondary} />
-          <Text variant="body-sm" className="flex-1 text-on-surface">
-            {doc.held} more question{doc.held === 1 ? ' is' : 's are'} waiting for a check by our team, because SmartScan was not sure {doc.held === 1 ? 'it was' : 'they were'} read right.
-          </Text>
-        </View>
+        <Note icon="rate_review" iconColor={kp().goldInk}>
+          {`${doc.held} more question${doc.held === 1 ? ' is' : 's are'} waiting for a check by our team, because SmartScan was not sure ${doc.held === 1 ? 'it was' : 'they were'} read right.`}
+        </Note>
       ) : null}
-
       {sections.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2" accessibilityRole="tablist" accessibilityLabel="Sections">
-          {[[null, questions.length] as const, ...sections].map(([s, n]) => {
-            const on = s === section;
-            return (
-              <Pressable
-                key={s ?? 'all'}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => setSection(s)}
-                className="h-10 justify-center rounded-full px-3.5"
-                style={{ backgroundColor: on ? colors['primary-container'] : colors['surface-container-lowest'], borderWidth: on ? 0 : 1, borderColor: colors['outline-variant'] }}
-              >
-                <Text variant="label-md" weight={on ? '900' : '800'} style={{ color: on ? '#ffffff' : colors['on-surface'] }}>
-                  {s ? `Section ${s} · ${n}` : `All ${n}`}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 4 }} accessibilityRole="tablist" accessibilityLabel="Sections">
+          {[[null, questions.length] as const, ...sections].map(([s, n]) => (
+            <Chip key={s ?? 'all'} label={s ? `Section ${s} · ${n}` : `All ${n}`} on={s === section} onPress={() => setSection(s)} />
+          ))}
         </ScrollView>
       ) : null}
-
       {shown.map((q, i) => {
         // A section heading above the first question of each section.
         const header = q.section && q.section !== shown[i - 1]?.section ? q.section : null;
         const instructions = header ? data.meta.sections?.find((s) => s.name === header)?.instructions : undefined;
         return (
-          <View key={q.id} className="gap-2">
+          <View key={q.id} style={{ gap: 8 }}>
             {header ? (
-              <Text variant="label-md" weight="900" className="mt-1 tracking-widest text-on-surface-variant" accessibilityRole="header">
+              <T k="tag" color={kp().sub} style={{ marginTop: 4 }} accessibilityRole="header">
                 SECTION {header.toUpperCase()}
                 {instructions ? ` · ${instructions.toUpperCase()}` : ''}
-              </Text>
+              </T>
             ) : null}
             <QuestionCard question={q} index={i} onOpen={() => onOpen(q)} onPage={onPage} />
           </View>

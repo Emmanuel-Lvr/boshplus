@@ -21,8 +21,7 @@ export function IconButton({ icon, label, active, busy, onPress, tint }: { icon:
       accessibilityState={{ selected: !!active }}
       hitSlop={4}
       onPress={onPress}
-      className="h-11 w-11 items-center justify-center rounded-full"
-      style={{ backgroundColor: active ? (tint ? `${tint}22` : colors['primary-fixed']) : 'transparent' }}
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? (tint ? `${tint}22` : colors['primary-fixed']) : 'transparent' }}
     >
       {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={icon} size={20} color={active ? (tint ?? colors.primary) : colors['on-surface-variant']} />}
     </Pressable>

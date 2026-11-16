@@ -1,33 +1,27 @@
-import { Image } from 'expo-image';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ActivityIndicator, View } from 'react-native';
 
-import { haptic } from '@/lib/haptics';
-import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
-import { FlowHeader } from '@/components/layout/FlowHeader';
+import { Btn, Chip, Col, Foot, Hdr, KCard, KPill, Ms, Row, Rise, Segs, T, kp, type SegState } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { ListenButton } from '@/components/game/ListenButton';
 import { Block } from '@/components/lesson/LessonBlocks';
 import { VideoCard } from '@/components/lesson/VideoCard';
+import { PopIn } from '@/components/ui/motion';
 import { videosFor } from '@/content/videos';
-import { Icon } from '@/components/ui/Icon';
-import { PopIn, Reveal } from '@/components/ui/motion';
-import { SegmentedProgress } from '@/components/ui/SegmentedProgress';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { findLesson } from '@/content';
 import { lessonHelpPrompt } from '@/data/tutor-handoff';
 import { useListen } from '@/hooks/use-listen';
 import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { lessonForSpeech } from '@/lib/speech-text';
 import { openTutorWith } from '@/lib/tutor-handoff';
-import { useSettingsStore } from '@/store/settings';
-import { useAcademicPath } from '@/store/academic';
-import { useUserStore } from '@/store/user';
-import { colors, glass, shadowSm } from '@/theme';
 import { useStudyTimer } from '@/lib/useStudyTimer';
+import { useAcademicPath } from '@/store/academic';
+import { useSettingsStore } from '@/store/settings';
+import { useUserStore } from '@/store/user';
 
 type Completion = 'idle' | 'completing' | 'done';
 
@@ -74,122 +68,93 @@ export default function LessonScreen() {
     );
   };
 
+  const p = kp();
+  const segs: SegState[] = Array.from({ length: inUnit }, (_, i) => (i < doneInUnit ? 'ok' : i === doneInUnit ? 'now' : 'off'));
+  const listening = listen.state !== 'idle';
+
   return (
     <Screen
       tabBar={false}
-      headerPadding={8}
-      header={<FlowHeader title="Lesson View" />}
-      belowHeader={
-        <View className="gap-space-xs px-margin py-space-sm" style={{ backgroundColor: glass(0.95), boxShadow: shadowSm }}>
-          <View className="flex-row items-center justify-between gap-space-sm">
-            <View className="flex-1 gap-1 px-1">
-              <View className="flex-row items-center justify-between">
-                <Text variant="label-sm" weight="700">
-                  Lesson {numberInUnit} of {inUnit}
-                </Text>
-                <Text variant="label-sm" weight="800" className="text-outline">
-                  {Math.round((doneInUnit / inUnit) * 100)}% of unit
-                </Text>
-              </View>
-              <SegmentedProgress total={inUnit} filled={doneInUnit} />
-            </View>
-            <View className="flex-row items-center gap-space-xs">
-              <ListenButton state={listen.state} size={40} onPress={() => listen.toggle(lessonForSpeech(lesson))} />
-            </View>
-          </View>
-        </View>
-      }
-      footerBlur
-      footerBackground={glass(0.8)}
-      footerShadow="0 -4px 16px rgba(0,0,0,0.06)"
       footer={
-        <View className="w-full max-w-xl gap-2 self-center px-margin py-3">
+        <Foot>
           {completion === 'done' ? (
             <PopIn>
-              <View className="h-[52px] flex-row items-center justify-center gap-space-xs rounded-xl" style={{ backgroundColor: colors['secondary-container'] }}>
-                <Icon name="celebration" size={22} color={colors['on-secondary-container']} />
-                <Text variant="label-lg" className="text-on-secondary-container">
-                  {alreadyDone ? 'Lesson complete! Moving to Quiz...' : `+${lesson.xp} XP Earned! Moving to Quiz...`}
-                </Text>
+              <View style={{ height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.goldBg }}>
+                <Ms name="celebration" color={p.goldInk} fill />
+                <T w="900" color={p.goldInk}>
+                  {alreadyDone ? t('ls.finished') : t('ls.earned', { xp: lesson.xp })}
+                </T>
               </View>
             </PopIn>
           ) : completion === 'completing' ? (
-            <View className="h-[52px] flex-row items-center justify-center gap-space-xs rounded-xl bg-primary">
-              <ActivityIndicator color={colors['on-primary']} />
-              <Text variant="label-lg" className="text-on-primary">
-                Completing...
-              </Text>
+            <View style={{ height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#3d5afe' }}>
+              <ActivityIndicator color="#ffffff" />
+              <T w="900" color="#ffffff">
+                {t('ls.completing')}
+              </T>
             </View>
           ) : (
-            <TactileButton
-              label={alreadyDone ? 'Practise This Lesson Again' : `Complete Lesson & Earn +${lesson.xp} XP`}
-              tone="pill"
-              size="lg"
-              radius={12}
-              edgeColor={colors['on-primary-fixed-variant']}
-              trailingIcon="arrow_forward"
-              labelWeight="800"
-              onPress={onComplete}
-            />
+            <Btn tone="gold" label={alreadyDone ? t('ls.again') : t('ls.complete', { xp: lesson.xp })} onPress={onComplete} />
           )}
-        </View>
+        </Foot>
       }
     >
-      <View className="w-full max-w-xl gap-space-lg self-center px-margin pt-space-md">
-        <View className="flex-row items-center gap-space-sm">
-          <View className="min-w-0 flex-1 gap-space-xs">
-            <View className="self-start rounded-full bg-surface-container-highest px-2.5 py-1">
-              <Text variant="label-sm" className="uppercase tracking-wider text-primary">
+      <Hdr
+        inset={false}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        backLabel={t('ls.back')}
+        right={
+          <Row gap={10} f1 style={{ flex: 1 }}>
+            <Col f1>
+              <T k="tag" color={p.primary} numberOfLines={1}>
                 {ref.course.subject} · {unit.title}
-              </Text>
-            </View>
-            <Text variant="headline-lg-mobile">{lesson.title}</Text>
-            <View className="flex-row items-center gap-space-md">
-              <View className="flex-row items-center gap-1">
-                <Icon name="schedule" size={16} color={colors.outline} />
-                <Text variant="label-md" className="text-outline">
-                  {lesson.minutes} min read
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1">
-                <Icon name="bolt" size={16} color={colors.secondary} />
-                <Text variant="label-md" weight="700" className="text-secondary">
-                  {alreadyDone ? 'XP already earned' : `+${lesson.xp} XP upon completion`}
-                </Text>
-              </View>
-            </View>
-          </View>
-          <Image source={images.reading} contentFit="contain" style={{ width: 72, height: 82 }} accessibilityLabel="Ollie reading" />
-        </View>
+              </T>
+              <T k="lbl">{t('ls.lessonOf', { n: numberInUnit, total: inUnit })}</T>
+            </Col>
+            <Chip icon={listening ? 'stop' : 'volume_up'} on={listening} label={listening ? t('tutor.stopListening') : t('tutor.listen')} accessibilityLabel={listening ? t('tutor.stopListening') : t('tutor.listen')} onPress={() => listen.toggle(lessonForSpeech(lesson))} />
+          </Row>
+        }
+      />
+      <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 24 }}>
+        <Segs items={segs} accessibilityLabel={`${t('ls.lessonOf', { n: numberInUnit, total: inUnit })}. ${t('ls.unitDone', { pct: Math.round((doneInUnit / inUnit) * 100) })}`} />
+
+        <Row gap={12} top>
+          <Col gap={8} f1>
+            <T k="h1" accessibilityRole="header">
+              {lesson.title}
+            </T>
+            <Row gap={6} wrap>
+              <KPill icon="schedule" iconFill={false} label={t('ls.min', { n: lesson.minutes })} />
+              {alreadyDone ? <KPill label={t('ls.xpDone')} /> : <KPill xp icon="bolt" label={t('ls.xpOn', { xp: lesson.xp })} />}
+            </Row>
+          </Col>
+          <Image source={images.reading} contentFit="contain" style={{ width: 84, height: 88 }} accessibilityLabel="Ollie reading" />
+        </Row>
 
         {videosFor(lesson.id).map((video) => (
           <VideoCard key={video.id} video={video} />
         ))}
 
         {lesson.blocks.map((block, i) => (
-          <Reveal key={i} index={i} step={70}>
+          <Rise key={i} delay={Math.min(i, 6) * 50}>
             <Block block={block} />
-          </Reveal>
+          </Rise>
         ))}
 
-        <View className="flex-row items-start gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: shadowSm }}>
-          <View className="h-8 w-8 items-center justify-center rounded-full bg-tertiary-container">
-            <Icon name="smart_toy" size={18} color={colors['on-tertiary-container']} />
-          </View>
-          <View className="flex-1 gap-0.5">
-            <Text variant="label-md" className="text-tertiary">
-              BoshPlus AI Tutor
-            </Text>
-            <Text variant="body-sm" className="text-on-surface-variant">
-              Stuck on a step? Ask Professor Ollie to walk through another example with you.
-            </Text>
-            <Pressable onPress={() => openTutorWith(lessonHelpPrompt(lesson.title, ref.course.subject, language))} accessibilityRole="link" className="mt-1">
-              <Text variant="label-md" className="text-primary">
-                {t('lesson.another')}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
+        <KCard borderColor="#7C4DFF" lipColor="#7C4DFF" style={{ gap: 12 }}>
+          <Row gap={12}>
+            <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 22 }} accessibilityIgnoresInvertColors />
+            <Col f1>
+              <T k="tag" color={p.violetInk}>
+                {t('ls.tutor')}
+              </T>
+              <T k="sm" color={p.sub}>
+                {t('ls.tutorBody')}
+              </T>
+            </Col>
+          </Row>
+          <Btn sm tone="violet" icon="auto_awesome" label={t('lesson.another').replace(' →', '')} onPress={() => openTutorWith(lessonHelpPrompt(lesson.title, ref.course.subject, language), lesson.id)} />
+        </KCard>
       </View>
     </Screen>
   );

@@ -1,37 +1,31 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { images } from '@/assets';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
-import { ScoreRing } from '@/components/game/ScoreRing';
-import { FlowHeader } from '@/components/layout/FlowHeader';
+import { Btn, Chip, Col, Confetti, Foot, Hdr, IconBtn, KCard, KPill, List, Ms, Ring, Row, SearchBox, Sect, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { AnswerReview, FactChip, LoadingSteps, QuestionDots, TopicCard } from '@/components/practice/TopicParts';
+import { AnswerReview, FactChip, LoadingSteps, QuestionDots, TopicCard, TopicRow } from '@/components/practice/TopicParts';
 import { Reveal } from '@/components/ui/motion';
-import { Surface } from '@/components/ui/Surface';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import type { QuizQuestion } from '@/data/quiz';
 import { explainMistakePrompt, practiceReviewPrompt } from '@/data/tutor-handoff';
 import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
-import { playSound } from '@/lib/sounds';
 import { fetchTopics, generateQuestions, type PracticeQuestion, type TopicGroup } from '@/lib/practice';
+import { playSound } from '@/lib/sounds';
+import { bandFor, filterTopics, recentTopics, topicKey } from '@/lib/topic-practice';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { TutorError } from '@/lib/tutor';
-import { bandFor, filterTopics, recentTopics, topicKey } from '@/lib/topic-practice';
-import { useAcademicProfile } from '@/store/academic';
-import { useTopicPractice } from '@/store/topicPractice';
-import { useSettingsStore } from '@/store/settings';
-import { practiceLeft, useTutorStore } from '@/store/tutor';
 import { usePremium } from '@/premium/store';
-import { colors, FONT_SCALE_CAP, game, glass, shadowSm } from '@/theme';
+import { useAcademicProfile } from '@/store/academic';
+import { useSettingsStore } from '@/store/settings';
+import { useTopicPractice } from '@/store/topicPractice';
+import { practiceLeft, useTutorStore } from '@/store/tutor';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const SET_SIZE = 5;
@@ -176,7 +170,8 @@ export default function TopicPracticeScreen() {
 
   const wrong = results.flatMap((r, i) => (r.picked !== questions[i]?.correct ? [{ question: asQuiz(questions[i], i), picked: r.picked >= 0 ? r.picked : undefined }] : []));
 
-  const header = <FlowHeader title={t('practice.title')} />;
+  const p = kp();
+  const header = <Hdr inset={false} title={t('practice.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} backIcon={phase === 'quiz' || phase === 'done' ? 'close' : 'arrow_back'} />;
 
   /* ---------------------------------------------------------------- quiz */
   if (phase === 'quiz' && q) {
@@ -184,87 +179,64 @@ export default function TopicPracticeScreen() {
     return (
       <Screen
         tabBar={false}
-        headerPadding={8}
-        header={header}
-        belowHeader={
-          <View className="gap-2 bg-surface-container-low px-space-md py-space-xs">
-            <View className="flex-row items-center justify-between">
-              <Text variant="label-md" weight="800" className="text-on-surface-variant" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {chosen?.title ?? ''}
-              </Text>
-              <Text variant="label-md" weight="800" className="text-primary">
-                {t('practice.question', { n: index + 1, total: questions.length })}
-              </Text>
-            </View>
-            <QuestionDots total={questions.length} current={index} results={results.map((r, i) => r.picked === questions[i]?.correct)} />
-          </View>
-        }
-        footerBackground={glass(0.92)}
-        footerBlur
         footer={
-          <View className="gap-2 px-space-md pb-space-sm pt-space-sm">
-            {checked ? (
-              <TactileButton label={isLast ? t('practice.finish') : t('practice.next')} radius={12} labelWeight="800" trailingIcon="arrow_forward" onPress={next} />
-            ) : (
-              <TactileButton label={t('practice.check')} radius={12} labelWeight="800" disabled={picked === null} onPress={check} />
-            )}
-          </View>
+          <Foot>
+            {checked ? <Btn label={isLast ? t('practice.finish') : t('practice.next')} tone={right ? 'mint' : 'primary'} trailingIcon="arrow_forward" onPress={next} /> : <Btn label={t('practice.check')} tone={picked === null ? 'off' : 'primary'} disabled={picked === null} onPress={check} />}
+          </Foot>
         }
       >
-        <View className="gap-space-md px-space-md pt-space-md">
-          <Animated.View key={index} entering={FadeInUp.duration(260)} className="gap-space-md">
-            <Surface elevation="sm" className="gap-1.5 rounded-2xl bg-surface-container-lowest p-space-md">
-              <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary">
-                {t('practice.questionOf', { n: index + 1 })}
-              </Text>
-              <Text variant="headline-sm" style={{ lineHeight: 28 }}>
-                {q.prompt}
-              </Text>
-            </Surface>
-            <View className="gap-3">
+        {header}
+        <View style={{ paddingHorizontal: 16, gap: 14, paddingBottom: 24 }}>
+          <Row between gap={8}>
+            <T k="lbl" color={p.sub} numberOfLines={1} style={{ flexShrink: 1 }}>
+              {chosen?.title ?? ''}
+            </T>
+            <T k="lbl" color={p.primary}>
+              {t('practice.question', { n: index + 1, total: questions.length })}
+            </T>
+          </Row>
+          <QuestionDots total={questions.length} current={index} results={results.map((r, i) => r.picked === questions[i]?.correct)} />
+          <Animated.View key={index} entering={FadeInUp.duration(260)} style={{ gap: 14 }}>
+            <T k="h2" accessibilityRole="header">
+              {q.prompt}
+            </T>
+            <Col gap={10}>
               {q.options.map((o, i) => (
                 <AnswerTile key={i} letter={LETTERS[i]} text={o} state={tileState(i)} disabled={checked} onPress={() => pick(i)} />
               ))}
-            </View>
+            </Col>
           </Animated.View>
 
           {checked ? (
-            <Animated.View entering={FadeInDown.duration(260)} className="gap-2 rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: shadowSm }}>
-              <View className="flex-row items-center gap-2">
-                <Icon name={right ? 'check_circle' : 'cancel'} size={22} color={right ? '#16A34A' : colors.error} />
-                <Text variant="label-lg" weight="800" style={{ color: right ? '#16A34A' : colors.error }}>
-                  {right ? t('practice.correct') : t('practice.wrong')}
-                </Text>
-              </View>
-              {!right ? (
-                <Text variant="body-md" weight="700">
-                  {t('practice.rightIs', { answer: `${LETTERS[q.correct]}) ${q.options[q.correct]}` })}
-                </Text>
-              ) : null}
-              <Text variant="body-md" className="text-on-surface-variant" style={{ lineHeight: 22 }}>
-                {q.explanation}
-              </Text>
-              {!q.verified ? (
-                <Text variant="label-sm" weight="700" className="text-error">
-                  {t('practice.notChecked')}
-                </Text>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => openTutorWith(explainMistakePrompt(asQuiz(q, index), picked ?? undefined, language))}
-                className="mt-1 h-10 flex-row items-center justify-center gap-1.5 rounded-xl bg-tertiary-fixed"
-              >
-                <Icon name="smart_toy" size={18} color={colors['on-tertiary-fixed']} />
-                <Text variant="label-md" weight="800" className="text-on-tertiary-fixed">
-                  {t('practice.explain')}
-                </Text>
-              </Pressable>
+            <Animated.View entering={FadeInDown.duration(260)}>
+              <KCard flat bg={right ? p.mintBg : p.roseBg} borderColor={right ? '#22C55E' : '#FF4D6D'} style={{ gap: 8 }}>
+                <Row gap={8}>
+                  <Ms name={right ? 'check_circle' : 'cancel'} color={right ? p.mintInk : p.roseInk} fill />
+                  <T k="h3" color={right ? p.mintInk : p.roseInk}>
+                    {right ? t('practice.correct') : t('practice.wrong')}
+                  </T>
+                </Row>
+                {!right ? (
+                  <T w="800" color={p.roseInk}>
+                    {t('practice.rightIs', { answer: `${LETTERS[q.correct]}) ${q.options[q.correct]}` })}
+                  </T>
+                ) : null}
+                <T k="b" color={right ? p.mintInk : p.roseInk} style={{ lineHeight: 22 }}>
+                  {q.explanation}
+                </T>
+                {!q.verified ? (
+                  <T k="tag" color={p.roseInk}>
+                    {t('practice.notChecked')}
+                  </T>
+                ) : null}
+                <Btn sm tone="violet" icon="smart_toy" label={t('practice.explain')} onPress={() => openTutorWith(explainMistakePrompt(asQuiz(q, index), picked ?? undefined, language))} />
+              </KCard>
             </Animated.View>
           ) : null}
 
-          <Text variant="label-sm" className="text-center text-outline">
+          <T k="tag" center color={p.mute}>
             {t('practice.aiNote')}
-          </Text>
+          </T>
         </View>
       </Screen>
     );
@@ -275,72 +247,80 @@ export default function TopicPracticeScreen() {
     const band = bandFor(score, questions.length);
     const tone = band === 'great' ? images.trophy : band === 'keep' ? images.oops : images.tutor;
     const message = band === 'great' ? t('practice.great') : band === 'good' ? t('practice.good') : t('practice.keep');
+    const ringColor = band === 'great' ? '#22C55E' : band === 'keep' ? '#FF4D6D' : '#3d5afe';
+    const pieces = [
+      { c: '#FFC93C', style: { left: 28, top: 26 } },
+      { c: '#22C55E', style: { left: 64, top: 70 } },
+      { c: '#7C4DFF', style: { right: 36, top: 30 } },
+      { c: '#FF8F1F', style: { right: 70, top: 84 } },
+      { c: '#3d5afe', style: { left: 40, top: 130 } },
+      { c: '#EC4899', style: { right: 30, top: 140 } },
+    ];
     return (
-      <Screen tabBar={false} headerPadding={8} header={header} bottomPad={32}>
-        <View className="gap-space-md px-space-md pt-space-md">
-          <Animated.View entering={FadeInUp.duration(300)} className="w-full items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-space-lg" style={{ boxShadow: shadowSm }}>
-            <View className="rounded-full bg-primary-fixed px-3 py-1">
-              <Text variant="label-sm" weight="800" className="uppercase tracking-wide text-on-primary-fixed" numberOfLines={1}>
-                {chosen?.title ?? ''}
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-space-md">
-              <ScoreRing percent={pct} color={band === 'great' ? '#16A34A' : band === 'keep' ? game.rose : colors['primary-container']} label={`${score}/${questions.length}`} />
-              <Image source={tone} contentFit="contain" style={{ width: 96, height: 110 }} accessibilityLabel="Professor Ollie" />
-            </View>
-            <Text variant="headline-sm" className="text-center">
-              {message}
-            </Text>
-            <Text variant="body-md" className="text-center text-on-surface-variant">
-              {t('practice.score', { score: `${score}/${questions.length}` })}
-            </Text>
+      <Screen tabBar={false} bottomPad={32}>
+        {header}
+        <View style={{ paddingHorizontal: 16, gap: 16 }}>
+          <Animated.View entering={FadeInUp.duration(300)}>
+            <KCard style={{ alignItems: 'center', gap: 12, overflow: 'hidden' }}>
+              {band === 'great' ? pieces.map((c, i) => <Confetti key={i} color={c.c} width={8} height={12} style={c.style} delay={i * 90} driftDelay={i * 200} />) : null}
+              <KPill tone="blue" label={chosen?.title ?? ''} upper style={{ maxWidth: '100%' }} />
+              <Ring value={pct} color={ringColor} accessibilityLabel={`${score}/${questions.length}`}>
+                <T k="big">{`${score}/${questions.length}`}</T>
+                <T k="tag" color={p.sub}>
+                  {t('practice.rightWord')}
+                </T>
+              </Ring>
+              <T k="h1" center>
+                {t('practice.score', { score: `${score}/${questions.length}` })}
+              </T>
+              <Row gap={10}>
+                <Image source={tone} contentFit="contain" style={{ width: 56, height: 56 }} accessibilityLabel="Professor Ollie" />
+                <T k="b" color={p.sub} style={{ flex: 1 }}>
+                  {message}
+                </T>
+              </Row>
+            </KCard>
           </Animated.View>
 
-          <View className="w-full gap-3">
+          <Col gap={10}>
             {wrong.length > 0 ? (
-              <TactileButton
+              <Btn
+                tone="violet"
+                icon="auto_awesome"
                 label={t('practice.reviewWrong')}
-                tone="tertiary"
-                radius={12}
-                labelWeight="800"
-                leadingIcon="smart_toy"
-                onPress={() =>
-                  openTutorWith(practiceReviewPrompt(wrong, { topic: chosen?.title ?? '', subject: chosen?.subjectName ?? '', score: `${score}/${questions.length}` }, language))
-                }
+                onPress={() => openTutorWith(practiceReviewPrompt(wrong, { topic: chosen?.title ?? '', subject: chosen?.subjectName ?? '', score: `${score}/${questions.length}` }, language))}
               />
             ) : null}
-            <TactileButton label={t('practice.again')} radius={12} labelWeight="800" leadingIcon="refresh" onPress={() => chosen && void start(chosen)} />
-            <TactileButton label={t('practice.other')} tone="soft" size="md" labelWeight="700" onPress={() => setPhase('pick')} />
-          </View>
+            <Btn tone="soft" label={t('practice.again')} icon="refresh" onPress={() => chosen && void start(chosen)} />
+            <Btn tone="ghost" label={t('practice.other')} onPress={() => setPhase('pick')} />
+          </Col>
 
-          <View className="gap-1.5">
-            <Text variant="label-sm" weight="800" className="px-1 uppercase tracking-wider text-on-surface-variant">
-              {t('practice.yourAnswers')}
-            </Text>
-            <View className="overflow-hidden rounded-2xl bg-surface-container-lowest" style={{ boxShadow: shadowSm }}>
+          <Col gap={10}>
+            <Sect title={t('practice.yourAnswers')} />
+            <List>
               {questions.map((question, i) => {
                 const choice = results[i]?.picked ?? -1;
                 // The first mistake opens by itself, so the student sees what to learn first.
                 const firstWrong = questions.findIndex((x, k) => (results[k]?.picked ?? -1) !== x.correct);
                 return (
-                  <View key={i} style={i > 0 ? { borderTopWidth: 1, borderTopColor: `${colors['outline-variant']}66` } : undefined}>
-                    <AnswerReview
-                      index={i}
-                      prompt={question.prompt}
-                      right={choice === question.correct}
-                      chosen={choice >= 0 ? `${LETTERS[choice]}) ${question.options[choice]}` : null}
-                      correct={`${LETTERS[question.correct]}) ${question.options[question.correct]}`}
-                      explanation={question.explanation}
-                      defaultOpen={i === firstWrong}
-                    />
-                  </View>
+                  <AnswerReview
+                    key={i}
+                    index={i}
+                    last={i === questions.length - 1}
+                    prompt={question.prompt}
+                    right={choice === question.correct}
+                    chosen={choice >= 0 ? `${LETTERS[choice]}) ${question.options[choice]}` : null}
+                    correct={`${LETTERS[question.correct]}) ${question.options[question.correct]}`}
+                    explanation={question.explanation}
+                    defaultOpen={i === firstWrong}
+                  />
                 );
               })}
-            </View>
-          </View>
-          <Text variant="label-sm" className="text-center text-outline">
+            </List>
+          </Col>
+          <T k="tag" center color={p.mute}>
             {t('practice.aiNote')}
-          </Text>
+          </T>
         </View>
       </Screen>
     );
@@ -349,17 +329,14 @@ export default function TopicPracticeScreen() {
   /* ---------------------------------------------------------------- generating */
   if (phase === 'loading') {
     return (
-      <Screen tabBar={false} headerPadding={8} header={header}>
-        <View className="items-center gap-space-md px-space-lg pt-space-xl">
+      <Screen tabBar={false}>
+        {header}
+        <View style={{ alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingTop: 24 }}>
           <Image source={images.thinking} contentFit="contain" style={{ width: 132, height: 143 }} accessibilityLabel="Professor Ollie is thinking" />
-          <View className="max-w-full rounded-full bg-primary-fixed px-3.5 py-1.5">
-            <Text variant="label-md" weight="800" numberOfLines={1} className="text-on-primary-fixed">
-              {chosen?.title ?? ''}
-            </Text>
-          </View>
-          <Text variant="headline-sm" className="text-center">
+          <KPill tone="blue" label={chosen?.title ?? ''} style={{ maxWidth: '100%' }} />
+          <T k="h3" center>
             {t('practice.making')}
-          </Text>
+          </T>
           <LoadingSteps />
         </View>
       </Screen>
@@ -377,127 +354,114 @@ export default function TopicPracticeScreen() {
   const recordFor = (subjectId: string, title: string) => history[topicKey(subjectId, title)];
 
   return (
-    <Screen tabBar={false} headerPadding={8} header={header} bottomPad={32}>
-      <View className="gap-space-md px-space-md pt-space-md">
-        <Reveal index={0} className="flex-row items-center gap-3 rounded-2xl bg-primary-fixed p-4">
-          <Image source={images.tutor} contentFit="contain" style={{ width: 72, height: 80 }} accessibilityIgnoresInvertColors />
-          <View className="min-w-0 flex-1 gap-1">
-            <Text variant="headline-sm">{t('practice.pick')}</Text>
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {t('practice.pickHelp')}
-            </Text>
-          </View>
+    <Screen tabBar={false} bottomPad={32}>
+      {header}
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <Reveal index={0}>
+          <Row gap={12} top>
+            <Col gap={6} f1>
+              <T k="h1" accessibilityRole="header">
+                {t('practice.pick')}
+              </T>
+              <T k="sm" color={p.sub}>
+                {t('practice.pickHelp')}
+              </T>
+            </Col>
+            <Image source={images.thinking} contentFit="contain" style={{ width: 80, height: 84 }} accessibilityIgnoresInvertColors />
+          </Row>
         </Reveal>
-        <View className="flex-row flex-wrap gap-1.5">
-          <FactChip icon="quiz" label={t('practice.chipQuestions')} />
-          <FactChip icon="verified" label={t('practice.chipChecked')} />
+        <Row gap={6} wrap>
+          <FactChip icon="quiz" tone="blue" label={t('practice.chipQuestions')} />
+          <FactChip icon="verified" tone="mint" label={t('practice.chipChecked')} />
           <FactChip icon="schedule" label={t('practice.chipTime')} />
-          {Number.isFinite(left) ? <FactChip icon="bolt" label={t('practice.left', { left })} /> : null}
-        </View>
+          {Number.isFinite(left) ? <KPill tone="gold" label={t('practice.left', { left })} upper /> : null}
+        </Row>
 
         {topicsError ? (
-          <View className="items-center gap-2 rounded-2xl bg-surface-container-low p-space-md">
-            <Text variant="body-md" className="text-center text-on-surface-variant">
+          <KCard flat style={{ alignItems: 'center', gap: 8 }}>
+            <T k="b" center color={p.sub}>
               {topicsError}
-            </Text>
-            <Pressable accessibilityRole="button" onPress={retryTopics} className="rounded-full bg-surface-container px-3 py-1.5">
-              <Text variant="label-md" weight="800" className="text-primary">
-                {t('tutor.retry')}
-              </Text>
-            </Pressable>
-          </View>
+            </T>
+            <Btn sm tone="soft" label={t('tutor.retry')} onPress={retryTopics} />
+          </KCard>
         ) : !groups ? (
-          <View className="flex-row items-center justify-center gap-2 py-space-lg">
-            <ActivityIndicator color={colors.primary} />
-            <Text variant="body-md" className="text-on-surface-variant">
+          <Row gap={8} style={{ justifyContent: 'center', paddingVertical: 24 }}>
+            <ActivityIndicator color={p.primary} />
+            <T k="b" color={p.sub}>
               {t('practice.loadingTopics')}
-            </Text>
-          </View>
+            </T>
+          </Row>
         ) : (
           <>
-            <View className="flex-row items-center gap-2 rounded-2xl bg-surface-container-lowest px-3" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-              <Icon name="search" size={20} color={colors.outline} />
-              <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-                value={query}
-                onChangeText={setQuery}
-                maxLength={120}
-                placeholder={t('practice.search')}
-                placeholderTextColor={colors.outline}
-                returnKeyType="go"
-                autoCorrect={false}
-                onSubmitEditing={() => (shown.length === 1 && group ? void start({ subjectId: group.id, subjectName: group.name, title: shown[0].title, hint: shown[0].hint }) : offerCustom && group ? void start({ subjectId: group.id, subjectName: group.name, title: q2 }) : undefined)}
-                className="min-w-0 flex-1 py-3 text-on-surface"
-                style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15 }}
-              />
-              {searching ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={t('practice.clearSearch')} onPress={() => setQuery('')} hitSlop={8}>
-                  <Icon name="close" size={20} color={colors.outline} />
-                </Pressable>
-              ) : null}
-            </View>
+            <SearchBox
+              value={query}
+              onChangeText={setQuery}
+              maxLength={120}
+              placeholder={t('practice.search')}
+              returnKeyType="go"
+              autoCorrect={false}
+              onSubmitEditing={() => (shown.length === 1 && group ? void start({ subjectId: group.id, subjectName: group.name, title: shown[0].title, hint: shown[0].hint }) : offerCustom && group ? void start({ subjectId: group.id, subjectName: group.name, title: q2 }) : undefined)}
+              right={searching ? <IconBtn icon="close" label={t('practice.clearSearch')} onPress={() => setQuery('')} size={20} /> : undefined}
+            />
 
             {recent.length > 0 ? (
-              <View className="gap-2">
-                <Text variant="label-sm" weight="800" className="px-1 uppercase tracking-wider text-on-surface-variant">
-                  {t('practice.recent')}
-                </Text>
+              <Col gap={10}>
+                <Sect title={t('practice.recent')} />
                 {recent.map((r) => (
                   <TopicCard key={topicKey(r.subjectId, r.title)} icon="replay" title={r.title} record={r} onPress={() => void start({ subjectId: r.subjectId, subjectName: r.subjectName, title: r.title })} />
                 ))}
-              </View>
+              </Col>
             ) : null}
 
             {isGce && groups.length > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
-                {groups.map((g) => {
-                  const on = g.id === group?.id;
-                  return (
-                    <Pressable
-                      key={g.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      onPress={() => {
-                        haptic.select();
-                        setGroupId(g.id);
-                      }}
-                      className="h-9 justify-center rounded-full px-3.5"
-                      style={{ backgroundColor: on ? colors.primary : colors['surface-container-lowest'], boxShadow: on ? shadowSm : `0 2px 0 0 ${colors['outline-variant']}` }}
-                    >
-                      <Text variant="label-md" weight={on ? '800' : '700'} style={{ color: on ? colors['on-primary'] : colors['on-surface'] }}>
-                        {g.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }} keyboardShouldPersistTaps="handled">
+                {groups.map((g) => (
+                  <Chip
+                    key={g.id}
+                    label={g.name}
+                    on={g.id === group?.id}
+                    onPress={() => {
+                      haptic.select();
+                      setGroupId(g.id);
+                    }}
+                  />
+                ))}
               </ScrollView>
             ) : null}
 
             {group ? (
-              <View className="gap-2.5">
-                <Text variant="label-sm" weight="800" className="px-1 uppercase tracking-wider text-on-surface-variant">
-                  {searching ? group.name : t('practice.allTopics')}
-                </Text>
-                {shown.map((topic) => (
-                  <TopicCard
-                    key={topic.id}
-                    title={topic.title}
-                    hint={topic.hint}
-                    record={recordFor(group.id, topic.title)}
-                    onPress={() => void start({ subjectId: group.id, subjectName: group.name, title: topic.title, hint: topic.hint })}
-                  />
-                ))}
+              <Col gap={10}>
+                <Sect title={searching ? group.name : t('practice.allTopics')} right={searching ? undefined : <T k="tag" color={p.sub}>{group.name}</T>} />
+                {shown.length > 0 ? (
+                  <List>
+                    {shown.map((topic, i) => (
+                      <TopicRow
+                        key={topic.id}
+                        last={i === shown.length - 1}
+                        title={topic.title}
+                        hint={topic.hint}
+                        record={recordFor(group.id, topic.title)}
+                        onPress={() => void start({ subjectId: group.id, subjectName: group.name, title: topic.title, hint: topic.hint })}
+                      />
+                    ))}
+                  </List>
+                ) : null}
                 {shown.length === 0 && group.topics.length > 0 ? (
-                  <Text variant="body-md" className="rounded-2xl bg-surface-container-low p-space-md text-on-surface-variant">
-                    {t('practice.noMatch')}
-                  </Text>
+                  <KCard flat>
+                    <T k="b" color={p.sub}>
+                      {t('practice.noMatch')}
+                    </T>
+                  </KCard>
                 ) : null}
                 {group.topics.length === 0 ? (
-                  <Text variant="body-md" className="rounded-2xl bg-surface-container-low p-space-md text-on-surface-variant">
-                    {t('practice.noTopics')}
-                  </Text>
+                  <KCard flat>
+                    <T k="b" color={p.sub}>
+                      {t('practice.noTopics')}
+                    </T>
+                  </KCard>
                 ) : null}
                 {offerCustom ? <TopicCard icon="auto_awesome" title={t('practice.customRow', { topic: q2 })} hint={t('practice.customRowHint')} onPress={() => void start({ subjectId: group.id, subjectName: group.name, title: q2 })} /> : null}
-              </View>
+              </Col>
             ) : null}
           </>
         )}

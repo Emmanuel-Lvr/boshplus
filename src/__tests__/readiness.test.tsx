@@ -135,9 +135,12 @@ afterEach(() => {
 });
 
 describe('the Practice tab with the Exam Centre on', () => {
-  it('keeps the old design for students who have not switched the Exam Centre on', () => {
+  it('is the same Practice for students who have not switched the Exam Centre on, with a link to Papers instead', () => {
     useSettingsStore.setState({ examCentreBeta: false });
-    expect(textOf(render().root)).not.toContain("Today's practice");
+    const text = textOf(render().root);
+    expect(text).toContain("Today's practice");
+    expect(text).toContain('Open Papers');
+    expect(text).not.toContain('Open the Exam Centre');
   });
 
   it('says all is caught up when nothing waits, and offers the quick starts but not the Exam Centre\'s', () => {
@@ -146,7 +149,7 @@ describe('the Practice tab with the Exam Centre on', () => {
     expect(text).toContain('Ready for a full paper?');
     expect(text).toContain("Today's practice");
     expect(text).toContain('All caught up for today');
-    expect(text).toContain('Quick start');
+    expect(text).toContain('Quick Power-Ups');
     expect(text).toContain('Practise a topic and it shows up here');
   });
 
@@ -160,9 +163,7 @@ describe('the Practice tab with the Exam Centre on', () => {
     expect(text).toContain('Review 12 cards');
     expect(text).toContain('A quick drill on Probability');
     expect(text).toContain('Needs work');
-    // Smart Revision lives here, and drills start here: nothing sends the student to the Exam Centre to revise.
-    expect(text).toContain('Why this?');
-    expect(text).toContain('You missed 4 of your last 5 questions on Probability.');
+    // Drills start here: nothing sends the student to the Exam Centre to revise.
     const drill = r.root.findAll((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('A quick drill on Probability'))[0];
     act(() => drill.props.onPress());
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/practice-topic', params: { subject: 'ol-math', topic: 'Probability' } });

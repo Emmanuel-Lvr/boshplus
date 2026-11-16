@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { ContactForm } from '@/components/forms/ContactForm';
 import { SiteFrame } from '@/components/layout/SiteFrame';
 import { ToolHeader } from '@/components/tools/ToolHeader';
-import { Card, IconCircle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { currentLang, dict } from '@/lib/dict';
 import { localize } from '@/lib/i18n';
 import { alternatesFor } from '@/lib/seo';
+import { FeatureIcon } from '@/components/ui/FeatureIcon';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = await dict();
@@ -31,9 +32,7 @@ export default async function ContactPage() {
               const real = !address.startsWith('[');
               return (
                 <li key={c.key} className="flex items-center gap-3.5 rounded-card border-[1.5px] border-line bg-card p-4">
-                  <IconCircle tone="primary" size={44}>
-                    <Icon name={c.icon} size={22} />
-                  </IconCircle>
+                  <FeatureIcon icon={c.icon} title={c.title} tone="primary" size={44} iconSize={22} fill={false} />
                   <span className="flex min-w-0 flex-col">
                     <span className="text-[15px] font-extrabold text-ink">{c.title}</span>
                     {real ? (

@@ -21,7 +21,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => ({}),
 }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
 jest.mock('@/hooks/use-listen', () => ({ useListen: () => ({ state: 'idle', toggle: jest.fn(), stop: jest.fn() }) }));
@@ -95,17 +95,17 @@ describe('the toolbox home with the Lab', () => {
     const text = screenText(r);
     expect(text).toContain('Lab Rookie');
     expect(text).toContain('Daily Trial');
-    expect(text).toContain('Today\'s quests · 0/3');
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Chest: finish all 3 quests to open it').length).toBeGreaterThan(0);
-    questsFor(dayKey()).forEach((q) => expect(text).toContain(q.short));
+    expect(text).toContain('Daily Trial ready');
+    expect(text).toContain('0 of 3 quests');
   });
 
   it('starts the trial and opens the Lab progress screen', () => {
     const r = render(<StudyToolsHome />);
-    pressText(r, 'Play');
-    expect(mockPush).toHaveBeenLastCalledWith('/study-tools/trial');
-    press(r, 'See all your progress');
+    press(r, 'Your Lab: rank, quests and badges');
     expect(mockPush).toHaveBeenLastCalledWith('/study-tools/lab');
+    const lab = render(<LabScreen />);
+    pressText(lab, 'Play today');
+    expect(mockPush).toHaveBeenLastCalledWith('/study-tools/trial');
   });
 
   it('marks tools that have not been opened, and stops once they are', () => {
@@ -119,7 +119,7 @@ describe('the toolbox home with the Lab', () => {
   it('hides the game while searching, so the results are the only thing there', () => {
     const r = render(<StudyToolsHome />);
     run(() => (r.root.findAll((n) => n.props.accessibilityLabel === 'Search tools' && typeof n.props.onChangeText === 'function')[0].props.onChangeText('molar')));
-    expect(screenText(r)).not.toContain('Today\'s quests');
+    expect(screenText(r)).not.toContain('Lab rank');
   });
 });
 const TOOL_IDS = ['calculator', 'periodic-table', 'unit-converter', 'formulas', 'graph', 'chemistry'] as const;
@@ -132,7 +132,7 @@ describe('the Daily Trial', () => {
 
     const text = screenText(r);
     expect(text).toContain('Flawless!');
-    expect(text).toContain(`${TRIAL_LENGTH} of ${TRIAL_LENGTH} right`);
+    expect(text).toContain(`${TRIAL_LENGTH} / ${TRIAL_LENGTH}`);
     const user = useUserStore.getState();
     expect(user.totalXp).toBeGreaterThanOrEqual(trialXp(TRIAL_LENGTH));
     expect(user.streak).toBe(1);
@@ -179,8 +179,8 @@ describe('the Daily Trial', () => {
     const r = render(<TrialScreen />);
     playTrial(r, (q) => (q.answer === 0 ? 1 : 0));
     const text = screenText(r);
-    expect(text).toContain('Good effort!');
-    expect(text).toContain('0 of 5 right');
+    expect(text).toContain('Trial complete!');
+    expect(text).toContain('0 / 5');
     expect(useUserStore.getState().streak).toBe(1);
     expect(useLabStore.getState().day.trialDone).toBe(true);
   });
@@ -199,7 +199,7 @@ describe('the Lab progress screen', () => {
 
   it('opens the chest only once every quest is done', () => {
     const r = render(<LabScreen />);
-    expect(screenText(r)).toContain('Quest chest');
+    expect(screenText(r)).toContain('Quest Chest');
     run(() => {
       questsFor(dayKey()).forEach((q) => {
         if (q.id === 'trial') return;

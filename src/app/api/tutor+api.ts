@@ -1,11 +1,18 @@
 import { splitFollowUps } from '@/server/followups';
 import { guard } from '@/server/guard';
+import { sourcesFooter } from '@/server/knowledge/context';
+import { parseProgress, tutorKnowledge, type TutorKnowledge } from '@/server/knowledge/tutor-context';
 import { hasSyllabus, parseProfile, systemPromptFor, type TutorProfileInput } from '@/server/tutor-prompt';
 import { generateReply, hasKey, keyName, pickProvider, streamReply, TutorServerError, type Turn } from '@/server/tutor-providers';
 
 /**
- * POST /api/tutor  { profile, messages: [{ role, content }], language?, mode?, focus?, math?, level?, stream? }
+ * POST /api/tutor  { profile, messages: [{ role, content }], language?, mode?, focus?, math?, level?, stream?, lessonId?, progress? }
  *   -> { reply, followUps }
+ *   lessonId: the BoshPlus lesson the student opened Ollie from (its notes are given to Ollie first).
+ *   progress: { weak: [{ label, subjectId?, wrong }], lessonsDone }, topic names and counts only, used for this answer and
+ *             never stored.
+ *   Before answering, the knowledge service finds passages for the question (the app's lessons and the downloaded
+ *   Wikipedia/Wikidata store); Ollie cites them as [n] and the answer ends with a "Sources" list of the ones it used.
  *   with `stream: true`, newline-delimited JSON as the answer is written:
  *     {"type":"status","status":"reading"|"syllabus"|"writing"}   what is really happening (syllabus only when it is in the prompt)
  *     {"type":"text","text":"..."}                               the next piece of the answer
@@ -50,7 +57,7 @@ export async function POST(request: Request) {
   const blocked = await guard(request, 'tutor');
   if (blocked) return blocked;
 
-  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown; mode?: unknown; focus?: unknown; math?: unknown; level?: unknown; stream?: unknown; cardFrom?: unknown };
+  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown; mode?: unknown; focus?: unknown; math?: unknown; level?: unknown; stream?: unknown; cardFrom?: unknown; lessonId?: unknown; progress?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -63,21 +70,29 @@ export async function POST(request: Request) {
     return json({ error: 'bad_request', message: 'Missing academic profile or question.' }, 400);
   }
 
-  const system = systemPromptFor(profile, {
-    language: body.language === 'fr' ? 'fr' : 'en',
+  const language = body.language === 'fr' ? 'fr' : 'en';
+  const focus = typeof body.focus === 'string' && profile.subjects.includes(body.focus) ? body.focus : undefined;
+  const base = systemPromptFor(profile, {
+    language,
     mode: body.mode === 'direct' ? 'direct' : 'guided',
-    focus: typeof body.focus === 'string' && profile.subjects.includes(body.focus) ? body.focus : undefined,
+    focus,
     math: body.math === 'latex' ? 'latex' : 'plain',
     level: body.level === 'simpler' || body.level === 'challenge' ? body.level : 'standard',
   });
-  if (body.stream === true) return streamed(provider, system, messages, hasSyllabus(profile), request.signal);
+  const lessonId = typeof body.lessonId === 'string' && /^[a-z0-9-]{1,80}$/i.test(body.lessonId) ? body.lessonId : undefined;
+  // Ollie's material for the latest question: the open lesson, the knowledge store's passages, the progress picture.
+  const knowledge = tutorKnowledge({ profile, question: messages[messages.length - 1].content, lang: language, focus, lessonId, progress: parseProgress(body.progress, profile) });
+  const withKnowledge = (k: TutorKnowledge) => (k.blocks.length ? `${base}\n\n${k.blocks.join('\n\n')}` : base);
+  const footer = (k: TutorKnowledge, reply: string) => (k.found ? sourcesFooter(reply, k.found.passages, language) : '');
+  if (body.stream === true) return streamed(provider, knowledge, withKnowledge, footer, messages, hasSyllabus(profile), request.signal);
 
   try {
-    const raw = await generateReply(provider, system, messages);
+    const k = await knowledge;
+    const raw = await generateReply(provider, withKnowledge(k), messages);
     // The suggestions Ollie wrote for this answer come back separately, so the student never sees the block itself.
     const answer = splitFollowUps(raw);
     if (!answer.reply) return json({ error: 'empty', message: 'Ollie had nothing to say. Please try again.' }, 502);
-    return json(answer);
+    return json({ ...answer, reply: answer.reply + footer(k, answer.reply) });
   } catch (error) {
     if (error instanceof TutorServerError) return json({ error: error.code, message: error.message }, error.status);
     console.error('[tutor] unexpected', error instanceof Error ? error.message : error);
@@ -86,7 +101,15 @@ export async function POST(request: Request) {
 }
 
 /** The answer as it is written, one JSON object per line (see the top of this file). */
-function streamed(provider: ReturnType<typeof pickProvider>, system: string, messages: Turn[], syllabus: boolean, signal: AbortSignal): Response {
+function streamed(
+  provider: ReturnType<typeof pickProvider>,
+  knowledge: Promise<TutorKnowledge>,
+  systemFor: (k: TutorKnowledge) => string,
+  footerFor: (k: TutorKnowledge, reply: string) => string,
+  messages: Turn[],
+  syllabus: boolean,
+  signal: AbortSignal,
+): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -100,7 +123,9 @@ function streamed(provider: ReturnType<typeof pickProvider>, system: string, mes
         }
       };
       send({ type: 'status', status: 'reading' });
-      if (syllabus) send({ type: 'status', status: 'syllabus' });
+      const k = await knowledge;
+      const system = systemFor(k);
+      if (syllabus || k.blocks.length) send({ type: 'status', status: 'syllabus' });
       let first = true;
       // The follow-up block at the end is held back: the student only ever sees the answer itself.
       let raw = '';
@@ -128,7 +153,10 @@ function streamed(provider: ReturnType<typeof pickProvider>, system: string, mes
         if (signal.aborted) return;
         const answer = splitFollowUps(raw);
         if (!answer.reply) send({ type: 'error', error: 'empty', message: 'Ollie had nothing to say. Please try again.' });
-        else send({ type: 'done', ...answer });
+        else {
+          // The finished answer carries the credits for the sources Ollie cited (the app shows `reply` as the final text).
+          send({ type: 'done', ...answer, reply: answer.reply + footerFor(k, answer.reply) });
+        }
       } catch (error) {
         if (error instanceof TutorServerError) send({ type: 'error', error: error.code, message: error.message });
         else {

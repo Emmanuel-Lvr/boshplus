@@ -1,63 +1,21 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
+import { Image } from 'expo-image';
 import { Pressable, ScrollView, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 
+import { images } from '@/assets';
+import { Bob, Chip, Col, Ico, K, KCard, KPill, Ms, Ring, Row, Sect, T, kp } from '@/components/kit';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
-import { Icon } from '@/components/ui/Icon';
-import { Pulse } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { daysUntilExam, examMonthsFor, MONTH_NAMES, nextJourneyRoute, pacingFor, SETUP_STEP_XP, type ExamHorizon } from '@/data/onboarding';
 import { useDraftPath, useOnboardingStore } from '@/store/onboarding';
-import { colors } from '@/theme';
 
 const HORIZONS: { id: ExamHorizon; label: string }[] = [
   { id: 'this-year', label: 'This year' },
   { id: 'next-year', label: 'Next year' },
   { id: 'undecided', label: 'Not sure yet' },
 ];
-
-const RING_R = 66;
-const RING_C = 2 * Math.PI * RING_R;
-
-function CountdownRing({ days }: { days: number }) {
-  // The arc shows how much of a year is left, capped at a full circle.
-  const frac = Math.max(0.04, Math.min(1, days / 365));
-  return (
-    <View className="my-1 h-44 w-44 items-center justify-center">
-      <Svg width="100%" height="100%" viewBox="0 0 160 160">
-        <Circle cx={80} cy={80} r={RING_R} fill="transparent" stroke={colors['surface-container']} strokeWidth={12} />
-        <Circle
-          cx={80}
-          cy={80}
-          r={RING_R}
-          fill="transparent"
-          stroke={colors['primary-container']}
-          strokeWidth={12}
-          strokeLinecap="round"
-          strokeDasharray={RING_C}
-          strokeDashoffset={RING_C * (1 - frac)}
-          rotation={-90}
-          origin="80, 80"
-        />
-      </Svg>
-      <View className="absolute inset-0 items-center justify-center" pointerEvents="none">
-        <Text variant="display-hero" className="text-primary" style={{ lineHeight: 46 }}>
-          {days.toLocaleString('en-US')}
-        </Text>
-        {/* Inside a fixed ring: it may grow a little with the font setting, never past the ring. */}
-        <Text variant="label-sm" weight="800" maxFontSizeMultiplier={1.1} className="mt-1 uppercase text-outline" style={{ letterSpacing: 1.5 }}>
-          {days === 1 ? 'Day to go' : 'Days to go'}
-        </Text>
-      </View>
-      <View className="absolute right-6 top-2 h-7 w-7 items-center justify-center rounded-full bg-secondary-container" style={{ boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-        <Icon name="stars" size={16} color={colors['on-secondary-container']} />
-      </View>
-    </View>
-  );
-}
 
 export default function ExamTargetScreen() {
   const router = useRouter();
@@ -116,6 +74,15 @@ export default function ExamTargetScreen() {
   const track = draftPath ? pathInfo(draftPath).short : '';
   const trackSub = status === 'retaking' ? 'Retaking' : 'Preparing';
 
+  const p = kp();
+  const PACE = {
+    'Sprint mode': { icon: 'directions_run', fill: 'orange' as const, bg: p.orangeBg },
+    'Steady pace': { icon: 'trending_up', fill: 'blue' as const, bg: p.tint },
+    'Comfortable pace': { icon: 'hiking', fill: 'mint' as const, bg: p.mintBg },
+  }[pacing.label] ?? { icon: 'hiking', fill: 'mint' as const, bg: p.mintBg };
+  const ringColour = days <= 60 ? K.orange : days <= 180 ? K.blue : K.mint;
+  const horizonActive = (id: ExamHorizon) => (id === 'undecided' ? undecided : !undecided && year === (id === 'this-year' ? thisYear : thisYear + 1));
+
   return (
     <OnboardingScreen
       step="target"
@@ -125,183 +92,120 @@ export default function ExamTargetScreen() {
         router.push(nextJourneyRoute('target', { family, level, status }) as never);
       }}
     >
-      <View className="gap-space-md">
-        <View className="gap-space-xs">
-          <View className="flex-row items-center gap-1.5 self-start rounded-full bg-primary-fixed px-2.5 py-0.5">
-            <Icon name="flag" size={14} color={colors['on-primary-fixed']} />
-            <Text variant="label-sm" className="text-on-primary-fixed">
-              EXAM TARGET
-            </Text>
-          </View>
-          <Text variant="headline-md" className="tracking-tight">
-            When&apos;s the big day?
-          </Text>
-          <Text variant="body-md" className="text-on-surface-variant">
+      <Col gap={14}>
+        <Col gap={6}>
+          <T k="tag" color={p.primary}>
+            Exam target
+          </T>
+          <T k="h1" accessibilityRole="header">
+            When is your exam?
+          </T>
+          <T k="b" color={p.sub}>
             Set a target so BoshPlus can build your personalized roadmap.
-          </Text>
-        </View>
+          </T>
+        </Col>
 
-        <View accessibilityRole="radiogroup" className="flex-row gap-space-xs rounded-2xl bg-surface-container p-1">
-          {HORIZONS.map((h) => {
-            const active = h.id === 'undecided' ? undecided : !undecided && year === (h.id === 'this-year' ? thisYear : thisYear + 1);
-            const disabled = h.id === 'this-year' && !thisYearOpen;
-            return (
-              <Pressable
-                key={h.id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: active, disabled }}
-                disabled={disabled}
-                onPress={() => pickHorizon(h.id)}
-                className={`flex-1 items-center rounded-xl px-1 py-2 ${active ? 'bg-surface-container-lowest' : ''}`}
-                style={{ opacity: disabled ? 0.4 : 1, boxShadow: active ? `0 3px 0 0 ${colors['primary-fixed']}` : undefined }}
-              >
-                {/* Three equal segments in one row: a little growth with the font setting, and one line. */}
-                <Text variant="label-md" weight={active ? '800' : '700'} numberOfLines={1} maxFontSizeMultiplier={1.15} className={active ? 'text-primary' : 'text-on-surface-variant'}>
-                  {h.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Col gap={8}>
+          <Sect title="Target Session" k="lbl" right={<KPill xp icon="bolt" label={`+${SETUP_STEP_XP} XP`} />} />
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 16, backgroundColor: p.track }}>
+            {HORIZONS.map((h) => {
+              const active = horizonActive(h.id);
+              const disabled = h.id === 'this-year' && !thisYearOpen;
+              return (
+                <Pressable
+                  key={h.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active, disabled }}
+                  disabled={disabled}
+                  onPress={() => pickHorizon(h.id)}
+                  style={{ flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? p.card : 'transparent', boxShadow: active ? `0 2px 0 0 ${p.line}` : undefined, opacity: disabled ? 0.4 : 1 }}
+                >
+                  <T k="lbl" size={13} color={active ? p.text : p.sub} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                    {h.label}
+                  </T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Col>
 
         {undecided ? (
-          <View className="items-center gap-2 rounded-[24px] bg-surface-container-lowest p-5" style={{ boxShadow: `0 6px 0 0 ${colors['surface-container']}` }}>
-            <Icon name="event" size={36} color={colors.primary} />
-            <Text variant="headline-sm">No problem!</Text>
-            <Text variant="body-md" className="text-center text-on-surface-variant">
-              We&apos;ll plan a steady, flexible pace for now. Set your exam date any time in your profile and Ollie will tighten the plan.
-            </Text>
-          </View>
+          <KCard flat bg={p.violetBg} borderColor="transparent" style={{ alignItems: 'center', gap: 10 }}>
+            <Bob>
+              <Image source={images.thinking} contentFit="contain" style={{ width: 120, height: 120 }} accessibilityIgnoresInvertColors />
+            </Bob>
+            <T k="h3" center>
+              No problem!
+            </T>
+            <T k="b" center color={p.sub}>
+              We’ll plan a steady, flexible pace for now. Set your exam date any time in your profile and Ollie will tighten the plan.
+            </T>
+            <KPill tone="blue" label={`${track} · ${trackSub}`} />
+          </KCard>
         ) : (
           <>
-            <View className="gap-1.5">
-              <View className="flex-row items-center justify-between px-1">
-                <Text variant="label-sm" className="uppercase tracking-wider text-outline">
-                  Target Session
-                </Text>
-                <View className="flex-row items-center gap-0.5">
-                  <Icon name="edit_calendar" size={14} color={colors.primary} />
-                  <Text variant="label-sm" className="text-primary">
-                    {draftPath ? pathInfo(draftPath).board : ''}
-                  </Text>
-                </View>
-              </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 8, paddingVertical: 4, paddingHorizontal: 2, paddingBottom: 7 }}>
-                {examMonths.map((m) => {
-                  const active = m === month;
-                  const open = monthOpen(m);
-                  return (
-                    <Pressable
-                      key={m}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: active, disabled: !open }}
-                      disabled={!open}
-                      onPress={() => pickMonth(m)}
-                      className={`flex-row items-center gap-1.5 rounded-xl py-1.5 ${active ? 'bg-primary px-4' : 'bg-surface-container-low px-3.5'}`}
-                      style={{ opacity: open ? (active ? 1 : 0.8) : 0.35, boxShadow: active ? `0 3px 0 0 ${colors.primary}` : undefined }}
-                    >
-                      {active ? <Icon name="check_circle" size={16} color={colors['on-primary']} /> : null}
-                      <Text variant={active ? 'label-lg' : 'label-md'} className={active ? 'text-on-primary' : 'text-on-surface-variant'}>
-                        {MONTH_NAMES[m]}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-                <View className="h-1 w-1 rounded-full bg-outline-variant" />
-                {years.map((y) => {
-                  const active = y === year;
-                  return (
-                    <Pressable
-                      key={y}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: active }}
-                      onPress={() => pickYear(y)}
-                      className={`flex-row items-center gap-1 rounded-xl py-1.5 ${active ? 'bg-surface-container-highest px-4' : 'bg-surface-container-low px-3'}`}
-                      style={{ opacity: active ? 1 : 0.8, boxShadow: active ? `0 3px 0 0 ${colors['outline-variant']}` : undefined }}
-                    >
-                      {active ? <Icon name="event" size={16} color={colors.primary} /> : null}
-                      <Text variant={active ? 'label-lg' : 'label-md'} className={active ? 'text-on-surface' : 'text-on-surface-variant'}>
-                        {y}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            <View className="items-center gap-4 overflow-hidden rounded-[24px] bg-surface-container-lowest p-5" style={{ boxShadow: `0 6px 0 0 ${colors['surface-container']}` }}>
-              <View className="w-full flex-row items-center justify-between">
-                <View className="flex-row items-center gap-1.5 rounded-lg bg-surface-container-high px-2.5 py-1">
-                  <Icon name="school" size={15} color={colors.primary} />
-                  <Text variant="label-sm" weight="800" className="uppercase text-primary">
-                    {track}
-                  </Text>
-                </View>
-                <View className="flex-row items-center gap-1">
-                  <Icon name="calendar_month" size={16} color={colors.outline} />
-                  <Text variant="label-md" weight="800" className="uppercase tracking-wide">
-                    {MONTH_NAMES[month]} {year}
-                  </Text>
-                </View>
-              </View>
-
-              <CountdownRing days={Math.max(days, 0)} />
-
-              <View className="w-full flex-row items-start gap-3 rounded-2xl bg-surface-container-low p-3.5">
-                <View className="h-9 w-9 items-center justify-center rounded-xl bg-tertiary-container" style={{ boxShadow: `0 2px 0 0 ${colors.tertiary}` }}>
-                  <Icon name="smart_toy" size={20} color={colors['on-tertiary-container']} />
-                </View>
-                <View className="min-w-0 flex-1 gap-0.5">
-                  <View className="flex-row items-center gap-1.5">
-                    <Text variant="label-sm" weight="900" className="text-tertiary">
-                      OLLIE&apos;S PACING TIP
-                    </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="radiogroup" accessibilityLabel="Exam month and year">
+              {examMonths.map((m) => (
+                <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: m === month, disabled: !monthOpen(m) }} disabled={!monthOpen(m)} onPress={() => pickMonth(m)} style={{ opacity: monthOpen(m) ? 1 : 0.35 }}>
+                  <View pointerEvents="none">
+                    <Chip label={MONTH_NAMES[m]} on={m === month} />
                   </View>
-                  <Text variant="body-sm" className="text-on-surface-variant" style={{ lineHeight: 18 }}>
-                    {pacing.text}{' '}
-                    <Text variant="body-sm" weight="800" className="text-on-surface">
-                      {pacing.perDay} questions/day
-                    </Text>{' '}
-                    keeps you on track for exam day.
-                  </Text>
-                </View>
-              </View>
+                </Pressable>
+              ))}
+              {years.map((y) => (
+                <Pressable key={y} accessibilityRole="radio" accessibilityState={{ checked: y === year }} onPress={() => pickYear(y)}>
+                  <View pointerEvents="none">
+                    <Chip label={String(y)} icon="event" iconFill={false} on={y === year} />
+                  </View>
+                </Pressable>
+              ))}
+            </ScrollView>
 
-              <Pulse>
-                <View className="flex-row items-center gap-2 rounded-full bg-secondary-fixed px-3 py-1.5" style={{ boxShadow: `0 2px 0 0 ${colors['secondary-fixed-dim']}` }}>
-                  <Icon name="verified" size={18} color={colors.secondary} />
-                  <Text variant="label-md" className="text-on-secondary-fixed">
-                    +{SETUP_STEP_XP} XP Target Locked
-                  </Text>
-                </View>
-              </Pulse>
-            </View>
+            <KCard>
+              <Row gap={16} accessibilityLiveRegion="polite">
+                <Ring value={Math.round(Math.max(0.04, Math.min(1, days / 365)) * 100)} color={ringColour} accessibilityLabel={`${Math.max(days, 0)} days to go`}>
+                  <T allowFontScaling={false} w="900" size={days > 999 ? 30 : 38} lh={42}>
+                    {Math.max(days, 0).toLocaleString('en-US')}
+                  </T>
+                  <T k="tag" color={p.sub}>
+                    {days === 1 ? 'Day to go' : 'Days to go'}
+                  </T>
+                </Ring>
+                <Col gap={8} f1 style={{ alignItems: 'flex-start' }}>
+                  <KPill tone="blue" label={`${track} · ${trackSub}`} />
+                  <T k="b" w="800">
+                    {MONTH_NAMES[month]} {year}
+                  </T>
+                  <T k="sm" color={p.sub}>
+                    {pacing.perDay} questions a day keeps you on track.
+                  </T>
+                </Col>
+              </Row>
+            </KCard>
 
-            <View className="flex-row items-center justify-between rounded-xl bg-surface-container-low px-3 py-2">
-              <View className="min-w-0 flex-1">
-                <Text variant="label-md" weight="800" numberOfLines={1}>
-                  Your Track
-                </Text>
-                <Text variant="body-sm" className="text-outline">
-                  {track} · {trackSub}
-                </Text>
-              </View>
-              <View className="rounded-md bg-surface-container px-2 py-0.5">
-                <Text variant="label-sm" weight="800" className="text-primary">
-                  {pacing.label}
-                </Text>
-              </View>
-            </View>
+            <KCard tight flat bg={PACE.bg} borderColor="transparent">
+              <Row gap={12} top>
+                <Ico round icon={PACE.icon} fill={PACE.fill} />
+                <Col gap={2} f1>
+                  <T k="b" w="900">
+                    {pacing.label}
+                  </T>
+                  <T k="sm" color={p.sub}>
+                    {pacing.text.replace(/\s*Doing$/, '')}
+                  </T>
+                </Col>
+              </Row>
+            </KCard>
           </>
         )}
 
-        <View className="flex-row items-center justify-center gap-1.5 px-4">
-          <Icon name="info" size={16} color={colors.outline} />
-          <Text variant="body-sm" className="text-outline">
+        <Row gap={6} center>
+          <Ms name="tune" size={18} color={p.mute} />
+          <T k="sm" color={p.sub}>
             You can adjust your exam target anytime in your Profile.
-          </Text>
-        </View>
-      </View>
+          </T>
+        </Row>
+      </Col>
     </OnboardingScreen>
   );
 }

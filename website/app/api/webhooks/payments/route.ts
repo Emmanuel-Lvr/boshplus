@@ -6,7 +6,8 @@ import { storage } from '@/lib/server/storage';
 
 /**
  * Stripe webhook. Nothing is recorded unless the signature checks out against STRIPE_WEBHOOK_SECRET.
- * Point Stripe at https://<your-domain>/api/webhooks/payments and send `checkout.session.completed`.
+ * Point Stripe at https://<your-domain>/api/webhooks/payments and send `checkout.session.completed` and `invoice.paid`
+ * (the second records each monthly renewal; the first month is already recorded by the checkout session).
  */
 export async function POST(req: Request) {
   const client = stripe();
@@ -42,5 +43,25 @@ export async function POST(req: Request) {
       }
     }
   }
+  // A monthly donation renewing. Only renewals ('subscription_cycle'): the first invoice is the checkout above. The invoice
+  // id is unique, so Stripe resending the event records it once.
+  if (event.type === 'invoice.paid') {
+    const inv = event.data.object;
+    if (inv.billing_reason === 'subscription_cycle' && inv.id && inv.amount_paid > 0) {
+      try {
+        await storage().recordDonation({
+          providerId: inv.id,
+          amount: inv.amount_paid,
+          currency: inv.currency ?? 'usd',
+          frequency: 'monthly',
+          wallName: null,
+        });
+      } catch (e) {
+        console.error('[webhook]', e instanceof Error ? e.message : e);
+        return json({ error: 'storage_failed' }, 500); // Stripe retries
+      }
+    }
+  }
+
   return json({ received: true });
 }

@@ -76,13 +76,18 @@ afterEach(() => {
 describe('the tutor home', () => {
   it("shows the exam countdown, today's mission from real practice, and the student's subjects", async () => {
     const root = await render();
-    expect(has(root, 'days to your exam')).toBe(true);
+    expect(has(root, 'days to your GCE A/L exam')).toBe(true);
     expect(has(root, "TODAY'S LEARNING MISSION")).toBe(true);
     expect(has(root, 'Integration')).toBe(true);
+    // The reason is shown from the start, and can be hidden.
+    expect(has(root, '2 out of 5')).toBe(true);
+    await press(root, 'Hide');
+    expect(has(root, '2 out of 5')).toBe(false);
     await press(root, 'Why this?');
     expect(has(root, '2 out of 5')).toBe(true);
-    expect(has(root, 'Your subjects')).toBe(true);
-    expect(has(root, 'Last: Integration')).toBe(true);
+    // One calm home: no second picture of Ollie, no subject tiles (the subject chip changes subject), starters as short chips.
+    expect(has(root, 'Your subjects')).toBe(false);
+    expect(has(root, 'Explain')).toBe(true);
   });
 });
 
@@ -102,11 +107,16 @@ describe('asking Ollie', () => {
     await flush();
     expect(mockStream.mock.calls[0][3]).toMatchObject({ focus: 'al-math', mode: 'guided' });
     expect(has(root, 'The derivative is')).toBe(true);
+    // What Ollie is really doing, as stages: the ones he has been through, then the one he is in.
+    expect(has(root, 'Reading')).toBe(true);
+    expect(has(root, 'Checking your syllabus')).toBe(true);
+    expect(has(root, 'Writing')).toBe(true);
     await act(async () => finish({ reply: 'The derivative of $x^3$ is $3x^2$.', followUps: ['Why times 3?'], stopped: false }));
     await flush();
     expect(has(root, 'KATEX:')).toBe(true);
     expect(has(root, 'Why times 3?')).toBe(true);
     expect(has(root, 'Explain simpler')).toBe(true);
+    expect(has(root, 'Short summary')).toBe(false);
     expect(threadOf(useTutorStore.getState(), 'GCE_AL').map((m) => m.role)).toEqual(['user', 'assistant']);
   });
 
@@ -119,7 +129,7 @@ describe('asking Ollie', () => {
     await press(root, 'Save as a revision card');
     await flush();
     expect(useSavedCards.getState().cards.GCE_AL).toEqual([expect.objectContaining({ front: 'Power rule', subjectId: 'al-math', subjectName: 'Pure Mathematics with Mechanics' })]);
-    expect(has(root, 'Saved')).toBe(true);
+    expect(root.findAll((n) => n.props.accessibilityLabel === 'Saved to revision cards').length).toBeGreaterThan(0);
   });
 
   it('keeps what had arrived when the student stops, and offers to continue', async () => {
@@ -155,7 +165,8 @@ describe('asking Ollie', () => {
     const root = await render();
     await press(root, 'Study this topic');
     await flush();
-    await press(root, 'Subject: Pure Mathematics with Mechanics. Change');
+    // Once a chat has started, the subject and style are the header's button (the chips are only on the empty home).
+    await press(root, 'Subject: Pure Mathematics with Mechanics. Teaching style: Guided. Change');
     await press(root, 'Physics');
     expect(has(root, 'This chat is about something else.')).toBe(true);
     await press(root, 'Start a new Physics chat');

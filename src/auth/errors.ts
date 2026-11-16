@@ -7,6 +7,9 @@ export type AuthContext = 'sign-up' | 'sign-in' | 'code';
 
 export const GENERAL_ERROR = 'Something went wrong. Please try again.';
 
+/** What a failed request says when the phone is offline; screens can spot it to show their "You're offline" card instead. */
+export const NETWORK_ERROR = "Can't reach the server. Check your internet connection and try again.";
+
 interface ClerkErrorShape {
   code?: unknown;
   message?: unknown;
@@ -77,11 +80,11 @@ export function friendlyAuthError(error: unknown, context: AuthContext): string 
       return "You're already signed in.";
     case 'network_error':
     case 'clerk_network_error':
-      return "Can't reach the server. Check your internet connection and try again.";
+      return NETWORK_ERROR;
     case 'user_locked':
     case 'user_banned':
       return 'This account is locked for now. Please try again later or contact support.';
     default:
-      return isNetworkError(error) ? "Can't reach the server. Check your internet connection and try again." : GENERAL_ERROR;
+      return isNetworkError(error) ? NETWORK_ERROR : GENERAL_ERROR;
   }
 }

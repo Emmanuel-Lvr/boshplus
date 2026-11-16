@@ -3,14 +3,11 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
+import { MascotImage } from '@/components/ollie/MascotImage';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
-import { Reveal, SheetIn } from '@/components/ui/motion';
-import { Icon } from '@/components/ui/Icon';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { Bar, Btn, Col, Ico, K, KCard, KPill, List, Ms, Note, Rise, Row, RowI, Seg, T, kp, type Tone } from '@/components/kit';
+import { SheetIn } from '@/components/ui/motion';
 import { pagesLabel, type ScanDoc, type ScanQuestion, type ScanStep } from '@/smartscan/api';
-import { colors } from '@/theme';
 
 import { MathText } from './MathText';
 
@@ -25,86 +22,51 @@ const MODES: { id: ReaderMode; label: string; icon: string }[] = [
 ];
 
 export function ModeSwitch({ value, onChange }: { value: ReaderMode; onChange: (m: ReaderMode) => void }) {
-  return (
-    <View accessibilityRole="tablist" accessibilityLabel="Reader mode" className="flex-row gap-1 rounded-2xl bg-surface-container p-1">
-      {MODES.map((m) => {
-        const on = m.id === value;
-        const tint = on ? (m.id === 'ask' ? colors.tertiary : colors.primary) : colors['on-surface-variant'];
-        return (
-          <Pressable
-            key={m.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={m.label}
-            onPress={() => onChange(m.id)}
-            className={`h-10 flex-1 flex-row items-center justify-center gap-1 rounded-xl ${on ? 'bg-surface-container-lowest' : ''}`}
-            style={on ? { boxShadow: '0 1px 2px rgba(0,0,0,0.08)' } : undefined}
-          >
-            <Icon name={m.icon} size={18} color={tint} />
-            <Text variant="label-md" weight={on ? '900' : '800'} style={{ color: tint }}>
-              {m.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  return <Seg accessibilityLabel="Reader mode" items={MODES.map((m) => ({ key: m.id, label: m.label, icon: m.icon }))} value={value} onChange={onChange} />;
 }
 
 /* ------------------------------------------------------------------------------------------------ the introduction */
 
-function Point({ icon, tint, bg, title, body }: { icon: string; tint: string; bg: string; title: string; body: string }) {
+function Point({ icon, tone, title, body }: { icon: string; tone: Tone; title: string; body: string }) {
   return (
-    <View className="flex-row items-start gap-3">
-      <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: bg }}>
-        <Icon name={icon} size={22} color={tint} />
-      </View>
-      <View className="flex-1">
-        <Text variant="body-md" weight="900" className="text-on-surface">
-          {title}
-        </Text>
-        <Text variant="body-sm" className="text-on-surface-variant">
+    <Row gap={12} top>
+      <Ico tone={tone} icon={icon} />
+      <Col f1>
+        <T w="800">{title}</T>
+        <T k="sm" color={kp().sub}>
           {body}
-        </Text>
-      </View>
-    </View>
+        </T>
+      </Col>
+    </Row>
   );
 }
 
 /** The first time a student taps "Extract all questions": what SmartScan does, and that the PDF stays the source. */
 export function IntroSheet({ visible, onStart, onClose, busy }: { visible: boolean; onStart: () => void; onClose: () => void; busy: boolean }) {
+  const p = kp();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close" onPress={onClose} className="flex-1 justify-end" style={{ backgroundColor: 'rgba(25,25,48,0.55)' }}>
+      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: p.scrim }}>
         <SheetIn>
-          <Pressable accessibilityRole="none" onPress={() => {}} className="gap-3.5 rounded-t-[28px] bg-surface px-4 pb-8 pt-5">
-            <View className="h-[5px] w-10 self-center rounded-full bg-outline-variant" />
-            <View className="flex-row items-center gap-3" accessibilityRole="header">
+          <Pressable accessibilityRole="none" onPress={() => {}} style={{ gap: 14, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: p.card, paddingHorizontal: 20, paddingBottom: 32, paddingTop: 10 }}>
+            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: p.field }} />
+            <Row gap={12} accessibilityRole="header">
               <Image source={images.tutorAvatar} style={{ width: 56, height: 56, borderRadius: 28 }} contentFit="cover" />
-              <View className="flex-1">
-                <Text variant="label-md" weight="900" className="tracking-widest text-primary">
+              <Col f1>
+                <T k="tag" color={p.violetInk}>
                   NEW · SMARTSCAN
-                </Text>
-                <Text variant="headline-md" className="text-on-surface">
-                  Turn this paper into questions
-                </Text>
-              </View>
-            </View>
-            <Point icon="document_scanner" tint={colors.primary} bg={colors['primary-fixed']} title="Reads typed and scanned pages" body="Including maths, tables and diagrams." />
-            <Point icon="format_list_numbered" tint={colors.tertiary} bg={colors['tertiary-fixed']} title="Splits it into numbered questions" body="Sections, parts (a), (b), marks and pages, word for word." />
-            <Point icon="link" tint={colors.secondary} bg={colors['secondary-fixed']} title="Every question links to its page" body="The original PDF stays the source. Nothing is rewritten." />
-            <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container px-3 py-2.5">
-              <Icon name="bolt" size={20} color={colors.primary} />
-              <Text variant="body-sm" className="flex-1 text-on-surface">
-                Each paper is scanned once for everyone. If another student already did it, the questions open straight away.
-              </Text>
-            </View>
-            <TactileButton label={busy ? 'Starting…' : 'Extract all questions'} leadingIcon="document_scanner" onPress={onStart} disabled={busy} fullWidth />
-            <Pressable accessibilityRole="button" onPress={onClose} className="h-12 items-center justify-center">
-              <Text variant="label-lg" weight="900" className="text-on-surface-variant">
-                Not now
-              </Text>
-            </Pressable>
+                </T>
+                <T k="h2">Turn this paper into questions</T>
+              </Col>
+            </Row>
+            <Point icon="document_scanner" tone="blue" title="Reads typed and scanned pages" body="Including maths, tables and diagrams." />
+            <Point icon="format_list_numbered" tone="violet" title="Splits it into numbered questions" body="Sections, parts (a), (b), marks and pages, word for word." />
+            <Point icon="link" tone="gold" title="Every question links to its page" body="The original PDF stays the source. Nothing is rewritten." />
+            <Note icon="bolt" iconColor={p.primary}>
+              Each paper is scanned once for everyone. If another student already did it, the questions open straight away.
+            </Note>
+            <Btn label={busy ? 'Starting…' : 'Extract all questions'} icon="document_scanner" onPress={onStart} disabled={busy} />
+            <Btn tone="ghost" label="Not now" onPress={onClose} />
           </Pressable>
         </SheetIn>
       </Pressable>
@@ -142,64 +104,60 @@ function stepIndex(doc: ScanDoc): number {
 }
 
 export function ScanProgress({ doc, onKeepReading }: { doc: ScanDoc; onKeepReading: () => void }) {
+  const p = kp();
   const at = stepIndex(doc);
   const pct = scanPercent(doc);
   const typed = doc.pagesTotal !== null ? Math.max(0, doc.pagesTotal - doc.pagesScanned) : null;
   return (
-    <View className="flex-1 gap-3.5 px-4 pb-6 pt-2">
-      <View className="items-center gap-1.5">
+    <View style={{ flex: 1, gap: 14, paddingHorizontal: 16, paddingBottom: 24, paddingTop: 8 }}>
+      <View style={{ alignItems: 'center', gap: 6 }}>
         <AnimatedOllie move="reading" height={120} accessibilityLabel="Professor Ollie reading the paper" />
-        <Text variant="headline-md" className="text-center text-on-surface" accessibilityRole="header">
+        <T k="h2" center accessibilityRole="header">
           {doc.status === 'queued' ? 'Waiting for a reader' : 'Reading your paper'}
-        </Text>
-        <Text variant="body-md" className="text-center text-on-surface-variant">
+        </T>
+        <T center color={p.sub}>
           {doc.status === 'queued'
             ? 'Your paper is next in line. This usually starts within a few minutes.'
             : doc.pagesTotal
               ? `${doc.pagesTotal} pages${doc.pagesScanned ? `: ${typed} typed, ${doc.pagesScanned} scanned` : ''}. Typed pages are read directly; only scans go through OCR.`
               : 'Typed pages are read directly; only scanned pages go through OCR.'}
-        </Text>
+        </T>
       </View>
-      <View accessibilityRole="progressbar" accessibilityLabel="Extracting questions" accessibilityValue={{ min: 0, max: 100, now: pct }} className="gap-1.5">
-        <View className="flex-row justify-between">
-          <Text variant="label-lg" weight="900" className="text-on-surface">
-            {pct}%
-          </Text>
+      <View accessibilityRole="progressbar" accessibilityLabel="Extracting questions" accessibilityValue={{ min: 0, max: 100, now: pct }} style={{ gap: 6 }}>
+        <Row between>
+          <T k="num">{pct}%</T>
           {doc.status === 'reading' && doc.pagesTotal ? (
-            <Text variant="label-md" className="text-on-surface-variant">
+            <T k="lbl" color={p.sub}>
               {doc.pagesDone + doc.pagesFailed.length} of {doc.pagesTotal} pages
-            </Text>
+            </T>
           ) : null}
-        </View>
-        <ProgressBar value={pct} height={12} color={colors['primary-container']} trackColor={colors['surface-container-high']} />
+        </Row>
+        <Bar thick value={pct} />
       </View>
-      <View className="overflow-hidden rounded-[20px] border border-outline-variant bg-surface-container-lowest">
+      <List>
         {STEPS.map((s, i) => {
           const done = i < at;
           const now = i === at;
           return (
-            <View key={s.id} className={`min-h-11 flex-row items-center gap-2.5 px-3.5 py-1.5 ${i < STEPS.length - 1 ? 'border-b border-surface-container' : ''} ${now ? 'bg-surface-container-low' : ''}`}>
-              <Icon name={done ? 'check_circle' : now ? 'progress_activity' : 'radio_button_unchecked'} size={22} color={done ? '#15803d' : now ? colors['primary-container'] : colors.outline} />
-              <Text variant="body-md" weight={now ? '900' : '800'} className={`flex-1 ${done || now ? 'text-on-surface' : 'text-on-surface-variant'}`}>
+            <RowI key={s.id} last={i === STEPS.length - 1} minHeight={44} bg={now ? p.tint : undefined}>
+              <Ms name={done ? 'check_circle' : now ? 'progress_activity' : 'radio_button_unchecked'} fill={done} size={22} color={done ? K.mint : now ? K.blue : p.mute} />
+              <T w={now ? '900' : '800'} color={done || now ? p.text : p.sub} style={{ flex: 1 }}>
                 {s.label}
-              </Text>
+              </T>
               {now && s.id === 'ocr' && doc.pagesTotal ? (
-                <Text variant="label-md" className="text-primary">
+                <T k="lbl" color={p.primary}>
                   page {Math.min(doc.pagesDone + doc.pagesFailed.length + 1, doc.pagesTotal)} of {doc.pagesTotal}
-                </Text>
+                </T>
               ) : null}
-            </View>
+            </RowI>
           );
         })}
-      </View>
-      <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container px-3 py-2.5">
-        <Icon name="schedule" size={20} color={colors.primary} />
-        <Text variant="body-sm" className="flex-1 text-on-surface">
-          You can keep reading. This screen updates by itself, and the questions stay saved for next time.
-        </Text>
-      </View>
-      <View className="flex-1" />
-      <TactileButton label="Keep reading the PDF" tone="soft" leadingIcon="picture_as_pdf" onPress={onKeepReading} fullWidth />
+      </List>
+      <Note icon="schedule" iconColor={p.primary}>
+        You can keep reading. This screen updates by itself, and the questions stay saved for next time.
+      </Note>
+      <View style={{ flex: 1 }} />
+      <Btn label="Keep reading the PDF" tone="soft" icon="picture_as_pdf" onPress={onKeepReading} />
     </View>
   );
 }
@@ -207,33 +165,24 @@ export function ScanProgress({ doc, onKeepReading }: { doc: ScanDoc; onKeepReadi
 /* ------------------------------------------------------------------------------------------------ questions */
 
 export function StatusLine({ status }: { status: ScanQuestion['status'] }) {
-  if (status === 'checked') {
-    return (
-      <View className="flex-row items-center gap-1">
-        <Icon name="verified" size={16} color="#15803d" />
-        <Text variant="label-md" weight="800" style={{ color: '#15803d' }}>
-          Checked by BoshPlus
-        </Text>
-      </View>
-    );
-  }
+  if (status === 'checked') return <KPill tone="mint" icon="verified" label="Checked by BoshPlus" style={{ alignSelf: 'flex-start' }} />;
   return (
-    <View className="flex-row items-center gap-1">
-      <Icon name="pending" size={16} color={colors.secondary} />
-      <Text variant="label-md" weight="800" style={{ color: colors.secondary }}>
+    <Row gap={4} top>
+      <Ms name="pending" size={16} color={kp().goldInk} />
+      <T k="lbl" color={kp().goldInk} style={{ flex: 1 }}>
         Not checked yet · compare with the page if something looks off
-      </Text>
-    </View>
+      </T>
+    </Row>
   );
 }
 
 export function NumberChip({ number }: { number: string | null }) {
   return (
-    <View className="h-8 min-w-8 items-center justify-center rounded-[10px] bg-primary-fixed px-2">
-      <Text variant="label-lg" weight="900" style={{ color: colors['on-primary-fixed'] }}>
+    <Ico size="sm" tone="violet">
+      <T k="lbl" color={kp().violetInk}>
         {number ?? '?'}
-      </Text>
-    </View>
+      </T>
+    </Ico>
   );
 }
 
@@ -243,63 +192,57 @@ export function marksLabel(marks: number | null): string {
 
 /** One question in the list: number, marks, page, text, parts, diagrams and whether it was checked. */
 export function QuestionCard({ question, onOpen, onPage, index = 0 }: { question: ScanQuestion; onOpen: () => void; onPage: (page: number) => void; index?: number }) {
-  const ink = colors['on-surface'];
+  const p = kp();
+  const ink = p.text;
   return (
-    <Reveal index={Math.min(index, 8)}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Question ${question.number ?? ''}, ${marksLabel(question.marks)}. Open the details`}
-        onPress={onOpen}
-        className="gap-2 rounded-[18px] border border-outline-variant bg-surface-container-lowest p-3.5 active:opacity-90"
-      >
-        <View className="flex-row items-center gap-2">
+    <Rise delay={Math.min(index, 8) * 40}>
+      <KCard onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Question ${question.number ?? ''}, ${marksLabel(question.marks)}. Open the details`} style={{ gap: 10 }}>
+        <Row gap={8}>
           <NumberChip number={question.number} />
-          <View className="flex-1" />
-          <Text variant="label-md" className="text-on-surface-variant">
-            {marksLabel(question.marks)}
-          </Text>
-          <Pressable accessibilityRole="link" accessibilityLabel={`Open page ${question.pageStart}`} hitSlop={10} onPress={() => onPage(question.pageStart)} className="flex-row items-center gap-0.5">
-            <Icon name="description" size={16} color={colors.primary} />
-            <Text variant="label-md" weight="800" className="text-primary">
+          <View style={{ flex: 1 }} />
+          <KPill tone="grey" label={marksLabel(question.marks)} />
+          <Pressable accessibilityRole="link" accessibilityLabel={`Open page ${question.pageStart}`} hitSlop={10} onPress={() => onPage(question.pageStart)} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            <Ms name="picture_as_pdf" size={16} color={p.primary} />
+            <T k="lbl" color={p.primary}>
               {pagesLabel(question)}
-            </Text>
+            </T>
           </Pressable>
-        </View>
+        </Row>
         <MathText text={question.text} math={question.hasMath} variant="body-lg" color={ink} />
         {question.parts.length ? (
-          <View className="gap-1.5 border-l-[3px] border-primary-fixed pl-2.5">
-            {question.parts.map((p) => (
-              <View key={p.label} className="flex-row gap-2">
-                <Text variant="body-md" weight="900" className="text-primary">
-                  ({p.label})
-                </Text>
-                <View className="flex-1">
-                  <MathText text={p.text} math={question.hasMath} variant="body-md" color={ink} />
+          <View style={{ gap: 6, borderLeftWidth: 3, borderLeftColor: p.violetBg, paddingLeft: 10 }}>
+            {question.parts.map((part) => (
+              <Row key={part.label} gap={8} top>
+                <T w="900" color={p.violetInk}>
+                  ({part.label})
+                </T>
+                <View style={{ flex: 1 }}>
+                  <MathText text={part.text} math={question.hasMath} variant="body-md" color={ink} />
                 </View>
-                {p.marks !== null ? (
-                  <Text variant="label-md" className="text-on-surface-variant">
-                    {p.marks}
-                  </Text>
+                {part.marks !== null ? (
+                  <T k="lbl" color={p.sub}>
+                    {part.marks}
+                  </T>
                 ) : null}
-              </View>
+              </Row>
             ))}
           </View>
         ) : null}
         {question.assets.length ? (
-          <View className="flex-row items-center gap-2.5 rounded-xl bg-surface-container-low p-2">
-            <View className="h-10 w-14 items-center justify-center overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest">
-              {question.assets[0].url ? <Image source={{ uri: question.assets[0].url }} style={{ width: 56, height: 40 }} contentFit="cover" /> : <Icon name={question.assets[0].kind === 'table' ? 'table_chart' : 'image'} size={22} color={colors['on-surface-variant']} />}
+          <Row gap={10} style={{ borderRadius: 14, backgroundColor: p.halo, padding: 8 }}>
+            <View style={{ width: 56, height: 40, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 8, borderWidth: 1.5, borderColor: p.line, backgroundColor: p.card }}>
+              {question.assets[0].url ? <Image source={{ uri: question.assets[0].url }} style={{ width: 56, height: 40 }} contentFit="cover" /> : <Ms name={question.assets[0].kind === 'table' ? 'table_chart' : 'image'} size={22} color={p.sub} />}
             </View>
-            <Text variant="label-md" weight="800" className="flex-1 text-on-surface">
+            <T k="lbl" style={{ flex: 1 }}>
               {question.assets[0].caption ?? (question.assets[0].kind === 'table' ? 'Table' : 'Diagram')} · page {question.assets[0].page}
               {question.assets.length > 1 ? ` · +${question.assets.length - 1} more` : ''}
-            </Text>
-            <Icon name="open_in_full" size={20} color={colors.primary} />
-          </View>
+            </T>
+            <Ms name="open_in_full" size={20} color={p.primary} />
+          </Row>
         ) : null}
         <StatusLine status={question.status} />
-      </Pressable>
-    </Reveal>
+      </KCard>
+    </Rise>
   );
 }
 
@@ -307,15 +250,15 @@ export function QuestionCard({ question, onOpen, onPage, index = 0 }: { question
 
 export function ScanState({ image, title, body, children }: { image: number; title: string; body: string; children?: ReactNode }) {
   return (
-    <View className="flex-1 gap-3.5 px-4 pb-6 pt-4" accessibilityLiveRegion="polite">
-      <View className="items-center gap-1.5">
-        <Image source={image} style={{ width: 112, height: 112 }} contentFit="contain" />
-        <Text variant="headline-md" className="text-center text-on-surface" accessibilityRole="header">
+    <View style={{ flex: 1, gap: 14, paddingHorizontal: 16, paddingBottom: 24, paddingTop: 16 }} accessibilityLiveRegion="polite">
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <MascotImage source={image} style={{ width: 112, height: 112 }} contentFit="contain" />
+        <T k="h2" center accessibilityRole="header">
           {title}
-        </Text>
-        <Text variant="body-md" className="text-center text-on-surface-variant">
+        </T>
+        <T center color={kp().sub}>
           {body}
-        </Text>
+        </T>
       </View>
       {children}
     </View>
@@ -324,15 +267,16 @@ export function ScanState({ image, title, body, children }: { image: number; tit
 
 /** Which pages were read and which could not be: green and red tiles. */
 export function PageTiles({ total, failed }: { total: number; failed: number[] }) {
+  const p = kp();
   return (
-    <View className="flex-row flex-wrap gap-1.5" accessibilityLabel={`${total - failed.length} of ${total} pages read. Not read: ${failed.join(', ')}`}>
-      {Array.from({ length: total }, (_, i) => i + 1).map((p) => {
-        const bad = failed.includes(p);
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityLabel={`${total - failed.length} of ${total} pages read. Not read: ${failed.join(', ')}`}>
+      {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+        const bad = failed.includes(n);
         return (
-          <View key={p} className="h-11 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: bad ? colors['error-container'] : '#dcfce7', borderWidth: bad ? 2 : 0, borderColor: colors.error }}>
-            <Text variant="label-md" weight="900" style={{ color: bad ? colors['on-error-container'] : '#15803d' }}>
-              {p}
-            </Text>
+          <View key={n} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: bad ? p.roseBg : p.mintBg, borderWidth: bad ? 2 : 0, borderColor: K.rose }}>
+            <T k="lbl" color={bad ? p.roseInk : p.mintInk}>
+              {n}
+            </T>
           </View>
         );
       })}

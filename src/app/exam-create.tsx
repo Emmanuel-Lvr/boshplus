@@ -1,13 +1,13 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { getSubject } from '@/academic';
 import { images } from '@/assets';
-import { Chip, HndHeader, StateCard } from '@/components/hnd/HndUi';
+import { StateCard } from '@/components/hnd/HndUi';
+import { Btn, Chip, Col, Foot, Hdr, Ico, K, KCard, Ms, Note, Row, Seg, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import type { PaperKind } from '@/exams/types';
 import { newPaper } from '@/exams/writer';
 import { useT } from '@/i18n';
@@ -18,7 +18,6 @@ import { paperSubjects } from '@/papers/write';
 import { usePremium } from '@/premium/store';
 import { useAcademicProfile } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
-import { colors } from '@/theme';
 
 /**
  * Asking Professor Ollie for a new exam: which subject, a full mock over the whole syllabus or a paper on chosen topics, how
@@ -99,10 +98,12 @@ export default function ExamCreateScreen() {
     }
   };
 
+  const p = kp();
   if (!subject) {
     return (
-      <Screen tabBar={false} headerPadding={16} header={<HndHeader title={t('exams.createTitle')} subtitle={t('exams.title')} onBack={back} />}>
-        <View className="px-margin pt-space-md">
+      <Screen tabBar={false}>
+        <Hdr inset={false} title={t('exams.createTitle')} onBack={back} />
+        <View style={{ paddingHorizontal: 16 }}>
           <StateCard image={images.thinking} title={t('exams.noSubjects')} action={t('exams.backToExams')} onAction={back} />
         </View>
       </Screen>
@@ -110,14 +111,28 @@ export default function ExamCreateScreen() {
   }
 
   return (
-    <Screen tabBar={false} headerPadding={16} header={<HndHeader title={t('exams.createTitle')} subtitle={t('exams.title')} onBack={back} />} bottomPad={24}>
-      <View className="gap-space-md px-margin pt-space-md">
+    <Screen tabBar={false} bottomPad={24} footer={<Foot><Btn tone={ready ? 'gold' : 'off'} disabled={!ready} icon="auto_awesome" label={busy ? t('library.loading') : t('exams.writeIt')} onPress={() => void write()} /></Foot>}>
+      <Hdr inset={false} title={t('exams.createTitle')} onBack={back} />
+      <View style={{ paddingHorizontal: 16, gap: 20 }}>
+        <Row gap={12}>
+          <Col gap={4} f1>
+            <T k="h1" accessibilityRole="header">
+              {t('xc.title')}
+            </T>
+            <T k="sm" color={p.sub}>
+              {t('xc.sub')}
+            </T>
+          </Col>
+          <Image source={images.exam} contentFit="contain" style={{ width: 84, height: 84 }} accessibilityLabel="Professor Ollie with an exam paper" />
+        </Row>
+
         {subjects.length > 1 ? (
-          <Section title={t('exams.stepSubject')}>
-            <View className="flex-row flex-wrap gap-2">
+          <Section n={1} title={t('exams.stepSubject')}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {subjects.map((s) => (
                 <Chip
                   key={s.subjectId}
+                  icon={getSubject(s.subjectId)?.icon}
                   label={s.name}
                   on={s.subjectId === subjectId}
                   onPress={() => {
@@ -126,126 +141,101 @@ export default function ExamCreateScreen() {
                   }}
                 />
               ))}
-            </View>
+            </ScrollView>
           </Section>
         ) : (
-          <Text variant="headline-md" accessibilityRole="header">
+          <T k="h2" accessibilityRole="header">
             {subject.name}
-          </Text>
+          </T>
         )}
 
-        <Section title={t('exams.stepType')}>
-          <View accessibilityRole="radiogroup" className="gap-2">
-            <Choice on={kind === 'mock'} icon="assignment" title={t('exams.kindMock')} body={t('exams.kindMockBody')} onPress={() => setKind('mock')} />
-            <Choice on={kind === 'topics'} icon="target" title={t('exams.kindTopics')} body={t('exams.kindTopicsBody', { n: MAX_TOPICS })} onPress={() => setKind('topics')} />
+        <Section n={subjects.length > 1 ? 2 : 1} title={t('exams.stepType')}>
+          <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+            <Choice on={kind === 'mock'} icon="workspace_premium" tone="blue" title={t('exams.kindMock')} body={t('exams.kindMockBody')} onPress={() => setKind('mock')} />
+            <Choice on={kind === 'topics'} icon="target" tone="violet" title={t('exams.kindTopics')} body={t('exams.kindTopicsBody', { n: MAX_TOPICS })} onPress={() => setKind('topics')} />
           </View>
         </Section>
 
         {kind === 'topics' ? (
-          <Section title={t('exams.stepTopics', { n: chosen.length, max: MAX_TOPICS })}>
+          <Section n={0} title={t('exams.stepTopics', { n: chosen.length, max: MAX_TOPICS })}>
             {topics?.key !== topicsKey ? (
-              <Text variant="body-sm" className="text-on-surface-variant">
+              <T k="sm" color={p.sub}>
                 {t('library.loading')}
-              </Text>
+              </T>
             ) : topics.failed ? (
-              <Text variant="body-sm" className="text-on-surface-variant">
+              <T k="sm" color={p.sub}>
                 {t('exams.topicsOffline')}
-              </Text>
+              </T>
             ) : (
-              <View className="flex-row flex-wrap gap-2">
+              <Row gap={8} wrap>
                 {list.map((x) => (
                   <Chip key={x.id} label={x.title} on={chosen.includes(x.id)} onPress={() => toggleTopic(x.id)} />
                 ))}
-              </View>
+              </Row>
             )}
           </Section>
         ) : null}
 
-        <Section title={t('exams.stepCount')}>
-          <View className="flex-row gap-2">
-            {COUNTS.map((n) => (
-              <Segment key={n} on={n === count} label={String(n)} onPress={() => setCount(n)} />
-            ))}
-          </View>
+        <Section n={subjects.length > 1 ? 3 : 2} title={t('exams.stepCount')}>
+          <Seg accessibilityLabel={t('exams.stepCount')} value={String(count)} onChange={(v) => setCount(Number(v))} items={COUNTS.map((n) => ({ key: String(n), label: String(n) }))} />
         </Section>
 
-        <Section title={t('exams.stepTime')}>
-          <View className="flex-row gap-2">
-            {PACES.map((p) => (
-              <Segment key={p} on={p === pace} label={t('exams.minutes', { n: Math.min(180, Math.max(5, count * p)) })} onPress={() => setPace(p)} />
-            ))}
-          </View>
+        <Section n={subjects.length > 1 ? 4 : 3} title={t('exams.stepTime')}>
+          <Seg accessibilityLabel={t('exams.stepTime')} value={String(pace)} onChange={(v) => setPace(Number(v))} items={PACES.map((x) => ({ key: String(x), label: t('exams.minutes', { n: Math.min(180, Math.max(5, count * x)) }) }))} />
         </Section>
 
-        <View className="flex-row items-start gap-3 rounded-2xl bg-surface-container-low p-space-md">
-          <Icon name="auto_awesome" size={22} color={colors.tertiary} />
-          <View className="min-w-0 flex-1 gap-1">
-            <Text variant="body-md" weight="900">
+        <KCard bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} style={{ gap: 10 }}>
+          <Row gap={10}>
+            <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 22 }} accessibilityIgnoresInvertColors />
+            <T k="h3" color={p.violetInk} style={{ flex: 1 }}>
               {t('exams.planTitle')}
-            </Text>
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {kind === 'mock' ? t('exams.planMock', { n: count, k: spread, m: minutes }) : t('exams.planTopics', { n: count, k: chosen.length, m: minutes })}
-            </Text>
-            {!premium ? (
-              <Text variant="body-sm" className="text-on-surface-variant">
-                {t('exams.planFree')}
-              </Text>
-            ) : null}
-          </View>
-        </View>
+            </T>
+          </Row>
+          <T k="b" color={p.violetInk}>
+            {kind === 'mock' ? t('exams.planMock', { n: count, k: spread, m: minutes }) : t('exams.planTopics', { n: count, k: chosen.length, m: minutes })}
+          </T>
+        </KCard>
 
-        <TactileButton label={busy ? t('library.loading') : t('exams.writeIt')} leadingIcon="edit_note" disabled={!ready} onPress={() => void write()} />
+        {!premium ? <Note icon="redeem" iconColor={p.primary}>{t('exams.planFree')}</Note> : null}
       </View>
     </Screen>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <View className="gap-2">
-      <Text variant="label-md" weight="900" className="uppercase text-on-surface-variant" style={{ letterSpacing: 0.8 }} accessibilityRole="header">
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-function Choice({ on, icon, title, body, onPress }: { on: boolean; icon: string; title: string; body: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      className="flex-row items-start gap-3 rounded-[20px] bg-surface-container-lowest p-space-md"
-      style={{ borderWidth: 2, borderColor: on ? colors['primary-container'] : colors['surface-container-high'] }}
-    >
-      <Icon name={icon} size={24} color={on ? colors.primary : colors['on-surface-variant']} />
-      <View className="min-w-0 flex-1">
-        <Text variant="body-lg" weight="900">
+    <Col gap={10}>
+      <Row gap={8}>
+        {n > 0 ? (
+          <Ico size="sm" round fill="blue">
+            <T k="lbl" color="#ffffff">
+              {n}
+            </T>
+          </Ico>
+        ) : null}
+        <T k="h3" accessibilityRole="header">
           {title}
-        </Text>
-        <Text variant="body-sm" className="text-on-surface-variant">
-          {body}
-        </Text>
-      </View>
-      <Icon name={on ? 'radio_button_checked' : 'radio_button_unchecked'} size={22} color={on ? colors.primary : colors.outline} />
-    </Pressable>
+        </T>
+      </Row>
+      {children}
+    </Col>
   );
 }
 
-function Segment({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+function Choice({ on, icon, tone, title, body, onPress }: { on: boolean; icon: string; tone: 'blue' | 'violet'; title: string; body: string; onPress: () => void }) {
+  const p = kp();
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      className="h-12 min-w-0 flex-1 items-center justify-center rounded-2xl"
-      style={{ backgroundColor: on ? colors['primary-container'] : colors['surface-container'], boxShadow: on ? `0 3px 0 0 ${colors.primary}` : undefined }}
-    >
-      <Text variant="label-lg" weight="900" style={{ color: on ? '#ffffff' : colors['on-surface'] }}>
-        {label}
-      </Text>
-    </Pressable>
+    <KCard sel={on} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${body}`}>
+      <Row gap={12}>
+        <Ico tone={tone} fill={on ? 'blue' : undefined} icon={icon} iconFill={on} />
+        <Col f1>
+          <T w="800">{title}</T>
+          <T k="sm" color={p.sub}>
+            {body}
+          </T>
+        </Col>
+        <Ms name={on ? 'check_circle' : 'radio_button_unchecked'} color={on ? p.primary : p.mute} fill={on} />
+      </Row>
+    </KCard>
   );
 }

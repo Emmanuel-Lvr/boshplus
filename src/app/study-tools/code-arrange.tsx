@@ -1,20 +1,14 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
 
-import { images } from '@/assets';
 import { LanguageLogo } from '@/components/code/parts';
+import { Col, Hero, Ico, K, List, Ms, Ring, Row, RowI, T, kp } from '@/components/kit';
 import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
 import { canArrange, splitAnswer } from '@/studytools/code/arrange';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
 import { CHALLENGES, LANGUAGE_NAME, type Challenge, type ChallengeLanguage } from '@/studytools/code/challenges';
-import { colors } from '@/theme';
 
-const GOOD = '#16a34a';
 
 type Filter = 'all' | Exclude<ChallengeLanguage, 'sql'>;
 
@@ -42,53 +36,51 @@ export default function ArrangeListScreen() {
     router.push({ pathname: '/study-tools/code-arrange-play', params: { id: c.id } });
   };
 
+  const p = kp();
   return (
     <ToolScreen title="Arrange the lines" subtitle="Put the code in the right order" tool="code" fallback="/study-tools/code-challenges">
-      <View className="gap-space-lg px-gutter pb-space-xl">
-        <View className="flex-row items-center gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors['tertiary-fixed'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-          <View className="min-w-0 flex-1 gap-1">
-            <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: colors['on-tertiary-fixed'] }}>
-              Your progress
-            </Text>
-            <Text variant="headline-md" weight="900" style={{ color: colors['on-tertiary-fixed'] }}>
-              {done} of {all.length} in order
-            </Text>
-            <Text variant="body-sm" style={{ color: colors['on-tertiary-fixed'] }}>
-              The lines are mixed up. Tap them in the order the program runs. No typing.
-            </Text>
-          </View>
-          <Image source={images.reading} contentFit="contain" style={{ width: 72, height: 86 }} accessibilityLabel="Ollie reading" />
-        </View>
-
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <Hero>
+          <Row gap={14}>
+            <Ring size="md" value={all.length === 0 ? 0 : Math.round((done / all.length) * 100)} color={K.gold} track="rgba(255,255,255,0.18)" hole="#1b2163" accessibilityLabel={`${done} of ${all.length} in order`}>
+              <T k="h3" color="#fff" maxFontSizeMultiplier={1.1}>
+                {done}/{all.length}
+              </T>
+            </Ring>
+            <Col gap={4} f1>
+              <T k="tag" color={K.gold}>
+                Your progress
+              </T>
+              <T k="h2" color="#fff" accessibilityRole="header">
+                {done} in order
+              </T>
+              <T k="sm" color="#c9ceff">
+                The lines are mixed up. Tap them in the order the program runs. No typing.
+              </T>
+            </Col>
+          </Row>
+        </Hero>
         <Chips options={options} value={filter} onChange={setFilter} label="Puzzle language" />
-
-        <View className="gap-space-sm">
-          {shown.map((c) => {
+        <List>
+          {shown.map((c, i) => {
             const isDone = arranged[c.id] !== undefined;
             return (
-              <Pressable
-                key={c.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${c.title}, ${LANGUAGE_NAME[c.language]}, ${isDone ? 'in order' : 'not done yet'}`}
-                onPress={() => open(c)}
-                className="flex-row items-center gap-space-sm rounded-3xl bg-surface-container-lowest p-3"
-                style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-              >
-                <LanguageLogo language={c.language} size={40} />
-                <View className="min-w-0 flex-1">
-                  <Text variant="body-lg" weight="800" numberOfLines={1} style={{ fontSize: 15, lineHeight: 20 }}>
+              <RowI key={c.id} last={i === shown.length - 1} onPress={() => open(c)} accessibilityRole="button" accessibilityLabel={`${c.title}, ${LANGUAGE_NAME[c.language]}, ${isDone ? 'in order' : 'not done yet'}`}>
+                {isDone ? <Ico size="sm" icon="check" fill="mint" /> : <LanguageLogo language={c.language} size={36} />}
+                <Col f1>
+                  <T k="b" w="800" numberOfLines={1}>
                     {c.title}
-                  </Text>
-                  <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
+                  </T>
+                  <T k="sm" color={p.sub} numberOfLines={1}>
                     {splitAnswer(c.solution).lines.length} lines · {c.topic}
-                  </Text>
-                </View>
-                {isDone ? <Icon name="check_circle" size={24} color={GOOD} /> : <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />}
-              </Pressable>
+                  </T>
+                </Col>
+                <Ms name="chevron_right" color={p.mute} />
+              </RowI>
             );
           })}
-        </View>
-      </View>
+        </List>
+      </Col>
     </ToolScreen>
   );
 }

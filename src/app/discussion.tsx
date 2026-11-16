@@ -1,14 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Image } from 'expo-image';
+import { ActivityIndicator, Alert, Pressable, View, type ScrollViewInstance } from 'react-native';
+import { images } from '@/assets';
 
 import { Screen } from '@/components/layout/Screen';
-import { Avatar, BackBar, ForumProblem, LevelBadge, LikeButton, StatusBadge, TopicTag } from '@/components/community/parts';
+import { Avatar, BackBar, ForumProblem, LikeButton, StatusBadge, TopicTag } from '@/components/community/parts';
 import { ReportSheet } from '@/components/community/ReportSheet';
-import { Icon } from '@/components/ui/Icon';
-import { PopIn, Reveal } from '@/components/ui/motion';
-import { Surface } from '@/components/ui/Surface';
-import { Text } from '@/components/ui/Text';
+import { Chip, Col, Field, IconBtn, K, KCard, KPill, Ms, Note, Pop, Rise, Row, Sect, T, kp } from '@/components/kit';
 import { CommunityError, communityApi, messageOf, type Discussion, type ForumReply, type ReportReason, type TargetKind } from '@/community/api';
 import { useSeenStore } from '@/community/activity';
 import { timeAgo } from '@/community/format';
@@ -18,7 +17,7 @@ import { t as tNow, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ensureAiConsent } from '@/lib/consent';
 import { useUserStore } from '@/store/user';
-import { colors, FONT_SCALE_CAP, glass, liftOnDark, shadowSm } from '@/theme';
+import { glass } from '@/theme';
 
 const REPLY_MAX = 1500;
 
@@ -40,61 +39,33 @@ function ReplyCard({
   onDelete: () => void;
 }) {
   const t = useT();
+  const p = kp();
   return (
-    <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={isAnswer ? { borderWidth: 2, borderColor: '#34d399' } : undefined}>
+    <KCard borderColor={isAnswer ? K.mint : undefined} lipColor={isAnswer ? K.mint : undefined} style={{ gap: 10 }}>
       {isAnswer ? (
-        <PopIn style={{ alignSelf: 'flex-start' }}>
-          <View className="flex-row items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1">
-            <Icon name="verified" size={14} color="#065f46" />
-            <Text variant="label-sm" className="text-emerald-800">
-              {t('discussion.bestAnswer')}
-            </Text>
-          </View>
-        </PopIn>
+        <Pop>
+          <KPill fill="mint" icon="workspace_premium" label={t('discussion.bestAnswer')} upper style={{ alignSelf: 'flex-start' }} />
+        </Pop>
       ) : null}
-      <View className="flex-row items-center gap-2.5">
-        <Avatar name={reply.authorName} size={32} />
-        <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1.5">
-          <Text variant="label-md">{reply.authorName}</Text>
-          <LevelBadge level={reply.authorLevel} />
-          {reply.byAsker ? (
-            <View className="rounded bg-surface-container px-1.5">
-              <Text variant="label-sm" className="text-on-surface-variant">
-                {t('discussion.askedThis')}
-              </Text>
-            </View>
-          ) : null}
-          <Text variant="label-sm" weight="500" className="text-on-surface-variant" style={{ fontSize: 11, letterSpacing: 0 }}>
-            • {timeAgo(reply.createdAt)}
-          </Text>
-        </View>
-      </View>
-      <Text variant="body-md" selectable>
-        {reply.body}
-      </Text>
-      <View className="flex-row items-center justify-between">
+      <Row gap={10}>
+        <Avatar name={reply.authorName} size={40} />
+        <Col f1>
+          <Row gap={6} wrap>
+            <T w="800">{reply.authorName}</T>
+            {reply.byAsker ? <KPill tone="blue" label={t('discussion.askedThis')} upper /> : null}
+          </Row>
+          <T k="sm" color={p.sub}>
+            {t('discussion.levelAgo', { n: reply.authorLevel, ago: timeAgo(reply.createdAt) })}
+          </T>
+        </Col>
+        {reply.mine ? <IconBtn icon="delete" label={t('discussion.deleteReply')} onPress={onDelete} /> : <IconBtn icon="flag" label={t('discussion.reportReply')} onPress={onReport} />}
+      </Row>
+      <T selectable>{reply.body}</T>
+      <Row gap={8} wrap>
         <LikeButton liked={reply.liked} count={reply.likes} onPress={onLike} label={t('forum.likeReply')} />
-        <View className="flex-row items-center">
-          {canChoose ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={isAnswer ? t('discussion.removeBest') : t('discussion.markBest')} onPress={onChoose} className="h-10 flex-row items-center gap-1 rounded-full px-3">
-              <Icon name="check_circle" size={20} color={isAnswer ? liftOnDark('#065f46', 0.65) : colors['on-surface-variant']} />
-              <Text variant="label-sm" style={{ color: isAnswer ? liftOnDark('#065f46', 0.65) : colors['on-surface-variant'] }}>
-                {isAnswer ? t('discussion.undo') : t('discussion.thisHelped')}
-              </Text>
-            </Pressable>
-          ) : null}
-          {reply.mine ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.deleteReply')} onPress={onDelete} className="h-10 w-10 items-center justify-center rounded-full">
-              <Icon name="delete" size={20} color={colors['on-surface-variant']} />
-            </Pressable>
-          ) : (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.reportReply')} onPress={onReport} className="h-10 w-10 items-center justify-center rounded-full">
-              <Icon name="flag" size={20} color={colors['on-surface-variant']} />
-            </Pressable>
-          )}
-        </View>
-      </View>
-    </Surface>
+        {canChoose ? <Chip icon="workspace_premium" iconFill={isAnswer} on={isAnswer} label={isAnswer ? t('discussion.undo') : t('discussion.markBest')} accessibilityLabel={isAnswer ? t('discussion.removeBest') : t('discussion.markBest')} onPress={onChoose} /> : null}
+      </Row>
+    </KCard>
   );
 }
 
@@ -249,6 +220,9 @@ export default function DiscussionScreen() {
     if (ownQuestion && id) markSeen(id, othersReplies);
   }, [ownQuestion, id, othersReplies, markSeen]);
   const canSend = draft.trim().length > 0 && !sending;
+  const p = kp();
+  // The chosen answer first, then the rest in the order they came.
+  const ordered = data ? [...data.replies].sort((x, y) => Number(y.id === post?.solvedReplyId) - Number(x.id === post?.solvedReplyId)) : [];
 
   return (
     <Screen
@@ -260,20 +234,14 @@ export default function DiscussionScreen() {
           title={t('discussion.title')}
           right={
             post ? (
-              <View className="flex-row items-center">
-                <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.reload')} onPress={() => load()} className="h-11 w-11 items-center justify-center rounded-xl">
-                  <Icon name="refresh" size={22} color={colors['on-surface-variant']} />
-                </Pressable>
+              <Row>
+                <IconBtn icon="refresh" label={t('discussion.reload')} onPress={() => load()} />
                 {post.mine ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.deleteMine')} onPress={() => confirmDelete('post', post.id)} className="h-11 w-11 items-center justify-center rounded-xl">
-                    <Icon name="delete" size={22} color={colors['on-surface-variant']} />
-                  </Pressable>
+                  <IconBtn icon="delete" label={t('discussion.deleteMine')} onPress={() => confirmDelete('post', post.id)} />
                 ) : (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('discussion.reportQuestion')} onPress={() => setReporting({ kind: 'post', id: post.id })} className="h-11 w-11 items-center justify-center rounded-xl">
-                    <Icon name="flag" size={22} color={colors['on-surface-variant']} />
-                  </Pressable>
+                  <IconBtn icon="flag" label={t('discussion.reportQuestion')} onPress={() => setReporting({ kind: 'post', id: post.id })} />
                 )}
-              </View>
+              </Row>
             ) : undefined
           }
         />
@@ -284,17 +252,17 @@ export default function DiscussionScreen() {
       footerOffset={keyboard}
       footer={
         state === 'ready' ? (
-          <View className="px-space-md pb-2 pt-2">
+          <View style={{ paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
             {problem ? (
-              <View className="mb-2 flex-row items-start gap-2 rounded-xl bg-error-container px-3 py-2">
-                <Icon name="info" size={18} color={colors['on-error-container']} />
-                <Text variant="body-sm" className="flex-1 text-on-error-container">
-                  {problem}
-                </Text>
-              </View>
+              <Note icon="info" iconColor={K.rose}>
+                {problem}
+              </Note>
             ) : null}
-            <View className="flex-row items-end gap-1 rounded-3xl bg-surface-container-lowest p-1.5" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-              <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+            <Row gap={8} style={{ alignItems: 'flex-end' }}>
+              <View style={{ paddingBottom: 8 }}>
+                <Avatar name={name || '?'} size={32} />
+              </View>
+              <Field
                 value={draft}
                 onChangeText={(text) => {
                   setDraft(text);
@@ -303,10 +271,9 @@ export default function DiscussionScreen() {
                 multiline
                 maxLength={REPLY_MAX}
                 editable={!sending}
+                accessibilityLabel={t('discussion.yourReply')}
                 placeholder={t('discussion.placeholder')}
-                placeholderTextColor={colors.outline}
-                className="min-w-0 flex-1 px-3 text-on-surface"
-                style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 20, maxHeight: 112, paddingTop: 10, paddingBottom: 10 }}
+                style={{ flex: 1, minHeight: 48, maxHeight: 112, borderRadius: 24 }}
               />
               <Pressable
                 accessibilityRole="button"
@@ -314,76 +281,71 @@ export default function DiscussionScreen() {
                 accessibilityState={{ disabled: !canSend }}
                 disabled={!canSend}
                 onPress={() => void send()}
-                className="h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: canSend ? colors['primary-container'] : colors['surface-container-high'], boxShadow: canSend ? `0 3px 0 0 ${colors.primary}` : undefined }}
+                style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: canSend ? K.blue : p.track, boxShadow: canSend ? '0 3px 0 0 #2741d9' : undefined }}
               >
-                {sending ? <ActivityIndicator size="small" color={colors['on-primary']} /> : <Icon name="arrow_upward" size={20} color={canSend ? colors['on-primary'] : colors.outline} />}
+                {sending ? <ActivityIndicator size="small" color="#ffffff" /> : <Ms name="send" fill color={canSend ? '#ffffff' : p.mute} />}
               </Pressable>
-            </View>
+            </Row>
           </View>
         ) : undefined
       }
     >
-      <View className="gap-space-md px-gutter pb-space-md pt-space-sm">
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 14 }}>
         {state === 'loading' ? (
-          <View className="items-center py-space-xl">
-            <ActivityIndicator color={colors.primary} />
+          <View style={{ alignItems: 'center', paddingVertical: 32 }}>
+            <ActivityIndicator color={p.primary} />
           </View>
         ) : null}
-
         {state === 'gone' ? <ForumProblem message={t('discussion.gone')} onRetry={goBack} /> : null}
         {state === 'error' ? <ForumProblem offline={error?.status === 0} message={error?.message ?? t('discussion.openFailed')} onRetry={error?.retryable === false ? undefined : () => load(true)} /> : null}
-
         {state === 'ready' && post && data ? (
           <>
-            <Reveal>
-            <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-              <View className="flex-row items-start justify-between gap-2">
-                <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+            <Rise>
+              <KCard style={{ gap: 12 }}>
+                <Row gap={10}>
                   <Avatar name={post.authorName} />
-                  <View className="min-w-0 flex-1 gap-0.5">
-                    <View className="flex-row flex-wrap items-center gap-1.5">
-                      <Text variant="label-md">{post.authorName}</Text>
-                      <LevelBadge level={post.authorLevel} />
-                      <Text variant="label-sm" weight="500" className="text-on-surface-variant" style={{ fontSize: 11, letterSpacing: 0 }}>
-                        • {timeAgo(post.createdAt)}
-                      </Text>
-                    </View>
-                    <TopicTag topic={post.topic} />
-                  </View>
-                </View>
-                <StatusBadge solved={post.solved} />
-              </View>
-              <Text variant="headline-sm" style={{ lineHeight: 24 }} selectable>
-                {post.title}
-              </Text>
-              {post.body ? (
-                <Text variant="body-md" className="text-on-surface-variant" selectable>
-                  {post.body}
-                </Text>
-              ) : null}
-              <View className="flex-row items-center justify-between pt-1">
-                <LikeButton liked={post.liked} count={post.likes} onPress={() => void like('post', post)} label={t('forum.likeQuestion')} />
-                <Text variant="label-md" className="px-3 text-on-surface-variant">
-                  {t(post.replies === 1 ? 'forum.replies.one' : 'forum.replies.other', { n: post.replies })}
-                </Text>
-              </View>
-            </Surface>
-            </Reveal>
+                  <Col f1>
+                    <Row gap={6} wrap>
+                      <T w="800">{post.authorName}</T>
+                      {post.mine ? <KPill tone="blue" label={t('discussion.you')} upper /> : null}
+                    </Row>
+                    <T k="sm" color={p.sub}>
+                      {t('discussion.levelAgo', { n: post.authorLevel, ago: timeAgo(post.createdAt) })}
+                    </T>
+                  </Col>
+                  <TopicTag topic={post.topic} />
+                </Row>
+                <T k="h3" selectable accessibilityRole="header">
+                  {post.title}
+                </T>
+                {post.body ? (
+                  <T color={p.sub} selectable>
+                    {post.body}
+                  </T>
+                ) : null}
+                <Row gap={8}>
+                  <LikeButton liked={post.liked} count={post.likes} onPress={() => void like('post', post)} label={t('forum.likeQuestion')} />
+                  <KPill icon="chat_bubble" iconFill={false} label={t(post.replies === 1 ? 'forum.replies.one' : 'forum.replies.other', { n: post.replies })} />
+                  <View style={{ flex: 1 }} />
+                  <StatusBadge solved={post.solved} />
+                </Row>
+              </KCard>
+            </Rise>
+
+            {data.replies.length > 0 ? <Sect title={t('discussion.answers')} right={<T k="tag" color={p.sub}>{t('discussion.bestFirst')}</T>} /> : null}
 
             {data.replies.length === 0 ? (
-              <View className="items-center gap-1 rounded-xl bg-surface-container-low p-space-lg" style={{ boxShadow: shadowSm }}>
-                <Text variant="headline-sm" className="text-center">
+              <KCard flat style={{ alignItems: 'center', gap: 4 }}>
+                <T k="h3" center>
                   {t('discussion.noReplies')}
-                </Text>
-                <Text variant="body-sm" className="text-center text-on-surface-variant">
+                </T>
+                <T k="sm" center color={p.sub}>
                   {post.mine ? t('discussion.noRepliesMine') : t('discussion.noRepliesOther')}
-                </Text>
-              </View>
+                </T>
+              </KCard>
             ) : null}
-
-            {data.replies.map((r, i) => (
-              <Reveal key={r.id} index={i + 1}>
+            {ordered.map((r, i) => (
+              <Rise key={r.id} delay={Math.min(i + 1, 6) * 50}>
                 <ReplyCard
                   reply={r}
                   isAnswer={post.solvedReplyId === r.id}
@@ -393,8 +355,27 @@ export default function DiscussionScreen() {
                   onReport={() => setReporting({ kind: 'reply', id: r.id })}
                   onDelete={() => confirmDelete('reply', r.id)}
                 />
-              </Reveal>
+              </Rise>
             ))}
+
+            <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => router.push('/tutor')} accessibilityRole="button" accessibilityLabel={t('discussion.tutorTitle')}>
+              <Row gap={12}>
+                <Image source={images.mascotAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+                <Col f1>
+                  <T w="800" color={p.violetInk}>
+                    {t('discussion.tutorTitle')}
+                  </T>
+                  <T k="sm" color={p.sub}>
+                    {t('discussion.tutorBody')}
+                  </T>
+                </Col>
+                <Ms name="arrow_forward" color={p.violetInk} />
+              </Row>
+            </KCard>
+
+            <Note icon="shield" iconColor={p.primary}>
+              {t('discussion.safeNote')}
+            </Note>
           </>
         ) : null}
       </View>

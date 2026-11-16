@@ -5,18 +5,15 @@ import { View } from 'react-native';
 import { images } from '@/assets';
 import { ReportSheet, type ReportTarget } from '@/components/exam-centre/ReportSheet';
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
-import { HndHeader, StateCard } from '@/components/hnd/HndUi';
+import { StateCard } from '@/components/hnd/HndUi';
+import { Bar, Btn, Col, Foot, Hdr, KCard, Ms, Note, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { BUTTON_LABEL, PaperTile, statusLine } from '@/components/library/PaperLibraryUi';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { recallPaper } from '@/exam-centre/catalogue';
 import { useT } from '@/i18n';
 import { formatSize, KIND_KEY, LANGUAGE_LABEL, paperLine, type LibraryPaper } from '@/library/api';
 import { useLibraryActions } from '@/library/useLibraryActions';
 import { useAcademicProfile } from '@/store/academic';
-import { colors } from '@/theme';
 
 /**
  * One official past paper in the Exam Centre: where it comes from, what it is, and its one button (download, read, update or
@@ -25,6 +22,7 @@ import { colors } from '@/theme';
  */
 export default function ExamPaperScreen() {
   const t = useT();
+  const p = kp();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const path = useAcademicProfile().path;
@@ -35,10 +33,9 @@ export default function ExamPaperScreen() {
 
   if (!paper) {
     return (
-      <Screen headerPadding={16} header={<HndHeader title={t('exams.paperTitle')} subtitle={t('exams.sourceOfficial')} onBack={back} />} bottomPad={24}>
-        <View className="px-margin pt-space-md">
-          {actions.local.ready ? <StateCard image={images.thinking} title={t('exams.paperMissing')} action={t('exams.backToExams')} onAction={back} /> : null}
-        </View>
+      <Screen bottomPad={24}>
+        <Hdr inset={false} title={t('exams.paperTitle')} onBack={back} />
+        <View style={{ paddingHorizontal: 16 }}>{actions.local.ready ? <StateCard image={images.thinking} title={t('exams.paperMissing')} action={t('exams.backToExams')} onAction={back} /> : null}</View>
       </Screen>
     );
   }
@@ -56,89 +53,85 @@ export default function ExamPaperScreen() {
     [t('exams.factSize'), formatSize(paper.bytes)],
     [t('exams.factLanguage'), LANGUAGE_LABEL[paper.language] ?? null],
   ];
+  const main = (
+    <Btn
+      tone={state.kind === 'locked' || state.kind === 'expired' ? 'gold' : state.kind === 'downloading' || state.kind === 'waiting' ? 'soft' : 'primary'}
+      icon={state.kind === 'read' ? 'menu_book' : state.kind === 'download' ? 'download' : undefined}
+      label={t(BUTTON_LABEL[state.kind])}
+      onPress={() => actions.act(paper, state)}
+    />
+  );
 
   return (
-    <Screen headerPadding={16} header={<HndHeader title={t('exams.paperTitle')} subtitle={t('exams.sourceOfficial')} onBack={back} />} bottomPad={24}>
-      <View className="gap-space-md px-margin pt-space-md">
-        <View className="gap-2">
+    <Screen bottomPad={24} footer={<Foot>{main}</Foot>}>
+      <Hdr inset={false} title={t('exams.paperTitle')} onBack={back} />
+      <View style={{ paddingHorizontal: 16, gap: 14 }}>
+        <Col gap={8}>
           <SourceBadge source="official" />
-          <View className="flex-row items-center gap-3">
+          <Row gap={12}>
             <PaperTile paper={paper} />
-            <View className="min-w-0 flex-1">
-              <Text variant="headline-md" accessibilityRole="header">
+            <Col f1>
+              <T k="h2" accessibilityRole="header">
                 {paper.title}
-              </Text>
-              <Text variant="body-sm" className="text-on-surface-variant">
+              </T>
+              <T k="sm" color={p.sub}>
                 {paperLine(paper, t)}
-              </Text>
-            </View>
-          </View>
-        </View>
+              </T>
+            </Col>
+          </Row>
+        </Col>
 
-        <View className="flex-row flex-wrap gap-2">
+        <Row gap={8} wrap top>
           {facts
             .filter((f): f is [string, string] => !!f[1])
             .map(([label, value]) => (
-              <View key={label} className="min-w-[30%] flex-1 rounded-2xl bg-surface-container-lowest px-3 py-2.5" style={{ borderWidth: 1, borderColor: colors['surface-container-high'] }}>
-                <Text variant="label-sm" weight="800" className="uppercase text-on-surface-variant">
+              <KCard key={label} tight flat style={{ minWidth: '30%', flexGrow: 1, flexBasis: '30%', gap: 2 }}>
+                <T k="tag" color={p.sub}>
                   {label}
-                </Text>
-                <Text variant="body-md" weight="800" numberOfLines={2}>
+                </T>
+                <T w="800" numberOfLines={2}>
                   {value}
-                </Text>
-              </View>
+                </T>
+              </KCard>
             ))}
-        </View>
+        </Row>
 
-        <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container-low p-3">
-          <Icon name="verified_user" size={20} color={colors.primary} />
-          <View className="min-w-0 flex-1 gap-1">
-            <Text variant="body-sm" weight="800">
+        <Note icon="verified_user" iconColor={p.primary}>
+          <Col gap={4}>
+            <T k="sm" w="900">
               {t('exams.provenanceTitle')}
-            </Text>
-            <Text variant="body-sm" className="text-on-surface-variant">
+            </T>
+            <T k="sm" color={p.sub}>
               {t('exams.provenanceBody')}
-            </Text>
+            </T>
             {paper.version > 1 ? (
-              <Text variant="body-sm" className="text-on-surface-variant">
+              <T k="sm" color={p.sub}>
                 {t('exams.corrected', { n: paper.version })}
-              </Text>
+              </T>
             ) : null}
             {paper.enhanced ? (
-              <Text variant="body-sm" className="text-on-surface-variant">
+              <T k="sm" color={p.sub}>
                 {t('exams.enhanced')}
-              </Text>
+              </T>
             ) : null}
-          </View>
-        </View>
+          </Col>
+        </Note>
 
-        <View className="flex-row items-center gap-2">
-          <Icon name={paper.access === 'free' ? 'lock_open' : 'workspace_premium'} size={20} color={paper.access === 'free' ? colors.primary : colors.secondary} />
-          <Text variant="body-md" weight="800">
-            {paper.access === 'free' ? t('exams.accessFree') : t('exams.accessPremium')}
-          </Text>
-        </View>
+        <Row gap={8}>
+          <Ms name={paper.access === 'free' ? 'lock_open' : 'workspace_premium'} color={paper.access === 'free' ? p.primary : p.goldInk} />
+          <T w="800">{paper.access === 'free' ? t('exams.accessFree') : t('exams.accessPremium')}</T>
+        </Row>
 
         {status ? (
-          <Text variant="body-sm" weight="700" style={{ color: status.tone === 'good' ? colors.primary : status.tone === 'warn' ? colors.error : colors['on-surface-variant'] }}>
+          <T k="sm" w="700" color={status.tone === 'good' ? p.mintInk : status.tone === 'warn' ? p.roseInk : p.sub}>
             {status.text}
-          </Text>
+          </T>
         ) : null}
-        {pct !== null ? (
-          <View className="h-2 overflow-hidden rounded-full bg-surface-container" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>
-            <View className="h-2 rounded-full bg-primary" style={{ width: `${Math.max(3, pct)}%` }} />
-          </View>
-        ) : null}
+        {pct !== null ? <Bar thin value={pct} accessibilityLabel={`${pct}%`} /> : null}
 
-        <TactileButton
-          label={t(BUTTON_LABEL[state.kind])}
-          tone={state.kind === 'locked' || state.kind === 'expired' ? 'reward' : state.kind === 'downloading' || state.kind === 'waiting' ? 'outline' : 'primary'}
-          leadingIcon={state.kind === 'read' ? 'menu_book' : state.kind === 'download' ? 'download' : undefined}
-          onPress={() => actions.act(paper, state)}
-        />
-        {state.kind === 'update' ? <TactileButton label={t('library.btn.read')} tone="soft" onPress={() => actions.openReader(paper)} /> : null}
-        {onPhone ? <TactileButton label={t('exams.deleteFromPhone')} tone="soft" size="sm" onPress={() => actions.askDelete(paper)} /> : null}
-        <TactileButton label={t('paperReport.title')} tone="outline" size="sm" leadingIcon="flag" onPress={() => setReport({ source: 'official', ref: paper.id, title: paper.title, what: 'paper' })} />
+        {state.kind === 'update' ? <Btn tone="soft" label={t('library.btn.read')} onPress={() => actions.openReader(paper)} /> : null}
+        {onPhone ? <Btn sm tone="soft" label={t('exams.deleteFromPhone')} onPress={() => actions.askDelete(paper)} /> : null}
+        <Btn sm tone="ghost" icon="flag" label={t('paperReport.title')} onPress={() => setReport({ source: 'official', ref: paper.id, title: paper.title, what: 'paper' })} />
       </View>
       <ReportSheet target={report} onClose={() => setReport(null)} />
     </Screen>

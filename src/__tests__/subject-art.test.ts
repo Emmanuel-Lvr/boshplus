@@ -8,9 +8,9 @@ const PATHS = ['GCE_OL', 'GCE_AL', 'HND', 'BTS'] as const;
 const everySubject = () => PATHS.flatMap((p) => getSubjectsForAcademicPath(p));
 
 describe('subject art', () => {
-  it('has a picture on disk for each of the sixteen kinds', () => {
+  it('has a picture on disk for each of the thirty-eight kinds', () => {
     const keys = Object.keys(SUBJECT_ART);
-    expect(keys).toHaveLength(16);
+    expect(keys).toHaveLength(38);
     for (const key of keys) expect(existsSync(`assets/images/subjects/subject-${key}.webp`)).toBe(true);
   });
 
@@ -22,11 +22,15 @@ describe('subject art', () => {
   });
 
   it('keeps related subjects together and unrelated ones apart', () => {
-    expect(subjectArtKey('al-math')).toBe('mathematics');
+    expect(subjectArtKey('ol-math')).toBe('mathematics');
     expect(subjectArtKey('al-further-math')).toBe('mathematics');
+    expect(subjectArtKey('al-math')).toBe('mechanics');
+    expect(subjectArtKey('al-math-stats')).toBe('statistics');
     expect(subjectArtKey('al-english')).toBe('literature');
     expect(subjectArtKey('al-english-lang')).toBe('english');
-    expect(subjectArtKey('hnd-db')).toBe('computing');
+    expect(subjectArtKey('hnd-db')).toBe('databases');
+    expect(subjectArtKey('hnd-cs')).toBe('computing');
+    expect(subjectArtKey('hnd-marketing')).toBe(subjectArtKey('bts-marketing'));
     expect(subjectArtKey('bts-law')).toBe('law');
     expect(subjectArtKey('al-physics')).not.toBe(subjectArtKey('al-chem'));
   });

@@ -1,216 +1,147 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
-import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
 
-import { haptic } from '@/lib/haptics';
-import { playSound } from '@/lib/sounds';
 import { images } from '@/assets';
-import { rankArt } from '@/ranks';
+import { Bar, Btn, Col, Confetti, Hero, K, KCard, Ms, Pop, Rise, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { Glow, Pulse, useCountUp } from '@/components/ui/motion';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
-import { rewardCopy, streakCopy } from '@/data/feedback';
-import { xpAtLevel, xpToNext } from '@/lib/progress';
+import { useCountUp } from '@/components/ui/motion';
 import { getActiveCourse } from '@/content';
+import { rewardCopy, streakCopy } from '@/data/feedback';
 import { levelTitle, resumeFor } from '@/data/home';
+import { resultSound } from '@/data/quiz-progress';
+import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
+import { xpAtLevel, xpToNext } from '@/lib/progress';
+import { playSound } from '@/lib/sounds';
+import { rankArt } from '@/ranks';
 import { useAcademicProfile } from '@/store/academic';
 import { useProgress, useUserStore, type Reward } from '@/store/user';
-import { colors, shadowMd, shadowSm } from '@/theme';
 
-const SHADOW_XL = '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)';
+/** Six pieces of confetti that pop in around the top of the screen. */
+const PIECES = [
+  { c: '#FFC93C', style: { left: 40, top: 40 } },
+  { c: '#22C55E', style: { left: 90, top: 110 } },
+  { c: '#7C4DFF', style: { right: 50, top: 50 } },
+  { c: '#FF8F1F', style: { right: 96, top: 120 } },
+  { c: '#3d5afe', style: { left: 30, top: 170 } },
+  { c: '#EC4899', style: { right: 28, top: 180 } },
+];
 
-function Confetti() {
+/** The top of the reward (board "Reward"): Ollie cheering, what was done, and the line under it. A new level shows its rank too. */
+function Cheer({ reward, name }: { reward: Reward; name: string }) {
+  const p = kp();
+  const copy = rewardCopy(reward, name);
   return (
-    <Svg pointerEvents="none" width="100%" height={144} viewBox="0 0 360 140" style={{ position: 'absolute', top: 8, left: 0, right: 0, opacity: 0.85 }}>
-      <Circle cx={45} cy={30} r={4} fill="#FFC93C" />
-      <Rect x={78} y={22} width={6} height={6} rx={2} fill="#3D5AFE" transform="rotate(25 78 22)" />
-      <Circle cx={115} cy={52} r={3.5} fill="#7C4DFF" />
-      <Rect x={290} y={28} width={7} height={7} rx={2} fill="#FF4D6D" transform="rotate(40 290 28)" />
-      <Circle cx={320} cy={58} r={4} fill="#FFC93C" />
-      <Circle cx={270} cy={80} r={3} fill="#22C55E" />
-      <Polygon points="50,75 54,83 62,84 56,90 58,98 50,93 42,98 44,90 38,84 46,83" fill="#FFC93C" opacity={0.8} />
-      <Polygon points="310,95 313,101 319,102 314,106 316,112 310,109 304,112 306,106 301,102 307,101" fill="#7C4DFF" opacity={0.8} />
-    </Svg>
+    <Col gap={8} style={{ alignItems: 'center' }}>
+      <Pop>
+        <View>
+          <Image source={copy.leveledUp ? images.celebrate : images.mascot} contentFit="contain" accessibilityLabel={copy.title} style={{ width: 150, height: 150 }} />
+          {copy.leveledUp ? <Image source={rankArt(reward.toLevel)} contentFit="contain" accessibilityLabel={`${levelTitle(reward.toLevel).title} rank`} style={{ position: 'absolute', right: -10, bottom: -4, width: 64, height: 64 }} /> : null}
+        </View>
+      </Pop>
+      <T k="tag" color={p.primary} center>
+        {copy.tag}
+      </T>
+      <T k="big" center accessibilityRole="header">
+        {copy.title}
+      </T>
+      <T k="b" center color={p.sub}>
+        {copy.body}
+      </T>
+    </Col>
   );
 }
 
-function LevelUpCard({ reward, name, onContinue }: { reward: Reward; name: string; onContinue: () => void }) {
-  const copy = rewardCopy(reward, name);
+/** What the session earned, in three tiles, and how far it is to the next level. */
+function Summary({ reward }: { reward: Reward }) {
+  const t = useT();
+  const p = kp();
   const toNext = xpToNext(reward.toLevel) - (reward.totalXp - xpAtLevel(reward.toLevel));
   // The XP earned counts up as the card appears.
   const earned = useCountUp(reward.xp, 900);
-  return (
-    <View className="items-center overflow-hidden rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: SHADOW_XL }}>
-      <LinearGradient
-        colors={['rgba(187,195,255,0.4)', 'rgba(239,236,255,0.2)', 'transparent']}
-        pointerEvents="none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 140 }}
-      />
-      {copy.leveledUp ? <Confetti /> : null}
-
-      <View className="mb-3 rounded-full bg-primary px-3 py-1" style={{ boxShadow: shadowSm }}>
-        <Text variant="label-sm" className="uppercase tracking-wider text-on-primary">
-          {copy.tag}
-        </Text>
-      </View>
-
-      <View className="mt-1 items-center justify-center" style={{ width: 180, height: 170 }}>
-        <Pulse style={{ position: 'absolute' }}>
-          <Glow color="rgba(255,223,154,0.45)" size={150} />
-        </Pulse>
-        <Image
-          source={copy.leveledUp ? images.celebrate : images.mascot}
-          contentFit="contain"
-          accessibilityLabel={copy.title}
-          style={{ width: 170, height: 170 }}
-        />
-        {copy.leveledUp && reward ? (
-          // The rank the student has reached: its emblem on the corner of the celebration.
-          <Image source={rankArt(reward.toLevel)} contentFit="contain" accessibilityLabel={`${levelTitle(reward.toLevel).title} rank`} style={{ position: 'absolute', right: -6, bottom: -6, width: 78, height: 78 }} />
-        ) : null}
-      </View>
-
-      <View className="mb-4 mt-1 items-center">
-        <Text variant="headline-md" className="text-center">
-          {copy.title}
-        </Text>
-        <Text variant="body-md" className="mt-1 max-w-xs text-center text-on-surface-variant">
-          {copy.body}
-        </Text>
-      </View>
-
-      <View className="mb-space-md w-full gap-2 rounded-xl bg-surface-container-low p-space-sm" style={{ boxShadow: shadowSm }}>
-        <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-outline">
-          Session summary
-        </Text>
-        {[
-          { icon: 'bolt', bg: 'bg-secondary-fixed', color: colors.secondary, label: 'XP earned', value: `+${earned}` },
-          ...(reward.answered ? [{ icon: 'check_circle', bg: 'bg-primary-fixed', color: colors.primary, label: 'Correct answers', value: `${reward.correct}/${reward.answered}` }] : []),
-          { icon: 'military_tech', bg: 'bg-tertiary-fixed', color: colors.tertiary, label: `To Level ${reward.toLevel + 1}`, value: `${toNext} XP` },
-        ].map((row) => (
-          <View key={row.label} className="flex-row items-center justify-between rounded-lg bg-surface-container-lowest p-2" style={{ boxShadow: shadowSm }}>
-            <View className="flex-row items-center gap-2">
-              <View className={`h-9 w-9 items-center justify-center rounded-lg ${row.bg}`}>
-                <Icon name={row.icon} size={20} color={row.color} />
-              </View>
-              <Text variant="label-md">{row.label}</Text>
-            </View>
-            <Text variant="label-md" weight="900">
-              {row.value}
-            </Text>
-          </View>
-        ))}
-      </View>
-
-      <View className="w-full">
-        <TactileButton label="Continue" tone="tertiary" radius={12} labelWeight="700" trailingIcon="arrow_forward" onPress={onContinue} />
-      </View>
+  const into = reward.totalXp - xpAtLevel(reward.toLevel);
+  const tile = (icon: string, tone: 'gold' | 'mint' | 'blue', value: string, label: string) => (
+    <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 16, backgroundColor: tone === 'gold' ? p.goldBg : tone === 'mint' ? p.mintBg : p.tint }}>
+      <Ms name={icon} color={tone === 'gold' ? p.goldInk : tone === 'mint' ? p.mintInk : p.primary} fill />
+      <T k="num" color={tone === 'gold' ? p.goldInk : tone === 'mint' ? p.mintInk : p.primary} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {value}
+      </T>
+      <T k="tag" center color={tone === 'gold' ? p.goldInk : tone === 'mint' ? p.mintInk : p.primary} numberOfLines={2}>
+        {label}
+      </T>
     </View>
+  );
+  return (
+    <KCard style={{ gap: 12 }}>
+      <T k="h3">{t('fb.summary')}</T>
+      <Row gap={8}>
+        {tile('bolt', 'gold', `+${earned}`, t('fb.xpEarned'))}
+        {reward.answered ? tile('target', 'mint', `${reward.correct}/${reward.answered}`, t('fb.right')) : null}
+        {tile('military_tech', 'blue', `${toNext}`, t('fb.toLevel', { n: reward.toLevel + 1 }))}
+      </Row>
+      <Col gap={6}>
+        <Row between>
+          <T k="lbl">{t('fb.level', { n: reward.toLevel })}</T>
+          <T k="lbl" color={p.sub}>
+            {t('profile.xpToLevel', { n: toNext.toLocaleString('en-US'), level: reward.toLevel + 1 })}
+          </T>
+        </Row>
+        <Bar tone="gold" thick value={Math.min(100, Math.round((into / Math.max(1, into + toNext)) * 100))} accessibilityLabel={t('profile.xpToLevel', { n: toNext, level: reward.toLevel + 1 })} />
+      </Col>
+    </KCard>
   );
 }
 
-/** The streak, for information only: Continue on the card above is the one way on, so the screen has a single main button. */
+/** The streak, for information only: Continue is the one way on, so the screen has a single main button. */
 function StreakCard({ streak, extended }: { streak: number; extended: boolean }) {
+  const t = useT();
+  const p = kp();
   const copy = streakCopy(streak, extended);
   return (
-    <View className="overflow-hidden rounded-xl p-space-md" style={{ boxShadow: shadowMd }}>
-      <LinearGradient
-        colors={[colors['surface-container-lowest'], colors['surface-container-low']]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-      />
-      <Glow color="rgba(255,223,154,0.4)" size={96} style={{ position: 'absolute', top: -24, right: -24 }} />
-
-      <View className="mb-3 flex-row items-center justify-between">
-        <View className="flex-row items-center gap-2">
-          <View className="h-10 w-10 items-center justify-center rounded-xl bg-secondary-container" style={{ boxShadow: shadowSm }}>
-            <Icon name="local_fire_department" size={24} color={colors['on-secondary-container']} />
-          </View>
-          <View>
-            <Text variant="headline-sm">{copy.title}</Text>
-            <Text variant="label-sm" weight="800" className="uppercase text-secondary">
-              {copy.subtitle}
-            </Text>
-          </View>
-        </View>
-        <View className="flex-row items-center gap-1 rounded-full bg-secondary-fixed px-2.5 py-1">
-          <Text variant="stats-counter" className="text-on-secondary-fixed">
-            {streak}
-          </Text>
-          <Icon name="whatshot" size={16} color={colors['on-secondary-fixed']} />
-        </View>
-      </View>
-
-      <View className="gap-2 rounded-lg bg-surface-container-lowest p-3" style={{ boxShadow: shadowSm }}>
-        <View className="flex-row items-start gap-3">
-          <Image source={images.streak} contentFit="contain" style={{ width: 66, height: 72 }} accessibilityLabel="Ollie holding a streak flame" />
-          <View className="min-w-0 flex-1">
-            <Text variant="body-md">
-              {streak >= 2 ? `${streak} days in a row` : 'Day one is done'} -{' '}
-              <Text variant="body-md" weight="700" className="text-secondary">
-                small steps every day
-              </Text>{' '}
-              are what get you exam-ready.
-            </Text>
-            <Text variant="body-sm" className="mt-0.5 text-on-surface-variant">
-              {copy.detail}
-            </Text>
-          </View>
-        </View>
-        <View className="mt-1 gap-1.5">
-          <View className="flex-row items-center justify-between">
-            <Text variant="label-sm" className="text-outline">
-              {copy.reached ? `Milestone ${copy.reached}d` : 'Start'}
-            </Text>
-            <Text variant="label-sm" weight="700" className="text-secondary">
-              {streak} {streak === 1 ? 'Day' : 'Days'}
-            </Text>
-            <Text variant="label-sm" className="text-outline">
-              Next: {copy.next}d
-            </Text>
-          </View>
-          <View className="h-3 overflow-hidden rounded-full bg-surface-container-high p-0.5">
-            <View className="h-full rounded-full bg-secondary-fixed-dim" style={{ width: `${Math.max(copy.pct, 8)}%` }} />
-          </View>
-        </View>
-      </View>
-
-    </View>
+    <KCard bg={p.orangeBg} borderColor={K.orange} lipColor="#d97106" accessibilityLabel={`${copy.title}. ${copy.detail}`}>
+      <Row gap={12}>
+        <Image source={images.streak} contentFit="contain" style={{ width: 60, height: 60 }} accessibilityLabel="Ollie holding a streak flame" />
+        <Col f1 gap={2}>
+          <T k="h3" color={p.orangeInk}>
+            {copy.title}
+          </T>
+          <T k="sm" w="700" color={p.orangeInk}>
+            {copy.detail}
+          </T>
+          <T k="sm" color={p.orangeInk}>
+            {streak >= 2 ? t('fb.streakDays', { n: streak }) : t('fb.dayOne')}
+          </T>
+        </Col>
+      </Row>
+    </KCard>
   );
 }
 
-
-/** After a lesson or practice session the reward screen should lead somewhere: the next lesson, one tap away. */
+/** After a lesson or practice session the reward screen leads somewhere: the next lesson, one tap away. */
 function UpNextCard({ title, subtitle, minutes, onStart }: { title: string; subtitle: string; minutes: number; onStart: () => void }) {
+  const t = useT();
+  const p = kp();
   return (
-    <View className="gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: shadowSm, borderWidth: 2, borderColor: colors['primary-fixed'] }}>
-      <View className="flex-row items-center gap-1.5">
-        <Icon name="swords" size={16} color={colors.primary} />
-        <Text variant="label-sm" weight="900" className="uppercase tracking-wider text-primary">
-          Up next
-        </Text>
-      </View>
-      <View className="gap-0.5">
-        <Text variant="headline-sm" weight="800">
-          {title}
-        </Text>
-        <Text variant="body-sm" className="text-on-surface-variant">
-          {minutes > 0 ? `${subtitle} · ~${minutes} mins` : subtitle}
-        </Text>
-      </View>
-      <TactileButton label="Start next lesson" size="md" radius={12} labelWeight="800" trailingIcon="arrow_forward" onPress={onStart} />
-    </View>
+    <Hero style={{ gap: 12 }}>
+      <T k="tag" color={K.gold}>
+        {t('fb.upNext')}
+      </T>
+      <T k="h2" color="#ffffff">
+        {title}
+      </T>
+      <T k="sm" color={p.heroSub}>
+        {minutes > 0 ? `${subtitle} · ${t('fb.minutes', { n: minutes })}` : subtitle}
+      </T>
+      <Btn tone="gold" label={t('fb.startNext')} onPress={onStart} />
+    </Hero>
   );
 }
 
 export default function FeedbackScreen() {
   const router = useRouter();
+  const t = useT();
   const { to } = useLocalSearchParams<{ to?: string }>();
   const reward = useUserStore((st) => st.lastReward);
   const name = useUserStore((st) => st.name);
@@ -235,16 +166,19 @@ export default function FeedbackScreen() {
 
   // A reward arrives with a success tick and a chime (a fanfare for a new level), once.
   const streakKept = !!reward && reward.streakExtended;
+  // A new level is its own fanfare; otherwise the sound says how the questions went (a lesson alone has none: the chime).
+  const finishSound = leveledUp ? 'levelUp' : resultSound(reward?.correct ?? 0, reward?.answered ?? 0);
   useEffect(() => {
     if (!hasReward) return;
-    haptic.success();
-    playSound(leveledUp ? 'levelUp' : 'complete');
+    if (finishSound === 'tryAgain') haptic.tap();
+    else haptic.success();
+    playSound(finishSound);
     // The first activity of the day keeps the streak going: its own sound follows once the chime has faded.
     // On the day of the big streak the celebration screen plays it instead.
     if (!streakKept || celebrate) return;
     const id = setTimeout(() => playSound('streak'), leveledUp ? 2200 : 1300);
     return () => clearTimeout(id);
-  }, [hasReward, leveledUp, streakKept, celebrate]);
+  }, [hasReward, finishSound, leveledUp, streakKept, celebrate]);
 
   // A streak milestone: a full-screen celebration rises over this screen once the reward has had a moment to land. It is
   // claimed only as it opens (leaving at once keeps it for the next session today), and not opened at all if it was
@@ -274,36 +208,22 @@ export default function FeedbackScreen() {
   };
 
   return (
-    <Screen
-      tabBar={false}
-      headerPadding={16}
-      bottomPad={24}
-      header={
-        <>
-          <View className="flex-row items-center gap-space-sm">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              onPress={done}
-              className="h-11 w-11 items-center justify-center rounded-full"
-            >
-              <Icon name="close" size={24} color={colors['on-surface-variant']} />
-            </Pressable>
-            <Image source={images.logo} contentFit="contain" style={{ height: 30, width: 30 }} />
-            <Text variant="headline-sm" className="ml-space-xs tracking-tight">
-              BoshPlus
-            </Text>
-          </View>
-          <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
-            <Icon name="person" size={18} color={colors['on-primary']} />
-          </View>
-        </>
-      }
-    >
-      <View className="mt-2 gap-space-lg px-margin pt-4">
-        <LevelUpCard reward={reward} name={name} onContinue={done} />
-        <StreakCard streak={reward.streak} extended={reward.streakExtended} />
-        {next ? <UpNextCard title={next.title} subtitle={next.subtitle} minutes={next.minutesLeft} onStart={startNext} /> : null}
+    <Screen tabBar={false} bottomPad={24}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 28, gap: 16 }}>
+        {leveledUp || reward.xp > 0 ? PIECES.map((c, i) => <Confetti key={i} color={c.c} width={8} height={12} style={c.style} delay={i * 90} driftDelay={i * 200} />) : null}
+        <Cheer reward={reward} name={name} />
+        <Rise delay={60}>
+          <Summary reward={reward} />
+        </Rise>
+        <Rise delay={120}>
+          <StreakCard streak={reward.streak} extended={reward.streakExtended} />
+        </Rise>
+        {next ? (
+          <Rise delay={180}>
+            <UpNextCard title={next.title} subtitle={next.subtitle} minutes={next.minutesLeft} onStart={startNext} />
+          </Rise>
+        ) : null}
+        <Btn tone="ghost" label={t('fb.continue')} onPress={done} />
       </View>
     </Screen>
   );

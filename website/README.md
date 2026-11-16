@@ -111,9 +111,11 @@ Copy `.env.example` to `.env.local`:
 | Variable | What it does |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Public URL (canonical links, sitemap, Open Graph, checkout return URLs). |
-| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | The app's Supabase project, where form submissions go (same values as the app's `.env.local`). Needs `supabase/migrations/0012_website.sql` run once (part of `supabase/setup-all.sql`; `npm run check:setup` at the repo root checks it). Without them, `next dev` keeps signups in memory (nothing saved) and a production server answers "something went wrong" rather than pretend. |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | The app's Supabase project, where form submissions go (same values as the app's `.env.local`). Needs `supabase/migrations/0012_website.sql` run once (and `0022_website_rate_limit.sql` for one send limit shared by every server instance; without it each instance limits on its own) (part of `supabase/setup-all.sql`; `npm run check:setup` at the repo root checks it). Without them, `next dev` keeps signups in memory (nothing saved) and a production server answers "something went wrong" rather than pretend. |
 | `STRIPE_SECRET_KEY` | Creates hosted Stripe Checkout sessions for donations. |
-| `STRIPE_WEBHOOK_SECRET` | Verifies Stripe's webhook signature before anything is recorded. |
+| `STRIPE_WEBHOOK_SECRET` | Verifies Stripe's webhook signature before anything is recorded. Send the endpoint `checkout.session.completed` and `invoice.paid` (monthly renewals). |
+| `NEXT_PUBLIC_MOMO_DONATIONS_LIVE`, `PAWAPAY_API_TOKEN`, `PAWAPAY_ENV` | Donations by MTN MoMo and Orange Money through pawaPay, in francs CFA. Needs `supabase/migrations/0023_pawapay.sql`. Set the pawaPay deposits callback URL to `/api/webhooks/pawapay` (it also settles the app's Premium payments). |
+| `RESEND_API_KEY`, `CONTACT_NOTIFY_TO`, `CONTACT_NOTIFY_FROM` | Optional: email the team when a contact message arrives (Resend). The message is saved either way. |
 | `NEXT_PUBLIC_DONATIONS_LIVE` | `true` to open donations. Until then (or without a Stripe key) the button reads "Donations opening soon" and joins the waitlist. |
 
 ## Forms and API routes

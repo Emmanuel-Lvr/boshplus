@@ -2,6 +2,7 @@ import { fetch as streamFetch } from 'expo/fetch';
 
 import type { AcademicProfile } from '@/academic';
 import { apiHeaders, postJson, serverUrl } from '@/lib/api';
+import type { LearningSnapshot } from '@/lib/learning-snapshot';
 import type { ChatMessage } from '@/store/tutor';
 
 export type TutorErrorCode = 'not_configured' | 'rate_limited' | 'offline' | 'unavailable' | 'server';
@@ -64,6 +65,10 @@ export interface StreamOptions {
   onStatus?: (status: TutorStatus) => void;
   /** The answer so far, each time a piece arrives (follow-up suggestions never appear in it). */
   onText?: (soFar: string) => void;
+  /** The lesson the chat was opened from: Ollie reads its notes first. */
+  lessonId?: string;
+  /** Topic names and counts only (see learning-snapshot.ts); used for this answer, never stored on the server. */
+  progress?: LearningSnapshot | null;
 }
 
 /** A failure part-way: what had already arrived is kept, so the student does not lose it. */
@@ -97,6 +102,8 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
         mode: options.mode,
         focus: options.focus,
         level: options.level,
+        lessonId: options.lessonId,
+        progress: options.progress ?? undefined,
         math: 'latex',
         stream: true,
       }),

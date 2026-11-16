@@ -7,13 +7,13 @@ import { useNativeGlass } from '@/components/ui/glass';
 import { useT } from '@/i18n';
 import { AnimatedPillNavigation, NAV_HEIGHT, navBottomOffset, type PillNavItem } from './AnimatedPillNavigation';
 
-/** The five destinations, in display order: route name, label, and an outline / filled Ionicons pair. */
+/** The five destinations, in display order: route name, label, and a Material Symbols icon (outlined idle, filled selected). */
 const TABS: (PillNavItem & { route: string })[] = [
-  { key: 'home', route: 'index', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-  { key: 'learn', route: 'learn', label: 'Learn', icon: 'school-outline', activeIcon: 'school' },
-  { key: 'practice', route: 'practice', label: 'Practice', icon: 'flash-outline', activeIcon: 'flash' },
-  { key: 'papers', route: 'past-questions', label: 'Papers', icon: 'documents-outline', activeIcon: 'documents' },
-  { key: 'profile', route: 'profile', label: 'Profile', icon: 'person-circle-outline', activeIcon: 'person-circle' },
+  { key: 'home', route: 'index', label: 'Home', icon: 'home' },
+  { key: 'learn', route: 'learn', label: 'Learn', icon: 'school' },
+  { key: 'practice', route: 'practice', label: 'Practice', icon: 'quiz' },
+  { key: 'papers', route: 'past-questions', label: 'Papers', icon: 'description' },
+  { key: 'profile', route: 'profile', label: 'Profile', icon: 'person' },
 ];
 
 /** Adapts the router's tab state to the reusable floating pill navigation. */

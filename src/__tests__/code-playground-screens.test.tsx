@@ -19,7 +19,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 let mockClipboard = '';
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true), getStringAsync: jest.fn(async () => mockClipboard) }));
@@ -113,9 +113,9 @@ const newProgram = (exampleId: string) => {
 describe('home', () => {
   it('shows the three languages and the examples, and nothing to clutter them', () => {
     const text = screenText(render(<CodePlaygroundHome />));
-    for (const t of ['Write code. Press Run.', 'Start something new', 'Python', 'JavaScript', 'Web page', 'C++', 'SQL', 'Try an example', 'Hello, Python']) expect(text).toContain(t);
-    expect(text).not.toContain('Your programs');
-    expect(text).not.toContain('Continue where you stopped');
+    for (const t of ['Write code. Press Run.', 'Choose Your Language', 'Python', 'JavaScript', 'Web', 'C++', 'SQL', 'Try An Example', 'Hello, Python']) expect(text).toContain(t);
+    expect(text).not.toContain('Your Programs');
+    expect(text).not.toContain('Continue Where You Stopped');
     expect(text).not.toMatch(/Java\b/);
     // The tasks that are checked for you have their own card.
     expect(text).toContain('Coding challenges');
@@ -148,8 +148,8 @@ describe('home', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const r = render(<CodePlaygroundHome />);
     // The newest program is the one to carry on with; the others are listed under it.
-    expect(screenText(r)).toContain('Continue where you stopped');
-    expect(screenText(r)).toMatch(/Your programs\s*2/);
+    expect(screenText(r)).toContain('Continue Where You Stopped');
+    expect(screenText(r)).toContain('Your Programs');
     expect(screenText(r)).toContain('My marks');
     pressLabel(r, 'My marks, Python');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/code-editor', params: { program: a } });
@@ -633,7 +633,7 @@ describe('showing where it went wrong', () => {
 
   it('has a labelled button for Ollie', () => {
     mockParams = { program: newProgram('py-hello') };
-    expect(screenText(render(<CodeEditorRoute />))).toContain('Ollie');
+    expect(render(<CodeEditorRoute />).root.findAll((n) => n.props.accessibilityLabel === 'Ask Ollie about this code').length).toBeGreaterThan(0);
   });
 });
 
@@ -642,10 +642,9 @@ describe('the home design', () => {
     newProgram('py-hello');
     const r = render(<CodePlaygroundHome />);
     const text = screenText(r);
-    for (const caption of ['Beginner friendly', 'Web and apps', 'HTML and CSS', 'Databases']) expect(text).toContain(caption);
     expect(text).toContain('Tip from Professor Ollie');
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Professor Ollie').length).toBeGreaterThan(0);
-    expect(text).toContain('Tap to create');
+    expect(text).toContain('Tap and run');
   });
 
   it('puts the language of an example beside its title, and sorts programs by name on request', () => {
@@ -660,7 +659,7 @@ describe('the home design', () => {
     const r = render(<CodePlaygroundHome />);
     const order = () => {
       const labels = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && /^(Zebra|Apple|Mango), Python/.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function');
-      return labels.map((n) => String(n.props.accessibilityLabel).split(',')[0]);
+      return [...new Set(labels.map((n) => `${String(n.props.accessibilityLabel).split(',')[0]}`))];
     };
     // Zebra is the newest (the one to continue); the others are listed under it, newest first.
     expect(order().filter((n) => n !== 'Zebra')).toEqual(['Mango', 'Apple']);
@@ -670,7 +669,7 @@ describe('the home design', () => {
       r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).includes('Name, A to Z')).slice(-1)[0].props.onPress();
     });
     expect(order().filter((n) => n !== 'Zebra')).toEqual(['Apple', 'Mango']);
-    expect(screenText(r)).toContain('Sort by name');
+    expect(screenText(r)).toContain('Sort: name');
   });
 });
 
@@ -679,14 +678,12 @@ describe('a calmer screen once you know your way around', () => {
     const freshScreen = render(<CodePlaygroundHome />);
     const fresh = screenText(freshScreen);
     // A new student is welcomed by Professor Ollie as well as shown his tip.
-    expect(freshScreen.root.findAll((n) => n.props.accessibilityLabel === 'Professor Ollie').length).toBeGreaterThan(1);
-    expect(fresh).toContain('Start something new');
-    expect(fresh).toContain('Easy to read');
+    expect(freshScreen.root.findAll((n) => n.props.accessibilityLabel === 'Ollie coding').length).toBeGreaterThan(0);
+    expect(fresh).toContain('Choose Your Language');
 
     newProgram('py-hello');
     const returning = screenText(render(<CodePlaygroundHome />));
-    expect(returning).toContain('New program');
-    expect(returning).not.toContain('Easy to read');
+    expect(returning).toContain('Continue Where You Stopped');
     // Still reachable by the same name.
     const r = render(<CodePlaygroundHome />);
     pressLabel(r, 'New JavaScript program');
@@ -738,10 +735,8 @@ describe('home details', () => {
 
   it('filters the examples by language', () => {
     const r = render(<CodePlaygroundHome />);
-    // "All" shows a taste of the examples, with the rest one tap away.
+    // "All" shows every example in a row that scrolls sideways.
     expect(screenText(r)).toContain('Hello, Python');
-    expect(screenText(r)).not.toContain('Write a function');
-    pressLabel(r, 'Show all');
     expect(screenText(r)).toContain('Write a function');
     const chip = r.root.findAll((n) => n.props.accessibilityLabel === 'Web' && typeof n.props.onPress === 'function')[0];
     act(() => {

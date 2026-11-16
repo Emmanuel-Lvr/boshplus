@@ -1,12 +1,12 @@
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { Children, isValidElement, type ReactNode } from 'react';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader } from '@/components/layout/BackHeader';
-import { Icon } from '@/components/ui/Icon';
-import { Reveal } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
-import { colors } from '@/theme';
+import { Col, Hdr, Ico, K, KPill, Ms, Rise, T, kp, type Tone } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+
 
 /**
  * The pieces every Settings screen is built from, so they all look and feel alike:
@@ -19,115 +19,112 @@ import { colors } from '@/theme';
  *   InfoRow       a read-only row
  */
 
-/** A screen of Settings: the back header and a scrolling, centred column. `index` of each Group eases the groups in one after another. */
-export function SettingsPage({ title, children }: { title: string; children: ReactNode }) {
+/** A screen of Settings: the kit's header with a back button, and a scrolling, centred column. `index` of each Group eases the groups in one after another. */
+export function SettingsPage({ title, crumb, children }: { title: string; /** The small line under the title ("Settings"). */ crumb?: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const p = kp();
   return (
-    <View className="flex-1 bg-surface">
-      <BackHeader title={title} />
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16) + 32 }} showsVerticalScrollIndicator={false}>
-        <View className="w-full max-w-md gap-space-lg self-center">{children}</View>
+    <View style={{ flex: 1, backgroundColor: p.bg }}>
+      <Hdr onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} backLabel="Go back">
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T k="h3" accessibilityRole="header" numberOfLines={1}>
+            {title}
+          </T>
+          {crumb ? (
+            <T k="tag" color={p.sub} numberOfLines={1}>
+              {crumb}
+            </T>
+          ) : null}
+        </View>
+      </Hdr>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 16) + 32 }} showsVerticalScrollIndicator={false}>
+        <View style={{ width: '100%', maxWidth: 448, gap: 20, alignSelf: 'center' }}>{children}</View>
       </ScrollView>
     </View>
   );
 }
 
-const hairline = { height: 1, backgroundColor: colors['outline-variant'], opacity: 0.4, marginLeft: 16 } as const;
-
-/** A card of rows with hairlines between them, a small heading above (optional) and an explanatory note below (optional). */
+/** A card of rows with lines between them, a small heading above (optional) and an explanatory note below (optional). */
 export function Group({ label, note, index = 0, children }: { label?: string; note?: string; index?: number; children: ReactNode }) {
+  const p = kp();
   const rows = Children.toArray(children).filter((c) => isValidElement(c));
   return (
-    <Reveal index={index} className="gap-1.5">
-      {label ? (
-        <Text variant="label-sm" weight="800" accessibilityRole="header" className="px-1 uppercase tracking-wider text-on-surface-variant">
-          {label}
-        </Text>
-      ) : null}
-      <View className="overflow-hidden rounded-2xl bg-surface-container-lowest" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-        {rows.map((row, i) => (
-          <View key={i}>
-            {i > 0 ? <View style={hairline} /> : null}
-            {row}
-          </View>
-        ))}
-      </View>
-      {note ? (
-        <Text variant="body-sm" className="px-1 text-on-surface-variant">
-          {note}
-        </Text>
-      ) : null}
-    </Reveal>
+    <Rise delay={Math.min(index, 6) * 50}>
+      <Col gap={8}>
+        {label ? (
+          <T k="tag" accessibilityRole="header" color={p.sub} style={{ paddingHorizontal: 4 }}>
+            {label}
+          </T>
+        ) : null}
+        <View style={{ overflow: 'hidden', borderRadius: 22, borderWidth: 1.5, borderColor: p.line, backgroundColor: p.card, boxShadow: `0 4px 0 0 ${p.line}`, marginBottom: 4 }}>
+          {rows.map((row, i) => (
+            <View key={i} style={i > 0 ? { borderTopWidth: 1.5, borderTopColor: p.line } : undefined}>
+              {row}
+            </View>
+          ))}
+        </View>
+        {note ? (
+          <T k="sm" color={p.sub} style={{ paddingHorizontal: 4 }}>
+            {note}
+          </T>
+        ) : null}
+      </Col>
+    </Rise>
   );
 }
+
+type RowTone = 'primary' | 'secondary' | 'tertiary' | 'neutral' | 'danger';
+const TONE: Record<RowTone, Tone> = { primary: 'blue', secondary: 'gold', tertiary: 'violet', neutral: 'grey', danger: 'rose' };
 
 /** The rounded coloured square that holds a row's icon. */
-export function IconTile({ icon, tone = 'primary' }: { icon: string; tone?: 'primary' | 'secondary' | 'tertiary' | 'neutral' | 'danger' }) {
-  const look = {
-    primary: [colors['primary-fixed'], colors.primary],
-    secondary: [colors['secondary-fixed'], colors.secondary],
-    tertiary: [colors['tertiary-fixed'], colors.tertiary],
-    neutral: [colors['surface-container-high'], colors['on-surface-variant']],
-    danger: [colors['error-container'], colors.error],
-  }[tone];
-  return (
-    <View className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: look[0] }}>
-      <Icon name={icon} size={20} color={look[1]} />
-    </View>
-  );
+export function IconTile({ icon, tone = 'primary' }: { icon: string; tone?: RowTone }) {
+  return <Ico size="sm" tone={TONE[tone]} icon={icon} iconSize={20} />;
 }
 
-const ROW = 'min-h-[56px] flex-row items-center gap-3 px-4 py-2.5';
+const ROW = { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 } as const;
 
 /** A row that opens something. `value` is what is chosen now ("English"); `badge` draws attention (a dot, a short word). */
-export function NavRow({ icon, tone, title, value, detail, badge, badgeTone = 'error', onPress }: { icon?: string; tone?: Parameters<typeof IconTile>[0]['tone']; title: string; value?: string; detail?: string; badge?: string; /** Red for something that needs attention (the default), blue for news. */ badgeTone?: 'error' | 'primary'; onPress: () => void }) {
+export function NavRow({ icon, art, tone, title, value, detail, badge, badgeTone = 'error', onPress }: { icon?: string; /** An illustrated icon, shown instead of `icon` (components/ui/ArtIcon). */ art?: ArtName; tone?: RowTone; title: string; value?: string; detail?: string; badge?: string; /** Red for something that needs attention (the default), blue for news. */ badgeTone?: 'error' | 'primary'; onPress: () => void }) {
+  const p = kp();
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={value ? `${title}, ${value}` : title} onPress={onPress} className={ROW} style={({ pressed }) => ({ backgroundColor: pressed ? colors['surface-container-low'] : 'transparent' })}>
-      {icon ? <IconTile icon={icon} tone={tone} /> : null}
-      <View className="min-w-0 flex-1">
-        <Text variant="label-lg" weight="700">
-          {title}
-        </Text>
+    <Pressable accessibilityRole="link" accessibilityLabel={value ? `${title}, ${value}` : title} onPress={onPress} style={ROW}>
+      {art ? <ArtIcon name={art} size={40} /> : icon ? <IconTile icon={icon} tone={tone} /> : null}
+      <Col f1>
+        <T w="800">{title}</T>
         {detail ? (
-          <Text variant="body-sm" numberOfLines={2} className="text-on-surface-variant">
+          <T k="sm" numberOfLines={2} color={p.sub}>
             {detail}
-          </Text>
+          </T>
         ) : null}
-      </View>
+      </Col>
       {value ? (
-        <Text variant="body-sm" numberOfLines={1} className="max-w-[45%] text-on-surface-variant">
+        <T k="sm" numberOfLines={1} color={p.sub} style={{ maxWidth: '45%' }}>
           {value}
-        </Text>
+        </T>
       ) : null}
-      {badge ? (
-        <View className={`rounded-full px-2 py-0.5 ${badgeTone === 'primary' ? 'bg-primary' : 'bg-error'}`}>
-          <Text variant="label-sm" weight="800" className={badgeTone === 'primary' ? 'text-on-primary' : 'text-on-error'}>
-            {badge}
-          </Text>
-        </View>
-      ) : null}
-      <Icon name="chevron_right" size={22} color={colors.outline} />
+      {badge ? <KPill tone={badgeTone === 'primary' ? 'blue' : 'rose'} label={badge} upper /> : null}
+      <Ms name="chevron_right" color={p.mute} />
     </Pressable>
   );
 }
 
 /** A setting that is on or off: its name, a line saying what it does, and the switch. The whole row can be pressed. */
-export function ToggleRow({ icon, tone, title, help, value, onChange }: { icon?: string; tone?: Parameters<typeof IconTile>[0]['tone']; title: string; help?: string; value: boolean; onChange: (value: boolean) => void }) {
+export function ToggleRow({ icon, tone, title, help, value, onChange }: { icon?: string; tone?: RowTone; title: string; help?: string; value: boolean; onChange: (value: boolean) => void }) {
+  const p = kp();
   return (
     // With a line of help the row can run long, so the icon and the switch line up with the title instead of floating mid-row.
-    <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{ checked: value }} onPress={() => onChange(!value)} className={help ? 'min-h-[56px] flex-row items-start gap-3 px-4 py-3' : ROW}>
+    <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{ checked: value }} onPress={() => onChange(!value)} style={help ? { ...ROW, alignItems: 'flex-start', paddingVertical: 12 } : ROW}>
       {icon ? <IconTile icon={icon} tone={tone} /> : null}
-      <View className="min-w-0 flex-1">
-        <Text variant="label-lg" weight="700">
-          {title}
-        </Text>
+      <Col f1>
+        <T w="800">{title}</T>
         {help ? (
-          <Text variant="body-sm" className="text-on-surface-variant">
+          <T k="sm" color={p.sub}>
             {help}
-          </Text>
+          </T>
         ) : null}
-      </View>
-      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors['surface-container-highest'] }} style={help ? { marginTop: 1 } : undefined} />
+      </Col>
+      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: K.blue, false: p.field }} ios_backgroundColor={p.field} style={help ? { marginTop: 1 } : undefined} />
     </Pressable>
   );
 }
@@ -137,57 +134,102 @@ export const SwitchRow = ToggleRow;
 
 /** One choice among several: the chosen one shows a tick. */
 export function ChoiceRow({ title, detail, selected, onPress }: { title: string; detail?: string; selected: boolean; onPress: () => void }) {
+  const p = kp();
   return (
-    <Pressable accessibilityRole="radio" accessibilityLabel={title} accessibilityState={{ selected }} onPress={onPress} className={ROW}>
-      <View className="min-w-0 flex-1">
-        <Text variant="label-lg" weight={selected ? '800' : '700'}>
+    <Pressable accessibilityRole="radio" accessibilityLabel={title} accessibilityState={{ selected }} onPress={onPress} style={{ ...ROW, backgroundColor: selected ? p.tint : 'transparent' }}>
+      <Col f1>
+        <T w={selected ? '900' : '700'} color={selected ? p.onTint : p.text}>
           {title}
-        </Text>
+        </T>
         {detail ? (
-          <Text variant="body-sm" className="text-on-surface-variant">
+          <T k="sm" color={p.sub}>
             {detail}
-          </Text>
+          </T>
         ) : null}
-      </View>
-      {selected ? <Icon name="check" size={22} color={colors.primary} /> : null}
+      </Col>
+      {selected ? <Ms name="check_circle" color={p.primary} fill /> : <Ms name="radio_button_unchecked" color={p.mute} />}
     </Pressable>
   );
 }
 
 /** A row that does something at once. `danger` makes it red (log out of everything, delete). */
 export function ActionRow({ icon, title, detail, danger = false, disabled = false, onPress }: { icon: string; title: string; detail?: string; danger?: boolean; disabled?: boolean; onPress: () => void }) {
+  const p = kp();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} className={ROW} style={{ opacity: disabled ? 0.5 : 1 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={{ ...ROW, opacity: disabled ? 0.5 : 1 }}>
       <IconTile icon={icon} tone={danger ? 'danger' : 'neutral'} />
-      <View className="min-w-0 flex-1">
-        <Text variant="label-lg" weight="700" style={{ color: danger ? colors.error : colors['on-surface'] }}>
+      <Col f1>
+        <T w="800" color={danger ? p.roseInk : p.text}>
           {title}
-        </Text>
+        </T>
         {detail ? (
-          <Text variant="body-sm" className="text-on-surface-variant">
+          <T k="sm" color={p.sub}>
             {detail}
-          </Text>
+          </T>
         ) : null}
-      </View>
+      </Col>
     </Pressable>
   );
 }
 
 /** A read-only row: a label and its value. */
 export function InfoRow({ title, value }: { title: string; value: string }) {
+  const p = kp();
   return (
-    <View accessible accessibilityLabel={`${title}, ${value}`} className={ROW}>
-      <Text variant="label-lg" weight="700" className="flex-1">
+    <View accessible accessibilityLabel={`${title}, ${value}`} style={ROW}>
+      <T w="800" style={{ flex: 1 }}>
         {title}
-      </Text>
-      <Text variant="body-sm" selectable className="text-on-surface-variant">
+      </T>
+      <T k="sm" selectable color={p.sub}>
         {value}
-      </Text>
+      </T>
     </View>
   );
 }
 
 /** Free content inside a Group (a block of text, the voice preview) with the same padding as a row. */
 export function Block({ children }: { children: ReactNode }) {
-  return <View className="gap-1.5 px-4 py-3">{children}</View>;
+  return <View style={{ gap: 6, paddingHorizontal: 16, paddingVertical: 12 }}>{children}</View>;
+}
+
+/** The coloured card at the top of a Settings page that says what the page is for (boards "Settings"). */
+export function SettingsHero({ tone, picture, icon, kicker, title, body, children }: { tone: 'violet' | 'teal' | 'orange' | 'gold'; picture?: number; icon?: string; kicker?: string; title: string; body?: string; children?: ReactNode }) {
+  const p = kp();
+  const look = {
+    violet: { bg: p.violetBg, edge: K.violet, ink: p.violetInk },
+    teal: { bg: p.tealBg, edge: '#14B8A6', ink: p.tealInk },
+    orange: { bg: p.orangeBg, edge: K.orange, ink: p.orangeInk },
+    gold: { bg: p.goldBg, edge: K.gold, ink: p.goldInk },
+  }[tone];
+  return (
+    <Rise>
+      <View style={{ borderRadius: 18, padding: 12, gap: 10, borderWidth: 1.5, borderColor: look.edge, backgroundColor: look.bg, boxShadow: `0 4px 0 0 ${look.edge}`, marginBottom: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {picture !== undefined ? (
+            <Image source={picture} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityIgnoresInvertColors />
+          ) : icon ? (
+            <View style={{ width: 56, height: 56, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: look.edge }}>
+              <Ms name={icon} fill size={28} color="#ffffff" />
+            </View>
+          ) : null}
+          <Col gap={2} style={{ flex: 1 }}>
+            {kicker ? (
+              <T k="tag" color={look.ink}>
+                {kicker}
+              </T>
+            ) : null}
+            <T k="b" w="800">
+              {title}
+            </T>
+            {body ? (
+              <T k="sm" color={p.sub}>
+                {body}
+              </T>
+            ) : null}
+          </Col>
+        </View>
+        {children}
+      </View>
+    </Rise>
+  );
 }

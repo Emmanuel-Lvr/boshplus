@@ -12,6 +12,9 @@ import { useSettingsStore } from '@/store/settings';
  * - `reply`     Professor Ollie's answer has arrived
  * - `micOn` / `micOff`  the microphone starts / stops (short and dry, so they do not ring into the recording)
  * - `streak`    the day's streak was kept or extended
+ * - `combo`     a run of right answers in a quiz (3, 5, 10 … in a row), in place of `correct`
+ * - `perfect`   a quiz or paper finished with every answer right
+ * - `tryAgain`  a quiz or paper finished under half marks (kind, never a buzzer)
  *
  * The files are made by scripts/sounds/generate.py (nothing here is a licensed sample).
  */
@@ -25,6 +28,9 @@ const SOURCES = {
   micOn: require('../../assets/sounds/micOn.wav'),
   micOff: require('../../assets/sounds/micOff.wav'),
   streak: require('../../assets/sounds/streak.wav'),
+  combo: require('../../assets/sounds/combo.wav'),
+  perfect: require('../../assets/sounds/perfect.wav'),
+  tryAgain: require('../../assets/sounds/tryAgain.wav'),
 } as const;
 
 export type SoundName = keyof typeof SOURCES;

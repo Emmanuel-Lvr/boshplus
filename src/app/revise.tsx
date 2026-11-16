@@ -1,46 +1,40 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { images } from '@/assets';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
 import { GradeButton } from '@/components/game/GradeButton';
-import { ListenButton } from '@/components/game/ListenButton';
 import { QuizPreparing } from '@/components/game/QuizPreparing';
-import { SegmentedProgress } from '@/components/game/SegmentedProgress';
-import { FlowHeader } from '@/components/layout/FlowHeader';
+import { Bar, Btn, Col, Foot, Hdr, Ico, KCard, KPill, LinkBtn, Row, Segs, T, kp, type SegState } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { RichText } from '@/components/lesson/LessonBlocks';
-import { Icon } from '@/components/ui/Icon';
 import { Reveal, SwapIn } from '@/components/ui/motion';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { getActiveCourse, lessonIdsForPath } from '@/content';
 import { snapshotOf } from '@/data/mistakes';
 import { MAX_SEGMENTS } from '@/data/quiz-progress';
 import { useListen } from '@/hooks/use-listen';
+import { useT } from '@/i18n';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { playSound } from '@/lib/sounds';
 import { explanationForSpeech, plainForSpeech, questionForSpeech } from '@/lib/speech-text';
+import { useStudyTimer } from '@/lib/useStudyTimer';
 import { toQuiz } from '@/questions/bank';
-import { revisionDeck } from '@/srs/deck';
-import { savedRevisionCards, useSavedCards } from '@/store/savedCards';
 import { KIND_ICON, KIND_LABEL, type Card } from '@/srs/cards';
+import { revisionDeck } from '@/srs/deck';
 import { prepareRevision } from '@/srs/prepare';
 import { buildQueue, GRADES, intervalLabel, previewIntervals, sessionXp, type Grade, type Queue } from '@/srs/schedule';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { useQuestionBank } from '@/store/question-bank';
 import { useRevisionStore } from '@/store/revision';
+import { savedRevisionCards, useSavedCards } from '@/store/savedCards';
 import { useSettingsStore } from '@/store/settings';
 import { useUserStore } from '@/store/user';
-import { colors, shadowSm } from '@/theme';
-import { useStudyTimer } from '@/lib/useStudyTimer';
 
 /** How often a forgotten card is asked again in the same session before it is left for tomorrow. */
 const MAX_REASKS = 2;
@@ -51,17 +45,17 @@ const WAIT_MS = 30_000;
 /** Asked once per app run: a student who said no to AI is not asked again at every session. */
 let declined = false;
 
-const GRADE_STYLE: Record<Grade, { label: string; hint: string; bg: string; edge: string; fg: string }> = {
-  again: { label: 'Again', hint: 'Forgot it', bg: '#ffe4e6', edge: '#ff4d6d', fg: '#9f1239' },
-  hard: { label: 'Hard', hint: 'Barely', bg: '#fef3c7', edge: '#f59e0b', fg: '#92400e' },
-  good: { label: 'Good', hint: 'Got it', bg: '#dbe1ff', edge: '#3d5afe', fg: '#183ce6' },
-  easy: { label: 'Easy', hint: 'Knew it', bg: '#dcfce7', edge: '#22c55e', fg: '#14532d' },
+const GRADE_LOOK: Record<Grade, { label: 'rv.again' | 'rv.hard' | 'rv.good' | 'rv.easy'; hint: 'rv.hintAgain' | 'rv.hintHard' | 'rv.hintGood' | 'rv.hintEasy'; icon: string; color: string; edge: string }> = {
+  again: { label: 'rv.again', hint: 'rv.hintAgain', icon: 'replay', color: '#FF4D6D', edge: '#d92546' },
+  hard: { label: 'rv.hard', hint: 'rv.hintHard', icon: 'sentiment_neutral', color: '#FFC93C', edge: '#DDA312' },
+  good: { label: 'rv.good', hint: 'rv.hintGood', icon: 'sentiment_satisfied', color: '#3d5afe', edge: '#2741d9' },
+  easy: { label: 'rv.easy', hint: 'rv.hintEasy', icon: 'sentiment_very_satisfied', color: '#22C55E', edge: '#16A34A' },
 };
 
 /** "tomorrow", "in 3 days", for the day a card is next due. */
-function whenText(day: string, today: string): string {
+function whenText(day: string, today: string, t: ReturnType<typeof useT>): string {
   const days = Math.round((new Date(`${day}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000);
-  return days <= 1 ? 'tomorrow' : `in ${days} days`;
+  return days <= 1 ? t('rv.tomorrow') : t('rv.inDays', { n: days });
 }
 
 interface Plan {
@@ -125,6 +119,8 @@ export default function ReviseScreen() {
 
 function ReviseSession({ plan }: { plan: Plan }) {
   const router = useRouter();
+  const t = useT();
+  const p = kp();
   const profile = useAcademicProfile();
   const completeSession = useUserStore((s) => s.completeSession);
   const { today } = plan;
@@ -154,7 +150,8 @@ function ReviseSession({ plan }: { plan: Plan }) {
       completeSession({ academicPath: profile.path, xp: sessionXp(rememberedIds.length), answered: 0, correct: 0, source: 'review' });
       router.replace({ pathname: '/feedback', params: { to: '/(tabs)/practice' } });
     } else {
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/(tabs)/practice');
     }
   };
 
@@ -217,22 +214,19 @@ function ReviseSession({ plan }: { plan: Plan }) {
   if (!card) {
     const noLessons = plan.totalCards === 0;
     return (
-      <Screen tabBar={false} headerPadding={8} header={<FlowHeader title="Revise" />}>
-        <View className="items-center gap-space-md px-gutter pt-12">
+      <Screen tabBar={false}>
+        <Hdr inset={false} title={t('practice.reviewTitle')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/practice'))} backIcon="close" backLabel={t('rv.close')} />
+        <View style={{ alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingTop: 32 }}>
           <Image source={noLessons ? images.reading : images.celebrate} contentFit="contain" style={{ width: 170, height: 180 }} accessibilityLabel="Professor Ollie" />
-          <Text variant="headline-md" className="text-center">
-            {noLessons ? 'Finish a lesson to unlock revision' : 'You are all caught up!'}
-          </Text>
-          <Text variant="body-md" className="text-center text-on-surface-variant">
-            {noLessons
-              ? 'Every lesson you finish adds questions, key ideas and formulas here. Ollie brings each one back just before you would forget it.'
-              : plan.queue.nextDue
-                ? `Nothing is due right now. Your next review is ${whenText(plan.queue.nextDue, today)}.`
-                : 'There are no new cards today. Finish another lesson to add more.'}
-          </Text>
-          <View className="w-full max-w-[420px] gap-space-sm pt-space-sm">
-            <TactileButton label={noLessons || !plan.hasCourse ? 'Go to Learn' : 'Practice questions'} size="md" trailingIcon="arrow_forward" onPress={() => router.replace(noLessons ? '/(tabs)/learn' : '/quiz')} />
-            <TactileButton label="Back to Practice" tone="soft" size="md" onPress={() => router.back()} />
+          <T k="h2" center>
+            {noLessons ? t('rv.lessTitle') : t('rv.caught')}
+          </T>
+          <T k="b" center color={p.sub}>
+            {noLessons ? t('rv.lessBody') : plan.queue.nextDue ? t('rv.nextDue', { when: whenText(plan.queue.nextDue, today, t) }) : t('rv.noNew')}
+          </T>
+          <View style={{ alignSelf: 'stretch', gap: 10, paddingTop: 8 }}>
+            <Btn label={noLessons || !plan.hasCourse ? t('rv.goLearn') : t('rv.practiceQ')} trailingIcon="arrow_forward" onPress={() => router.replace(noLessons ? '/(tabs)/learn' : '/quiz')} />
+            <Btn tone="soft" label={t('rv.backPractice')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/practice'))} />
           </View>
         </View>
       </Screen>
@@ -259,47 +253,22 @@ function ReviseSession({ plan }: { plan: Plan }) {
     return i === picked ? 'incorrect' : 'default';
   };
 
+  const segMap: SegState[] = Array.from({ length: total }, (_, i) => (i < results.length ? (results[i] ? 'ok' : 'no') : i === results.length ? 'now' : 'off'));
+  const left = Math.max(0, total - results.length);
+
   return (
     <Screen
       tabBar={false}
-      headerPadding={8}
-      header={<FlowHeader title="Revise" />}
-      belowHeader={
-        <View className="gap-space-xs bg-surface px-gutter py-space-sm" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-          <View className="flex-row items-center gap-space-xs">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={results.length > 0 ? 'Finish revising' : 'Close'}
-              onPress={() => finish(remembered, results.length)}
-              className="h-10 w-10 items-center justify-center rounded-full bg-surface-container"
-            >
-              <Icon name="close" size={20} color={colors['on-surface']} />
-            </Pressable>
-            <View className="flex-1 flex-row items-baseline justify-between px-space-xs">
-              <Text variant="label-md" weight="800" className="text-on-surface">
-                {`Card ${Math.min(pos + 1, total)} of ${total}`}
-              </Text>
-              <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                {remembered.length ? `${remembered.length} remembered` : ''}
-              </Text>
-            </View>
-          </View>
-          {total <= MAX_SEGMENTS ? <SegmentedProgress results={results} total={total} showCurrent /> : <ProgressBar value={Math.round((results.length / total) * 100)} height={10} inset={2} trackColor={colors['surface-container-high']} />}
-        </View>
-      }
       footer={
-        <View className="w-full max-w-[640px] self-center px-gutter py-space-md">
+        <Foot>
           {!answered ? (
             isAi ? (
-              <Text variant="label-md" weight="700" className="py-3 text-center text-on-surface-variant">
-                Pick the answer you think is right
-              </Text>
+              <T k="lbl" center color={p.sub} style={{ paddingVertical: 14 }}>
+                {t('rv.pick')}
+              </T>
             ) : (
-              <TactileButton
-                label="Show answer"
-                size="md"
-                trailingIcon="visibility"
-                labelWeight="800"
+              <Btn
+                label={t('rv.show')}
                 onPress={() => {
                   haptic.tap();
                   playSound('select');
@@ -308,98 +277,106 @@ function ReviseSession({ plan }: { plan: Plan }) {
               />
             )
           ) : (
-            <View className="flex-row gap-space-xs">
-              {gradeChoices.map((g, i) => {
-                const st = GRADE_STYLE[g];
-                const lone = gradeChoices.length === 1;
-                return (
-                  <GradeButton
-                    key={g}
-                    index={i}
-                    label={lone ? 'Continue' : st.label}
-                    sub={lone ? 'It comes back soon' : previews ? intervalLabel(previews[g]) : ''}
-                    bg={st.bg}
-                    edge={st.edge}
-                    fg={st.fg}
-                    mode={chosen === null ? 'idle' : chosen === g ? 'chosen' : 'faded'}
-                    accessibilityLabel={`${lone ? 'Continue' : st.label}: ${st.hint}. Comes back ${previews ? intervalLabel(previews[g]).toLowerCase() : ''}`}
-                    onPress={() => choose(g)}
-                  />
-                );
-              })}
-            </View>
+            <Col gap={10}>
+              <T k="lbl" center color={p.sub}>
+                {wrong ? t('rv.soon') : t('rv.howWell')}
+              </T>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {gradeChoices.map((g, i) => {
+                  const look = GRADE_LOOK[g];
+                  const lone = gradeChoices.length === 1;
+                  const when = previews ? intervalLabel(previews[g]) : '';
+                  return (
+                    <GradeButton
+                      key={g}
+                      index={i}
+                      label={lone ? t('rv.continue') : t(look.label)}
+                      sub={lone ? t('rv.comesBack') : when}
+                      icon={look.icon}
+                      color={look.color}
+                      edge={look.edge}
+                      mode={chosen === null ? 'idle' : chosen === g ? 'chosen' : 'faded'}
+                      accessibilityLabel={`${lone ? t('rv.continue') : t(look.label)}: ${t(look.hint)}. ${t('rv.comesBackIn', { when: when.toLowerCase() })}`}
+                      onPress={() => choose(g)}
+                    />
+                  );
+                })}
+              </View>
+            </Col>
           )}
-        </View>
+        </Foot>
       }
     >
-      <SwapIn key={`${pos}-${card.id}`} className="w-full max-w-[640px] gap-space-md self-center px-gutter pt-space-md">
-        <View className="flex-row flex-wrap items-center gap-space-xs">
-          <View className="flex-row items-center gap-1 rounded-full bg-primary-fixed px-3 py-1">
-            <Icon name={KIND_ICON[card.kind]} size={14} color={colors.primary} />
-            <Text variant="label-sm" weight="800" className="text-on-primary-fixed">
-              {KIND_LABEL[card.kind].toUpperCase()}
-            </Text>
-          </View>
-          {isNew ? (
-            <View className="rounded-full bg-tertiary-fixed px-2.5 py-1">
-              <Text variant="label-sm" weight="800" className="text-tertiary">
-                NEW
-              </Text>
-            </View>
-          ) : null}
-        </View>
+      <Hdr
+        inset={false}
+        title={t('rv.cardOf', { n: Math.min(pos + 1, total), total })}
+        onBack={() => finish(remembered, results.length)}
+        backIcon="close"
+        backLabel={results.length > 0 ? t('rv.finish') : t('rv.close')}
+        right={<KPill lg tone="violet" icon="style" label={t('rv.left', { n: left })} style={{ marginRight: 10 }} />}
+      />
+      <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 24 }}>
+        {total <= MAX_SEGMENTS ? <Segs items={segMap} accessibilityLabel={t('rv.cardOf', { n: Math.min(pos + 1, total), total })} /> : <Bar thick value={Math.round((results.length / total) * 100)} />}
 
-        <View className="gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md" style={{ boxShadow: shadowSm }}>
-          <Text variant="label-sm" weight="700" className="text-on-surface-variant" numberOfLines={1}>
-            {card.lessonTitle}
-          </Text>
-          <View className="flex-row items-start gap-space-sm">
-            <View className="min-w-0 flex-1">
-              <Text variant="headline-sm" style={{ fontSize: 20, lineHeight: 28 }}>
-                {card.front.replace(/\*\*/g, '')}
-              </Text>
-            </View>
-            <ListenButton state={listen.state} onPress={() => listen.toggle(spoken)} />
-          </View>
+        {/* The deck: two cards peek out from under the one on top. */}
+        <View>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, top: 20, bottom: -20, borderRadius: 22, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line, opacity: 0.5 }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 10, right: 10, top: 10, bottom: -10, borderRadius: 22, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line, opacity: 0.8 }} />
+          <SwapIn key={`${pos}-${card.id}`}>
+            <KCard flat accessibilityLabel={t('rv.flashcard')} style={{ minHeight: 360, gap: 14, borderWidth: 1.5 }}>
+              <Row gap={8}>
+                <Ico size="sm" tone="blue" icon={KIND_ICON[card.kind]} iconFill={false} />
+                <T k="tag" color={p.sub} numberOfLines={1} style={{ flex: 1 }}>
+                  {KIND_LABEL[card.kind]} · {card.lessonTitle}
+                </T>
+                {isNew ? <KPill fill="gold" label={t('rv.new')} /> : null}
+              </Row>
 
-          {isAi ? (
-            <>
-              <View className="gap-space-sm pt-space-xs">
-                {quiz.options.map((text, i) => (
-                  <Reveal key={`${card.id}-${i}`} index={i} step={60}>
-                    <AnswerTile letter={['A', 'B', 'C', 'D'][i]} text={text} state={tileState(i)} disabled={picked !== null} onPress={() => onPick(i)} />
+              <View style={{ flex: 1, justifyContent: 'center', gap: 12 }}>
+                <T k="h2" center>
+                  {card.front.replace(/\*\*/g, '')}
+                </T>
+
+                {isAi ? (
+                  <>
+                    <Col gap={10}>
+                      {quiz.options.map((text, i) => (
+                        <Reveal key={`${card.id}-${i}`} index={i} step={60}>
+                          <AnswerTile letter={['A', 'B', 'C', 'D'][i]} text={text} state={tileState(i)} disabled={picked !== null} onPress={() => onPick(i)} />
+                        </Reveal>
+                      ))}
+                    </Col>
+                    {picked !== null ? (
+                      <Reveal index={0}>
+                        <View style={{ padding: 12, borderRadius: 16, backgroundColor: p.tint }}>
+                          <RichText text={card.ai!.question.explanation} />
+                        </View>
+                      </Reveal>
+                    ) : null}
+                  </>
+                ) : revealed ? (
+                  <Reveal index={0}>
+                    <Col gap={8} style={{ alignItems: 'center' }}>
+                      <View style={{ alignSelf: 'stretch', height: 1.5, backgroundColor: p.line }} />
+                      {backLines.map((line, i) => (
+                        <T key={i} k="h3" center color={p.primary}>
+                          {line.replace(/\*\*/g, '')}
+                        </T>
+                      ))}
+                    </Col>
                   </Reveal>
-                ))}
+                ) : (
+                  <T k="sm" center color={p.sub}>
+                    {t('rv.sayIt')}
+                  </T>
+                )}
               </View>
-              {picked !== null ? (
-                <Reveal index={0}>
-                  <View className="rounded-xl bg-primary-fixed/40 p-space-sm">
-                    <RichText text={card.ai!.question.explanation} />
-                  </View>
-                </Reveal>
-              ) : null}
-            </>
-          ) : revealed ? (
-            <Reveal index={0} className="gap-space-xs border-t border-outline-variant pt-space-sm">
-              <View className="gap-1.5 rounded-xl bg-primary-fixed/40 p-space-sm">
-                {backLines.map((line, i) => (
-                  <RichText key={i} text={line} />
-                ))}
-              </View>
-            </Reveal>
-          ) : (
-            <Text variant="body-sm" className="text-on-surface-variant">
-              Say the answer to yourself, then tap Show answer.
-            </Text>
-          )}
-        </View>
 
-        {answered ? (
-          <Text variant="label-sm" weight="700" className="text-center text-on-surface-variant">
-            {wrong ? 'That one will come back soon.' : 'How well did you remember it?'}
-          </Text>
-        ) : null}
-      </SwapIn>
+              <LinkBtn center icon={listen.state !== 'idle' ? 'stop' : 'volume_up'} label={listen.state !== 'idle' ? t('tutor.stopListening') : t('tutor.listen')} onPress={() => listen.toggle(spoken)} />
+            </KCard>
+          </SwapIn>
+        </View>
+      </View>
     </Screen>
   );
 }

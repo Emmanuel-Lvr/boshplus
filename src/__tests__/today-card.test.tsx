@@ -104,8 +104,10 @@ describe('the Today card', () => {
     });
     mounted.push(r);
     const text = textOf(r.root);
-    expect(text).toContain('2 of 3 quests');
+    expect(text).toContain('1 of 2 quests');
     expect(text).toContain('+50 XP');
+    // The streak quest is not repeated here: the streak has its own place at the top of Home.
+    expect(text).not.toContain('Keep your streak');
     expect(text).toContain('4 / 10');
     press(r, (n) => n.props.accessibilityLabel?.startsWith('Answer 10 practice questions'));
     expect(onTask).toHaveBeenCalledWith('questions');

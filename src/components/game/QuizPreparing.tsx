@@ -1,16 +1,14 @@
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { images } from '@/assets';
-import { FlowHeader } from '@/components/layout/FlowHeader';
+import { Hdr, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
 import { Float } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
 import type { PreparedSet } from '@/questions/session';
 import type { EnsureStatus } from '@/questions/service';
-import { colors } from '@/theme';
 
 const STEP_MS = 2400;
 
@@ -33,34 +31,37 @@ export function QuizPreparing({ lesson, unit, revise = false }: { lesson: boolea
     return () => clearTimeout(id);
   }, [active, steps.length]);
 
+  const p = kp();
+  const router = useRouter();
   return (
-    <Screen tabBar={false} headerPadding={8} header={<FlowHeader title="Getting ready" />}>
-      <View className="items-center gap-space-md px-gutter pt-12" accessibilityRole="progressbar" accessibilityLabel={`Professor Ollie is writing ${what}`}>
+    <Screen tabBar={false}>
+      <Hdr inset={false} title="Getting ready" onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} backIcon="close" />
+      <View style={{ alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingTop: 32 }} accessibilityRole="progressbar" accessibilityLabel={`Professor Ollie is writing ${what}`}>
         <Float>
           <Image source={images.reading} contentFit="contain" style={{ width: 150, height: 160 }} accessibilityLabel="Professor Ollie reading" />
         </Float>
-        <Text variant="headline-sm" weight="800" className="text-center">
+        <T k="h3" center>
           Ollie is writing {what}
-        </Text>
-        <View className="w-full max-w-[420px] gap-space-xs rounded-xl bg-surface-container-low p-space-md">
+        </T>
+        <KCard flat style={{ alignSelf: 'stretch', gap: 12 }}>
           {steps.map((label, i) => {
             const done = i < active;
             const current = i === active;
             return (
-              <View key={label} className="flex-row items-center gap-space-sm" style={{ opacity: done || current ? 1 : 0.45 }}>
-                <View className="h-7 w-7 items-center justify-center">
-                  {done ? <Icon name="check_circle" size={22} color="#16a34a" /> : current ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name="radio_button_unchecked" size={22} color={colors.outline} />}
+              <Row key={label} gap={12} style={{ opacity: done || current ? 1 : 0.45 }}>
+                <View style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
+                  {done ? <Ms name="check_circle" color={p.mintInk} fill /> : current ? <ActivityIndicator size="small" color={p.primary} /> : <Ms name="radio_button_unchecked" color={p.mute} />}
                 </View>
-                <Text variant="body-md" weight={current ? '700' : undefined} className={done ? 'text-on-surface-variant' : 'text-on-surface'}>
+                <T k="b" w={current ? '800' : '600'} color={done ? p.sub : p.text} style={{ flex: 1 }}>
                   {label}
-                </Text>
-              </View>
+                </T>
+              </Row>
             );
           })}
-        </View>
-        <Text variant="body-sm" className="text-center text-on-surface-variant">
+        </KCard>
+        <T k="sm" center color={p.sub}>
           Made for you from what you are studying. This takes a few seconds.
-        </Text>
+        </T>
       </View>
     </Screen>
   );
@@ -79,12 +80,5 @@ export function SourceChip({ source, status }: { source: PreparedSet['source']; 
             ? 'Backup set · AI off'
             : 'Backup set';
   const ai = source !== 'backup';
-  return (
-    <View accessible accessibilityLabel={text} className="flex-row items-center gap-1 rounded-full px-2.5 py-1" style={{ backgroundColor: ai ? colors['tertiary-fixed'] : colors['surface-container-high'] }}>
-      <Icon name={ai ? 'auto_awesome' : 'inventory_2'} size={13} color={ai ? colors.tertiary : colors['on-surface-variant']} />
-      <Text variant="label-sm" weight="800" style={{ color: ai ? colors.tertiary : colors['on-surface-variant'], letterSpacing: 0.2 }}>
-        {text}
-      </Text>
-    </View>
-  );
+  return <KPill tone={ai ? 'violet' : undefined} icon={ai ? 'auto_awesome' : 'inventory_2'} label={text} accessibilityLabel={text} />;
 }

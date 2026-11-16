@@ -1,13 +1,11 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { images } from '@/assets';
+import { Btn, Col, Field, Hero, IconBtn, K, KCard, List, Ms, Note, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { getSubject } from '@/academic/subjects';
 import { haptic } from '@/lib/haptics';
 import { roomApi, RoomError } from '@/rooms/api';
@@ -16,7 +14,7 @@ import { useRoomStats, minutesToday } from '@/rooms/store';
 import { totalSec } from '@/rooms/timer';
 import { useAccountId } from '@/rooms/useAccount';
 import { useAcademicStore } from '@/store/academic';
-import { colors, FONT_SCALE_CAP } from '@/theme';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 
 /** A stable empty list: a selector that returns a new [] every time would never settle. */
 const NO_SUBJECTS: string[] = [];
@@ -108,139 +106,153 @@ export default function StudyRoomLobby() {
   const alone = () =>
     router.push({ pathname: '/study-tools/room-live', params: { solo: '1', f: focus, b: rest, r: rounds, s: subject } });
 
+  const p = kp();
+  const step = (options: number[], value: string, by: 1 | -1) => String(options[Math.max(0, Math.min(options.length - 1, Math.max(0, options.indexOf(Number(value))) + by))]);
+  const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
   return (
     <ToolScreen title="Study Room" subtitle="Focus together" tool="room" fallback="/study-tools">
-      <View className="gap-space-lg px-gutter pb-space-xl">
-        <View className="gap-space-xs rounded-3xl p-space-md" style={{ backgroundColor: colors.hero, boxShadow: `0 4px 0 0 ${colors['hero-edge']}` }}>
-          <View className="gap-1">
-            <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.8)' }}>
-              Study together
-            </Text>
-            <Text variant="headline-md" weight="900" style={{ color: colors['on-primary'] }}>
-              {minutes > 0 ? `${minutes} min focused today` : 'Focus is easier together'}
-            </Text>
-            <Text variant="body-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
-              {blocks > 0 ? `${blocks} focus ${blocks === 1 ? 'block' : 'blocks'} finished so far.` : 'Start a room, share the code, and everyone sees the same timer.'}
-            </Text>
-          </View>
-          <Image source={images.friends} contentFit="contain" style={{ width: '100%', height: 175 }} accessibilityLabel="Ollie studying with friends" />
-        </View>
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <Hero>
+          <Row gap={12}>
+            <Col gap={4} f1>
+              <T k="tag" color={K.gold}>
+                Focus together
+              </T>
+              <T k="h2" color="#fff" accessibilityRole="header">
+                {minutes > 0 ? `${minutes} min focused today` : 'One Shared Timer'}
+              </T>
+              <T k="sm" color="#c9ceff">
+                {blocks > 0 ? `${blocks} focus ${blocks === 1 ? 'block' : 'blocks'} finished so far.` : 'No quiz and no chat. Just you, your friends and the clock.'}
+              </T>
+            </Col>
+            <Image source={images.friends} contentFit="contain" style={{ width: 128, height: 80, borderRadius: 14 }} accessibilityLabel="Ollie studying with friends" />
+          </Row>
+        </Hero>
 
         {invitedCode && code === invitedCode ? (
-          <View className="gap-2 rounded-3xl p-space-md" style={{ backgroundColor: colors['secondary-fixed'] }}>
-            <Text variant="headline-sm" weight="900" style={{ color: colors['on-secondary-fixed'] }}>
-              You are invited to a study room
-            </Text>
-            <Text variant="body-sm" style={{ color: colors['on-secondary-fixed'] }}>
+          <KCard bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800" style={{ gap: 8 }}>
+            <T k="h3">You are invited to a study room</T>
+            <T k="sm" color={p.sub}>
               Room {invitedCode.slice(0, 3)} {invitedCode.slice(3)}. {account ? 'Press Join to go in.' : 'Sign in to your BoshPlus account to join it.'}
-            </Text>
-            <TactileButton label={busy === 'join' ? 'Joining...' : 'Join this room'} tone="success" size="md" leadingIcon="login" disabled={!account || busy !== null} onPress={join} />
-          </View>
+            </T>
+            <Btn sm tone={!account || busy !== null ? 'off' : 'mint'} icon="login" label={busy === 'join' ? 'Joining...' : 'Join this room'} disabled={!account || busy !== null} onPress={join} />
+          </KCard>
         ) : null}
 
         {current ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back to your room"
-            onPress={() => enter(current)}
-            className="flex-row items-center gap-space-sm rounded-3xl p-3"
-            style={{ backgroundColor: colors['tertiary-fixed'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-          >
-            <Icon name="groups" size={26} color={colors.tertiary} />
-            <View className="min-w-0 flex-1">
-              <Text variant="body-lg" weight="900" style={{ color: colors['on-tertiary-fixed'] }}>
-                You are in a room
-              </Text>
-              <Text variant="label-md" style={{ color: colors['on-tertiary-fixed'] }}>
-                Tap to go back to it
-              </Text>
-            </View>
-            <Icon name="arrow_forward" size={22} color={colors.tertiary} />
-          </Pressable>
+          <KCard tight sel onPress={() => enter(current)} accessibilityRole="button" accessibilityLabel="Go back to your room">
+            <Row gap={12}>
+              <ArtIcon name="room-create" size={48} />
+              <Col f1>
+                <T k="b" w="800">
+                  You are in a room
+                </T>
+                <T k="sm" color={p.sub}>
+                  Tap to go back to it
+                </T>
+              </Col>
+              <Ms name="chevron_right" color={p.mute} />
+            </Row>
+          </KCard>
         ) : null}
 
-        <View className="gap-space-sm">
-          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-            Make a room
-          </Text>
-          <Text variant="label-md" weight="700" className="text-on-surface-variant">
-            Studying
-          </Text>
+        <Col gap={8}>
+          <Sect title="Make A Room" />
+          <List>
+            <RowI>
+              <Col f1>
+                <T k="b" w="800">
+                  Focus for
+                </T>
+                <T k="sm" color={p.sub}>
+                  minutes
+                </T>
+              </Col>
+              <Stepper value={focus} less="Less focus time" more="More focus time" onLess={() => setFocus(step(FOCUS, focus, -1))} onMore={() => setFocus(step(FOCUS, focus, 1))} />
+            </RowI>
+            <RowI>
+              <Col f1>
+                <T k="b" w="800">
+                  Break of
+                </T>
+                <T k="sm" color={p.sub}>
+                  minutes
+                </T>
+              </Col>
+              <Stepper value={rest} less="Shorter break" more="Longer break" onLess={() => setRest(step(BREAK, rest, -1))} onMore={() => setRest(step(BREAK, rest, 1))} />
+            </RowI>
+            <RowI last>
+              <Col f1>
+                <T k="b" w="800">
+                  Rounds
+                </T>
+                <T k="sm" color={p.sub}>
+                  {lengthText(total)} in all
+                </T>
+              </Col>
+              <Stepper value={rounds} less="Fewer rounds" more="More rounds" onLess={() => setRounds(step(ROUNDS, rounds, -1))} onMore={() => setRounds(step(ROUNDS, rounds, 1))} />
+            </RowI>
+          </List>
+          <T k="lbl">Studying</T>
           <Chips options={subjectOptions} value={subject} onChange={setSubject} label="Subject" />
-          <Text variant="label-md" weight="700" className="text-on-surface-variant">
-            Focus for
-          </Text>
-          <Chips options={FOCUS.map((m) => ({ id: String(m), label: `${m} min` }))} value={focus} onChange={setFocus} label="Focus length" />
-          <Text variant="label-md" weight="700" className="text-on-surface-variant">
-            Break of
-          </Text>
-          <Chips options={BREAK.map((m) => ({ id: String(m), label: `${m} min` }))} value={rest} onChange={setRest} label="Break length" />
-          <Text variant="label-md" weight="700" className="text-on-surface-variant">
-            Rounds
-          </Text>
-          <Chips options={ROUNDS.map((r) => ({ id: String(r), label: String(r) }))} value={rounds} onChange={setRounds} label="Rounds" />
-          <Text variant="body-sm" className="text-on-surface-variant">
-            {rounds} {Number(rounds) === 1 ? 'round' : 'rounds'} of {focus} min focus with {rest} min breaks: {lengthText(total)} in all.
-          </Text>
-        </View>
-
-        <View className="gap-2">
-          <TactileButton
-            label={busy === 'create' ? 'Making your room...' : 'Start a room with friends'}
-            tone="success"
-            size="lg"
-            leadingIcon="group_add"
-            labelWeight="900"
-            disabled={!account || busy !== null}
-            onPress={create}
-          />
-          <TactileButton label="Study alone" tone="soft" size="md" leadingIcon="timer" disabled={busy !== null} onPress={alone} />
+          <Btn icon="group_add" label={busy === 'create' ? 'Making your room...' : 'Start a room with friends'} tone={!account || busy !== null ? 'off' : 'primary'} disabled={!account || busy !== null} onPress={create} />
+          <Btn tone="soft" icon="person" label="Study alone" disabled={busy !== null} onPress={alone} />
           {!account ? (
-            <Text variant="body-sm" className="text-on-surface-variant">
+            <T k="sm" color={p.sub}>
               Sign in to your BoshPlus account to study with friends. You can always study alone.
-            </Text>
+            </T>
           ) : null}
-        </View>
+        </Col>
 
-        <View className="gap-space-sm">
-          <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-            Join a room
-          </Text>
-          <View className="flex-row items-center gap-space-sm">
-            <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+        <Col gap={8}>
+          <Sect title="Join A Room" />
+          <T k="tag" color={p.sub}>
+            Room code
+          </T>
+          <Row gap={8}>
+            <Field
               value={code}
-              onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, 8))}
+              onChangeText={(text) => setCode(text.toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, 8))}
               placeholder="K7M 3QP"
-              placeholderTextColor={colors.outline}
               autoCapitalize="characters"
               autoCorrect={false}
               maxLength={8}
               accessibilityLabel="Room code"
-              style={{ flex: 1, height: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 20, letterSpacing: 3, fontWeight: '800', color: colors['on-surface'], backgroundColor: colors['surface-container-lowest'], borderWidth: 2, borderColor: colors['outline-variant'] }}
+              style={{ flex: 1, fontFamily: mono, fontWeight: '800', letterSpacing: 2 }}
             />
-            <View style={{ width: 120 }}>
-              <TactileButton label={busy === 'join' ? '...' : 'Join'} tone="primary" size="md" disabled={!account || busy !== null || code.replace(/[\s-]+/g, '').length < 6} onPress={join} />
-            </View>
-          </View>
-        </View>
+            <Btn sm label={busy === 'join' ? '...' : 'Join'} tone={!account || busy !== null || code.replace(/[\s-]+/g, '').length < 6 ? 'off' : 'primary'} disabled={!account || busy !== null || code.replace(/[\s-]+/g, '').length < 6} onPress={join} style={{ width: 96, height: 52 }} />
+          </Row>
+        </Col>
 
         {message ? (
-          <View className="rounded-2xl p-space-md" style={{ backgroundColor: colors['error-container'] }}>
-            <Text variant="body-sm" style={{ color: colors['on-error-container'] }}>
+          <View accessibilityRole="alert" style={{ borderRadius: 16, padding: 12, backgroundColor: p.roseBg }}>
+            <T k="sm" w="700" color={p.roseInk}>
               {message}
-            </Text>
+            </T>
           </View>
         ) : null}
 
-        <View className="gap-1 rounded-2xl p-space-md" style={{ backgroundColor: colors['surface-container'] }}>
-          <Text variant="label-md" weight="800">
-            How it works
-          </Text>
-          <Text variant="body-sm" className="text-on-surface-variant">
+        <Note icon="info">
+          <T k="sm" color={p.sub}>
+            <T k="sm" w="800" color={p.sub}>
+              How it works.{' '}
+            </T>
             Everyone in a room sees the same timer. The student who made the room starts it. You can send a cheer, and there is no chat, so nobody can write to you. A room holds 8 students.
-          </Text>
-        </View>
-      </View>
+          </T>
+        </Note>
+      </Col>
     </ToolScreen>
+  );
+}
+
+function Stepper({ value, less, more, onLess, onMore }: { value: string; less: string; more: string; onLess: () => void; onMore: () => void }) {
+  return (
+    <Row gap={4}>
+      <IconBtn solid icon="remove" label={less} onPress={onLess} />
+      <T k="num" center style={{ minWidth: 32 }}>
+        {value}
+      </T>
+      <IconBtn solid icon="add" label={more} onPress={onMore} />
+    </Row>
   );
 }

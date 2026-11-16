@@ -3,20 +3,20 @@ import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { Ico, KCard, KPill, LinkBtn, Row, T, kp } from '@/components/kit';
+import { Pulse } from '@/components/kit/motion';
 import { allowsLoad, APP_ORIGIN, playerPage, thumbnailUrl, watchUrl, type LessonVideo } from '@/content/videos';
 import { useT } from '@/i18n';
-import { colors, shadowSm } from '@/theme';
 
 /** A lesson video: a thumbnail with a play button that turns into the player inside the card when tapped. Needs internet. */
 export function VideoCard({ video }: { video: LessonVideo }) {
   const t = useT();
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  const p = kp();
   return (
-    <View className="gap-2 overflow-hidden rounded-2xl bg-surface-container-lowest" style={{ boxShadow: shadowSm }}>
-      <View style={{ aspectRatio: 16 / 9, backgroundColor: '#000' }}>
+    <KCard p0 flat style={{ backgroundColor: '#14142B', borderColor: '#14142B', borderWidth: 1.5 }}>
+      <View style={{ aspectRatio: 16 / 9, backgroundColor: '#14142B' }}>
         {playing && !failed ? (
           <WebView
             // YouTube refuses to play (error 153) in a page with no address of its own, so the player is put in a tiny page that has one.
@@ -34,33 +34,30 @@ export function VideoCard({ video }: { video: LessonVideo }) {
           />
         ) : (
           <Pressable accessibilityRole="button" accessibilityLabel={`${t('video.play')}: ${video.title}`} onPress={() => { setFailed(false); setPlaying(true); }} style={{ flex: 1 }}>
-            <Image source={{ uri: thumbnailUrl(video.id) }} contentFit="cover" style={{ flex: 1 }} accessibilityIgnoresInvertColors />
-            <View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: 'rgba(0,0,0,0.25)' }}>
-              <View className="h-16 w-16 items-center justify-center rounded-full bg-primary">
-                <Icon name="play_arrow" size={38} color={colors['on-primary']} />
+            <Image source={{ uri: thumbnailUrl(video.id) }} contentFit="cover" style={{ flex: 1, opacity: 0.55 }} accessibilityIgnoresInvertColors />
+            <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
+              <View>
+                <Pulse size={72} color="rgba(255,201,60,0.4)" spread={14} style={{ position: 'absolute' }} />
+                <Ico fill="gold" size="xl" round icon="play_arrow" iconSize={40} />
               </View>
+            </View>
+            <View style={{ position: 'absolute', left: 12, bottom: 12 }}>
+              <KPill bg="#14142B" fg="#ffffff" icon="play_arrow" label={t('video.watch')} upper />
             </View>
           </Pressable>
         )}
       </View>
-      <View className="flex-row items-center gap-2 px-3 pb-3">
-        <Icon name="smart_display" size={20} color={colors.primary} />
-        <Text variant="label-lg" weight="800" numberOfLines={2} className="flex-1">
+      <Row gap={8} style={{ padding: 12, backgroundColor: p.card }}>
+        <T w="800" numberOfLines={2} style={{ flex: 1 }}>
           {video.title}
-        </Text>
-        {failed ? (
-          <Pressable accessibilityRole="button" onPress={() => void Linking.openURL(watchUrl(video.id))}>
-            <Text variant="label-md" weight="800" className="text-primary">
-              {t('video.openYoutube')}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
+        </T>
+        {failed ? <LinkBtn label={t('video.openYoutube')} onPress={() => void Linking.openURL(watchUrl(video.id))} /> : null}
+      </Row>
       {failed ? (
-        <Text variant="label-sm" className="px-3 pb-3 text-on-surface-variant">
+        <T k="sm" color={p.sub} style={{ padding: 12, paddingTop: 0, backgroundColor: p.card }}>
           {t('video.failed')}
-        </Text>
+        </T>
       ) : null}
-    </View>
+    </KCard>
   );
 }

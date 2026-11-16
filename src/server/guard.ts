@@ -15,7 +15,7 @@
 
 import { userIdOf } from './auth';
 
-export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'quizRoom' | 'quizRoomAi' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload' | 'exam' | 'examWrite' | 'smartscan' | 'smartscanAsk';
+export type AiKind = 'tutor' | 'ocr' | 'transcribe' | 'practice' | 'bank' | 'challenge' | 'speak' | 'sync' | 'forum' | 'forumWrite' | 'room' | 'quizRoom' | 'quizRoomAi' | 'hnd' | 'hndPdf' | 'papers' | 'paperDownload' | 'exam' | 'examWrite' | 'smartscan' | 'smartscanAsk' | 'pay' | 'edu';
 
 const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   tutor: { perMinute: 12, perDay: 80 },
@@ -59,10 +59,14 @@ const LIMITS: Record<AiKind, { perMinute: number; perDay: number }> = {
   smartscan: { perMinute: 60, perDay: 3000 },
   // Ask AI on one SmartScan question (explain, hints, solve, check an answer): one model request each.
   smartscanAsk: { perMinute: 10, perDay: 60 },
+  // Mobile money: starting a payment, then the app asking every few seconds whether it went through. No AI.
+  pay: { perMinute: 30, perDay: 600 },
+  // The free knowledge sources behind /api/edu (Wikipedia, Open Library and so on). No AI cost; the caps protect THEIR limits.
+  edu: { perMinute: 40, perDay: 1500 },
 };
 
 /** Kinds that cost us no AI request, so they do not count towards the global AI budget. */
-const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room', 'quizRoom', 'hnd', 'hndPdf', 'papers', 'paperDownload', 'exam', 'smartscan'];
+const FREE_OF_AI: readonly AiKind[] = ['sync', 'forum', 'room', 'quizRoom', 'hnd', 'hndPdf', 'papers', 'paperDownload', 'exam', 'smartscan', 'pay', 'edu'];
 
 /** Requests allowed across all students per day; keeps a bug or an attack from running up a bill. */
 const GLOBAL_DAILY_BUDGET = Number(process.env.AI_DAILY_BUDGET ?? 20000);

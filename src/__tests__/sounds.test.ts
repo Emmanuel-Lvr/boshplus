@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { isComboRun, resultSound } from '@/data/quiz-progress';
 import { playSound } from '@/lib/sounds';
 import { useSettingsStore } from '@/store/settings';
 
@@ -53,6 +54,26 @@ describe('playSound', () => {
   });
 });
 
+describe('which sound a finished quiz or paper plays', () => {
+  it('cheers a perfect score, chimes for a pass and stays kind under half marks', () => {
+    expect(resultSound(10, 10)).toBe('perfect');
+    expect(resultSound(7, 10)).toBe('complete');
+    expect(resultSound(5, 10)).toBe('complete');
+    expect(resultSound(4, 10)).toBe('tryAgain');
+    expect(resultSound(0, 10)).toBe('tryAgain');
+  });
+
+  it('plays the plain chime when there were no questions (a lesson on its own)', () => {
+    expect(resultSound(0, 0)).toBe('complete');
+  });
+});
+
+describe('a run of right answers', () => {
+  it('earns the combo sound at 3 and 5 in a row, then every 5 more', () => {
+    expect([1, 2, 3, 4, 5, 6, 9, 10, 15].filter(isComboRun)).toEqual([3, 5, 10, 15]);
+  });
+});
+
 describe('the sound files', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const fs = require('node:fs') as typeof import('node:fs');
@@ -65,7 +86,7 @@ describe('the sound files', () => {
   };
 
   it('has a valid mono 16-bit WAV for every sound the app can play', () => {
-    for (const name of ['select', 'correct', 'wrong', 'complete', 'levelUp', 'reply', 'micOn', 'micOff', 'streak']) {
+    for (const name of ['select', 'correct', 'wrong', 'complete', 'levelUp', 'reply', 'micOn', 'micOff', 'streak', 'combo', 'perfect', 'tryAgain']) {
       expect(info(name)).toMatchObject({ riff: 'RIFF', channels: 1, rate: 44100, bits: 16 });
     }
   });

@@ -22,6 +22,7 @@ const mockPlaySound = jest.fn();
 let mockAccounts = false;
 let mockOwner = false;
 
+jest.mock('@/lib/speech', () => ({ speak: jest.fn(async () => {}), stopSpeaking: jest.fn() }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '9.9.9' } } }));

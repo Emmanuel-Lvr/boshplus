@@ -45,3 +45,13 @@ export const donateSchema = z.object({
 });
 
 export type DonateInput = z.infer<typeof donateSchema>;
+
+const { momo } = support;
+
+/** A mobile money donation (francs CFA, through pawaPay). */
+export const donateMomoSchema = z.object({
+  amount: z.number().int().min(momo.min).max(momo.max),
+  phone: z.string().trim().min(6).max(30),
+  provider: z.enum(['mtn', 'orange']),
+  company: honeypot,
+});

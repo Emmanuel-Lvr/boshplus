@@ -1,24 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
-import { Platform, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { kp } from '@/components/kit/palette';
 import { GlassSurface, useNativeGlass } from '@/components/ui/glass';
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { navCompact, setNavCompact } from './navChrome';
-
-type IconName = keyof typeof Ionicons.glyphMap;
 
 export interface PillNavItem {
   key: string;
   label: string;
-  /** Outline icon, shown while the tab is idle. */
-  icon: IconName;
-  /** Filled icon, faded in while the tab is selected. */
-  activeIcon: IconName;
+  /** Material Symbols name. Drawn outlined while the tab is idle and filled while it is selected. */
+  icon: string;
 }
 
 export interface AnimatedPillNavigationProps {
@@ -28,29 +25,21 @@ export interface AnimatedPillNavigationProps {
   onItemSelected: (index: number) => void;
 }
 
-export const NAV_HEIGHT = 68;
-/** Distance from the bottom edge of the screen to the pill: just above the home indicator, never touching the edge. */
+/** The design's tab bar: a 64 px pill, 16 px from each side, holding five equal tabs 52 px tall. */
+export const NAV_HEIGHT = 64;
+const TAB_HEIGHT = 52;
 /** Android phones sit the pill a little higher: their gesture / button bar is drawn right under it. */
 const ANDROID_LIFT = 14;
+/** Distance from the bottom edge of the screen to the pill: just above the home indicator, never touching the edge. */
 export const navBottomOffset = (insetBottom: number) => Math.max(insetBottom - 14, 0) + 6 + (Platform.OS === 'android' ? ANDROID_LIFT : 0);
 
 /** Narrow phones get a smaller side margin so every tab keeps a comfortable touch target. */
 const sideMargin = (screen: number) => (screen < 360 ? 8 : 16);
 const MAX_WIDTH = 420;
-const PADDING = 8;
+const PADDING = 6;
 const BORDER = 1;
-const ICON = 24;
-const GAP = 6;
-/** Room the longest label needs next to its icon, including padding. */
-const LABEL_ROOM = 104;
 const SPRING = { damping: 24, stiffness: 240, mass: 0.9 } as const;
 const PRESS_SPRING = { damping: 14, stiffness: 320, mass: 0.7 } as const;
-
-/**
- * How much more room the selected item gets than an unselected one (1 = the same). Wide screens give it
- * a modest share; narrow ones give it as much as the longest label needs.
- */
-const extraFor = (width: number) => Math.min(1.8, Math.max(1, (LABEL_ROOM * 5 - width) / (width - LABEL_ROOM)));
 
 /** Writes a shared value. A plain function so animation callbacks can set values without tripping the immutability lint. */
 function setValue<T>(shared: { value: T }, next: T) {
@@ -63,154 +52,67 @@ const clamp = (v: number, lo: number, hi: number) => {
   return Math.min(Math.max(v, lo), hi);
 };
 
-/** Widths of every item for a (fractional) selected index. The weights always add up to the same total, so the pill never resizes. */
-function layoutFor(active: number, count: number, width: number, extra: number) {
-  'worklet';
-  const total = count + extra;
-  const widths: number[] = [];
-  for (let i = 0; i < count; i++) widths.push((width * (1 + extra * Math.max(0, 1 - Math.abs(active - i)))) / total);
-  return widths;
-}
-
-function leftOf(widths: number[], index: number) {
-  'worklet';
-  let x = 0;
-  for (let i = 0; i < index; i++) x += widths[i];
-  return x;
-}
-
-/** 0 when `index` is idle, 1 when it is the selected tab, in between while the indicator travels. */
+/** 0 when `index` is idle, 1 when it is the selected tab, in between while the capsule travels. */
 function bumpOf(active: number, index: number) {
   'worklet';
   return Math.max(0, 1 - Math.abs(active - index));
 }
 
-const PALETTE = {
-  light: {
-    edge: 'rgba(20,20,43,0.07)',
-    indicator: 'rgba(61,90,254,0.14)',
-    idle: '#444656',
-    active: '#183ce6',
-  },
-  dark: {
-    edge: 'rgba(0,0,0,0.4)',
-    indicator: 'rgba(143,160,255,0.22)',
-    idle: 'rgba(240,240,255,0.72)',
-    active: '#c9d1ff',
-  },
-};
-
-type Palette = (typeof PALETTE)['light'] | (typeof PALETTE)['dark'];
-
-/** The selection capsule. It slides between items and morphs to the width of the item it is over. */
-function ActiveIndicator({ active, count, width, extra, color }: { active: { value: number }; count: number; width: number; extra: number; color: string }) {
-  const style = useAnimatedStyle(() => {
-    const a = clamp(active.value, 0, count - 1);
-    const i = Math.min(Math.floor(a), count - 2);
-    const f = a - i;
-    const w = layoutFor(a, count, width, extra);
-    // Between item i and i + 1 the capsule's left edge and width are blended, so it travels continuously.
-    return { left: leftOf(w, i) + f * w[i], width: w[i] + f * (w[i + 1] - w[i]) };
-  });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, borderRadius: 26, backgroundColor: color }, style]} />;
-}
-
-/** Outline icon crossfading to a filled one, with a small lift while the tab is being selected. */
-function IconAnimation({ item, index, count, active, width, extra, labelWidth, press, palette }: ItemProps & { labelWidth: { value: number }; press: { value: number } }) {
-  const box = useAnimatedStyle(() => {
-    const a = clamp(active.value, 0, count - 1);
-    const b = bumpOf(a, index);
-    const w = layoutFor(a, count, width, extra)[index];
-    const centred = (w - ICON) / 2;
-    const withLabel = (w - (ICON + GAP + labelWidth.value)) / 2;
-    return {
-      left: centred + (withLabel - centred) * b,
-      // A soft arc: the icon rises a few pixels mid-travel and settles, scaled 5% while selected, and dips with the press.
-      transform: [{ translateY: -3 * Math.sin(Math.PI * b) }, { scale: (1 + 0.05 * b) * press.value }],
-    };
-  });
-  const idle = useAnimatedStyle(() => ({ opacity: 1 - bumpOf(active.value, index), transform: [{ rotate: `${-12 * bumpOf(active.value, index)}deg` }] }));
-  const filled = useAnimatedStyle(() => ({ opacity: bumpOf(active.value, index), transform: [{ rotate: `${12 * (1 - bumpOf(active.value, index))}deg` }] }));
-  return (
-    <Animated.View style={[{ position: 'absolute', top: (NAV_HEIGHT - PADDING * 2 - BORDER * 2 - ICON) / 2, width: ICON, height: ICON }, box]}>
-      <Animated.View style={[{ position: 'absolute' }, idle]}>
-        <Ionicons name={item.icon} size={ICON} color={palette.idle} />
-      </Animated.View>
-      <Animated.View style={[{ position: 'absolute' }, filled]}>
-        <Ionicons name={item.activeIcon} size={ICON} color={palette.active} />
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
 interface ItemProps {
   item: PillNavItem;
   index: number;
-  count: number;
   active: { value: number };
-  width: number;
-  extra: number;
-  palette: Palette;
+  cell: number;
+  idle: string;
+  on: string;
+  focused: boolean;
+  onPress: () => void;
 }
 
-function NavigationItem({ onPress, focused, ...props }: ItemProps & { focused: boolean; onPress: () => void }) {
-  const { item, index, count, active, width, extra, palette } = props;
-  const labelWidth = useSharedValue(0);
+/** One tab: its icon over its label. The outlined icon and grey label crossfade to the filled, tinted ones as the capsule arrives. */
+function NavigationItem({ item, index, active, cell, idle, on, focused, onPress }: ItemProps) {
   const press = useSharedValue(1);
-
-  const box = useAnimatedStyle(() => {
-    const w = layoutFor(clamp(active.value, 0, count - 1), count, width, extra);
-    return { left: leftOf(w, index), width: w[index] };
-  });
-
-  const labelStyle = useAnimatedStyle(() => {
-    const a = clamp(active.value, 0, count - 1);
-    const b = bumpOf(a, index);
-    const w = layoutFor(a, count, width, extra)[index];
-    const left = (w - (ICON + GAP + labelWidth.value)) / 2 + ICON + GAP;
-    // Fades and slides in as the capsule arrives; fades out and slides back as it leaves.
-    return { left, opacity: Math.max(0, b * 2 - 1), transform: [{ translateX: (1 - b) * -8 }] };
-  });
-
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
+  const idleStyle = useAnimatedStyle(() => ({ opacity: 1 - bumpOf(active.value, index) }));
+  const onStyle = useAnimatedStyle(() => ({ opacity: bumpOf(active.value, index) }));
+  const column = { alignItems: 'center', justifyContent: 'center', gap: 1 } as const;
   return (
-    <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' }, box]}>
-      <Pressable
-        accessibilityRole="tab"
-        accessibilityState={{ selected: focused }}
-        accessibilityLabel={item.label}
-        onPressIn={() => setValue(press, withTiming(0.92, { duration: 90 }))}
-        onPressOut={() => setValue(press, withSpring(1, PRESS_SPRING))}
-        onPress={onPress}
-        style={{ flex: 1 }}
-      >
-        <IconAnimation {...props} labelWidth={labelWidth} press={press} />
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: (NAV_HEIGHT - PADDING * 2 - BORDER * 2 - 18) / 2, width: 140 }, labelStyle]}>
-          <Text
-            variant="label-sm"
-            weight="800"
-            numberOfLines={1}
-            onLayout={(e) => setValue(labelWidth, Math.ceil(e.nativeEvent.layout.width))}
-            style={{ color: palette.active, letterSpacing: 0, alignSelf: 'flex-start' }}
-          >
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={item.label}
+      onPressIn={() => setValue(press, withTiming(0.92, { duration: 90 }))}
+      onPressOut={() => setValue(press, withSpring(1, PRESS_SPRING))}
+      onPress={onPress}
+      style={{ width: cell, height: TAB_HEIGHT }}
+    >
+      <Animated.View style={[{ flex: 1 }, pressStyle]}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', inset: 0 }, column, idleStyle]}>
+          <Icon name={item.icon} size={24} color={idle} />
+          <Text variant="label-sm" weight="800" numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 11, lineHeight: 14, letterSpacing: 0, color: idle }}>
             {item.label}
           </Text>
         </Animated.View>
-      </Pressable>
-    </Animated.View>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', inset: 0 }, column, onStyle]}>
+          <Icon name={item.icon} size={24} color={on} fill />
+          <Text variant="label-sm" weight="800" numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 11, lineHeight: 14, letterSpacing: 0, color: on }}>
+            {item.label}
+          </Text>
+        </Animated.View>
+      </Animated.View>
+    </Pressable>
   );
 }
 
 const lightHaptic = () => Haptics.selectionAsync();
 
 /**
- * A floating, pill-shaped tab bar: translucent glass, soft shadow, a selection capsule that slides to
- * the selected item and expands it to icon + label, outline icons that fill in, press feedback and a
- * swipe gesture along the pill that moves the capsule live under the finger. The pill keeps one
- * constant size while it animates and shrinks a little while the user scrolls down (see `navCompact`).
+ * The floating tab bar: a glass pill with five equal tabs, each an icon over its label. A tinted capsule sits under the
+ * selected tab and slides to the next one; swiping along the pill moves it live under the finger. The pill shrinks a
+ * little while the user scrolls down (see `navCompact`).
  */
 export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: AnimatedPillNavigationProps) {
-  const scheme = useColorScheme();
-  const palette = scheme === 'dark' ? PALETTE.dark : PALETTE.light;
+  const p = kp();
   const nativeGlass = useNativeGlass();
   // With Reduce Motion on, the capsule still moves to the selected tab, but in a short fade-like timing, not a spring, and the pill never shrinks.
   const reduceMotion = useReducedMotion();
@@ -220,10 +122,8 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
   };
   const { width: screen } = useWindowDimensions();
   const pillWidth = Math.min(screen - sideMargin(screen) * 2, MAX_WIDTH);
-  const trackWidth = pillWidth - (PADDING + BORDER) * 2;
-  const extra = extraFor(trackWidth);
   const count = items.length;
-  const cell = trackWidth / count;
+  const cell = (pillWidth - (PADDING + BORDER) * 2) / count;
 
   // `active` is the fractional index the capsule is at; `selected` is the committed tab the gesture falls back to.
   const active = useSharedValue(currentIndex);
@@ -231,12 +131,11 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
   const dragStart = useSharedValue(0);
   const dragIndex = useSharedValue(-1);
 
-  // Follow the selected index, however it changed (a tap, a swipe, a deep link, a back action). Re-running is
-  // harmless: a spring to the value it is already at does nothing, and it re-syncs after a theme change.
+  // Follow the selected index, however it changed (a tap, a swipe, a deep link, a back action).
   useEffect(() => {
     setValue(selected, currentIndex);
     setValue(active, settle(currentIndex));
-  }, [currentIndex, scheme, active, selected]); // eslint-disable-line react-hooks/exhaustive-deps -- `settle` only reads `reduceMotion`
+  }, [currentIndex, active, selected]); // eslint-disable-line react-hooks/exhaustive-deps -- `settle` only reads `reduceMotion`
 
   const compact = useAnimatedStyle(() => {
     if (reduceMotion) return { opacity: 1, transform: [{ scale: 1 }, { translateY: 0 }] };
@@ -244,6 +143,7 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
     // Native glass is never faded: opacity on glass flattens it (and 0 makes it vanish). It only shrinks.
     return { opacity: nativeGlass ? 1 : 1 - 0.15 * c, transform: [{ scale: 1 - 0.16 * c }, { translateY: 10 * c }] };
   });
+  const capsule = useAnimatedStyle(() => ({ transform: [{ translateX: clamp(active.value, 0, count - 1) * cell }] }));
 
   const select = (i: number) => {
     Haptics.selectionAsync();
@@ -252,8 +152,7 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
     onItemSelected(i);
   };
 
-  // Swiping along the pill scrubs the capsule continuously (it follows the finger, not the end of the swipe),
-  // ticks lightly at each tab, and commits the nearest tab on release. Taps still go to the items.
+  // Swiping along the pill scrubs the capsule continuously, ticks lightly at each tab, and commits the nearest tab on release.
   const swipe = Gesture.Pan()
     .activeOffsetX([-10, 10])
     .failOffsetY([-24, 24])
@@ -280,37 +179,24 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
       if (!success) setValue(active, settle(selected.value));
     });
 
-  const track = (
-    <View style={{ flex: 1 }}>
-      <ActiveIndicator active={active} count={count} width={trackWidth} extra={extra} color={palette.indicator} />
-      {items.map((item, i) => (
-        <NavigationItem
-          key={item.key}
-          item={item}
-          index={i}
-          count={count}
-          active={active}
-          width={trackWidth}
-          extra={extra}
-          palette={palette}
-          focused={currentIndex === i}
-          onPress={() => select(i)}
-        />
-      ))}
-    </View>
-  );
-
   return (
     <GestureHandlerRootView style={{ alignSelf: 'center', width: pillWidth, height: NAV_HEIGHT }}>
       <GestureDetector gesture={swipe}>
-        <Animated.View style={[{ width: pillWidth, height: NAV_HEIGHT, borderRadius: 34 }, compact]}>
+        <Animated.View style={[{ width: pillWidth, height: NAV_HEIGHT, borderRadius: 999 }, compact]}>
           {/* Apple's Liquid Glass on iOS 26+, a translucent blur (iOS < 26, Reduce Transparency) or surface (Android) elsewhere. */}
-          <GlassSurface radius={34} elevated style={{ flex: 1, padding: PADDING }}>
-            {/* On the fallback, a hairline just inside the border gives the surface its edge; native glass draws its own. */}
-            {nativeGlass ? null : (
-              <View pointerEvents="none" style={{ position: 'absolute', inset: 0, borderRadius: 34, borderWidth: 0.5, borderColor: palette.edge }} />
-            )}
-            {track}
+          <GlassSurface
+            radius={NAV_HEIGHT / 2}
+            elevated
+            fallbackColor={p.glass}
+            fallbackStyle={{ borderColor: p.glassLine, boxShadow: '0 10px 30px rgba(25,25,48,0.14)' }}
+            style={{ flex: 1, paddingHorizontal: PADDING, justifyContent: 'center' }}
+          >
+            <View style={{ height: TAB_HEIGHT, flexDirection: 'row' }}>
+              <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: cell, height: TAB_HEIGHT, borderRadius: 999, backgroundColor: p.tint }, capsule]} />
+              {items.map((item, i) => (
+                <NavigationItem key={item.key} item={item} index={i} active={active} cell={cell} idle={p.sub} on={p.onTint} focused={currentIndex === i} onPress={() => select(i)} />
+              ))}
+            </View>
           </GlassSurface>
         </Animated.View>
       </GestureDetector>

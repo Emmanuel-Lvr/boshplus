@@ -78,6 +78,16 @@ export function lessonBody(lesson: Lesson): string {
           return [b.title, b.question, ...b.steps, b.answer];
         case 'check':
           return [b.prompt];
+        case 'heading':
+          return [b.text];
+        case 'list':
+          return [b.title, ...b.items];
+        case 'table':
+          return [b.title, ...b.columns, ...b.rows.flat()];
+        case 'diagram':
+          return [b.title];
+        case 'figure':
+          return [b.caption];
         default:
           return [];
       }

@@ -1,19 +1,17 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Share, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { MascotImage } from '@/components/ollie/MascotImage';
+import { Btn, Col, Field, Ico, IconBtn, K, KCard, KPill, Ms, Note, Row, T, kp } from '@/components/kit';
 import { HndError, hndApi, type PdfLink, type PdfRequest } from '@/hnd/api';
 import { MAX_CHOSEN, useHndSelection } from '@/hnd/selection';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { colors, FONT_SCALE_CAP } from '@/theme';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 
 /**
  * The PDF sheet (Stitch "PDF Compilation Builder" and "PDF Generation States"): build a revision PDF from the ticked
@@ -32,26 +30,21 @@ const minutesLeft = (iso: string) => {
 };
 
 function RadioCard({ title, body, on, onPress }: { title: string; body: string; on: boolean; onPress: () => void }) {
+  const p = kp();
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      className={`flex-row gap-3 rounded-2xl p-space-md ${on ? 'bg-surface-container-low' : 'bg-surface-container-lowest'}`}
-      style={{ boxShadow: `0 3px 0 0 ${on ? '#bbc3ff' : '#e2dfff'}` }}
-    >
-      <View className={`mt-0.5 h-6 w-6 items-center justify-center rounded-full ${on ? 'bg-primary' : 'bg-surface-container-high'}`}>
-        {on ? <View className="h-2.5 w-2.5 rounded-full bg-white" /> : null}
-      </View>
-      <View className="min-w-0 flex-1">
-        <Text variant="body-lg" weight="700" className={on ? 'text-primary' : 'text-on-surface'}>
-          {title}
-        </Text>
-        <Text variant="body-md" className="mt-0.5 text-on-surface-variant">
-          {body}
-        </Text>
-      </View>
-    </Pressable>
+    <KCard tight sel={on} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+      <Row gap={12} top>
+        <Ms name={on ? 'radio_button_checked' : 'radio_button_unchecked'} size={24} color={on ? K.blue : p.mute} />
+        <Col f1 gap={2}>
+          <T w="800" color={on ? p.primary : p.text}>
+            {title}
+          </T>
+          <T k="sm" color={p.sub}>
+            {body}
+          </T>
+        </Col>
+      </Row>
+    </KCard>
   );
 }
 
@@ -102,206 +95,169 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
 
   const heading = mode?.kind === 'original' ? mode.title : t('pdf.heading');
 
+  const p = kp();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
-      <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(20,20,43,0.5)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: p.scrim }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.close')} onPress={close} style={{ flex: 1 }} />
-        <View className="max-h-[88%] rounded-t-[28px] bg-surface-container-lowest pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) + 8, boxShadow: '0 -12px 32px rgba(20,20,43,0.12)' }}>
-          <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-surface-container-highest" />
-          <View className="flex-row items-center gap-2 px-margin">
-            <View className="h-8 w-8 items-center justify-center rounded-lg bg-surface-container">
-              <Icon name="menu_book" size={20} color={colors.tertiary} />
-            </View>
-            <Text variant="headline-sm" className="min-w-0 flex-1" numberOfLines={1}>
+        <View style={{ maxHeight: '88%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: p.card, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: p.field, marginBottom: 12 }} />
+          <Row gap={10} style={{ paddingHorizontal: 20 }}>
+            <Ico size="sm" tone="violet" icon="menu_book" />
+            <T k="h3" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
               {heading}
-            </Text>
-            {phase.kind !== 'making' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.close')} onPress={close} className="h-10 w-10 items-center justify-center rounded-full bg-surface-container">
-                <Icon name="close" size={22} color={colors['on-surface']} />
-              </Pressable>
-            ) : null}
-          </View>
+            </T>
+            {phase.kind !== 'making' ? <IconBtn solid icon="close" label={t('pdf.close')} onPress={close} /> : null}
+          </Row>
 
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, gap: 14 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, gap: 14 }} keyboardShouldPersistTaps="handled">
             {phase.kind === 'form' && mode?.kind === 'builder' ? (
               <>
-                <Text variant="body-md" className="text-on-surface-variant">
-                  {t('pdf.intro')}
-                </Text>
-                <View className="gap-1.5">
-                  <Text variant="label-md" weight="700">
-                    {t('pdf.titleLabel')} <Text variant="label-sm" className="text-on-surface-variant">{t('pdf.optional')}</Text>
-                  </Text>
-                  <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-                    value={title}
-                    onChangeText={setTitle}
-                    maxLength={80}
-                    placeholder={t('pdf.titlePlaceholder')}
-                    placeholderTextColor={colors.outline}
-                    className="rounded-2xl bg-surface-container-low px-4 py-3.5 text-on-surface"
-                    style={{ fontSize: 16 }}
-                  />
-                </View>
-                <Text variant="label-md" weight="700">
-                  {t('pdf.arrange')}
-                </Text>
-                <RadioCard
-                  title={t('pdf.compilation')}
-                  body={t('pdf.compilationBody')}
-                  on={style === 'compilation'}
-                  onPress={() => setStyle('compilation')}
-                />
+                <T color={p.sub}>{t('pdf.intro')}</T>
+                <Col gap={6}>
+                  <T k="lbl">
+                    {t('pdf.titleLabel')}{' '}
+                    <T k="sm" color={p.sub}>
+                      {t('pdf.optional')}
+                    </T>
+                  </T>
+                  <Field value={title} onChangeText={setTitle} maxLength={80} placeholder={t('pdf.titlePlaceholder')} accessibilityLabel={t('pdf.titleLabel')} />
+                </Col>
+                <T k="lbl">{t('pdf.arrange')}</T>
+                <RadioCard title={t('pdf.compilation')} body={t('pdf.compilationBody')} on={style === 'compilation'} onPress={() => setStyle('compilation')} />
                 <RadioCard title={t('pdf.selection')} body={t('pdf.selectionBody')} on={style === 'selection'} onPress={() => setStyle('selection')} />
-                <View className="flex-row items-start gap-2 rounded-2xl p-space-md" style={{ backgroundColor: '#fff4dc', borderWidth: 1, borderColor: '#f3c76b' }}>
-                  <Icon name="info" size={20} color={colors['on-secondary-container']} />
-                  <Text variant="body-md" className="min-w-0 flex-1" style={{ color: '#6f5400' }}>
-                    <Text variant="body-md" weight="800" style={{ color: '#6f5400' }}>
-                      {t('pdf.notOfficial')}{' '}
-                    </Text>
-                    {t('pdf.notOfficialBody')}
-                  </Text>
-                </View>
-                <View className="flex-row items-center justify-between">
-                  <Text variant="label-md" weight="700">
-                    {t('pdf.chosen', { n: chosen.length })}
-                  </Text>
-                  <Text variant="label-sm" className="text-on-surface-variant">
+                <KCard flat tight bg={p.goldBg} borderColor={K.gold}>
+                  <Row gap={8} top>
+                    <Ms name="info" fill size={20} color={p.goldInk} />
+                    <T k="sm" color={p.goldInk} style={{ flex: 1, minWidth: 0 }}>
+                      <T k="sm" w="800" color={p.goldInk}>
+                        {t('pdf.notOfficial')}{' '}
+                      </T>
+                      {t('pdf.notOfficialBody')}
+                    </T>
+                  </Row>
+                </KCard>
+                <Row between>
+                  <T k="lbl">{t('pdf.chosen', { n: chosen.length })}</T>
+                  <T k="tag" color={p.sub}>
                     {t('pdf.max', { n: MAX_CHOSEN })}
-                  </Text>
-                </View>
-                <View className="gap-2">
+                  </T>
+                </Row>
+                <View style={{ gap: 8 }}>
                   {chosen.map((c, i) => (
-                    <View key={c.id} className="flex-row items-center gap-2 rounded-xl bg-surface-container-lowest p-2.5" style={{ boxShadow: '0 2px 0 0 #e2dfff' }}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.moveUp', { n: c.number })} disabled={i === 0} onPress={() => moveUp(c.id)} hitSlop={6} className="h-9 w-9 items-center justify-center" style={{ opacity: i === 0 ? 0.3 : 1 }}>
-                        <Icon name="arrow_upward" size={20} color={colors['on-surface-variant']} />
-                      </Pressable>
-                      <View className="min-w-0 flex-1">
-                        <Text variant="body-md" weight="700" numberOfLines={1}>
-                          Q{c.number} · {c.preview}
-                        </Text>
-                        <View className="mt-1 self-start rounded-full bg-surface-container px-2 py-0.5">
-                          <Text variant="label-sm" className="text-on-surface-variant">
-                            {c.source}
-                          </Text>
-                        </View>
-                      </View>
-                      <Pressable accessibilityRole="button" accessibilityLabel={t('pdf.remove', { n: c.number })} onPress={() => remove(c.id)} className="h-10 w-10 items-center justify-center rounded-xl bg-surface-container-low">
-                        <Icon name="close" size={20} color={colors['on-surface']} />
-                      </Pressable>
-                    </View>
+                    <KCard key={c.id} tight>
+                      <Row gap={8}>
+                        <IconBtn icon="arrow_upward" label={t('pdf.moveUp', { n: c.number })} disabled={i === 0} onPress={() => moveUp(c.id)} />
+                        <Col f1 gap={4} style={{ minWidth: 0 }}>
+                          <T w="800" numberOfLines={1}>
+                            Q{c.number} · {c.preview}
+                          </T>
+                          <KPill tone="grey" label={c.source} style={{ alignSelf: 'flex-start' }} />
+                        </Col>
+                        <IconBtn solid icon="close" label={t('pdf.remove', { n: c.number })} onPress={() => remove(c.id)} />
+                      </Row>
+                    </KCard>
                   ))}
                 </View>
-                <TactileButton label={t('pdf.make')} leadingIcon="bolt" disabled={!chosen.length} onPress={make} />
-                <Pressable accessibilityRole="button" onPress={close} className="items-center py-2">
-                  <Text variant="label-lg" weight="700" className="text-primary">
-                    {t('pdf.keepChoosing')}
-                  </Text>
-                </Pressable>
+                <Btn label={t('pdf.make')} icon="bolt" disabled={!chosen.length} onPress={make} />
+                <Btn tone="ghost" label={t('pdf.keepChoosing')} onPress={close} />
               </>
             ) : null}
 
             {phase.kind === 'making' ? (
-              <View className="items-center gap-space-sm py-space-lg">
-                <View className="h-28 w-28 items-center justify-center rounded-full border-[6px] border-primary">
-                  <Image source={images.thinking} contentFit="contain" style={{ width: 80, height: 80 }} />
+              <View style={{ alignItems: 'center', gap: 10, paddingVertical: 24 }}>
+                <View style={{ width: 112, height: 112, borderRadius: 999, borderWidth: 6, borderColor: K.blue, alignItems: 'center', justifyContent: 'center' }}>
+                  <MascotImage source={images.thinking} contentFit="contain" style={{ width: 80, height: 80 }} />
                 </View>
-                <Text variant="headline-sm">{t('pdf.making')}</Text>
-                <Text variant="body-md" className="text-center text-on-surface-variant">
+                <T k="h3">{t('pdf.making')}</T>
+                <T center color={p.sub}>
                   {t('pdf.seconds')}
-                </Text>
-                <ActivityIndicator color={colors.primary} />
+                </T>
+                <ActivityIndicator color={p.primary} />
               </View>
             ) : null}
 
             {phase.kind === 'ready' ? (
-              <View className="gap-space-sm">
-                <View className="flex-row items-center gap-3">
-                  <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: '#dcf5e6' }}>
-                    <Icon name="check_circle" size={24} color="#0b8a52" />
-                  </View>
-                  <Text variant="headline-sm">{t('pdf.ready')}</Text>
-                </View>
-                <View className="flex-row items-center gap-3 rounded-2xl bg-surface-container-low p-space-md">
-                  <View className="h-12 w-12 items-center justify-center rounded-xl bg-white">
-                    <Icon name="picture_as_pdf" size={30} color="#c62828" />
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <Text variant="body-md" weight="700" numberOfLines={1}>
-                      {phase.link.filename}
-                    </Text>
-                    {phase.link.pages ? (
-                      <Text variant="body-sm" className="text-on-surface-variant">
-                        {phase.link.pages === 1 ? t('library.pageOne') : t('library.pages', { n: phase.link.pages })}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-                <TactileButton label={t('papers.openPdf')} trailingIcon="description" bgColor="#0b8a52" edgeColor="#06603a" onPress={() => WebBrowser.openBrowserAsync(phase.link.url)} />
-                <TactileButton label={t('pdf.share')} trailingIcon="ios_share" tone="soft" onPress={() => Share.share({ message: phase.link.url, url: phase.link.url })} />
-                <View className="flex-row items-start gap-1.5">
-                  <Icon name="schedule" size={16} color={colors['on-surface-variant']} />
-                  <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant">
+              <View style={{ gap: 12 }}>
+                <Row gap={12}>
+                  <Ico round fill="mint" icon="check" />
+                  <T k="h3">{t('pdf.ready')}</T>
+                </Row>
+                <KCard tight>
+                  <Row gap={12}>
+                    <ArtIcon name="premium-download" size={48} />
+                    <Col f1 style={{ minWidth: 0 }}>
+                      <T w="800" numberOfLines={1}>
+                        {phase.link.filename}
+                      </T>
+                      {phase.link.pages ? (
+                        <T k="sm" color={p.sub}>
+                          {phase.link.pages === 1 ? t('library.pageOne') : t('library.pages', { n: phase.link.pages })}
+                        </T>
+                      ) : null}
+                    </Col>
+                  </Row>
+                </KCard>
+                <Btn tone="mint" label={t('papers.openPdf')} trailingIcon="description" onPress={() => WebBrowser.openBrowserAsync(phase.link.url)} />
+                <Btn tone="soft" label={t('pdf.share')} trailingIcon="ios_share" onPress={() => Share.share({ message: phase.link.url, url: phase.link.url })} />
+                <Row gap={6} top>
+                  <Ms name="schedule" size={16} color={p.sub} />
+                  <T k="sm" color={p.sub} style={{ flex: 1, minWidth: 0 }}>
                     {t('pdf.expires', { n: minutesLeft(phase.link.expiresAt) })}
-                  </Text>
-                </View>
+                  </T>
+                </Row>
               </View>
             ) : null}
 
             {phase.kind === 'premium' ? (
-              <View className="gap-space-sm">
-                <View className="flex-row items-center gap-3 rounded-2xl p-space-md" style={{ backgroundColor: '#fff4dc' }}>
-                  <Image source={images.premium} contentFit="contain" style={{ width: 56, height: 56 }} />
-                  <View className="min-w-0 flex-1">
-                    <Text variant="label-sm" weight="800" className="uppercase tracking-wide" style={{ color: '#6f5400' }}>
-                      {t('premium.name')}
-                    </Text>
-                    <Text variant="body-lg" weight="700">
-                      {phase.message}
-                    </Text>
-                  </View>
-                </View>
-                <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container-low p-space-md">
-                  <Icon name="check_circle" size={20} color="#0b8a52" />
-                  <Text variant="body-md" className="min-w-0 flex-1">
-                    <Text variant="body-md" weight="700">
+              <View style={{ gap: 12 }}>
+                <KCard bg={p.goldBg} borderColor={K.gold} lipColor={K.gold}>
+                  <Row gap={12}>
+                    <MascotImage source={images.premium} contentFit="contain" style={{ width: 56, height: 56 }} />
+                    <Col f1 style={{ minWidth: 0 }}>
+                      <T k="tag" color={p.goldInk}>
+                        {t('premium.name')}
+                      </T>
+                      <T w="800">{phase.message}</T>
+                    </Col>
+                  </Row>
+                </KCard>
+                <Note icon="check_circle" iconColor={K.mint}>
+                  <T k="sm" color={p.sub}>
+                    <T k="sm" w="800">
                       {t('pdf.free')}{' '}
-                    </Text>
+                    </T>
                     {t('pdf.freeBody')}
-                  </Text>
-                </View>
-                <View className="flex-row items-start gap-2 rounded-2xl p-space-md" style={{ backgroundColor: '#fff8e8' }}>
-                  <Icon name="star" size={20} color={colors['on-secondary-container']} />
-                  <Text variant="body-md" className="min-w-0 flex-1">
-                    <Text variant="body-md" weight="700">
+                  </T>
+                </Note>
+                <Note icon="star" iconColor={K.gold}>
+                  <T k="sm" color={p.sub}>
+                    <T k="sm" w="800">
                       {t('pdf.withPremium')}{' '}
-                    </Text>
+                    </T>
                     {t('pdf.withPremiumBody')}
-                  </Text>
-                </View>
-                <TactileButton
+                  </T>
+                </Note>
+                <Btn
+                  tone="gold"
                   label={t('papers.seePremium')}
-                  tone="reward"
                   trailingIcon="rocket_launch"
                   onPress={() => {
                     close();
                     router.push('/premium');
                   }}
                 />
-                <Pressable accessibilityRole="button" onPress={close} className="items-center py-2">
-                  <Text variant="label-lg" weight="700" className="text-on-surface-variant">
-                    {t('tutor.notNow')}
-                  </Text>
-                </Pressable>
+                <Btn tone="ghost" label={t('tutor.notNow')} onPress={close} />
               </View>
             ) : null}
 
             {phase.kind === 'error' ? (
-              <View className="items-center gap-space-sm py-space-md">
-                <Image source={images.offline} contentFit="contain" style={{ width: 100, height: 100 }} />
-                <Text variant="body-lg" weight="700" className="text-center">
+              <View style={{ alignItems: 'center', gap: 10, paddingVertical: 16 }}>
+                <MascotImage source={images.offline} contentFit="contain" style={{ width: 100, height: 100 }} />
+                <T w="800" center>
                   {phase.message}
-                </Text>
-                <TactileButton label={t('library.tryAgain')} tone="outline" size="sm" onPress={make} />
+                </T>
+                <Btn sm tone="soft" label={t('library.tryAgain')} onPress={make} />
               </View>
             ) : null}
           </ScrollView>

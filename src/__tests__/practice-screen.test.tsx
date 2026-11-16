@@ -6,7 +6,7 @@ import { useAcademicStore } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockPush }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
@@ -36,7 +36,7 @@ const press = (r: ReactTestRenderer, match: (n: ReactTestInstance) => boolean) =
   });
 };
 const label = (start: string) => (n: ReactTestInstance) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(start);
-const button = (text: string) => (n: ReactTestInstance) => n.props.accessibilityRole === 'button' && !n.props.accessibilityLabel && textOf(n).startsWith(text);
+const button = (text: string) => (n: ReactTestInstance) => n.props.accessibilityRole === 'button' && (n.props.accessibilityLabel ?? textOf(n)) === text;
 
 beforeEach(() => {
   mockPush.mockClear();
@@ -55,49 +55,57 @@ afterEach(() => {
 describe('Practice', () => {
   it('leaves the boss quiz, the exam countdown and the week chart to Home and Profile', () => {
     const text = textOf(render().root);
-    expect(text).toContain('Due now');
+    expect(text).toContain("Today's practice");
     expect(text).not.toContain('Daily Boss Quiz');
     expect(text).not.toContain('Days Left');
     expect(text).not.toContain('Weekly Drill');
   });
 
-  it('says nothing is due, with no button, when there is nothing to review or fix', () => {
+  it('says all is caught up, with no Start button, when there is nothing to review or fix', () => {
     const r = render();
     const text = textOf(r.root);
+    expect(text).toContain('All caught up for today');
     expect(text).toContain('Learn first');
     expect(text).toContain('All clear');
-    expect(text).toContain('Nothing due right now');
-    expect(r.root.findAll(button('Start review'))).toHaveLength(0);
+    expect(r.root.findAll(button('Start'))).toHaveLength(0);
   });
 
   it('puts due review cards first, with one button that starts the review', () => {
     Object.assign(mockDue, { cards: 20, due: 12, mistakes: [{ subject: { name: 'Physics' } }] });
     const r = render();
     const text = textOf(r.root);
+    expect(text).toContain('Review 12 cards');
+    expect(text).toContain('NEXT UP');
     expect(text).toContain('12 due');
+    expect(text).toContain('Fix 1 mistakes');
     expect(text).toContain('1 to fix');
-    expect(text).toContain('Weakest subject: Physics');
-    press(r, button('Start review'));
+    press(r, button('Start'));
     expect(mockPush).toHaveBeenCalledWith('/revise');
   });
 
   it('turns the button to the mistakes once no cards are waiting', () => {
     Object.assign(mockDue, { cards: 20, mistakes: [{ subject: { name: 'Physics' } }, { subject: { name: 'Physics' } }] });
     const r = render();
-    expect(textOf(r.root)).toContain('Caught up');
-    press(r, button('Fix mistakes'));
+    const text = textOf(r.root);
+    expect(text).toContain('Caught up');
+    expect(text).toContain('Fix 2 mistakes');
+    press(r, button('Start'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/quiz', params: { mode: 'mistakes' } });
+  });
+
+  it('counts today against the daily goal', () => {
+    expect(textOf(render().root)).toContain('of 30');
   });
 
   it('opens each way to practise and to get help', () => {
     const r = render();
     const cases: [string, unknown][] = [
       ['Review cards', '/revise'],
-      ['Fix your mistakes', '/mistakes'],
-      ['Practice Papers', '/past-questions'],
+      ['Mistakes', '/mistakes'],
       ['Topic Practice', '/practice-topic'],
       ['Scan Question', '/scanner'],
       ['Ask Prof. Ollie', '/tutor'],
+      ['Ready for a full paper?', '/past-questions'],
     ];
     for (const [name, href] of cases) {
       press(r, label(name));
@@ -109,7 +117,7 @@ describe('Practice', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(render().root);
     expect(text).toContain("S'entraîner");
-    expect(text).toContain('À faire maintenant');
-    expect(text).toContain("Besoin d'aide");
+    expect(text).toContain('Coups de pouce rapides');
+    expect(text).toContain('Bloqué ? Appelle Ollie');
   });
 });

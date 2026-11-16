@@ -1,6 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Image } from 'expo-image';
 import { View } from 'react-native';
+
+import { images } from '@/assets';
+import { Bob, Btn, Col, Foot, KCard, Ms, Note, Row, T, kp, type Tone } from '@/components/kit';
 
 import { ACADEMIC_PATHS, getSubjectsForAcademicPath, pathInfo, sanitizeSubjects, type AcademicPath } from '@/academic';
 import { changeAcademicPath } from '@/academic/switch';
@@ -10,14 +14,12 @@ import { PATH_LOGO } from '@/components/onboarding/boardLogos';
 import { ChoiceCard } from '@/components/onboarding/ChoiceCard';
 import { SpecialtyPicker } from '@/components/onboarding/SpecialtyPicker';
 import { SubjectCard } from '@/components/onboarding/SubjectCard';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+
 import { describeSubjectContent } from '@/content/availability';
 import { useAcademicProfile, useAcademicStore } from '@/store/academic';
-import { colors } from '@/theme';
 
 type Step = 'path' | 'specialty' | 'subjects' | 'confirm';
+const PATH_TONE: Record<AcademicPath, Tone> = { GCE_OL: 'blue', GCE_AL: 'violet', HND: 'orange', BTS: 'teal' };
 
 const PATH_BLURB: Record<AcademicPath, string> = {
   GCE_OL: 'Forms 1 to 5 syllabus and O Level practice papers',
@@ -106,56 +108,64 @@ export default function ChangePathScreen() {
       header={<FlowHeader title={title} />}
       bottomPad={24}
       footer={
-        <View className="w-full max-w-[640px] gap-2 self-center px-gutter py-space-md">
-          {step === 'confirm' ? (
-            <TactileButton label={`Switch to ${info.short}`} labelWeight="800" radius={12} trailingIcon="check" onPress={confirm} />
-          ) : (
-            <TactileButton label={step === 'subjects' && subjectsOnly ? 'Save subjects' : 'Continue'} labelWeight="800" radius={12} trailingIcon="arrow_forward" disabled={!canNext} onPress={next} />
-          )}
-          {step !== 'path' && !subjectsOnly ? (
-            <TactileButton label="Back" tone="soft" size="md" labelWeight="700" onPress={back} />
-          ) : null}
-        </View>
+        <Foot>
+          <Row gap={10} style={{ width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+            {step !== 'path' && !subjectsOnly ? <Btn tone="ghost" label="Back" onPress={back} style={{ width: 104 }} /> : null}
+            {step === 'confirm' ? (
+              <Btn flex label={`Switch to ${info.short}`} trailingIcon="check" onPress={confirm} />
+            ) : (
+              <Btn flex tone={canNext ? 'primary' : 'off'} label={step === 'path' && changed ? `Switch to ${info.short}` : step === 'subjects' && subjectsOnly ? 'Save subjects' : 'Continue'} trailingIcon="arrow_forward" disabled={!canNext} onPress={next} />
+            )}
+          </Row>
+        </Foot>
       }
     >
-      <View className="gap-space-md px-gutter pt-space-md">
+      <View style={{ gap: 16, paddingHorizontal: 16, paddingTop: 12 }}>
         {step === 'path' ? (
           <>
-            <View className="gap-1">
-              <Text variant="headline-md">What are you preparing for?</Text>
-              <Text variant="body-md" className="text-on-surface-variant">
-                BoshPlus shows one academic path at a time. Switching replaces everything in the app with the new path.
-              </Text>
-            </View>
-            <View accessibilityRole="radiogroup" className="gap-3">
+            <Row gap={12} top>
+              <Bob>
+                <Image source={images.thinking} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityIgnoresInvertColors />
+              </Bob>
+              <Col gap={4} f1>
+                <T k="h2" accessibilityRole="header">
+                  What are you preparing for?
+                </T>
+                <T k="sm" color={kp().sub}>
+                  Pick your exam. BoshPlus will show only the lessons, papers and practice for it.
+                </T>
+              </Col>
+            </Row>
+            <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
               {ACADEMIC_PATHS.map((p) => (
-                <ChoiceCard key={p} selected={path === p} onPress={() => pickPath(p)} icon={pathInfo(p).icon} logo={PATH_LOGO[p]} title={pathInfo(p).label} tag={p === current.path ? 'Current' : undefined} description={PATH_BLURB[p]} />
+                <ChoiceCard key={p} selected={path === p} onPress={() => pickPath(p)} icon={pathInfo(p).icon} tone={PATH_TONE[p]} logo={PATH_LOGO[p]} title={pathInfo(p).label} tag={p === current.path ? 'Current' : undefined} description={PATH_BLURB[p]} />
               ))}
             </View>
+            <Note icon="info">Next I will ask for your subjects. Switching replaces everything in the app with the new path, and you can change it again later from your profile.</Note>
           </>
         ) : null}
 
         {step === 'specialty' ? (
           <>
-            <View className="gap-1">
-              <Text variant="headline-md">What&apos;s your {info.short} programme?</Text>
-              <Text variant="body-md" className="text-on-surface-variant">
+            <Col gap={4}>
+              <T k="h2" accessibilityRole="header">What&apos;s your {info.short} programme?</T>
+              <T k="b" color={kp().sub}>
                 Search the official list. Ollie sticks to your programme.
-              </Text>
-            </View>
+              </T>
+            </Col>
             <SpecialtyPicker path={path} selected={specialization} onSelect={pickSpecialization} />
           </>
         ) : null}
 
         {step === 'subjects' ? (
           <>
-            <View className="gap-1">
-              <Text variant="headline-md">{subjectsOnly ? 'Your subjects' : `Choose your ${info.short} subjects`}</Text>
-              <Text variant="body-md" className="text-on-surface-variant">
+            <Col gap={4}>
+              <T k="h2" accessibilityRole="header">{subjectsOnly ? 'Your subjects' : `Choose your ${info.short} subjects`}</T>
+              <T k="b" color={kp().sub}>
                 {changed ? 'Your old subjects are cleared. Pick the ones you study on your new path.' : 'Only subjects of your current path are listed.'}
-              </Text>
-            </View>
-            <View className="gap-3">
+              </T>
+            </Col>
+            <View style={{ gap: 12 }}>
               {available.map((s) => (
                 <SubjectCard key={s.id} subject={s} blurb={describeSubjectContent(s)} tag={info.short} selected={subjects.includes(s.id)} onToggle={() => toggleSubject(s.id)} />
               ))}
@@ -165,27 +175,27 @@ export default function ChangePathScreen() {
 
         {step === 'confirm' ? (
           <>
-            <View className="gap-1">
-              <Text variant="headline-md">Switch to {info.label}?</Text>
-              <Text variant="body-md" className="text-on-surface-variant">
+            <Col gap={4}>
+              <T k="h2" accessibilityRole="header">Switch to {info.label}?</T>
+              <T k="b" color={kp().sub}>
                 {changed ? `From ${pathInfo(current.path).label}.` : 'Your path stays the same.'}
-              </Text>
-            </View>
-            <View className="gap-2.5 rounded-xl bg-surface-container-low p-space-md">
+              </T>
+            </Col>
+            <KCard style={{ gap: 10 }}>
               {[
                 `Home, Learn, Practice, Papers, Community and the AI tutor switch to ${info.short} only.`,
                 `${pathInfo(current.path).short} bookmarks, unfinished papers and downloaded PDFs are removed from this device.`,
                 'Your XP, level and streak stay. Your scores for the old path are kept in case you come back.',
                 'Your study plan is rebuilt for the new path. Set your exam date again in Academic Profile.',
               ].map((line) => (
-                <View key={line} className="flex-row items-start gap-2.5">
-                  <Icon name="check_circle" size={18} color={colors.primary} />
-                  <Text variant="body-sm" className="flex-1 text-on-surface-variant">
+                <Row key={line} gap={10} top>
+                  <Ms name="check_circle" fill size={20} color={kp().primary} />
+                  <T k="sm" color={kp().sub} style={{ flex: 1 }}>
                     {line}
-                  </Text>
-                </View>
+                  </T>
+                </Row>
               ))}
-            </View>
+            </KCard>
           </>
         ) : null}
       </View>

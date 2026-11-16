@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
 
 import { pathInfo } from '@/academic';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { SpecialtyPicker } from '@/components/onboarding/SpecialtyPicker';
-import { Text } from '@/components/ui/Text';
+import { Col, T, kp } from '@/components/kit';
 import { nextJourneyRoute } from '@/data/onboarding';
 import { useDraftPath, useOnboardingStore } from '@/store/onboarding';
 
@@ -23,14 +22,14 @@ export default function SpecialtyScreen() {
       canContinue={specialization !== null}
       onContinue={() => router.push(nextJourneyRoute('specialty', { family, level: null, status: null }) as never)}
     >
-      <View className="mb-space-md gap-1.5">
-        <Text variant="headline-md" className="tracking-tight">
-          What&apos;s your {path ? pathInfo(path).short : ''} programme?
-        </Text>
-        <Text variant="body-md" className="text-on-surface-variant">
+      <Col gap={6} style={{ marginBottom: 14 }}>
+        <T k="h1" accessibilityRole="header">
+          What’s your {path ? pathInfo(path).short : ''} programme?
+        </T>
+        <T k="b" color={kp().sub}>
           Search the official list. Ollie will match your questions and explanations to your programme.
-        </Text>
-      </View>
+        </T>
+      </Col>
 
       {path ? (
         <SpecialtyPicker

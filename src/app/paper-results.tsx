@@ -1,30 +1,26 @@
 import { Image } from 'expo-image';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { haptic } from '@/lib/haptics';
-import { playSound } from '@/lib/sounds';
+import { pathInfo } from '@/academic';
 import { images } from '@/assets';
-import { ScoreRing } from '@/components/game/ScoreRing';
+import { Btn, Col, Confetti, Hdr, Hero, K, KCard, KPill, LinkBtn, Ms, Ring, Rise, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { PaperShareCard, paperVerdict } from '@/components/share/ShareCard';
 import { ShareCardButton } from '@/components/share/ShareCardButton';
-import { Icon } from '@/components/ui/Icon';
-import { PopIn, Reveal } from '@/components/ui/motion';
-import { Surface } from '@/components/ui/Surface';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
-import { pathInfo } from '@/academic';
+import { PopIn } from '@/components/ui/motion';
+import { resultSound } from '@/data/quiz-progress';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { paperReviewPrompt } from '@/data/tutor-handoff';
 import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { openTutorWith } from '@/lib/tutor-handoff';
-import { useSettingsStore } from '@/store/settings';
 import { useAcademicPath } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
+import { useSettingsStore } from '@/store/settings';
 import { useUserStore } from '@/store/user';
-import { colors, game, isDark, shadowSm } from '@/theme';
 
 /** A score at or above this earns the trophy pose. */
 const TROPHY_PCT = 80;
@@ -35,9 +31,9 @@ const mmss = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, 
 
 /** Encouraging, never shaming (design principle: low pressure). */
 function verdict(pct: number) {
-  if (pct >= 80) return { title: 'Excellent work!', note: 'You’re well on track for exam day.', color: '#16A34A' };
-  if (pct >= 50) return { title: 'Good effort!', note: 'A little more practice on the missed ones and you’ll get there.', color: colors['primary-container'] };
-  return { title: 'Keep practising!', note: 'Every attempt builds your memory. Review the answers below and try again.', color: game.orange };
+  if (pct >= 80) return { title: 'pr.excellent', note: 'pr.excellentNote' } as const;
+  if (pct >= 50) return { title: 'pr.good', note: 'pr.goodNote' } as const;
+  return { title: 'pr.keep', note: 'pr.keepNote' } as const;
 }
 
 export default function PaperResultsScreen() {
@@ -53,15 +49,17 @@ export default function PaperResultsScreen() {
 
   const finished = !!last && !!paper;
   const scorePct = last ? Math.round((last.correct / last.total) * 100) : 0;
+  const correct = last?.correct ?? 0;
+  const total = last?.total ?? 0;
   // Results arrive with a feel that matches the score.
   useEffect(() => {
     if (!finished) return;
     if (scorePct >= 80) haptic.success();
     else haptic.tap();
-    // A level-up is its own moment; a strong score gets the finishing chime; a weaker one stays quiet.
+    // A level-up is its own moment; otherwise the sound says how it went: all right, a pass, or a kind "try again".
     if (leveledUp) playSound('levelUp');
-    else if (scorePct >= 80) playSound('complete');
-  }, [finished, scorePct, leveledUp]);
+    else playSound(resultSound(correct, total));
+  }, [finished, scorePct, leveledUp, correct, total]);
 
   if (!last || !paper) return <Redirect href="/past-questions" />;
 
@@ -75,178 +73,136 @@ export default function PaperResultsScreen() {
     .map((question, i) => ({ question, i, picked: last.answers[i] }))
     .filter(({ question, picked }) => picked !== question.correct);
 
+  const p = kp();
+  const wrongCount = last.answers.filter((a, i) => a !== paper.questions[i]?.correct && a >= 0).length;
+  const blank = last.total - last.correct - wrongCount;
+  const share = (
+    <ShareCardButton
+      label={t('share.result')}
+      trigger={(open) => <Btn tone="ghost" icon="ios_share" label={t('share.result')} onPress={open} />}
+      card={<PaperShareCard paper={paperLine} correct={last.correct} total={last.total} />}
+      cardLabel={t('share.paper.a11y', { paper: paperLine, score: `${last.correct}/${last.total}`, verdict: t(`share.paper.${paperVerdict(pct)}`) })}
+    />
+  );
+  const pieces = [
+    { c: '#FFC93C', style: { left: 26, top: 24 } },
+    { c: '#22C55E', style: { left: 60, top: 90 } },
+    { c: '#FFC93C', style: { right: 30, top: 30 } },
+    { c: '#FF8F1F', style: { right: 62, top: 100 } },
+  ];
+  const tile = (icon: string, fill: boolean, color: string, bg: string, value: string, label: string) => (
+    <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 16, backgroundColor: bg }}>
+      <Ms name={icon} size={20} color={color} fill={fill} />
+      <T k="num" color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {value}
+      </T>
+      <T k="tag" center color={color} numberOfLines={1}>
+        {label}
+      </T>
+    </View>
+  );
+
   return (
-    <Screen
-      tabBar={false}
-      headerPadding={16}
-      bottomPad={32}
-      header={
-        <>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close results" onPress={() => router.replace('/past-questions')} className="h-11 w-11 items-center justify-center rounded-full">
-            <Icon name="close" size={24} color={colors['on-surface-variant']} />
-          </Pressable>
-          <Text variant="headline-sm">Paper Results</Text>
-          <View className="h-11 w-11" />
-        </>
-      }
-    >
-      <View className="gap-space-md px-margin pt-space-md">
-        <Surface className="items-center gap-space-sm overflow-hidden rounded-2xl bg-surface-container-lowest p-space-lg">
-          <View className="rounded-full bg-primary-fixed px-3 py-1">
-            <Text variant="label-sm" weight="800" className="tracking-wide text-on-primary-fixed" style={{ textTransform: 'uppercase' }}>
+    <Screen tabBar={false} bottomPad={32}>
+      <Hdr inset={false} title={t('pr.title')} onBack={() => router.replace('/past-questions')} backIcon="close" backLabel={t('pr.close')} />
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <Rise>
+          <Hero style={{ alignItems: 'center', gap: 14, overflow: 'hidden' }}>
+            {pct >= TROPHY_PCT ? pieces.map((c, i) => <Confetti key={i} color={c.c} width={8} height={12} style={c.style} delay={i * 90} driftDelay={i * 200} />) : null}
+            <T k="tag" color={K.gold} center>
               {paperLine}
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-space-md">
-            <ScoreRing percent={pct} color={v.color} label={`${last.correct}/${last.total}`} />
-            {pct >= TROPHY_PCT ? (
-              <Image source={images.trophy} contentFit="contain" style={{ width: 104, height: 115 }} accessibilityLabel="Ollie holding a trophy" />
-            ) : pct < OOPS_PCT ? (
-              <Image source={images.oops} contentFit="contain" style={{ width: 112, height: 110 }} accessibilityLabel="Ollie winces kindly" />
-            ) : (
-              <Image source={images.tutor} contentFit="contain" style={{ width: 96, height: 114 }} accessibilityLabel="Professor Ollie" />
-            )}
-          </View>
-          {leveledUp ? (
-            <PopIn delay={700}>
-              <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1">
-                <Icon name="military_tech" size={16} color={colors['on-secondary-container']} />
-                <Text variant="label-md" weight="800" className="text-on-secondary-container">
-                  Level {leveledUp} unlocked!
-                </Text>
-              </View>
-            </PopIn>
-          ) : null}
-          <Text variant="headline-lg-mobile" className="text-center">
-            {v.title}
-          </Text>
-          <Text variant="body-md" className="max-w-xs text-center text-on-surface-variant">
-            {v.note}
-          </Text>
+            </T>
+            <Ring value={pct} color={K.gold} track="rgba(255,255,255,0.18)" hole={p.hero} accessibilityLabel={`${pct}%`}>
+              <T k="big" color="#ffffff">{`${pct}%`}</T>
+              <T k="tag" color={p.heroSub}>{`${last.correct} / ${last.total}`}</T>
+            </Ring>
+            <Row gap={10}>
+              {pct >= TROPHY_PCT ? (
+                <Image source={images.trophy} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityLabel="Ollie holding a trophy" />
+              ) : pct < OOPS_PCT ? (
+                <Image source={images.oops} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityLabel="Ollie winces kindly" />
+              ) : (
+                <Image source={images.tutor} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityLabel="Professor Ollie" />
+              )}
+              <Col f1 gap={2}>
+                <T k="h3" color="#ffffff" accessibilityRole="header">
+                  {t(v.title)}
+                </T>
+                <T k="sm" color={p.heroSub}>
+                  {t(v.note)}
+                </T>
+              </Col>
+            </Row>
+            <Row gap={8} wrap>
+              <PopIn delay={300}>
+                <KPill xp lg icon="bolt" label={t('pr.xp', { xp })} />
+              </PopIn>
+              {leveledUp ? (
+                <PopIn delay={700}>
+                  <KPill fill="gold" lg icon="military_tech" label={t('pr.levelUnlocked', { n: leveledUp })} />
+                </PopIn>
+              ) : null}
+            </Row>
+          </Hero>
+        </Rise>
 
-          <View className="mt-1 w-full flex-row gap-space-sm">
-            {[
-              { icon: 'check_circle', value: `${last.correct}`, label: 'Correct', color: '#16A34A' },
-              { icon: 'timer', value: mmss(last.seconds), label: 'Time', color: colors.primary },
-              { icon: 'bolt', value: `+${xp}`, label: 'XP earned', color: colors.secondary },
-            ].map((s, n) => (
-              <Reveal key={s.label} index={n + 2} step={110} className="flex-1 items-center rounded-xl bg-surface-container-low py-2.5" style={{ boxShadow: shadowSm }}>
-                <Icon name={s.icon} size={20} color={s.color} />
-                <Text variant="stats-counter" style={{ fontSize: 18, lineHeight: 22 }}>
-                  {s.value}
-                </Text>
-                <Text variant="label-sm" weight="700" className="uppercase text-on-surface-variant" style={{ fontSize: 10, letterSpacing: 0.4 }}>
-                  {s.label}
-                </Text>
-              </Reveal>
-            ))}
-          </View>
-          <View className="w-full pt-1">
-            <ShareCardButton
-              label={t('share.result')}
-              tone="soft"
-              size="md"
-              height={44}
-              edgeSize={3}
-              labelWeight="700"
-              card={<PaperShareCard paper={paperLine} correct={last.correct} total={last.total} />}
-              cardLabel={t('share.paper.a11y', { paper: paperLine, score: `${last.correct}/${last.total}`, verdict: t(`share.paper.${paperVerdict(pct)}`) })}
-            />
-          </View>
-        </Surface>
+        <Row gap={8}>
+          {tile('check_circle', true, p.mintInk, p.mintBg, String(last.correct), t('pr.right'))}
+          {tile('cancel', true, p.roseInk, p.roseBg, String(wrongCount), t('pr.wrong'))}
+          {tile('remove_circle', false, p.sub, p.track, String(Math.max(0, blank)), t('exams.countOpen'))}
+          {tile('schedule', true, p.primary, p.tint, mmss(last.seconds), t('pr.time'))}
+        </Row>
 
-        <View className="gap-space-sm">
-          <View className="flex-row items-center justify-between px-1">
-            <Text variant="headline-sm">{mistakes.length ? 'Review your answers' : 'Perfect score!'}</Text>
-            {mistakes.length ? (
-              <View className="rounded-full bg-error-container px-2.5 py-0.5">
-                <Text variant="label-sm" className="text-on-error-container">
-                  {mistakes.length} to review
-                </Text>
-              </View>
-            ) : null}
-          </View>
+        <Col gap={10}>
+          <Row between gap={8}>
+            <T k="h3" accessibilityRole="header">
+              {mistakes.length ? t('pr.review') : t('pr.perfect')}
+            </T>
+            {mistakes.length ? <KPill tone="rose" label={t('pr.toReview', { n: mistakes.length })} /> : null}
+          </Row>
 
           {mistakes.length === 0 ? (
-            <Surface elevation="sm" className="flex-row items-center gap-3 rounded-xl bg-surface-container-lowest p-space-md">
-              <Icon name="verified" size={28} color="#16A34A" />
-              <Text variant="body-md" className="flex-1 text-on-surface-variant">
-                You answered every question correctly. Try an older paper or another subject next.
-              </Text>
-            </Surface>
+            <KCard flat>
+              <Row gap={12}>
+                <Ms name="verified" size={28} color={p.mintInk} fill />
+                <T k="b" color={p.sub} style={{ flex: 1 }}>
+                  {t('pr.perfectBody')}
+                </T>
+              </Row>
+            </KCard>
           ) : (
-            mistakes.map(({ question, i, picked }, n) => (
-              <Reveal key={question.id} index={n + 4}>
-                <Surface elevation="sm" className="gap-2.5 rounded-xl bg-surface-container-lowest p-space-md">
-                  <Text variant="label-sm" weight="800" className="text-on-surface-variant">
-                    QUESTION {i + 1}
-                  </Text>
-                  <Text variant="body-md" weight="700">
-                    {question.prompt}
-                  </Text>
-                  <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: isDark() ? '#2a1219' : '#fff1f2' }}>
-                    <Icon name="cancel" size={18} color={colors.error} />
-                    <Text variant="body-sm" className="flex-1" style={{ color: isDark() ? '#fecdd3' : '#881337' }}>
-                      <Text variant="body-sm" weight="800" style={{ color: isDark() ? '#fecdd3' : '#881337' }}>
-                        Your answer:{' '}
-                      </Text>
-                      {question.options[picked]}
-                    </Text>
-                  </View>
-                  <View className="flex-row items-start gap-2 rounded-lg p-2.5" style={{ backgroundColor: isDark() ? '#10281a' : '#f0fdf4' }}>
-                    <Icon name="check_circle" size={18} color="#16A34A" />
-                    <Text variant="body-sm" className="flex-1" style={{ color: isDark() ? '#bbf7d0' : '#14532d' }}>
-                      <Text variant="body-sm" weight="800" style={{ color: isDark() ? '#bbf7d0' : '#14532d' }}>
-                        Correct answer:{' '}
-                      </Text>
-                      {question.options[question.correct]}
-                    </Text>
-                  </View>
-                  <Text variant="body-sm" className="text-on-surface-variant" style={{ lineHeight: 19 }}>
-                    {question.explanation.map((seg) => seg.text).join('')}
-                  </Text>
-                </Surface>
-              </Reveal>
+            mistakes.map(({ question, i, picked }) => (
+              <KCard key={question.id} style={{ gap: 10 }}>
+                <T k="tag" color={p.sub}>
+                  {t('pr.questionN', { n: i + 1 })}
+                </T>
+                <T w="800">{question.prompt}</T>
+                <Row gap={8} top>
+                  <Ms name="cancel" size={18} color={p.roseInk} fill />
+                  <T k="sm" w="700" color={p.roseInk} style={{ flex: 1 }}>
+                    {t('ms.said', { a: question.options[picked] ?? '–' })}
+                  </T>
+                </Row>
+                <Row gap={8} top>
+                  <Ms name="check_circle" size={18} color={p.mintInk} fill />
+                  <T k="sm" w="800" color={p.mintInk} style={{ flex: 1 }}>
+                    {t('ms.answer', { a: question.options[question.correct] })}
+                  </T>
+                </Row>
+                <T k="sm" color={p.sub} style={{ lineHeight: 19 }}>
+                  {question.explanation.map((seg) => seg.text).join('')}
+                </T>
+              </KCard>
             ))
           )}
-        </View>
+        </Col>
 
-        <View className="gap-space-sm pt-1">
-          <TactileButton
-            label="Try this paper again"
-            radius={12}
-            labelWeight="800"
-            leadingIcon="refresh"
-            onPress={() => router.replace({ pathname: '/quiz', params: { paper: paper.id } })}
-          />
-          <TactileButton
-            label={t('paper.explain')}
-            tone="tertiary"
-            size="md"
-            labelWeight="700"
-            leadingIcon="smart_toy"
-            onPress={() =>
-              mistakes.length === 0
-                ? router.push('/tutor')
-                : openTutorWith(
-                    paperReviewPrompt(
-                      mistakes.map(({ question, picked }) => ({ question, picked })),
-                      { subject: subject.name, year: paper.label, score: `${last.correct}/${last.total}` },
-                      language,
-                    ),
-                  )
-            }
-          />
-          <TactileButton
-            label="Back to practice papers"
-            tone="soft"
-            size="md"
-            height={44}
-            edgeSize={3}
-            labelWeight="700"
-            onPress={() => router.replace('/past-questions')}
-          />
-        </View>
+        <Col gap={10}>
+          <Btn tone="violet" icon="auto_awesome" label={t('paper.explain')} onPress={() => (mistakes.length === 0 ? router.push('/tutor') : openTutorWith(paperReviewPrompt(mistakes.map(({ question, picked }) => ({ question, picked })), { subject: subject.name, year: paper.label, score: `${last.correct}/${last.total}` }, language)))} />
+          <Btn tone="soft" label={t('pr.again')} icon="refresh" onPress={() => router.replace({ pathname: '/quiz', params: { paper: paper.id } })} />
+          {share}
+          <LinkBtn center label={t('pr.backPapers')} onPress={() => router.replace('/past-questions')} />
+        </Col>
       </View>
     </Screen>
   );

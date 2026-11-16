@@ -1,32 +1,30 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import type { AcademicPath } from '@/academic/types';
 import { images } from '@/assets';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { SwapIn } from '@/components/ui/motion';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { Bubble, Btn, Col, Field, Ico, K, KCard, KPill, Ms, Row, T, kp, type Tone } from '@/components/kit';
 import { useScanFavourites } from '@/smartscan/favourites';
 import { questionTitle, smartScanApi, SmartScanError, type AskMode, type ScanPaper, type ScanQuestion, type SearchHit } from '@/smartscan/api';
-import { colors, FONT_SCALE_CAP } from '@/theme';
 
 import { MathText } from './MathText';
 import { marksLabel } from './ScanParts';
 
 type Action = 'explain' | 'solve' | 'hint' | 'breakdown' | 'similar' | 'related' | 'favourite' | 'practise';
 
-const ACTIONS: { id: Action; label: string; icon: string }[] = [
-  { id: 'explain', label: 'Explain', icon: 'menu_book' },
-  { id: 'solve', label: 'Solve', icon: 'calculate' },
-  { id: 'hint', label: 'Hint', icon: 'lightbulb' },
-  { id: 'breakdown', label: 'Break down', icon: 'account_tree' },
-  { id: 'similar', label: 'Similar', icon: 'content_copy' },
-  { id: 'related', label: 'Related', icon: 'hub' },
-  { id: 'favourite', label: 'Favourite', icon: 'star' },
-  { id: 'practise', label: 'Practise', icon: 'edit_note' },
+const ACTIONS: { id: Action; label: string; icon: string; tone: Tone; sub: string }[] = [
+  { id: 'hint', label: 'Hint', icon: 'lightbulb', tone: 'gold', sub: 'A nudge, not the answer.' },
+  { id: 'explain', label: 'Explain', icon: 'menu_book', tone: 'violet', sub: 'The idea behind it.' },
+  { id: 'breakdown', label: 'Break down', icon: 'account_tree', tone: 'blue', sub: 'Small steps to follow.' },
+  { id: 'solve', label: 'Solve', icon: 'task_alt', tone: 'mint', sub: 'The full working.' },
+  { id: 'similar', label: 'Similar', icon: 'content_copy', tone: 'cyan', sub: 'New ones to practise.' },
+  { id: 'related', label: 'Related', icon: 'hub', tone: 'teal', sub: 'From other papers.' },
+  { id: 'practise', label: 'Practise', icon: 'edit_note', tone: 'orange', sub: 'Ollie marks your answer.' },
+  { id: 'favourite', label: 'Favourite', icon: 'star', tone: 'pink', sub: 'Keep it for later.' },
 ];
 
 const ASKED: Record<Exclude<AskMode, 'ask' | 'check'>, string> = {
@@ -145,97 +143,98 @@ export function AskPanel({ path, question, paper, initial = null, onChangeQuesti
 
   const lastHint = [...turns].reverse().find((t) => t.role === 'assistant' && t.mode === 'hint' && !t.failed);
 
+  const p = kp();
+  const canSend = !!draft.trim() && !busy;
   return (
-    <View className="flex-1">
-      <ScrollView ref={scroll} contentContainerClassName="gap-3 px-4 pb-4 pt-1" keyboardShouldPersistTaps="handled">
-        <Pressable
-          accessibilityRole={onChangeQuestion ? 'button' : 'none'}
-          accessibilityLabel={onChangeQuestion ? `${questionTitle(question)}. Choose another question` : undefined}
+    <View style={{ flex: 1 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4 }} keyboardShouldPersistTaps="handled">
+        <KCard
           onPress={onChangeQuestion}
-          disabled={!onChangeQuestion}
-          className="gap-1 rounded-2xl border border-outline-variant bg-surface-container-lowest px-3.5 py-3"
-          style={{ borderLeftWidth: 4, borderLeftColor: colors['primary-container'] }}
+          accessibilityRole={onChangeQuestion ? 'button' : undefined}
+          accessibilityLabel={onChangeQuestion ? `${questionTitle(question)}. Choose another question` : undefined}
+          style={{ gap: 8 }}
         >
-          <View className="flex-row items-center gap-1.5">
-            <Icon name="format_quote" size={16} color={colors.primary} />
-            <Text variant="label-md" weight="900" className="flex-1 text-primary">
-              {questionTitle(question)} · {marksLabel(question.marks)}
-            </Text>
+          <Row gap={6}>
+            <KPill tone="violet" icon="format_quote" label={`${questionTitle(question)} · ${marksLabel(question.marks)}`} />
+            <View style={{ flex: 1 }} />
             {onChangeQuestion ? (
-              <>
-                <Text variant="label-md" className="text-on-surface-variant">
+              <Row gap={2}>
+                <T k="lbl" color={p.sub}>
                   Change
-                </Text>
-                <Icon name="expand_more" size={18} color={colors['on-surface-variant']} />
-              </>
+                </T>
+                <Ms name="expand_more" size={18} color={p.sub} />
+              </Row>
             ) : null}
-          </View>
-          <Text variant="body-sm" className="text-on-surface" numberOfLines={3}>
-            {[question.text, ...question.parts.map((p) => `(${p.label}) ${p.text}`)].join(' ')}
-          </Text>
-        </Pressable>
-        <View className="flex-row items-center gap-1.5">
-          <Icon name="lock" size={16} color={colors['on-surface-variant']} />
-          <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-            Ollie only sees this question{question.assets.length ? ' (not its diagram)' : ''} and its marks.
-          </Text>
-        </View>
+          </Row>
+          <T w="700" numberOfLines={4}>
+            {[question.text, ...question.parts.map((part) => `(${part.label}) ${part.text}`)].join(' ')}
+          </T>
+        </KCard>
 
-        <View className="flex-row flex-wrap" style={{ marginHorizontal: -4 }}>
+        <Row gap={10}>
+          <Image source={images.tutorAvatar} style={{ width: 32, height: 32, borderRadius: 16 }} contentFit="cover" />
+          <Col f1>
+            <T k="tag" color={p.violetInk}>
+              Work on this question
+            </T>
+            <T k="sm" color={p.sub}>
+              Ollie only sees this question{question.assets.length ? ' (not its diagram)' : ''} and its marks.
+            </T>
+          </Col>
+        </Row>
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 }}>
           {ACTIONS.map((a) => {
             const on = a.id === 'favourite' ? favourite : selected === a.id && (a.id === 'related' || a.id === 'practise' ? true : busy || turns.length > 0);
+            const off = busy && a.id !== 'favourite' && a.id !== 'related';
             return (
-              <View key={a.id} style={{ width: '25%', padding: 4 }}>
-                <Pressable
+              <View key={a.id} style={{ width: '50%', padding: 5 }}>
+                <KCard
+                  tight
+                  sel={on}
+                  onPress={off ? undefined : () => run(a.id)}
                   accessibilityRole="button"
                   accessibilityLabel={a.id === 'favourite' ? (favourite ? 'Remove from favourites' : 'Add to favourites') : a.label}
                   accessibilityState={{ selected: on, disabled: busy && a.id !== 'favourite' }}
-                  disabled={busy && a.id !== 'favourite' && a.id !== 'related'}
-                  onPress={() => run(a.id)}
-                  className="min-h-[72px] items-center justify-center gap-1 rounded-2xl"
-                  style={{ backgroundColor: on ? colors['tertiary-fixed'] : colors['surface-container-lowest'], borderWidth: on ? 2 : 1, borderColor: on ? colors.tertiary : colors['outline-variant'] }}
+                  style={{ gap: 6, opacity: off ? 0.55 : 1 }}
                 >
-                  <Icon name={a.id === 'favourite' && favourite ? 'star_rate' : a.icon} size={22} color={colors.tertiary} />
-                  <Text variant="label-md" weight="900" className="text-center text-on-surface">
-                    {a.id === 'favourite' && favourite ? 'Saved' : a.label}
-                  </Text>
-                </Pressable>
+                  <Ico size="sm" tone={a.tone} icon={a.id === 'favourite' && favourite ? 'star_rate' : a.icon} />
+                  <T w="800">{a.id === 'favourite' && favourite ? 'Saved' : a.label}</T>
+                  <T k="sm" color={p.sub}>
+                    {a.sub}
+                  </T>
+                </KCard>
               </View>
             );
           })}
         </View>
 
         {related !== null ? (
-          <SwapIn className="gap-2">
-            <Text variant="label-md" weight="900" className="tracking-widest text-on-surface-variant">
+          <SwapIn style={{ gap: 8 }}>
+            <T k="tag" color={p.sub}>
               RELATED QUESTIONS FROM OTHER PAPERS
-            </Text>
-            {related === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
+            </T>
+            {related === 'loading' ? <ActivityIndicator color={p.primary} /> : null}
             {related === 'error' ? (
-              <Text variant="body-sm" className="text-error">
+              <T k="sm" color={K.rose}>
                 Related questions could not be loaded. Check your connection.
-              </Text>
+              </T>
             ) : null}
             {Array.isArray(related) && !related.length ? (
-              <Text variant="body-sm" className="text-on-surface-variant">
+              <T k="sm" color={p.sub}>
                 No close match in other scanned papers yet. More appear as more papers are scanned.
-              </Text>
+              </T>
             ) : null}
             {Array.isArray(related)
               ? related.map((h) => (
-                  <Pressable
-                    key={h.question.id}
-                    accessibilityRole="button"
-                    onPress={() => router.push({ pathname: '/smartscan-question', params: { id: String(h.question.id) } })}
-                    className="gap-1 rounded-2xl border border-outline-variant bg-surface-container-lowest p-3"
-                  >
-                    <Text variant="label-md" weight="900" className="text-on-surface-variant">
+                  <KCard key={h.question.id} tight onPress={() => router.push({ pathname: '/smartscan-question', params: { id: String(h.question.id) } })} accessibilityRole="button" style={{ gap: 4 }}>
+                    <T k="lbl" color={p.sub}>
                       {h.paper.year ?? ''} · {h.paper.title} · {questionTitle(h.question)}
-                    </Text>
-                    <Text variant="body-sm" className="text-on-surface" numberOfLines={3}>
+                    </T>
+                    <T k="sm" numberOfLines={3}>
                       {h.question.text}
-                    </Text>
-                  </Pressable>
+                    </T>
+                  </KCard>
                 ))
               : null}
           </SwapIn>
@@ -243,93 +242,77 @@ export function AskPanel({ path, question, paper, initial = null, onChangeQuesti
 
         {turns.map((t, i) =>
           t.role === 'user' ? (
-            <View key={i} className="flex-row justify-end">
-              <View className="max-w-[80%] rounded-[18px] rounded-br-[4px] bg-primary-container px-3.5 py-2.5">
-                <Text variant="body-md" weight="700" style={{ color: '#ffffff' }}>
-                  {t.content}
-                </Text>
-              </View>
-            </View>
+            <Bubble key={i} me style={{ alignSelf: 'flex-end', maxWidth: '80%' }}>
+              {t.content}
+            </Bubble>
           ) : (
-            <SwapIn key={i} className="flex-row items-start gap-2">
-              <Image source={images.tutorAvatar} style={{ width: 36, height: 36, borderRadius: 18 }} contentFit="cover" />
-              <View className="flex-1 gap-2 rounded-[18px] rounded-tl-[4px] border border-outline-variant bg-surface-container-lowest px-3.5 py-3">
-                {t.mode === 'hint' && !t.failed ? (
-                  <View className="flex-row items-center gap-1">
-                    <Icon name="lightbulb" size={16} color={colors.tertiary} />
-                    <Text variant="label-md" weight="900" style={{ color: colors.tertiary }}>
-                      Hint {t.step ?? 1} of 3
-                    </Text>
-                  </View>
-                ) : null}
-                <MathText text={t.content} math={t.content.includes('$')} variant="body-md" color={t.failed ? colors.error : colors['on-surface']} />
+            <SwapIn key={i}>
+              <KCard bg={t.failed ? p.roseBg : p.violetBg} borderColor={t.failed ? K.rose : K.violet} lipColor={t.failed ? K.rose : K.violet} style={{ gap: 10 }}>
+                <Row gap={8}>
+                  <Image source={images.tutorAvatar} style={{ width: 32, height: 32, borderRadius: 16 }} contentFit="cover" />
+                  <T k="tag" color={t.failed ? p.roseInk : p.violetInk} style={{ flex: 1 }}>
+                    {t.mode === 'hint' && !t.failed ? 'Ollie’s hint' : 'Ollie'}
+                  </T>
+                  {t.mode === 'hint' && !t.failed ? <KPill tone="gold" label={`Hint ${t.step ?? 1} of 3`} /> : null}
+                </Row>
+                <MathText text={t.content} math={t.content.includes('$')} variant="body-md" color={t.failed ? p.roseInk : p.text} />
                 {t === lastHint && i === turns.length - 1 ? (
-                  <View className="flex-row gap-2">
-                    {(t.step ?? 1) < 3 ? (
-                      <Pressable accessibilityRole="button" onPress={() => void ask('hint', { step: (t.step ?? 1) + 1 })} className="h-11 flex-1 items-center justify-center rounded-xl bg-surface-container">
-                        <Text variant="label-md" weight="900" className="text-primary">
-                          Next hint
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                    <Pressable accessibilityRole="button" onPress={() => void ask('solve')} className="h-11 flex-1 items-center justify-center rounded-xl bg-surface-container">
-                      <Text variant="label-md" weight="900" className="text-primary">
-                        Show the answer
-                      </Text>
-                    </Pressable>
-                  </View>
+                  <Row gap={8}>
+                    {(t.step ?? 1) < 3 ? <Btn sm flex tone="soft" label="Next hint" onPress={() => void ask('hint', { step: (t.step ?? 1) + 1 })} /> : null}
+                    <Btn sm flex tone="soft" label="Show the answer" onPress={() => void ask('solve')} />
+                  </Row>
                 ) : null}
                 {!t.failed ? (
-                  <Text variant="body-sm" className="text-on-surface-variant">
+                  <T k="sm" color={p.sub}>
                     AI help can be wrong. The marking scheme is the final word.
-                  </Text>
+                  </T>
                 ) : null}
-              </View>
+              </KCard>
             </SwapIn>
           ),
         )}
         {busy ? (
-          <View className="flex-row items-center gap-2" accessibilityLiveRegion="polite">
-            <AnimatedOllie move="answering" height={52} />
-            <Text variant="body-sm" className="text-on-surface-variant">
-              Ollie is working on it…
-            </Text>
+          <View accessibilityLiveRegion="polite">
+            <KCard tight>
+              <Row gap={10}>
+                <AnimatedOllie move="answering" height={40} />
+                <T w="800" color={p.violetInk} style={{ flex: 1 }}>
+                  Ollie is working on it…
+                </T>
+              </Row>
+            </KCard>
           </View>
         ) : null}
       </ScrollView>
 
-      <View className="border-t border-surface-container-high bg-surface px-4 pb-3 pt-2">
+      <View style={{ borderTopWidth: 1.5, borderTopColor: p.line, backgroundColor: p.bg, paddingHorizontal: 16, paddingBottom: 12, paddingTop: 8, gap: 6 }}>
         {practising ? (
-          <Text variant="label-md" weight="800" className="mb-1.5 text-tertiary">
+          <T k="lbl" color={p.violetInk}>
             Write your answer. Ollie marks it against the question.
-          </Text>
+          </T>
         ) : null}
-        <View className="flex-row items-end gap-2 rounded-[18px] border border-outline-variant bg-surface-container-lowest py-1.5 pl-3.5 pr-1.5">
-          <TextInput
-            maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+        <Row gap={8} style={{ alignItems: 'flex-end' }}>
+          <Field
             value={draft}
             onChangeText={(v) => setDraft(v.slice(0, 3000))}
             placeholder={practising ? 'Your answer' : 'Ask about this question'}
-            placeholderTextColor={colors.outline}
             multiline={practising}
             onSubmitEditing={practising ? undefined : send}
             returnKeyType={practising ? 'default' : 'send'}
-            className="flex-1 text-on-surface"
-            style={{ fontSize: 15, minHeight: 44, maxHeight: 160, paddingTop: 12, paddingBottom: 10 }}
+            style={{ flex: 1, minHeight: 48, maxHeight: 160 }}
             accessibilityLabel={practising ? 'Your answer' : 'Ask about this question'}
           />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={practising ? 'Send my answer' : 'Send'}
-            accessibilityState={{ disabled: !draft.trim() || busy }}
-            disabled={!draft.trim() || busy}
+            accessibilityState={{ disabled: !canSend }}
+            disabled={!canSend}
             onPress={send}
-            className="h-11 w-11 items-center justify-center rounded-xl"
-            style={{ backgroundColor: draft.trim() && !busy ? colors['primary-container'] : colors['surface-container-high'] }}
+            style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: canSend ? K.violet : p.track, boxShadow: canSend ? '0 3px 0 0 #5b32c9' : undefined }}
           >
-            <Icon name="arrow_upward" size={22} color={draft.trim() && !busy ? '#ffffff' : colors.outline} />
+            <Ms name="send" fill color={canSend ? '#ffffff' : p.mute} />
           </Pressable>
-        </View>
+        </Row>
       </View>
     </View>
   );

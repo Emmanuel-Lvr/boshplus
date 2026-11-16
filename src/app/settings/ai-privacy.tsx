@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { ActionRow, Group, NavRow, SettingsPage, ToggleRow } from '@/components/settings/SettingsParts';
+import { ActionRow, Group, NavRow, SettingsHero, SettingsPage, ToggleRow } from '@/components/settings/SettingsParts';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { useScanStore } from '@/store/scan';
@@ -32,13 +32,16 @@ export default function AiPrivacySettings() {
     ]);
 
   return (
-    <SettingsPage title={t('settings.sectionAi')}>
+    <SettingsPage title={t('settings.sectionAi')} crumb={t('settings.crumb')}>
+      <SettingsHero tone="teal" icon="shield" title={t('settings.controlTitle')} body={t('settings.controlBody')} />
       <Group label={t('settings.aiGroup')} note={t('settings.aiNote')}>
         <ToggleRow icon="auto_awesome" tone="tertiary" title={t('settings.ai')} help={t('settings.aiHelp')} value={aiConsent} onChange={setAiConsent} />
-        <ToggleRow icon="insights" tone="neutral" title={t('settings.analytics')} help={t('settings.analyticsHelp')} value={analytics} onChange={setAnalytics} />
       </Group>
       <Group label={t('settings.dataGroup')} index={1}>
+        <ToggleRow icon="bar_chart" tone="primary" title={t('settings.analytics')} help={t('settings.analyticsHelp')} value={analytics} onChange={setAnalytics} />
         <ActionRow icon="delete" title={t('settings.clear')} danger onPress={clearAiData} />
+      </Group>
+      <Group label={t('settings.rulesGroup')} index={2}>
         <NavRow icon="policy" tone="neutral" title={t('settings.privacyPolicy')} onPress={() => router.push('/privacy')} />
       </Group>
     </SettingsPage>

@@ -79,6 +79,52 @@ export function buildPath(course: Course, unitId: string, doneIds: string[], sco
   return items;
 }
 
+/**
+ * One step of the Learn tab's quest path, in the order it is walked. `number` is the lesson's place in the whole course.
+ * The chest sits right after the lesson the student is up to and stands for that lesson's own XP: it is not an extra reward.
+ */
+export type QuestStep =
+  | { kind: 'done'; lessonId: string; number: number; title: string; xp: number }
+  | { kind: 'now'; lessonId: string; number: number; title: string; xp: number; minutes: number; questions: number }
+  | { kind: 'chest'; number: number; xp: number }
+  | { kind: 'locked'; lessonId: string; number: number; title: string; message: string }
+  | { kind: 'test'; unitId: string; unitNumber: number; unitTitle: string; lessons: number; questions: number; state: 'locked' | 'open' | 'passed'; message: string };
+
+/** The quest path for one unit, or for the whole course when `unitId` is "all". Mirrors `buildPath`, one unit test per unit shown. */
+export function questSteps(course: Course, unitId: string, doneIds: string[], scores: Record<string, Score>): QuestStep[] {
+  const states = lessonStates(course, doneIds);
+  const lessons = courseLessons(course);
+  const steps: QuestStep[] = [];
+  for (const [ui, unit] of course.units.entries()) {
+    if (unitId !== 'all' && unitId !== unit.id) continue;
+    for (const lesson of unit.lessons) {
+      const position = lessons.findIndex((l) => l.id === lesson.id);
+      const number = position + 1;
+      const state = states[lesson.id];
+      if (state === 'done') steps.push({ kind: 'done', lessonId: lesson.id, number, title: lesson.title, xp: lesson.xp });
+      else if (state === 'current') {
+        steps.push({ kind: 'now', lessonId: lesson.id, number, title: lesson.title, xp: lesson.xp, minutes: lesson.minutes, questions: lesson.questions.length });
+        steps.push({ kind: 'chest', number, xp: lesson.xp });
+      } else {
+        const prev = position > 0 ? lessons[position - 1] : undefined;
+        steps.push({ kind: 'locked', lessonId: lesson.id, number, title: lesson.title, message: prev ? `Finish "${prev.title}" first to unlock this lesson.` : 'Locked' });
+      }
+    }
+    const complete = unitComplete(unit, doneIds);
+    steps.push({
+      kind: 'test',
+      unitId: unit.id,
+      unitNumber: ui + 1,
+      unitTitle: unit.title,
+      lessons: unit.lessons.length,
+      questions: unitTestQuestions(unit).length,
+      state: scores[unitScoreKey(unit.id)] ? 'passed' : complete ? 'open' : 'locked',
+      message: `Finish all ${unit.lessons.length} lessons in ${unit.title} to unlock the unit test.`,
+    });
+  }
+  return steps;
+}
+
 /** The unit the student is currently working through. */
 export function currentUnitId(course: Course, doneIds: string[]): string {
   const lesson = currentLesson(course, doneIds);

@@ -7,6 +7,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const read = (f) => readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8');
 const MIGRATION = read('0009_notifications.sql');
+const MILESTONES = read('0026_inbox_milestones.sql');
 let db;
 const call = async (sql, params = []) => (await db.query(sql, params)).rows[0].r;
 const ADA = 'user_ada1', BEN = 'user_ben2', CY = 'user_cy003';
@@ -28,6 +29,8 @@ before(async () => {
   await db.exec(read('0001_user_data.sql'));
   await db.exec(read('0002_community.sql'));
   await db.exec(MIGRATION);
+  await db.exec(read('0003_league.sql'));
+  await db.exec(MILESTONES);
 });
 after(async () => {
   await db.close();
@@ -230,5 +233,46 @@ describe('announcements', () => {
 
   it('need a title', async () => {
     await assert.rejects(db.query(`select public.notif_announce('  ', 'x')`));
+  });
+});
+
+describe('the student\'s own milestones (0026)', () => {
+  const milestone = (user, kind, subject, body = '') => call('select public.notif_milestone($1,$2,$3,$4) as r', [user, kind, subject, body]);
+
+  it('can be run twice without error', async () => {
+    await db.exec(MILESTONES);
+  });
+
+  it('puts a known badge in the inbox once, and ignores anything else', async () => {
+    assert.equal(await milestone(ADA, 'badge', 'streak7'), true);
+    assert.equal(await milestone(ADA, 'badge', 'streak7'), false);
+    assert.equal(await milestone(ADA, 'badge', 'made-up'), false);
+    assert.equal(await milestone(ADA, 'announcement', 'Free stuff'), false);
+    const { items } = await list(ADA);
+    assert.deepEqual(items.map((n) => [n.kind, n.subject, n.body]), [['badge', 'streak7', '']]);
+  });
+
+  it('puts a weekly goal in the inbox once a week', async () => {
+    assert.equal(await milestone(ADA, 'goal', '2026-11-09', '200/180'), true);
+    assert.equal(await milestone(ADA, 'goal', '2026-11-09', '240/180'), false);
+    assert.equal(await milestone(ADA, 'goal', '2026-11-16', 'lots'), false);
+    assert.equal((await list(ADA)).items.length, 1);
+  });
+
+  it('gives last week\'s league rank from the league itself, only to students who joined and were ranked', async () => {
+    const join = async (user, name, xp, joined = true) => {
+      await db.query(`insert into public.user_data (user_id, key, data) values ($1, 'profile', $2)`, [user, { name, academic: { path: 'GCE_AL' } }]);
+      await db.query(`insert into public.user_data (user_id, key, data) values ($1, 'settings', $2)`, [user, { leagueJoined: joined }]);
+      await db.query(`insert into public.user_data (user_id, key, data) values ($1, 'progress', $2)`, [user, { totalXp: xp, daily: { '2026-11-10': { xp } } }]);
+    };
+    await join(ADA, 'Ada', 120);
+    await join(BEN, 'Ben', 300);
+    await join(CY, 'Cy', 500, false);
+    const week = (user) => call('select public.notif_league_week($1,$2,$3,$4,$5) as r', [user, 'GCE_AL', '2026-11-09', '2026-11-15', 46]);
+    assert.equal(await week(ADA), true);
+    assert.equal(await week(ADA), false, 'once a week');
+    assert.equal(await week(CY), false, 'did not join');
+    const [item] = (await list(ADA)).items;
+    assert.deepEqual([item.kind, item.subject, item.body], ['league', '46', '2/2']);
   });
 });
