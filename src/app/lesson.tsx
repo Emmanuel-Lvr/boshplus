@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { images } from '@/assets';
 import { Btn, Chip, Col, Foot, Hdr, KCard, KPill, Ms, Row, Rise, Segs, T, kp, type SegState } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
+import { LessonDownload } from '@/components/lesson/LessonDownload';
 import { Block } from '@/components/lesson/LessonBlocks';
 import { VideoCard } from '@/components/lesson/VideoCard';
 import { PopIn } from '@/components/ui/motion';
@@ -13,6 +14,7 @@ import { videosFor } from '@/content/videos';
 import { findLesson } from '@/content';
 import { lessonHelpPrompt } from '@/data/tutor-handoff';
 import { useListen } from '@/hooks/use-listen';
+import { useDownloadsStore } from '@/lessons/downloads';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
@@ -33,6 +35,12 @@ export default function LessonScreen() {
   const language = useSettingsStore((st) => st.language);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const path = useAcademicPath();
+  // A lesson approved after the app was built redraws this screen when its text arrives; opening it clears its NEW tag.
+  useDownloadsStore((st) => st.version);
+  const markSeen = useDownloadsStore((st) => st.markSeen);
+  useEffect(() => {
+    if (id?.startsWith('gen-')) markSeen([id]);
+  }, [id, markSeen]);
   // A lesson id from another academic path is simply not found.
   const ref = findLesson(path, id);
   // Reads the lesson aloud with the student's chosen voice, and stops by itself when the screen is left.
@@ -47,6 +55,8 @@ export default function LessonScreen() {
 
   // Opened without a valid lesson (for example a stale link): go to the path.
   if (!ref) return <Redirect href="/(tabs)/learn" />;
+  // Its text is not on the phone yet: fetch it (or explain that one connection is needed).
+  if (ref.lesson.remote) return <LessonDownload id={ref.lesson.id} title={ref.lesson.title} crumb={`${ref.course.subject} · ${ref.unit.title}`} />;
   const { lesson, unit, numberInUnit } = ref;
   const inUnit = unit.lessons.length;
   // The lessons before this one, plus this one once it is finished: a lesson just opened is not shown as done.

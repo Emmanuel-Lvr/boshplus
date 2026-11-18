@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 
-import { Bar, Col, Ico, RowI, Row, T, kp, type Tone } from '@/components/kit';
+import { SubjectTile } from '@/components/exam-centre/SubjectTile';
+import { Bar, Col, RowI, Row, T, kp, type Tone } from '@/components/kit';
 import type { MasteryRow } from '@/data/profile';
 import { useT } from '@/i18n';
 
@@ -16,7 +17,7 @@ export function MasteryRowView({ row: m, index = 0, last }: { row: MasteryRow; i
   const router = useRouter();
   return (
     <RowI last={last} onPress={() => router.navigate('/learn')} accessibilityLabel={t('pf.masteryA11y', { name: m.name, pct: m.pct, detail: `${m.badge}. ${m.quiz}. ${m.detailLeft}: ${m.detailRight}` })}>
-      <Ico size="md" tone={TONES[index % TONES.length]} icon="menu_book" iconFill={false} />
+      <SubjectTile subjectId={m.subjectId ?? ''} tone={TONES[index % TONES.length]} fallback="menu_book" />
       <Col gap={6} f1>
         <Row between gap={8}>
           <T w="800" numberOfLines={2} style={{ flex: 1 }}>

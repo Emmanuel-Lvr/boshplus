@@ -28,12 +28,12 @@ export default function StudySettings() {
         </View>
       </SettingsHero>
       <Group label={t('settings.studyGroup')} note={t('settings.studyNote')}>
-        <ToggleRow icon="lightbulb" tone="tertiary" title={t('settings.tutorHints')} help={t('settings.tutorHintsHelp')} value={tutorMode === 'guided'} onChange={(on) => setTutorMode(on ? 'guided' : 'direct')} />
-        <ToggleRow icon="chat_bubble" tone="primary" title={t('settings.ollieTips')} help={t('settings.ollieTipsHelp')} value={ollieTips} onChange={setOllieTips} />
+        <ToggleRow icon="lightbulb" art="ui-hint" tone="tertiary" title={t('settings.tutorHints')} help={t('settings.tutorHintsHelp')} value={tutorMode === 'guided'} onChange={(on) => setTutorMode(on ? 'guided' : 'direct')} />
+        <ToggleRow icon="chat_bubble" art="icon-explain" tone="primary" title={t('settings.ollieTips')} help={t('settings.ollieTipsHelp')} value={ollieTips} onChange={setOllieTips} />
       </Group>
       {EXAM_CENTRE_ROLLOUT === 'beta' ? (
         <Group label={t('settings.previewGroup')} note={t('settings.previewNote')} index={1}>
-          <ToggleRow icon="school" tone="secondary" title={t('settings.examCentre')} help={t('settings.examCentreHelp')} value={examCentreBeta} onChange={setExamCentreBeta} />
+          <ToggleRow icon="school" art="plan-exam" tone="secondary" title={t('settings.examCentre')} help={t('settings.examCentreHelp')} value={examCentreBeta} onChange={setExamCentreBeta} />
         </Group>
       ) : null}
       <KCard tight onPress={() => router.push('/academic-profile')} accessibilityRole="button" accessibilityLabel={`${t('settings.goalCard')}. ${t('settings.goalCardBody')}`}>

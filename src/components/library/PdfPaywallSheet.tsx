@@ -6,6 +6,7 @@ import { MascotImage } from '@/components/ollie/MascotImage';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT } from '@/i18n';
 import { colors } from '@/theme';
 
@@ -13,6 +14,7 @@ const BENEFITS = ['pdf.b1', 'pdf.b2', 'pdf.b3'] as const;
 
 /** Bottom sheet shown when a free student taps a locked PDF button. */
 export function PdfPaywallSheet({ visible, onClose, onUpgrade }: { visible: boolean; onClose: () => void; onUpgrade: () => void }) {
+  useSheetSound(visible, 'content.locked');
   const insets = useSafeAreaInsets();
   const t = useT();
 

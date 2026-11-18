@@ -14,6 +14,7 @@ import { Btn, Foot, IconBtn, K, Ms, Row, Seg, T, kp } from '@/components/kit';
 import { EmptyState } from '@/components/studytools/parts';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { haptic } from '@/lib/haptics';
+import { playEvent } from '@/lib/sounds';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { normalizeTyped, symbolKeys } from '@/studytools/code/edit';
 import { prepareCpp } from '@/studytools/code/cppCheck';
@@ -277,6 +278,7 @@ function Editor({ program }: { program: Program }) {
     } else if (id === 'copy') {
       await Clipboard.setStringAsync(isWeb ? allFilesText() : code);
       haptic.success();
+      playEvent('clipboard.copy');
     } else if (id === 'share') await Share.share({ message: isWeb ? allFilesText() : code, title: program.name }).catch(() => {});
     else if (id === 'delete') {
       Alert.alert('Delete this program?', 'It will be removed from this phone.', [

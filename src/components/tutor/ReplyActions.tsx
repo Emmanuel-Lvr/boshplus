@@ -8,6 +8,7 @@ import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { haptic } from '@/lib/haptics';
 import { plainMaths } from '@/lib/maths-text';
+import { playEvent } from '@/lib/sounds';
 import { speak, stopSpeaking, type PhoneVoice, type SpeakState } from '@/lib/speech';
 import { voiceHowKey } from '@/lib/voice-help';
 import { useSettingsStore } from '@/store/settings';
@@ -79,6 +80,7 @@ export function ReplyActions({ text, extra }: { text: string; extra?: ReactNode 
           onPress={() => {
             haptic.tap();
             void Clipboard.setStringAsync(plainMaths(text));
+            playEvent('clipboard.copy');
             setCopied(true);
           }}
         />

@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { subjectArt } from '@/academic/subject-art';
 import { Bar, Col, Ico, KCard, KPill, Ms, Row, RowI, T, kp } from '@/components/kit';
 import { useT } from '@/i18n';
 import { bandFor, splitTitle, type TopicRecord } from '@/lib/topic-practice';
@@ -51,14 +53,14 @@ export function TopicRow({ title, hint, record, last, onPress }: { title: string
 }
 
 /** A topic to carry on with (or a topic the student typed): a card with an icon, the name, what it covers and the last score. */
-export function TopicCard({ title, hint, record, icon = 'play_arrow', onPress }: { title: string; hint?: string; record?: TopicRecord; icon?: string; onPress: () => void }) {
+export function TopicCard({ title, hint, record, icon = 'play_arrow', subjectId, onPress }: { title: string; hint?: string; record?: TopicRecord; icon?: string; /** Shows the subject's picture instead of the icon. */ subjectId?: string; onPress: () => void }) {
   const t = useT();
   const p = kp();
   const { area, name } = splitTitle(title);
   return (
     <KCard sel onPress={onPress} accessibilityLabel={record ? `${title}. ${t('practice.best', { score: `${record.best}/${record.total}` })}` : title}>
       <Row gap={12}>
-        <Ico fill="blue" icon={icon} iconFill={false} />
+        {subjectId && subjectArt(subjectId) ? <Image source={subjectArt(subjectId)} contentFit="contain" style={{ width: 44, height: 44 }} accessible={false} /> : <Ico fill="blue" icon={icon} iconFill={false} />}
         <Col f1>
           <T w="800" numberOfLines={2}>
             {name}

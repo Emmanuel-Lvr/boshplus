@@ -7,6 +7,7 @@ import { ArtIcon } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useSheetSound } from '@/hooks/use-sound';
 import { smartScanApi, SmartScanError } from '@/smartscan/api';
 import { colors } from '@/theme';
 
@@ -18,6 +19,7 @@ const REASONS = [
 
 /** "Something wrong? Tell us": the question goes to the top of our team's review list. */
 export function ReportSheet({ path, questionId, visible, onClose, preset }: { path: AcademicPath; questionId: number; visible: boolean; onClose: () => void; preset?: (typeof REASONS)[number]['id'] }) {
+  useSheetSound(visible);
   const [reason, setReason] = useState<(typeof REASONS)[number]['id'] | null>(preset ?? null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | string>('idle');
   const close = () => {

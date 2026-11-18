@@ -29,7 +29,8 @@ import { useProgress } from '@/store/user';
 
 import { ExamCatalogue } from './ExamCatalogue';
 import { GuideNote, ReadinessCard, ReadinessSummary, RecentExams, ScoresChart, WeekChart } from './ProgressParts';
-import { ArtIcon } from '@/components/ui/ArtIcon';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
 
 /**
  * The Exam Centre: the Papers tab when its switch is on (src/exam-centre/flag.ts); boards "Exam Centre", "Papers" and "Exam
@@ -152,7 +153,7 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
             <Row gap={12}>
               <View>
                 <Pulse size={44} color="rgba(124,77,255,0.35)" spread={10} style={{ position: 'absolute' }} />
-                <Ico tone="violet" round icon="auto_awesome" />
+                <ArtIcon name="exam-ai-write" size={44} />
               </View>
               <Col gap={6} f1>
                 <T w="800">{t('exams.writingTile')}</T>
@@ -172,10 +173,10 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
           {t('ec.challenge')}
         </T>
         <Grid cols={2}>
-          <Challenge icon="auto_awesome" tone="violet" title={t('exams.createExam')} body={t('exams.createExamBody')} pill={t('ec.madeForYou')} violet onPress={() => router.push('/exam-create')} />
-          <Challenge icon="edit_note" tone="blue" title={t('exams.tilePractice')} body={t('exams.tilePracticeBody')} onPress={() => router.setParams({ section: 'exams', source: 'ai' })} />
-          <Challenge icon="picture_as_pdf" tone="rose" title={t('papers.originalsTitle')} body={t('papers.originalsBody', { short })} onPress={() => router.setParams({ section: 'exams', source: 'official' })} />
-          {path === 'HND' ? <Challenge icon="history_edu" tone="teal" title={t('papers.typedTitle')} body={t('papers.typedBody')} onPress={() => router.setParams({ section: 'exams', source: 'typed' })} /> : null}
+          <Challenge icon="auto_awesome" art="exam-ai-write" tone="violet" title={t('exams.createExam')} body={t('exams.createExamBody')} pill={t('ec.madeForYou')} violet onPress={() => router.push('/exam-create')} />
+          <Challenge icon="edit_note" art="exam-practice" tone="blue" title={t('exams.tilePractice')} body={t('exams.tilePracticeBody')} onPress={() => router.setParams({ section: 'exams', source: 'ai' })} />
+          <Challenge icon="picture_as_pdf" art="premium-papers" tone="rose" title={t('papers.originalsTitle')} body={t('papers.originalsBody', { short })} onPress={() => router.setParams({ section: 'exams', source: 'official' })} />
+          {path === 'HND' ? <Challenge icon="history_edu" art="plan-paper" tone="teal" title={t('papers.typedTitle')} body={t('papers.typedBody')} onPress={() => router.setParams({ section: 'exams', source: 'typed' })} /> : null}
         </Grid>
       </Col>
 
@@ -197,11 +198,11 @@ function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
   );
 }
 
-function Challenge({ icon, tone, title, body, pill, violet, onPress }: { icon: string; tone: Tone; title: string; body: string; pill?: string; violet?: boolean; onPress: () => void }) {
+function Challenge({ icon, art, tone, title, body, pill, violet, onPress }: { icon: string; /** A picture, shown instead of the icon. */ art?: ArtName; tone: Tone; title: string; body: string; pill?: string; violet?: boolean; onPress: () => void }) {
   const p = kp();
   return (
     <KCard tight onPress={onPress} accessibilityLabel={`${title}. ${body}`} borderColor={violet ? K.violet : undefined} lipColor={violet ? K.violet : undefined} style={{ gap: 8, minHeight: 150 }}>
-      <Ico tone={tone} icon={icon} iconFill={!!violet} />
+      {art ? <ArtIcon name={art} size={48} /> : <Ico tone={tone} icon={icon} iconFill={!!violet} />}
       <T w="800">{title}</T>
       <T k="sm" color={p.sub}>
         {body}
@@ -227,7 +228,7 @@ function ProgressPart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
       <Grid cols={3}>
         <Stat index={0} icon="local_fire_department" color={K.orange} value={String(progress.streak)} label={t('exams.statStreak')} />
         <Stat index={1} icon="bolt" color={K.xp} value={progress.totalXp.toLocaleString('en-US')} label={t('exams.statXp')} />
-        <Stat index={2} icon="task_alt" color={K.mint} value={String(r.recent.length)} label={t('progress.statExams')} />
+        <Stat index={2} icon="check_circle" color={K.mint} value={String(r.recent.length)} label={t('progress.statExams')} />
       </Grid>
 
       {r.list.length ? (
@@ -270,7 +271,7 @@ function Stat({ index, icon, color, value, label }: { index: number; icon: strin
   return (
     <Rise delay={index * 50}>
       <KCard tight style={{ alignItems: 'center', gap: 4 }}>
-        <Icon name={icon} size={28} color={color} fill />
+        {gamePicture(icon) ? <GameIcon name={icon} size={28} /> : <Icon name={icon} size={28} color={color} fill />}
         <T k="num" numberOfLines={1}>
           {value}
         </T>

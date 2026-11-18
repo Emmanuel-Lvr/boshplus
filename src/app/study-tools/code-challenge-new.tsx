@@ -7,6 +7,7 @@ import { images } from '@/assets';
 import { useCodeRunner } from '@/components/code/useCodeRunner';
 import { Bob, Btn, Chip, Col, Foot, Ico, K, KCard, KPill, Ms, Row, T, kp, type Tone } from '@/components/kit';
 import { ToolScreen } from '@/components/studytools/parts';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
 import { fetchChallenge } from '@/lib/challenge';
@@ -29,6 +30,7 @@ export default function NewChallengeScreen() {
   const topic = topics.find((t) => t.id === topicId) ?? topics[0];
 
   const p = kp();
+  const LEVEL_ART = { 1: 'level-easy', 2: 'level-medium', 3: 'level-boss' } as const satisfies Record<ChallengeLevel, ArtName>;
   const LEVELS: { level: ChallengeLevel; icon: string; tone: Tone; body: string }[] = [
     { level: 1, icon: 'eco', tone: 'mint', body: 'One idea at a time' },
     { level: 2, icon: 'construction', tone: 'blue', body: 'Two ideas working together' },
@@ -105,7 +107,7 @@ export default function NewChallengeScreen() {
             {LEVELS.map((o) => (
               <KCard key={o.level} tight sel={o.level === level} onPress={() => setLevel(o.level)} accessibilityRole="radio" accessibilityState={{ checked: o.level === level }} accessibilityLabel={`Level ${o.level}, ${LEVEL_NAME[o.level]}. ${o.body}`}>
                 <Row gap={12}>
-                  <Ico icon={o.icon} tone={o.tone} />
+                  <ArtIcon name={LEVEL_ART[o.level]} size={48} />
                   <Col f1>
                     <T k="b" w="800">
                       {o.level} · {LEVEL_NAME[o.level]}

@@ -5,15 +5,17 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
-import { Bob, Btn, Col, Foot, Grid, IconBtn, Ico, K, KCard, KPill, LinkBtn, Ms, Row, T, kp, tint, type Tone } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { GameIcon } from '@/components/ui/GameIcon';
+import { Bob, Btn, Col, Foot, Grid, IconBtn, K, KCard, KPill, LinkBtn, Row, T, kp, tint, type Tone } from '@/components/kit';
 import { JOURNEY_ROUTE, resumeRoutes } from '@/data/onboarding';
 import { useOnboardingStore } from '@/store/onboarding';
 import { useSessionStore } from '@/store/session';
 
-const BENEFITS: { icon: string; label: string; tone: Tone }[] = [
-  { icon: 'target', label: 'Smart Goals', tone: 'blue' },
-  { icon: 'school', label: 'Curated Prep', tone: 'gold' },
-  { icon: 'insights', label: 'XP Streaks', tone: 'violet' },
+const BENEFITS: { icon: string; art: ArtName | 'streak'; label: string; tone: Tone }[] = [
+  { icon: 'target', art: 'icon-syllabus', label: 'Smart Goals', tone: 'blue' },
+  { icon: 'school', art: 'path-gce', label: 'Curated Prep', tone: 'gold' },
+  { icon: 'insights', art: 'streak', label: 'XP Streaks', tone: 'violet' },
 ];
 
 /** Onboarding 01 "Let's build your learning journey": the intro to the personalisation flow. */
@@ -83,7 +85,7 @@ export default function JourneyIntroScreen() {
             const c = tint(b.tone);
             return (
               <View key={b.label} style={{ alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 16, backgroundColor: c.bg }}>
-                <Ms name={b.icon} fill color={c.fg} />
+                {b.art === 'streak' ? <GameIcon name="local_fire_department" size={34} /> : <ArtIcon name={b.art} size={40} />}
                 <T k="lbl" center color={c.fg}>
                   {b.label}
                 </T>
@@ -94,7 +96,7 @@ export default function JourneyIntroScreen() {
 
         <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800">
           <Row gap={12}>
-            <Ico round icon="bolt" fill="gold" />
+            <GameIcon name="bolt" size={36} />
             <Col f1>
               <T k="tag" color={p.goldInk}>
                 Your first quest

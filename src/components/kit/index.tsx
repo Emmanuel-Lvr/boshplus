@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Icon } from '@/components/ui/Icon';
+import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
 import { haptic } from '@/lib/haptics';
+import { playEvent } from '@/lib/sounds';
 import { fontFamilyForWeight, type FontWeight } from '@/theme';
 
 import { fill as fillOf, K, kp, tint as tintOf, type Fill, type Tone } from './palette';
@@ -358,7 +360,7 @@ export function Fab({ label, icon, iconSize = 22, onPress, style, accessibilityL
 /* ---------- chips, pills, tiles ---------- */
 
 /** A 44 px filter chip. `on` tints it and gives it a blue border and lip. */
-export function Chip({ label, on, icon, iconFill, onPress, style, accessibilityLabel }: { label: string; on?: boolean; icon?: string; iconFill?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>; accessibilityLabel?: string }) {
+export function Chip({ label, on, icon, art, iconFill, onPress, style, accessibilityLabel }: { label: string; on?: boolean; icon?: string; /** A picture (a subject's, say), shown instead of the icon. */ art?: ImageSource | number; iconFill?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>; accessibilityLabel?: string }) {
   const p = kp();
   const edge = on ? K.blue : p.line;
   const fg = on ? p.onTint : p.text;
@@ -369,13 +371,14 @@ export function Chip({ label, on, icon, iconFill, onPress, style, accessibilityL
       accessibilityState={{ selected: !!on }}
       onPress={() => {
         haptic.select();
+        playEvent(on ? 'chip.off' : 'chip.on');
         onPress?.();
       }}
       style={[{ marginBottom: 3 }, style]}
     >
       {({ pressed }) => (
         <View style={[{ height: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: edge, backgroundColor: on ? p.tint : p.card, flexDirection: 'row', alignItems: 'center', gap: 6 }, pressed ? { transform: [{ translateY: 3 }] } : { boxShadow: `0 3px 0 0 ${edge}` }]}>
-          {icon ? <Icon name={icon} size={18} color={fg} fill={iconFill} /> : null}
+          {art ? <Image source={art} contentFit="contain" style={{ width: 26, height: 26, marginVertical: -4 }} accessible={false} /> : icon ? gamePicture(icon) ? <GameIcon name={icon} size={20} /> : <Icon name={icon} size={18} color={fg} fill={iconFill} /> : null}
           <T k="b" w="800" size={14} lh={18} color={fg} numberOfLines={1}>
             {label}
           </T>
@@ -387,6 +390,8 @@ export function Chip({ label, on, icon, iconFill, onPress, style, accessibilityL
 
 export interface KPillProps {
   label?: string;
+  /** A picture (a subject's, say), shown instead of the icon. */
+  art?: ImageSource | number;
   tone?: Tone;
   fill?: Fill;
   /** The gold XP pill. */
@@ -406,12 +411,12 @@ export interface KPillProps {
 }
 
 /** A small status pill: 28 px tall, 12/800. */
-export function KPill({ label, tone, fill, xp, lg, upper, icon, iconFill = true, bg, fg, style, accessibilityLabel, children }: KPillProps) {
+export function KPill({ label, tone, fill, xp, lg, upper, icon, art, iconFill = true, bg, fg, style, accessibilityLabel, children }: KPillProps) {
   const c = xp ? { bg: K.xp, fg: K.onXp } : fill ? fillOf(fill) : tone ? tintOf(tone) : { bg: bg ?? kp().track, fg: fg ?? kp().sub };
   const ink = fg ?? c.fg;
   return (
     <View accessible={!!accessibilityLabel || undefined} accessibilityLabel={accessibilityLabel} style={[{ height: lg ? 36 : 28, paddingHorizontal: lg ? 12 : 10, borderRadius: 999, backgroundColor: bg ?? c.bg, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', flexShrink: 0 }, style]}>
-      {icon ? <Icon name={icon} size={lg ? 18 : 14} color={ink} fill={iconFill} /> : null}
+      {art ? <Image source={art} contentFit="contain" style={{ width: lg ? 22 : 18, height: lg ? 22 : 18 }} accessible={false} /> : icon ? gamePicture(icon) ? <GameIcon name={icon} size={lg ? 20 : 16} /> : <Icon name={icon} size={lg ? 18 : 14} color={ink} fill={iconFill} /> : null}
       {label !== undefined ? (
         <T k="lbl" size={lg ? 14 : 12} lh={lg ? 18 : 16} color={ink} numberOfLines={1} style={upper ? { textTransform: 'uppercase' } : undefined}>
           {label}
@@ -496,7 +501,16 @@ export function Hdr({ title, onBack, backIcon = 'arrow_back', backLabel = 'Back'
   return (
     <View style={[{ paddingTop: inset ? insets.top : 0 }, style]}>
       <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 }}>
-        {onBack ? <IconBtn icon={backIcon} label={backLabel} onPress={onBack} /> : null}
+        {onBack ? (
+          <IconBtn
+            icon={backIcon}
+            label={backLabel}
+            onPress={() => {
+              playEvent(backIcon === 'close' ? 'sheet.close' : 'nav.back');
+              onBack();
+            }}
+          />
+        ) : null}
         {title !== undefined ? (
           <T k="h3" accessibilityRole="header" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
             {title}
@@ -530,6 +544,7 @@ export function Seg<K extends string>({ items, value, onChange, height = 40, fon
             onPress={() => {
               if (on) return;
               haptic.select();
+              playEvent('segment.change');
               onChange(it.key);
             }}
             style={[{ flex: 1, height, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, on ? { backgroundColor: p.card, boxShadow: `0 2px 0 0 ${p.line}` } : null]}
@@ -630,6 +645,7 @@ export function Toggle({ on, onChange, label, disabled }: { on: boolean; onChang
       hitSlop={6}
       onPress={() => {
         haptic.select();
+        playEvent(on ? 'toggle.off' : 'toggle.on');
         onChange(!on);
       }}
       style={{ width: 52, height: 32, borderRadius: 999, backgroundColor: on ? K.blue : p.field, opacity: disabled ? 0.5 : 1, flexShrink: 0 }}

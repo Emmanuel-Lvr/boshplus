@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { getSubject } from '@/academic';
+import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { StateCard } from '@/components/hnd/HndUi';
 import { Btn, Chip, Col, Foot, Hdr, Ico, K, KCard, Ms, Note, Row, Seg, T, kp } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { Screen } from '@/components/layout/Screen';
 import type { PaperKind } from '@/exams/types';
 import { newPaper } from '@/exams/writer';
@@ -133,6 +135,7 @@ export default function ExamCreateScreen() {
                 <Chip
                   key={s.subjectId}
                   icon={getSubject(s.subjectId)?.icon}
+                  art={subjectArt(s.subjectId)}
                   label={s.name}
                   on={s.subjectId === subjectId}
                   onPress={() => {
@@ -151,8 +154,8 @@ export default function ExamCreateScreen() {
 
         <Section n={subjects.length > 1 ? 2 : 1} title={t('exams.stepType')}>
           <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-            <Choice on={kind === 'mock'} icon="workspace_premium" tone="blue" title={t('exams.kindMock')} body={t('exams.kindMockBody')} onPress={() => setKind('mock')} />
-            <Choice on={kind === 'topics'} icon="target" tone="violet" title={t('exams.kindTopics')} body={t('exams.kindTopicsBody', { n: MAX_TOPICS })} onPress={() => setKind('topics')} />
+            <Choice on={kind === 'mock'} icon="workspace_premium" art="plan-exam" tone="blue" title={t('exams.kindMock')} body={t('exams.kindMockBody')} onPress={() => setKind('mock')} />
+            <Choice on={kind === 'topics'} icon="target" art="icon-syllabus" tone="violet" title={t('exams.kindTopics')} body={t('exams.kindTopicsBody', { n: MAX_TOPICS })} onPress={() => setKind('topics')} />
           </View>
         </Section>
 
@@ -222,12 +225,12 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-function Choice({ on, icon, tone, title, body, onPress }: { on: boolean; icon: string; tone: 'blue' | 'violet'; title: string; body: string; onPress: () => void }) {
+function Choice({ on, icon, art, tone, title, body, onPress }: { on: boolean; icon: string; art?: ArtName; tone: 'blue' | 'violet'; title: string; body: string; onPress: () => void }) {
   const p = kp();
   return (
     <KCard sel={on} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${body}`}>
       <Row gap={12}>
-        <Ico tone={tone} fill={on ? 'blue' : undefined} icon={icon} iconFill={on} />
+        {art ? <ArtIcon name={art} size={44} /> : <Ico tone={tone} fill={on ? 'blue' : undefined} icon={icon} iconFill={on} />}
         <Col f1>
           <T w="800">{title}</T>
           <T k="sm" color={p.sub}>

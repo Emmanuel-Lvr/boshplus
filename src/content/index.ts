@@ -1,5 +1,6 @@
 // Not the '@/academic' barrel: it re-exports the colour theme (react-native), and the server reads this module too.
 import { getContentForAcademicPath } from '@/academic/filter';
+import { resolveSpecialtyId } from '@/academic/syllabus';
 import type { AcademicPath } from '@/academic/types';
 import type { QuizQuestion } from '@/data/quiz';
 
@@ -50,16 +51,74 @@ function withGenerated(courses: Course[], file: GeneratedFile): Course[] {
   });
 }
 
+/** A lesson the owner approved after this app was built, as the phone keeps it (src/lessons/downloads.ts). */
+export interface DownloadedLesson {
+  courseId: string;
+  unitId: string;
+  unitTitle: string;
+  /** Place in its course; lessons without one come after. */
+  order: number;
+  /** The full lesson when it is saved on the phone; otherwise its title and size only, with `remote: true`. */
+  lesson: Lesson;
+}
+
+/** A course for a subject the app has no course for yet, built around its downloaded lessons. */
+export type DownloadedCourse = Omit<Course, 'units'>;
+
+let downloaded: { lessons: DownloadedLesson[]; courses: DownloadedCourse[] } = { lessons: [], courses: [] };
+let merged: Course[] | null = null;
+let downloadsVersion = 0;
+
+/**
+ * Adds the downloaded lessons to the courses (the phone calls this whenever its saved list changes; the server never
+ * does). A lesson goes into its unit when the course has it, otherwise into a new unit at the end, in plan order. A
+ * lesson that is already bundled with the app is never added twice.
+ */
+export function setDownloadedLessons(lessons: DownloadedLesson[], courses: DownloadedCourse[]): void {
+  downloaded = { lessons, courses };
+  merged = null;
+  downloadsVersion++;
+}
+
+/** Changes whenever the downloaded lessons do, for screens that cache course data. */
+export const getDownloadsVersion = () => downloadsVersion;
+
+function withDownloaded(base: Course[]): Course[] {
+  if (downloaded.lessons.length === 0) return base;
+  const known = new Set(base.flatMap((c) => c.units.flatMap((u) => u.lessons.map((l) => l.id))));
+  const extra = downloaded.courses.filter((c) => !base.some((b) => b.id === c.id)).map((c): Course => ({ ...c, units: [] }));
+  const out = [...base, ...extra].map((c) => ({ ...c, units: c.units.map((u) => ({ ...u, lessons: [...u.lessons] })) }));
+  const sorted = [...downloaded.lessons].sort((a, b) => a.order - b.order || a.lesson.title.localeCompare(b.lesson.title));
+  for (const d of sorted) {
+    if (known.has(d.lesson.id)) continue;
+    const course = out.find((c) => c.id === d.courseId);
+    if (!course) continue;
+    let unit = course.units.find((u) => u.id === d.unitId);
+    if (!unit) {
+      unit = { id: d.unitId, title: d.unitTitle, short: d.unitTitle.slice(0, 24), blurb: d.unitTitle, lessons: [] };
+      course.units.push(unit);
+    }
+    unit.lessons.push(d.lesson);
+    known.add(d.lesson.id);
+  }
+  // A new course with no lesson for this student's level stays out.
+  return out.filter((c) => c.units.some((u) => u.lessons.length > 0));
+}
+
+const allCourses = (): Course[] => (merged ??= withDownloaded(ALL_COURSES));
+
 /** The courses of one academic path. */
-export const getCourses = (path: AcademicPath): Course[] => getContentForAcademicPath(ALL_COURSES, path);
+export const getCourses = (path: AcademicPath): Course[] => getContentForAcademicPath(allCourses(), path);
 
 /**
  * The course Learn, Home and Profile show: the first course of the student's subjects, or of the
  * path when none of their subjects has a course yet. Undefined when the path has no courses at all.
  */
-export function getActiveCourse(path: AcademicPath, subjectIds: readonly string[] = []): Course | undefined {
-  const courses = getCourses(path);
-  return courses.find((c) => subjectIds.includes(c.subjectId)) ?? courses[0];
+export function getActiveCourse(path: AcademicPath, subjectIds: readonly string[] = [], specialization?: string): Course | undefined {
+  // An HND/BTS programme's course belongs to its own students only; for them it comes first (it is their whole programme).
+  const specialty = specialization ? resolveSpecialtyId(path, specialization) : undefined;
+  const courses = getCourses(path).filter((c) => !c.specialty || c.specialty === specialty);
+  return courses.find((c) => !!c.specialty) ?? courses.find((c) => subjectIds.includes(c.subjectId)) ?? courses[0];
 }
 
 export interface LessonRef {

@@ -322,6 +322,11 @@ function unitsOf(specialtyId: string): PracticeTopic[] {
 }
 
 /** The topics a student can practise: grouped by subject for GCE, and by their specialty for HND / BTS. */
+/** The syllabus topics of one GCE subject, in syllabus order (the Board's list first, else the outline), for the lesson planner. */
+export function syllabusTopicsOf(subjectId: string, path: 'GCE_OL' | 'GCE_AL'): PracticeTopic[] {
+  return topicsFor({ path, subjects: [subjectId] })[0]?.topics ?? [];
+}
+
 export function topicsFor(profile: AcademicProfile): TopicGroup[] {
   if (profile.path === 'HND' || profile.path === 'BTS') {
     const id = resolveSpecialtyId(profile.path, profile.specialization);

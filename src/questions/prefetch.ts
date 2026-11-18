@@ -58,7 +58,7 @@ export async function prefetchQuestions(
   const now = deps.now ?? Date.now;
   const results: EnsureStatus[] = [];
   if (!consented()) return results;
-  for (const { scope, need } of targetsFor(profile, getActiveCourse(profile.path, profile.subjects), doneLessonIds)) {
+  for (const { scope, need } of targetsFor(profile, getActiveCourse(profile.path, profile.subjects, profile.specialization), doneLessonIds)) {
     const key = bankKey(profile.path, language, scope);
     const last = tried.get(key);
     if (last !== undefined && now() - last < RETRY_MS) continue;

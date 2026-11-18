@@ -5,13 +5,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 
 import { pathInfo } from '@/academic';
+import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
+import { artForSubjectName } from '@/components/hnd/HndUi';
 import { Bar, Btn, Chip, Col, Hero, Ico, IconBtn, K, KCard, KPill, List, Ms, Note, Rise, Row, RowI, SearchBox, Sect, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { LibraryPaperCard, type PdfState } from '@/components/library/LibraryPaperCard';
 import { OfflinePromoCard } from '@/components/library/LibraryCards';
 import { NewPaperCard, type NewPaperOption } from '@/components/library/NewPaperCard';
 import { PdfPaywallSheet } from '@/components/library/PdfPaywallSheet';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { searchContent } from '@/content/search';
 import { continuePaper, LIBRARY_CHIPS, librarySubjects, papersForChip, progressPct, type LibraryChip, type LibraryContext } from '@/data/library';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
@@ -258,6 +261,7 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
                 <Chip
                   key={s.id}
                   icon={s.icon}
+                  art={subjectArt(s.id) ?? artForSubjectName(s.name)}
                   label={s.name}
                   on={subjectFilter === s.id}
                   onPress={() => {
@@ -327,7 +331,7 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
             <Sect title={t('ec.realThing')} />
             <List>
               <RowI last={profile.path !== 'HND'} onPress={() => router.push('/paper-library')} accessibilityLabel={`${t('papers.originalsTitle')}. ${t('papers.originalsBody', { short: info.short })}`}>
-                <Ico size="sm" tone="rose" icon="picture_as_pdf" iconFill={false} />
+                <ArtIcon name="premium-papers" size={36} />
                 <Col f1>
                   <T w="800">{t('papers.originalsTitle')}</T>
                   <T k="sm" color={p.sub}>
@@ -338,7 +342,7 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
               </RowI>
               {profile.path === 'HND' ? (
                 <RowI last onPress={() => router.push('/hnd-papers')} accessibilityLabel={`${t('papers.typedTitle')}. ${t('papers.typedBody')}`}>
-                  <Ico size="sm" tone="teal" icon="history_edu" iconFill={false} />
+                  <ArtIcon name="plan-paper" size={36} />
                   <Col f1>
                     <T w="800">{t('papers.typedTitle')}</T>
                     <T k="sm" color={p.sub}>

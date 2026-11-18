@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Col, Hdr, Ico, K, KPill, Ms, Rise, T, kp, type Tone } from '@/components/kit';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { playEvent } from '@/lib/sounds';
 
 
 /**
@@ -110,12 +111,16 @@ export function NavRow({ icon, art, tone, title, value, detail, badge, badgeTone
 }
 
 /** A setting that is on or off: its name, a line saying what it does, and the switch. The whole row can be pressed. */
-export function ToggleRow({ icon, tone, title, help, value, onChange }: { icon?: string; tone?: RowTone; title: string; help?: string; value: boolean; onChange: (value: boolean) => void }) {
+export function ToggleRow({ icon, art, tone, title, help, value, onChange }: { icon?: string; /** An illustrated icon, shown instead of `icon` (components/ui/ArtIcon). */ art?: ArtName; tone?: RowTone; title: string; help?: string; value: boolean; onChange: (value: boolean) => void }) {
+  const flip = (next: boolean) => {
+    playEvent(next ? 'toggle.on' : 'toggle.off');
+    onChange(next);
+  };
   const p = kp();
   return (
     // With a line of help the row can run long, so the icon and the switch line up with the title instead of floating mid-row.
-    <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{ checked: value }} onPress={() => onChange(!value)} style={help ? { ...ROW, alignItems: 'flex-start', paddingVertical: 12 } : ROW}>
-      {icon ? <IconTile icon={icon} tone={tone} /> : null}
+    <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{ checked: value }} onPress={() => flip(!value)} style={help ? { ...ROW, alignItems: 'flex-start', paddingVertical: 12 } : ROW}>
+      {art ? <ArtIcon name={art} size={40} /> : icon ? <IconTile icon={icon} tone={tone} /> : null}
       <Col f1>
         <T w="800">{title}</T>
         {help ? (
@@ -124,7 +129,14 @@ export function ToggleRow({ icon, tone, title, help, value, onChange }: { icon?:
           </T>
         ) : null}
       </Col>
-      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: K.blue, false: p.field }} ios_backgroundColor={p.field} style={help ? { marginTop: 1 } : undefined} />
+      <Switch
+        accessibilityLabel={title}
+        value={value}
+        onValueChange={flip}
+        trackColor={{ true: K.blue, false: p.field }}
+        ios_backgroundColor={p.field}
+        style={help ? { marginTop: 1 } : undefined}
+      />
     </Pressable>
   );
 }
@@ -153,11 +165,11 @@ export function ChoiceRow({ title, detail, selected, onPress }: { title: string;
 }
 
 /** A row that does something at once. `danger` makes it red (log out of everything, delete). */
-export function ActionRow({ icon, title, detail, danger = false, disabled = false, onPress }: { icon: string; title: string; detail?: string; danger?: boolean; disabled?: boolean; onPress: () => void }) {
+export function ActionRow({ icon, art, title, detail, danger = false, disabled = false, onPress }: { icon: string; /** An illustrated icon, shown instead of `icon`. */ art?: ArtName; title: string; detail?: string; danger?: boolean; disabled?: boolean; onPress: () => void }) {
   const p = kp();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={{ ...ROW, opacity: disabled ? 0.5 : 1 }}>
-      <IconTile icon={icon} tone={danger ? 'danger' : 'neutral'} />
+      {art ? <ArtIcon name={art} size={40} /> : <IconTile icon={icon} tone={danger ? 'danger' : 'neutral'} />}
       <Col f1>
         <T w="800" color={danger ? p.roseInk : p.text}>
           {title}

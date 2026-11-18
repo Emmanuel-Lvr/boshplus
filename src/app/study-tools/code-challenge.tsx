@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Keyboard, LayoutAnimation, Pressable, ScrollView, Text as RNText, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SUBJECT_ART } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { CodeEditor, MONO, type CodeEditorHandle } from '@/components/code/CodeEditor';
 import { SymbolBar } from '@/components/code/parts';
 import { useCodeRunner } from '@/components/code/useCodeRunner';
-import { Btn, Col, Foot, IconBtn, Ico, K, KCard, KPill, LinkBtn, List, Ms, Note, Pop, Row, RowI, Sect, T, kp } from '@/components/kit';
+import { Btn, Col, Foot, IconBtn, K, KCard, KPill, LinkBtn, List, Ms, Note, Pop, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { EmptyState } from '@/components/studytools/parts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
@@ -284,7 +286,7 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
         {!typing && isSql ? (
           <List>
             <RowI>
-              <Ico size="sm" icon="database" tone="blue" iconFill={false} />
+              <Image source={SUBJECT_ART.databases} contentFit="contain" style={{ width: 36, height: 36 }} accessible={false} />
               <Col f1>
                 <T k="tag" color={p.sub}>
                   The data
@@ -293,7 +295,7 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
               </Col>
             </RowI>
             <RowI last>
-              <Ico size="sm" icon="flag" tone="mint" iconFill={false} />
+              <ArtIcon name="ui-flag" size={36} />
               <Col f1>
                 <T k="tag" color={p.sub}>
                   You should get

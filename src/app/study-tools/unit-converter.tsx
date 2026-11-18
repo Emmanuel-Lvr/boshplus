@@ -7,6 +7,7 @@ import { images } from '@/assets';
 import { ListenButton } from '@/components/game/ListenButton';
 import { Btn, Chip, Col, Grid, IconBtn, Ico, K, KCard, KPill, LinkBtn, List, Ms, Note, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { Chips, CopyButton, ErrorNote, ToolScreen, useToolUsed } from '@/components/studytools/parts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useListen } from '@/hooks/use-listen';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
@@ -187,7 +188,7 @@ export default function UnitConverterScreen() {
       <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
         <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800">
           <Row gap={12}>
-            <Ico icon={quest ? 'flag' : 'collections_bookmark'} fill="gold" />
+            {quest ? <ArtIcon name="ui-flag" size={44} /> : <Ico icon="collections_bookmark" fill="gold" />}
             <Col f1>
               <T k="tag" color={p.goldInk}>
                 {quest ? `Today’s quest${questDoneNow ? ' · done' : ` · ${questNow} of ${quest.target}`}` : 'Collection'}

@@ -2,13 +2,14 @@
  * Turns a generated lesson into the app's own lesson format (content/types.ts), so an approved lesson is bundled with the
  * app and shown, read aloud, searched, quizzed and revised exactly like the hand-written ones, offline too.
  *
- * Only type imports here: scripts/knowledge/export-lessons.mjs runs this file directly with Node.
+ * Shared by the server (the lesson list phones download, server/lessons/publish.ts), the app (the Lesson Studio's preview of
+ * a draft) and scripts/knowledge/export-lessons.mjs, which runs this file directly with Node: so only type imports here.
  */
 
-import type { Lesson, LessonBlock } from '../../content/types';
-import type { QuizQuestion } from '../../data/quiz';
+import type { QuizQuestion } from '../data/quiz';
+import type { GeneratedLesson, GenBlock } from '../server/lessons/engine';
 
-import type { GeneratedLesson, GenBlock } from './engine';
+import type { Lesson, LessonBlock } from './types';
 
 const WORDS = {
   en: { objectives: 'By the end of this lesson you can', prerequisites: 'Before you start', applications: 'Where it is used', summary: 'Summary', keyPoints: 'Key points', revision: 'Revision questions', exercises: 'Practice', answer: 'Answer', exercise: 'Exercise', bosh: 'BoshPlus explanation', shareAlike: 'This lesson is adapted by BoshPlus from the sources above and is shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).' },

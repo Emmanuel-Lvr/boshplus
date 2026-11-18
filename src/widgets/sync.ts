@@ -38,7 +38,7 @@ export function readWidgetInput(): WidgetInput {
   const base = { signedIn, name: user.name, totalXp: user.totalXp, streak: user.streak, longestStreak: user.longestStreak, lastActive: user.lastActive, frozenDays: user.frozenDays, daily: user.daily };
   if (!profile) return { ...base, path: null, track: '', goal: 0, hasLessons: false, resume: null };
 
-  const course = getActiveCourse(profile.path, profile.subjects);
+  const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
   let resume: WidgetInput['resume'] = null;
   if (course) {
     const r = resumeFor(course, user.lessonsDone);

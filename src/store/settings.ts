@@ -39,6 +39,15 @@ interface SettingsState {
   /** Short sound effects for answers and finished lessons (see src/lib/sounds.ts). */
   soundEffects: boolean;
   setSoundEffects: (on: boolean) => void;
+  /** Small sounds for taps, toggles, tabs, sheets and going back. Needs `soundEffects` on. */
+  uiSounds: boolean;
+  setUiSounds: (on: boolean) => void;
+  /** A sound when an alert, a reply or a cheer arrives while the app is open. Needs `soundEffects` on. */
+  alertSounds: boolean;
+  setAlertSounds: (on: boolean) => void;
+  /** How loud the sound effects play, 0 to 1, on top of the phone's own volume. */
+  soundVolume: number;
+  setSoundVolume: (volume: number) => void;
   /** Phone alerts when someone replies to the student's question or chooses their answer. On unless the student switches it off (see src/push). */
   pushAlerts: boolean;
   setPushAlerts: (on: boolean) => void;
@@ -83,6 +92,12 @@ export const useSettingsStore = create<SettingsState>()(
       setOllieTips: (ollieTips) => set({ ollieTips }),
       soundEffects: true,
       setSoundEffects: (soundEffects) => set({ soundEffects }),
+      uiSounds: true,
+      setUiSounds: (uiSounds) => set({ uiSounds }),
+      alertSounds: true,
+      setAlertSounds: (alertSounds) => set({ alertSounds }),
+      soundVolume: 1,
+      setSoundVolume: (soundVolume) => set({ soundVolume: Number.isFinite(soundVolume) ? Math.min(1, Math.max(0, soundVolume)) : 1 }),
       pushAlerts: true,
       setPushAlerts: (pushAlerts) => set({ pushAlerts }),
       reminders: false,

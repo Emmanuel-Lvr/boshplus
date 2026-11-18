@@ -7,6 +7,7 @@ import { images } from '@/assets';
 import { Btn, Col, Field, Foot, Grid, IconBtn, Ico, K, KCard, List, Ms, Note, Rise, Row, RowI, Sect, Seg, Segs, T, Toggle, kp, type SegState, type Tone } from '@/components/kit';
 import { OllieLine, difficultyLabel, languageLabel, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
 import { Chips, ToolScreen } from '@/components/studytools/parts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useT } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
 import { haptic } from '@/lib/haptics';
@@ -308,7 +309,7 @@ export default function CreateRoom() {
             <Col gap={16}>
               <KCard borderColor={K.gold} lipColor="#E0A800" style={{ gap: 12 }}>
                 <Row gap={10}>
-                  <Ico size="sm" icon={visibility === 'private' ? 'lock' : 'meeting_room'} fill="gold" />
+                  <ArtIcon name={visibility === 'private' ? 'ui-lock' : 'explore-world'} size={36} />
                   <Col f1>
                     <T k="tag" color={p.goldInk}>
                       {visibility === 'private' ? t('qr.private') : t('qr.public')}

@@ -16,6 +16,7 @@ import { FEEDBACK_TOPICS, sendFeedback, type FeedbackTopic } from '@/lib/feedbac
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { isHappy, STAR_WORDS } from '@/lib/rating';
+import { playEvent } from '@/lib/sounds';
 import { openStoreReview, storeName } from '@/lib/store-review';
 import { useRatingStore } from '@/store/rating';
 import { useProgress } from '@/store/user';
@@ -115,10 +116,12 @@ export default function RateAppScreen() {
     setBusy(false);
     if (failed) {
       haptic.error();
+      playEvent('action.failed');
       setError(t(failed === 'offline' ? 'rate.err.offline' : failed === 'signin' ? 'rate.err.signin' : 'rate.err.failed'));
       return;
     }
     haptic.success();
+    playEvent('action.saved');
     useRatingStore.getState().markSent();
     setStep('sent');
   };

@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ACADEMIC_PATH_INFO } from '@/academic/types';
 import { images } from '@/assets';
+import { SUBJECT_ART } from '@/academic/subject-art';
 import { Btn, Col, IconBtn, Ico, K, KCard, KPill, Ms, Row, Sect, T, kp, tint, type Tone } from '@/components/kit';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { Icon } from '@/components/ui/Icon';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
 import { subjectName } from '@/rooms/quiz/bank';
@@ -46,21 +48,32 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
   return <Sect title={String(children)} right={right} />;
 }
 
-/** The icon and colour a subject is shown with in the room lists. */
-export function roomSubjectLook(subject: string): { icon: string; tone: Tone } {
+/** The icon, colour and picture a subject is shown with in the room lists (the picture is the app's subject picture). */
+export function roomSubjectLook(subject: string): { icon: string; tone: Tone; art?: number } {
   const name = subjectName(subject).toLowerCase();
   const has = (...words: string[]) => words.some((w) => name.includes(w));
-  if (has('math')) return { icon: 'calculate', tone: 'blue' };
-  if (has('physic')) return { icon: 'speed', tone: 'violet' };
-  if (has('chem')) return { icon: 'science', tone: 'pink' };
-  if (has('bio')) return { icon: 'eco', tone: 'lime' };
-  if (has('english', 'literature')) return { icon: 'menu_book', tone: 'orange' };
-  if (has('french', 'français')) return { icon: 'translate', tone: 'rose' };
-  if (has('comput', 'ict', 'program')) return { icon: 'terminal', tone: 'cyan' };
-  if (has('econom', 'account', 'commerce')) return { icon: 'trending_up', tone: 'teal' };
-  if (has('geo')) return { icon: 'public', tone: 'mint' };
-  if (has('history', 'citizen')) return { icon: 'history_edu', tone: 'gold' };
+  if (has('math')) return { icon: 'calculate', tone: 'blue', art: SUBJECT_ART.mathematics };
+  if (has('physic')) return { icon: 'speed', tone: 'violet', art: SUBJECT_ART.physics };
+  if (has('chem')) return { icon: 'science', tone: 'pink', art: SUBJECT_ART.chemistry };
+  if (has('bio')) return { icon: 'eco', tone: 'lime', art: SUBJECT_ART.biology };
+  if (has('english', 'literature')) return { icon: 'menu_book', tone: 'orange', art: SUBJECT_ART.english };
+  if (has('french', 'français')) return { icon: 'translate', tone: 'rose', art: SUBJECT_ART.french };
+  if (has('comput', 'ict', 'program')) return { icon: 'terminal', tone: 'cyan', art: SUBJECT_ART.computing };
+  if (has('econom')) return { icon: 'trending_up', tone: 'teal', art: SUBJECT_ART.economics };
+  if (has('account')) return { icon: 'trending_up', tone: 'teal', art: SUBJECT_ART.accounting };
+  if (has('commerce')) return { icon: 'trending_up', tone: 'teal', art: SUBJECT_ART.commerce };
+  if (has('geo')) return { icon: 'public', tone: 'mint', art: SUBJECT_ART.geography };
+  if (has('citizen')) return { icon: 'history_edu', tone: 'gold', art: SUBJECT_ART.citizenship };
+  if (has('history')) return { icon: 'history_edu', tone: 'gold' };
   return { icon: 'quiz', tone: 'blue' };
+}
+
+/** A subject's tile in the room lists: its picture, or its icon in a tinted tile when it has none. */
+export function RoomSubjectTile({ subject, locked }: { subject: string; locked?: boolean }) {
+  const look = roomSubjectLook(subject);
+  if (locked) return <Ico icon="lock" tone={look.tone} round />;
+  if (look.art) return <Image source={look.art} contentFit="contain" style={{ width: 44, height: 44 }} accessible={false} accessibilityIgnoresInvertColors />;
+  return <Ico icon={look.icon} tone={look.tone} />;
 }
 
 /** A bubble of Professor Ollie's, short and encouraging. */
@@ -98,13 +111,12 @@ export function RoomCardView({ card, onJoin, busy, language, nowMs }: { card: Ro
   const full = card.players >= card.maxPlayers;
   const playing = card.status !== 'waiting';
   const startsIn = card.startsAt ? Math.max(0, Math.round((Date.parse(card.startsAt) - nowMs) / 1000)) : null;
-  const look = roomSubjectLook(card.subject);
   const host = [t('qr.hostedBy', { name: card.hostName }), card.flags[0] ? countryName(card.flags[0], language) : null].filter(Boolean).join(' · ');
   const meta = [topicLabel(t, card.topic), t('qr.nQuestions', { n: card.questionCount }), t('qr.secondsEach', { s: card.timePerQuestion }), difficultyLabel(t, card.difficulty)].join(' · ');
   return (
     <KCard style={{ gap: 10 }}>
       <Row gap={12}>
-        <Ico icon={look.icon} tone={look.tone} />
+        <RoomSubjectTile subject={card.subject} />
         <Col f1>
           <T k="b" w="800" numberOfLines={1}>
             {card.name}
@@ -182,6 +194,7 @@ export function StatePanel({ pose, title, body, action, onAction, tone = 'soft' 
 
 /** A bottom sheet. */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  useSheetSound(visible);
   const insets = useSafeAreaInsets();
   const t = useT();
   const p = kp();

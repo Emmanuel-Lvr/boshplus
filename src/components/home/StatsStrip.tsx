@@ -4,13 +4,14 @@ import { View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { Float, PressScale } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { levelTitle, streakNote } from '@/data/home';
 import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { rankArt } from '@/ranks';
-import { colors, game, liftOnDark } from '@/theme';
+import { colors, liftOnDark } from '@/theme';
 import { flameCount, type FlameDay } from '@/lib/home-week';
 import { useSettingsStore } from '@/store/settings';
 
@@ -54,7 +55,7 @@ export function StatsStrip({ streak, activeToday, totalXp, xpToday, level, xp, x
         <View className="flex-1 items-center gap-0.5 px-1.5">
           <View className="flex-row items-center gap-1">
             <Float amplitude={0} tilt={7} duration={1500}>
-              <Icon name="local_fire_department" size={22} color={game.orange} />
+              <GameIcon name="local_fire_department" size={22} />
             </Float>
             <Text variant="stats-counter" weight="900">
               {streak}
@@ -67,7 +68,7 @@ export function StatsStrip({ streak, activeToday, totalXp, xpToday, level, xp, x
 
         <View className="flex-1 items-center gap-0.5 px-1.5" style={divider}>
           <View className="flex-row items-center gap-1">
-            <Icon name="bolt" size={22} color={colors.secondary} />
+            <GameIcon name="bolt" size={22} />
             <Text variant="stats-counter" weight="900" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {fmt(totalXp)}
             </Text>
@@ -110,7 +111,7 @@ export function StatsStrip({ streak, activeToday, totalXp, xpToday, level, xp, x
                             : { backgroundColor: d.state === 'future' ? colors['surface-container-low'] : colors['surface-container'] }
                     }
                   >
-                    {d.state === 'done' ? <Icon name="local_fire_department" size={20} color={game.orange} /> : null}
+                    {d.state === 'done' ? <GameIcon name="local_fire_department" size={20} /> : null}
                     {d.state === 'frozen' ? <Icon name="ac_unit" size={18} color={colors.tertiary} /> : null}
                   </View>
                   <Text variant="label-sm" weight="800" style={{ color: d.state === 'today' ? colors.primary : colors['on-surface-variant'] }}>

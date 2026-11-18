@@ -7,6 +7,7 @@ import { SegmentedProgress } from '@/components/ui/SegmentedProgress';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import type { LockedPrompt } from '@/data/learn';
+import { useSheetSound } from '@/hooks/use-sound';
 import { colors } from '@/theme';
 
 /**
@@ -29,6 +30,7 @@ export function LockedSheet({
   onGo: (lessonId: string) => void;
   onClose: () => void;
 }) {
+  useSheetSound(prompt !== null, 'content.locked');
   const insets = useSafeAreaInsets();
   const goTo = prompt?.goTo ?? null;
 

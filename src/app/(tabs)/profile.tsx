@@ -77,10 +77,10 @@ export default function ProfileScreen() {
   }, [studyDays]);
 
   const mastery = useMemo(() => {
-    const course = getActiveCourse(profile.path, profile.subjects);
+    const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
     const lessonRow = course ? courseMasteryRow(course, progress.lessonIds, progress.scores) : null;
     return [...(lessonRow ? [lessonRow] : []), ...masteryRows(profile.path, bestScores, mistakeItems)];
-  }, [profile.path, profile.subjects, bestScores, mistakeItems, progress.lessonIds, progress.scores]);
+  }, [profile.path, profile.subjects, profile.specialization, bestScores, mistakeItems, progress.lessonIds, progress.scores]);
   const badges = badgeList(progress);
 
   const p = kp();

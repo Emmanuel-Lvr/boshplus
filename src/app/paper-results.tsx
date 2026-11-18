@@ -9,6 +9,7 @@ import { Btn, Col, Confetti, Hdr, Hero, K, KCard, KPill, LinkBtn, Ms, Ring, Rise
 import { Screen } from '@/components/layout/Screen';
 import { PaperShareCard, paperVerdict } from '@/components/share/ShareCard';
 import { ShareCardButton } from '@/components/share/ShareCardButton';
+import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
 import { PopIn } from '@/components/ui/motion';
 import { resultSound } from '@/data/quiz-progress';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
@@ -92,7 +93,7 @@ export default function PaperResultsScreen() {
   ];
   const tile = (icon: string, fill: boolean, color: string, bg: string, value: string, label: string) => (
     <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 16, backgroundColor: bg }}>
-      <Ms name={icon} size={20} color={color} fill={fill} />
+      {gamePicture(icon) ? <GameIcon name={icon} size={20} /> : <Ms name={icon} size={20} color={color} fill={fill} />}
       <T k="num" color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
       </T>

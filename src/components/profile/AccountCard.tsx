@@ -6,6 +6,7 @@ import { deleteAccount, logOut } from '@/auth/accountActions';
 import { Btn, Col, Grid, Ico, K, KCard, Ms, Note, Rise, Row, T, kp, tint } from '@/components/kit';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { ActionRow, Group, ToggleRow } from '@/components/settings/SettingsParts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { badgeList } from '@/data/profile';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -128,7 +129,7 @@ export function AccountCard() {
       <Rise delay={60}>
         <KCard tight borderColor={safe ? K.mint : problem ? K.rose : undefined} lipColor={safe ? K.mint : problem ? K.rose : undefined} style={{ gap: 12 }}>
           <Row gap={12}>
-            <Ico round tone={problem ? 'rose' : 'mint'} icon={problem ? 'cloud_off' : working ? 'cloud_sync' : 'cloud_done'} />
+            {problem ? <Ico round tone="rose" icon="cloud_off" /> : <ArtIcon name="icon-cloud-sync" size={44} />}
             <Col f1>
               <T w="800">{problem ? t('account.backupProblem') : t('account.progressSafe')}</T>
               <T k="sm" color={p.sub}>
@@ -157,7 +158,7 @@ export function AccountCard() {
 
       <Group label={t('account.backup')} note={t('account.backupNote')} index={1}>
         <ToggleRow
-          icon="chat"
+          icon="chat" art="icon-cloud-sync"
           tone="tertiary"
           title={t('account.backUpChats')}
           help={t('account.backUpChatsHelp')}
@@ -173,7 +174,7 @@ export function AccountCard() {
       <Btn tone="ghost" icon="logout" label={busy ? t('account.wait') : t('account.logOut')} disabled={busy} onPress={confirmLogOut} />
 
       <Group label={t('account.danger')} note={t('account.dangerNote')} index={2}>
-        <ActionRow icon="delete_forever" title={t('account.delete')} danger disabled={busy} onPress={confirmDelete} />
+        <ActionRow icon="delete_forever" art="icon-delete" title={t('account.delete')} danger disabled={busy} onPress={confirmDelete} />
       </Group>
     </>
   );

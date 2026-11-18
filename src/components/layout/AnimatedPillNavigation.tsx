@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -9,6 +10,7 @@ import { kp } from '@/components/kit/palette';
 import { GlassSurface, useNativeGlass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { playEvent } from '@/lib/sounds';
 import { navCompact, setNavCompact } from './navChrome';
 
 export interface PillNavItem {
@@ -16,7 +18,12 @@ export interface PillNavItem {
   label: string;
   /** Material Symbols name. Drawn outlined while the tab is idle and filled while it is selected. */
   icon: string;
+  /** The tab's illustrated icon: a soft grey picture while idle, the colour one while selected (shown instead of `icon`). */
+  art?: { idle: number; on: number };
 }
+
+/** The illustrated tab icons are drawn a little larger than a font icon: the picture keeps a margin around the drawing. */
+const ART_SIZE = 28;
 
 export interface AnimatedPillNavigationProps {
   items: readonly PillNavItem[];
@@ -88,13 +95,21 @@ function NavigationItem({ item, index, active, cell, idle, on, focused, onPress 
     >
       <Animated.View style={[{ flex: 1 }, pressStyle]}>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', inset: 0 }, column, idleStyle]}>
-          <Icon name={item.icon} size={24} color={idle} />
+          {item.art ? (
+            <Image source={item.art.idle} contentFit="contain" style={{ width: ART_SIZE, height: ART_SIZE }} accessible={false} accessibilityIgnoresInvertColors />
+          ) : (
+            <Icon name={item.icon} size={24} color={idle} />
+          )}
           <Text variant="label-sm" weight="800" numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 11, lineHeight: 14, letterSpacing: 0, color: idle }}>
             {item.label}
           </Text>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', inset: 0 }, column, onStyle]}>
-          <Icon name={item.icon} size={24} color={on} fill />
+          {item.art ? (
+            <Image source={item.art.on} contentFit="contain" style={{ width: ART_SIZE, height: ART_SIZE }} accessible={false} accessibilityIgnoresInvertColors />
+          ) : (
+            <Icon name={item.icon} size={24} color={on} fill />
+          )}
           <Text variant="label-sm" weight="800" numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 11, lineHeight: 14, letterSpacing: 0, color: on }}>
             {item.label}
           </Text>
@@ -147,6 +162,7 @@ export function AnimatedPillNavigation({ items, currentIndex, onItemSelected }: 
 
   const select = (i: number) => {
     Haptics.selectionAsync();
+    if (i !== currentIndex) playEvent('tab.change');
     // The pill settles back to full size on a tap.
     setNavCompact(false);
     onItemSelected(i);

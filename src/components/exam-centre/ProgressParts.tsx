@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { getSubject } from '@/academic';
-import { Btn, Col, Ico, K, KCard, KPill, List, Note, Ring, Row, RowI, T, kp, type Tone } from '@/components/kit';
+import { SubjectTile } from '@/components/exam-centre/SubjectTile';
+import { Btn, Col, K, KCard, KPill, List, Note, Ring, Row, RowI, T, kp, type Tone } from '@/components/kit';
 import { band, MIN_SESSIONS, type Evidence, type Readiness } from '@/exam-centre/readiness';
 import { useT } from '@/i18n';
 
@@ -83,7 +83,7 @@ export function ReadinessCard({ r, index, onTakeExam }: { r: Readiness; index: n
     return (
       <KCard lock onPress={onTakeExam} accessibilityLabel={`${r.name}. ${t('progress.takeExam')}`}>
         <Row gap={12}>
-          <Ico tone="grey" icon={getSubject(r.subjectId)?.icon ?? 'target'} iconFill={false} />
+          <SubjectTile subjectId={r.subjectId} tone="grey" fallback="target" />
           <Col f1>
             <T w="800" numberOfLines={2}>
               {r.name}
@@ -180,7 +180,7 @@ export function RecentExams({ exams, now, onSitAnother }: { exams: Evidence[]; n
           const pct = pctOf(e);
           return (
             <RowI key={e.clientId} last={i === all.length - 1} onPress={() => e.clientId && router.push({ pathname: '/exam-results', params: { attempt: e.clientId } })} accessibilityLabel={`${e.label}. ${pct}%`}>
-              <Ico size="sm" tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} icon={getSubject(e.subjectId)?.icon ?? 'target'} iconFill={false} />
+              <SubjectTile size="sm" subjectId={e.subjectId} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} fallback="target" />
               <Col f1>
                 <T w="800" numberOfLines={1}>
                   {e.label}

@@ -80,6 +80,16 @@ export function artFor(icon: string, title = ''): string | null {
       return '/icons/icon-mail.webp';
     case 'help':
       return '/icons/icon-help.webp';
+    case 'chat':
+      return '/icons/ask-type.webp';
+    case 'document_scanner':
+      return '/icons/ask-scan.webp';
+    case 'mic':
+      return '/icons/ask-voice.webp';
+    case 'share':
+      return '/icons/help-share.webp';
+    case 'rate_review':
+      return '/icons/help-feedback.webp';
     default:
       return null;
   }

@@ -64,7 +64,7 @@ export function RemindersRows({ platform = reminderPlatform }: { platform?: Remi
 
   return (
     <Group label={t('settings.alertsGroup')} note={t('settings.alertsNote')} index={0}>
-      <ToggleRow icon="alarm" tone="secondary" title={t('settings.reminder')} help={t('settings.reminderHelp')} value={reminders} onChange={(on) => (on ? void turnOn(() => setReminders(true)) : setReminders(false))} />
+      <ToggleRow icon="alarm" art="ui-clock" tone="secondary" title={t('settings.reminder')} help={t('settings.reminderHelp')} value={reminders} onChange={(on) => (on ? void turnOn(() => setReminders(true)) : setReminders(false))} />
       {reminders ? (
         <Block>
           <Text variant="label-md" weight="700">
@@ -96,7 +96,7 @@ export function RemindersRows({ platform = reminderPlatform }: { platform?: Remi
           </View>
         </Block>
       ) : null}
-      <ToggleRow icon="local_fire_department" tone="secondary" title={t('settings.streakAlert')} help={t('settings.streakAlertHelp')} value={streakAlert} onChange={(on) => (on ? void turnOn(() => setStreakAlert(true)) : setStreakAlert(false))} />
+      <ToggleRow icon="local_fire_department" art="ui-streak" tone="secondary" title={t('settings.streakAlert')} help={t('settings.streakAlertHelp')} value={streakAlert} onChange={(on) => (on ? void turnOn(() => setStreakAlert(true)) : setStreakAlert(false))} />
       {wanted && phoneBlocks ? (
         <Pressable accessibilityRole="link" onPress={openPhoneSettings} className="gap-1 bg-error-container px-4 py-3">
           <Text variant="body-sm" className="text-on-error-container">

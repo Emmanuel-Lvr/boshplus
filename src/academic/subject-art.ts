@@ -1,3 +1,5 @@
+import { getOfficialSpecialty } from './syllabus';
+
 /** The illustrated picture for each kind of subject. Thirty-eight pictures cover every subject in the catalogue: a few closely related subjects share one. */
 export const SUBJECT_ART = {
   mathematics: require('../../assets/images/subjects/subject-mathematics.webp'),
@@ -107,8 +109,46 @@ const ART_FOR: Record<string, SubjectArtKey> = {
 
 export const subjectArtKey = (subjectId: string): SubjectArtKey | undefined => ART_FOR[subjectId];
 
-/** The picture for a subject, or undefined when it has none (callers then draw the subject's icon). */
+/**
+ * The eight pictures for HND and BTS programmes, by kind. A programme (an official MINESUP specialty) is one course on
+ * Learn; its picture comes from its field (the ministry's own grouping, in English or French).
+ */
+export const FIELD_ART = {
+  engineering: require('../../assets/images/subjects/field-engineering.webp'),
+  computing: require('../../assets/images/subjects/field-computing.webp'),
+  business: require('../../assets/images/subjects/field-business.webp'),
+  agriculture: require('../../assets/images/subjects/field-agriculture.webp'),
+  health: require('../../assets/images/subjects/field-health.webp'),
+  hospitality: require('../../assets/images/subjects/field-hospitality.webp'),
+  arts: require('../../assets/images/subjects/field-arts.webp'),
+  social: require('../../assets/images/subjects/field-social.webp'),
+} as const;
+
+export type FieldArtKey = keyof typeof FIELD_ART;
+
+/** A programme's kind, from its field name (every field in specialties.json is covered; see the test). */
+export function fieldKindOf(field: string): FieldArtKey | undefined {
+  const f = field.toLowerCase();
+  if (/informatique|computer|réseaux|networks|télécom|telecom/.test(f)) return 'computing';
+  if (/engineering|génie|industri/.test(f)) return 'engineering';
+  if (/agri|élevage|environ|water|eau|food sciences/.test(f)) return 'agriculture';
+  if (/medic|médic|santé|biomédic|health/.test(f)) return 'health';
+  if (/touris|hôtel|hotel|restauration/.test(f)) return 'hospitality';
+  if (/social|familiale|home economics/.test(f)) return 'social';
+  if (/arts|culture|communication|education|éducation/.test(f)) return 'arts';
+  if (/gestion|management|business|finance|commerce|juridique|legal/.test(f)) return 'business';
+  return undefined;
+}
+
+/** The picture of an HND/BTS programme (by specialty id), or undefined for anything else. */
+export function programmeArt(specialtyId: string) {
+  const specialty = getOfficialSpecialty(specialtyId);
+  const kind = specialty ? fieldKindOf(specialty.field) : undefined;
+  return kind ? FIELD_ART[kind] : undefined;
+}
+
+/** The picture for a subject (or an HND/BTS programme), or undefined when it has none (callers then draw its icon). */
 export const subjectArt = (subjectId: string) => {
   const key = ART_FOR[subjectId];
-  return key ? SUBJECT_ART[key] : undefined;
+  return key ? SUBJECT_ART[key] : programmeArt(subjectId);
 };

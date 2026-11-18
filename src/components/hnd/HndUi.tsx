@@ -31,8 +31,17 @@ export function subjectLook(subject: string | null): { icon: string; tone: Tone 
 }
 
 /** The picture of the subject with this name (a paper that carries only a subject name, not its id), if it has one. */
+/** Other spellings found on the papers themselves (a singular, a typo, a short name) and the picture each one means. */
+const NAME_ALIASES: Record<string, keyof typeof SUBJECT_ART> = {
+  'engineering mathematics': 'engineering',
+  'information system': 'information-systems',
+  'cass study': 'case-study',
+  english: 'english',
+};
+
 export function artForSubjectName(subject: string | null | undefined) {
-  if (norm(subject) === 'engineering mathematics') return SUBJECT_ART.engineering;
+  const alias = NAME_ALIASES[norm(subject)];
+  if (alias) return SUBJECT_ART[alias];
   const match = SWE_SUBJECTS.find((x) => norm(x.name) === norm(subject)) ?? ALL_SUBJECTS.find((x) => norm(x.name) === norm(subject));
   return match ? subjectArt(match.id) : undefined;
 }

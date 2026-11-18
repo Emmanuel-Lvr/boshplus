@@ -41,7 +41,7 @@ you approve them.
 | Knowledge service | `src/server/knowledge/` (`retrieve.ts`, `intent.ts`, `lessons-index.ts`, `context.ts`, `text.ts`, `licences.ts`, `tutor-context.ts`) | One `retrieve()` for every feature. It detects subject and intent (EN/FR, no AI call), searches the app's own lessons and then the store, and ranks them together. It drops near-duplicates, numbers the passages, keeps each credit line, and adds pictures and facts. Results are cached for 10 minutes and the same question is never asked twice at once. If the database is down, the app's lessons are still returned. |
 | Ollie | `src/app/api/tutor+api.ts`, `src/lib/tutor.ts`, `src/lib/learning-snapshot.ts`, `src/app/tutor.tsx`, `src/store/{tutor,scan}.ts`, `src/lib/tutor-handoff.ts`, `src/app/lesson.tsx` | Each answer gets numbered reference passages, Wikidata facts and picture descriptions. Opened from a lesson, the chat remembers that lesson and Ollie reads its notes first. The app sends a progress snapshot: topics with unfixed mistakes and the number of finished lessons, topic names and counts only, never stored. Ollie cites `[n]` and the reply ends with a "Sources" list of what he actually cited. He is told to say when something is not from the library and never to invent sources. |
 | Diagram engine | `src/server/diagrams/index.ts` | Draws SVG for function graphs, geometry, circuits (series and parallel), flowcharts, binary trees, network topologies, ER diagrams, bar charts and atoms (Z 1–20). Every description is checked first: atom shells must be the real arrangement, a voltmeter cannot be in series, a right-angle mark must be 90°, a labelled point must lie on its curve, and a decision box needs two exits. Text is escaped, and there are no scripts, links or outside references. Living structures are never drawn; they come from Commons pictures. Diagrams are kept by hash. |
-| Lesson engine | `src/server/lessons/engine.ts`, `quality.ts`, `to-app.ts` | Retrieves material, then has Gemini transform it into a lesson. Each lesson has a title, introduction, objectives, prerequisites, sections (text, definitions, formulae, worked examples, tables, diagrams, pictures, check questions), applications, summary, key points, revision questions, exercises and references. Every fact carries the numbers of its sources; the AI's own explanations carry none. Diagrams are drawn or refused with reasons, and pictures can only come from the licensed list. |
+| Lesson engine | `src/server/lessons/engine.ts`, `quality.ts`, `src/content/from-generated.ts` (was `to-app.ts`) | Retrieves material, then has Gemini transform it into a lesson. Each lesson has a title, introduction, objectives, prerequisites, sections (text, definitions, formulae, worked examples, tables, diagrams, pictures, check questions), applications, summary, key points, revision questions, exercises and references. Every fact carries the numbers of its sources; the AI's own explanations carry none. Diagrams are drawn or refused with reasons, and pictures can only come from the licensed list. |
 | Quality control | `src/server/lessons/quality.ts` | Errors (which block approval): missing parts, incomplete citations, no sources, a defined term absent from its source, copied text, a bad picture licence. Warnings: numbers not found in the cited passage, unsourced definitions, formulae or tables, refused diagrams, duplicates of an existing app lesson. |
 | Owner API | `src/app/api/knowledge-admin+api.ts` | `GET` returns store stats and drafts. `generate` writes and keeps a draft. `review` approves or rejects; a lesson that failed its checks cannot be approved. Owner only (ADMIN_USER_IDS). |
 | App API | `src/app/api/knowledge+api.ts` | `search` returns ranked, credited passages, pictures and facts. `diagram` draws a checked diagram, or returns 422 with the reasons. |
@@ -145,3 +145,77 @@ _Filled in below when the background download finished._
 - **Offline**: approved lessons, their diagrams and their text are bundled. Their pictures are kept after the first view.
   Searching the store needs a connection (it lives on the server), as Ollie already does.
 - **Gemini quota**: kept as you chose. It is the one free-tier-with-limits service the core still depends on.
+
+
+## 7. Update, 16 November 2026: live sources, Lesson Studio, lessons that download
+
+### Live sources (no download needed first)
+`src/server/knowledge/wiki.ts` and `live.ts`. When the store holds fewer than 4 passages on a topic, or none whose title
+names it, the engine looks the topic up before writing and saves what it finds with the same `kb_upsert_*` functions:
+English Wikipedia (exact title with redirects first, then search), French Wikipedia (language link, for French lessons),
+Simple English Wikipedia (O Level, kept apart as `external_id = simple:<pageid>`), English Wikibooks (source `wikibooks`),
+Wikidata facts and up to 4 Commons pictures (licence checked per file, copied into `kb-media`). Sub-points of a syllabus
+line must name the topic (title or short description) or carry the subject in brackets, so "mechanism of action" under
+Enzymology does not bring the drug article. British and American spellings match. One request per site at a time, 200 ms
+apart, `maxlag=5`, Retry-After obeyed, 1-hour cache, 45 s budget per topic. Checked against the real APIs (Enzymology,
+Mass and weight, Sorting algorithms, Osmosis in French) with a fake database.
+
+### Planner
+`src/server/lessons/plan.ts`: a GCE subject's syllabus topics (practice-topics `syllabusTopicsOf`) become units; one AI call
+splits them into 1 to 4 lessons each (fallback: one lesson per topic); lessons the app already teaches are marked.
+`POST /api/knowledge-admin {action:'plan', subjectId, path}`. HND/BTS are not planned yet.
+
+### Lesson Studio (owner only, Settings › Lesson Studio)
+`src/app/lesson-studio.tsx`, `lesson-studio-plan.tsx`, `lesson-studio-review.tsx`, `src/lessons/studio-{api,queue,labels}.ts`.
+Library size, Plan a Subject, a writing queue that runs while the app is open (kept on the phone; pauses on no connection or
+AI limits; skips topics with no source), drafts with their quality state, a review screen (quality issues, the lesson as
+students see it, sources and licences, Reject / Rewrite / Approve; failed lessons cannot be approved), and live lessons with
+Withdraw (= review status `rejected`). Design: Artifact "Lesson review and downloads". Optional `KB_ADMIN_TOKEN` (32+ chars)
+lets scripts call the owner API with header `x-kb-admin-token`.
+
+### Lessons that download (no app update needed)
+`GET /api/lessons?path=&lang=` lists the live lessons of a level (newest approved version per topic, the student's language
+first); `GET /api/lessons?id=gen-...` gives one in full (`src/server/lessons/publish.ts`). On the phone
+(`src/lessons/downloads.ts`): the list is refreshed when Learn opens (at most every 30 min) and merged into the courses
+(`setDownloadedLessons` in `src/content/index.ts`; a subject with no course gets one, `gen-<subjectId>`). Lesson text is saved
+as files in `<documents>/lessons/` (not AsyncStorage: Android size limits), pictures go into the image cache. Auto-save on
+Wi-Fi by default; a unit can be saved from the unit list; a lesson not saved is fetched when opened, or Ollie explains that
+one connection is needed (`LessonDownload`). Learn shows a "new lessons" card and NEW tags; Settings › Offline lessons shows
+space used, the two switches, and removing a subject (progress and XP kept). Withdrawn lessons disappear on the next refresh.
+`expo-network` added (in Expo Go).
+
+### Tests
+`lessons-publish`, `lessons-downloads`, `lesson-studio`, `knowledge-live`, `learn-downloaded`: 24 new tests; full suite 2,557
+pass. Not seen on a phone yet. The production server needs a deploy and the app an update before students get any of this.
+
+## 8. Course map for HND and BTS (16 November 2026)
+
+`src/server/programmes.ts` reads the harmonised programme digests (`src/academic/syllabus/digests.json`, 258 MINESUP
+specialties, 7,368 courses with codes, about 70% listing their chapters) into programme → courses → chapters. No AI.
+
+- **Planning:** `planSubject(<specialty id>, 'HND' | 'BTS')` gives one unit per course ("SWE114 Introduction to
+  algorithms") and one lesson per chapter (a course with no chapters is one lesson). BTS programmes default to French.
+  The Studio's Plan screen has HND and BTS tabs with a programme search.
+- **Writing:** the engine accepts a specialty id as the subject; the course goes into its prompt ("Course: SWE114 ...").
+- **On phones:** a programme is one course (`gen-<specialty id>`, `specialty` set): its units are the programme's courses,
+  so Learn and the unit list show the whole programme with no new screen. `/api/lessons?...&specialty=` returns only that
+  programme's lessons; `getActiveCourse(path, subjects, specialization)` picks the student's programme course and never
+  shows another programme's.
+- **Size:** HND Software Engineering is 28 courses, about 229 lessons. All programmes: about 22,800 HND and 20,000 BTS
+  lessons before sharing common courses (English, Maths, Entrepreneurship repeat across programmes; not shared yet).
+
+## 9. Your documents and OpenStax (16 November 2026)
+
+- **Migration `0028_kb_sources.sql`** (you must run it): sources `openstax` and `owner`; owner documents may have no
+  address; `kb_owner_documents()` and `kb_owner_document_delete(id)` (owner documents only). DB tests: 3 new, 357 pass.
+- **Your documents** (`src/server/knowledge/documents.ts`, owner API actions `documents`, `document`, `document-delete`):
+  PDF (read by Gemini, scanned pages too) or text/Markdown; title, author, the subjects or programmes it is for, language,
+  and how it may be used (your own work / used with permission / public text). Stored as passages, credited with that
+  choice; markup and scripts never kept. Word files: save as PDF. The screens (Studio › Your Documents, Add a Document) are
+  designed on the canvas, not built yet.
+- **OpenStax** (`src/server/knowledge/openstax.ts`, part of the live lookup): most OpenStax books are now CC BY-NC-SA (no
+  commercial use), so only plain CC BY books are used and the licence is re-read from each book: Physics and Statistics.
+  Sections are matched by title and stored with OpenStax's credit ("… OpenStax, licensed under CC BY 4.0. Access for free
+  at …"). Checked for real: Newton's laws, the normal distribution.
+- Citations now carry their real kind (`wikibooks`, `openstax`, `owner`), and quality checks require an address for
+  OpenStax and Wikibooks references.

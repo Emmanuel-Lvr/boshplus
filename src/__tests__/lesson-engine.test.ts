@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 import type { Passage, RetrieveResult } from '@/server/knowledge/retrieve';
 import { parseLesson } from '@/server/lessons/engine';
 import { checkLesson } from '@/server/lessons/quality';
-import { toAppLesson } from '@/server/lessons/to-app';
+import { toAppLesson } from '@/content/from-generated';
 
 const passage = (n: number, text: string): Passage => ({
   n,

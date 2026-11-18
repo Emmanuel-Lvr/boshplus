@@ -1,9 +1,11 @@
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AutoSaveRow, UnitOffline } from '@/components/learn/UnitOffline';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import type { UnitRow } from '@/data/learn';
+import { useSheetSound } from '@/hooks/use-sound';
 import { colors, game } from '@/theme';
 
 /** The unit's round badge: a tick when done, its number when open, a padlock when locked. */
@@ -48,6 +50,7 @@ export function UnitPickerSheet({
   onPick: (unitId: string) => void;
   onClose: () => void;
 }) {
+  useSheetSound(visible);
   const insets = useSafeAreaInsets();
   const allOn = selected === 'all';
 
@@ -108,6 +111,8 @@ export function UnitPickerSheet({
                         </View>
                       ) : null}
                     </View>
+                    {/* Lessons approved after the app was built: saved, saving, or a Save button. */}
+                    <UnitOffline unitId={row.id} unitTitle={row.title} />
                     {row.state === 'current' || row.state === 'open' ? (
                       <View className="flex-row items-center gap-2">
                         <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-container-lowest">
@@ -139,6 +144,7 @@ export function UnitPickerSheet({
                 See the whole course path
               </Text>
             </Pressable>
+            <AutoSaveRow />
           </ScrollView>
         </View>
       </View>

@@ -408,7 +408,7 @@ export default function TopicPracticeScreen() {
               <Col gap={10}>
                 <Sect title={t('practice.recent')} />
                 {recent.map((r) => (
-                  <TopicCard key={topicKey(r.subjectId, r.title)} icon="replay" title={r.title} record={r} onPress={() => void start({ subjectId: r.subjectId, subjectName: r.subjectName, title: r.title })} />
+                  <TopicCard key={topicKey(r.subjectId, r.title)} icon="replay" subjectId={r.subjectId} title={r.title} record={r} onPress={() => void start({ subjectId: r.subjectId, subjectName: r.subjectName, title: r.title })} />
                 ))}
               </Col>
             ) : null}

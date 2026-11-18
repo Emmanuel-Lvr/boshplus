@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
+import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { getSubject } from '@/academic';
 
@@ -14,6 +15,7 @@ import { GENERAL, PAPERS, topicChoices } from '@/community/topics';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { useT, type StringKey } from '@/i18n';
 import { ensureAiConsent } from '@/lib/consent';
+import { playEvent } from '@/lib/sounds';
 import { offerPushAfterAsking } from '@/push';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { useUserStore } from '@/store/user';
@@ -56,11 +58,13 @@ export default function AskScreen() {
     setProblem(null);
     try {
       const post = await communityApi.ask({ path, topic, title: title.trim(), body: body.trim(), name });
+      playEvent('message.send');
       bump();
       // They are waiting for an answer: now is the moment to offer phone alerts (shown once, and never when alerts are off).
       void offerPushAfterAsking();
       router.replace({ pathname: '/discussion', params: { id: post.id } });
     } catch (e) {
+      playEvent('action.failed');
       setProblem({ message: messageOf(e), blocked: !!(e as { blocked?: boolean } | null)?.blocked });
       setBusy(false);
     }
@@ -99,7 +103,7 @@ export default function AskScreen() {
           <T k="lbl">{t('ask.topic')}</T>
           <Row gap={8} wrap accessibilityRole="radiogroup" accessibilityLabel={t('ask.topic')}>
             {topics.map((tp) => (
-              <Chip key={tp.id} label={tp.label} icon={iconOf(tp.id)} on={topic === tp.id} onPress={() => setTopic(tp.id)} />
+              <Chip key={tp.id} label={tp.label} icon={iconOf(tp.id)} art={subjectArt(tp.id)} on={topic === tp.id} onPress={() => setTopic(tp.id)} />
             ))}
           </Row>
         </Col>

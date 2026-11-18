@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { Ico, KCard, KPill, LinkBtn, Row, T, kp } from '@/components/kit';
+import { KCard, KPill, LinkBtn, Row, T, kp } from '@/components/kit';
 import { Pulse } from '@/components/kit/motion';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { allowsLoad, APP_ORIGIN, playerPage, thumbnailUrl, watchUrl, type LessonVideo } from '@/content/videos';
 import { useT } from '@/i18n';
 
@@ -38,7 +39,7 @@ export function VideoCard({ video }: { video: LessonVideo }) {
             <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
               <View>
                 <Pulse size={72} color="rgba(255,201,60,0.4)" spread={14} style={{ position: 'absolute' }} />
-                <Ico fill="gold" size="xl" round icon="play_arrow" iconSize={40} />
+                <ArtIcon name="ui-play" size={72} />
               </View>
             </View>
             <View style={{ position: 'absolute', left: 12, bottom: 12 }}>

@@ -19,7 +19,10 @@ import { detectIntent, detectSubject, subjectsForQuestion, type Intent, type Sub
 import { searchLessons } from './lessons-index';
 import { shingles, similarity } from './text';
 
-export type SourceKind = 'boshplus-lesson' | 'wikipedia' | 'wikidata';
+export type SourceKind = 'boshplus-lesson' | 'wikipedia' | 'wikidata' | 'wikibooks' | 'openstax' | 'owner';
+
+/** A stored article's kind of source, for its credit (kb_documents.source). */
+const STORED_KIND: Record<string, SourceKind> = { wikipedia: 'wikipedia', wikibooks: 'wikibooks', openstax: 'openstax', owner: 'owner' };
 
 /** How to credit a source, everything a student needs to find it again without leaving the app. */
 export interface Citation {
@@ -78,6 +81,8 @@ export interface RetrieveRequest {
   caller?: 'tutor' | 'lesson' | 'notes' | 'search';
   limit?: number;
   withMedia?: boolean;
+  /** Skips the 10-minute cache: the store has just been given new material (the lesson engine after a live lookup). */
+  fresh?: boolean;
 }
 
 export interface RetrieveResult {
@@ -100,10 +105,11 @@ interface KbRow {
   title: string;
   heading: string;
   body: string;
-  url: string;
+  /** Null for the owner's uploaded documents (no public address). */
+  url: string | null;
   revision: string | null;
   licence: string;
-  licenceUrl: string;
+  licenceUrl: string | null;
   attribution: string;
   qid: string | null;
   rank: number;
@@ -163,7 +169,7 @@ export async function retrieve(request: RetrieveRequest, config: DbConfig | null
   const studentSubjects = request.subjects ?? [];
   const subjects = subjectsForQuestion(query, studentSubjects, request.focus);
   const key = keyOf({ ...request, query }, subjects);
-  const hit = cache.get(key);
+  const hit = request.fresh ? undefined : cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return { ...hit.value, cached: true };
   const running = inflight.get(key);
   if (running) return running;
@@ -220,7 +226,7 @@ async function run(request: RetrieveRequest, subjects: string[], config: DbConfi
       score: Math.min(1, (Number(r.rank) || 0) * 15),
       documentId: r.documentId,
       qid: r.qid,
-      citation: { kind: 'wikipedia' as const, title: r.title, url: r.url, licence: r.licence, licenceUrl: r.licenceUrl, attribution: r.attribution, revision: r.revision },
+      citation: { kind: STORED_KIND[r.source] ?? ('wikipedia' as SourceKind), title: r.title, url: r.url ?? null, licence: r.licence, licenceUrl: r.licenceUrl ?? null, attribution: r.attribution, revision: r.revision },
       sh: shingles(r.body),
     })),
   ].sort((a, b) => b.score - a.score);

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import Animated, { Easing, FadeInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
@@ -11,6 +12,8 @@ export interface GradeButtonProps {
   sub: string;
   /** The icon above the label. */
   icon: string;
+  /** Its illustrated face (Again, Hard, Good, Easy), shown instead of `icon`. */
+  art?: number;
   /** The colour of the card's edge, lip and icon. */
   color: string;
   /** The darker colour of the lip. */
@@ -28,7 +31,7 @@ export interface GradeButtonProps {
  * comes back. It rises in with its neighbours in turn, and when it is the one chosen it swells while the others fade. All of it
  * stands still when the phone is set to reduce motion.
  */
-export function GradeButton({ label, sub, icon, color, edge, index = 0, mode = 'idle', accessibilityLabel, onPress }: GradeButtonProps) {
+export function GradeButton({ label, sub, icon, art, color, edge, index = 0, mode = 'idle', accessibilityLabel, onPress }: GradeButtonProps) {
   const calm = useReducedMotion();
   const p = kp();
   const scale = useSharedValue(1);
@@ -52,7 +55,7 @@ export function GradeButton({ label, sub, icon, color, edge, index = 0, mode = '
     <Animated.View entering={calm ? undefined : FadeInUp.delay(index * 60).duration(320).easing(Easing.out(Easing.cubic))} style={{ flex: 1 }}>
       <Animated.View style={anim}>
         <KCard tight onPress={onPress} disabled={mode !== 'idle'} accessibilityLabel={accessibilityLabel} borderColor={color} lipColor={edge} style={{ alignItems: 'center', gap: 2 }}>
-          <Ms name={icon} color={color} />
+          {art ? <Image source={art} contentFit="contain" style={{ width: 34, height: 34, marginVertical: -3 }} accessible={false} accessibilityIgnoresInvertColors /> : <Ms name={icon} color={color} />}
           <T k="lbl">{label}</T>
           <T k="tag" color={p.sub} center numberOfLines={1}>
             {sub}

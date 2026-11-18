@@ -4,11 +4,15 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 
 import { images } from '@/assets';
 import { Btn, Col, Ico, KCard, LinkBtn, Row, SheetBody, T, kp } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { SlideUp } from '@/components/ui/motion';
 import { premiumPerks } from '@/data/premium';
 import { useT } from '@/i18n';
 
 /** Opened when a free student taps something that is part of Premium. A dimmed backdrop with a bottom sheet, as a transparent modal. */
+/** The perks' pictures, as on the Premium page. */
+const PERK_ART: (ArtName | undefined)[] = ['premium-papers', 'premium-download'];
+
 export default function PaywallScreen() {
   const router = useRouter();
   const t = useT();
@@ -36,7 +40,7 @@ export default function PaywallScreen() {
                 {premiumPerks.map((f, i) => (
                   <KCard key={f.title} tight flat>
                     <Row gap={12} top>
-                      <Ico tone={i % 2 === 0 ? 'violet' : 'rose'} icon={f.icon} />
+                      {PERK_ART[i] ? <ArtIcon name={PERK_ART[i]!} size={44} /> : <Ico tone={i % 2 === 0 ? 'violet' : 'rose'} icon={f.icon} />}
                       <Col gap={2} f1>
                         <T w="800">{t(f.title)}</T>
                         <T k="sm" color={p.sub}>

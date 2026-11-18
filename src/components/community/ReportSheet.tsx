@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT, type StringKey } from '@/i18n';
 import type { ReportReason } from '@/community/api';
 import { colors } from '@/theme';
@@ -17,6 +18,7 @@ const REASONS: { id: ReportReason; label: StringKey; icon: string }[] = [
 
 /** "Why are you reporting this?": a bottom sheet with the reasons a student can pick. */
 export function ReportSheet({ visible, onPick, onClose }: { visible: boolean; onPick: (reason: ReportReason) => void; onClose: () => void }) {
+  useSheetSound(visible);
   const insets = useSafeAreaInsets();
   const t = useT();
   return (

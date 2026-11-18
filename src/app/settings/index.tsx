@@ -99,6 +99,7 @@ export default function SettingsHub() {
         <NavRow icon="psychology" art="icon-explain" tone="tertiary" title={t('settings.rowStudy')} value={tutorMode === 'guided' ? t('settings.hintsFirst') : t('settings.directAnswers')} onPress={() => go('/settings/study')} />
         <NavRow icon="record_voice_over" art="icon-read-aloud" tone="primary" title={t('settings.sectionVoice')} value={onOff(naturalVoice || soundEffects)} onPress={() => go('/settings/voice')} />
         <NavRow icon="language" art="icon-languages" tone="neutral" title={t('settings.language')} value={LANGUAGE_NAME[language]} onPress={() => go('/settings/language')} />
+        <NavRow icon="download" art="icon-saved" tone="primary" title={t('dl.row')} detail={t('dl.rowDetail')} onPress={() => go('/settings/offline-lessons')} />
       </Group>
 
       <Group label={t('settings.groupPrivacy')} index={3}>
@@ -112,8 +113,9 @@ export default function SettingsHub() {
 
       {isOwner ? (
         <Group label={t('settings.groupOwner')} index={5}>
-          <NavRow icon="admin_panel_settings" tone="danger" title="Moderation" detail="Review what students reported" onPress={() => router.push('/moderation')} />
-          <NavRow icon="api" tone="danger" title="API Management" detail="Outside sources: status, switches, tests" onPress={() => router.push('/api-management')} />
+          <NavRow icon="admin_panel_settings" art="admin-moderation" tone="danger" title="Moderation" detail="Review what students reported" onPress={() => router.push('/moderation')} />
+          <NavRow icon="edit_note" art="admin-lesson-studio" tone="danger" title="Lesson Studio" detail="Write, check and approve lessons" onPress={() => router.push('/lesson-studio')} />
+          <NavRow icon="api" art="admin-api" tone="danger" title="API Management" detail="Outside sources: status, switches, tests" onPress={() => router.push('/api-management')} />
         </Group>
       ) : null}
     </SettingsPage>

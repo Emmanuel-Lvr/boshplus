@@ -79,7 +79,8 @@ export function checkLesson(lesson: GeneratedLesson, found: RetrieveResult, path
   // Citation completeness.
   for (const r of lesson.references) {
     if (!r.title || !r.licence || !r.attribution) errors.push({ check: 'citation', message: `Reference [${r.n}] is missing its title, licence or credit.` });
-    if (r.kind === 'wikipedia' && (!r.url || !r.revision)) errors.push({ check: 'citation', message: `Reference [${r.n}] (${r.title}) has no address or revision.` });
+    if ((r.kind === 'wikipedia' || r.kind === 'wikibooks') && (!r.url || !r.revision)) errors.push({ check: 'citation', message: `Reference [${r.n}] (${r.title}) has no address or revision.` });
+    if (r.kind === 'openstax' && !r.url) errors.push({ check: 'citation', message: `Reference [${r.n}] (${r.title}) has no address.` });
   }
   if (lesson.references.length === 1 && lesson.references[0].kind === 'wikipedia') warnings.push({ check: 'citation', message: 'Everything rests on a single encyclopaedia article: check it against the syllabus.' });
 

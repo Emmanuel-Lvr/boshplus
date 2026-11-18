@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { images } from '@/assets';
-import { Bob, Chip, Col, Ico, K, KCard, KPill, Ms, Ring, Row, Sect, T, kp } from '@/components/kit';
+import { Bob, Chip, Col, K, KCard, KPill, Ms, Ring, Row, Sect, T, kp } from '@/components/kit';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { pathInfo } from '@/academic';
 import { daysUntilExam, examMonthsFor, MONTH_NAMES, nextJourneyRoute, pacingFor, SETUP_STEP_XP, type ExamHorizon } from '@/data/onboarding';
@@ -76,10 +76,10 @@ export default function ExamTargetScreen() {
 
   const p = kp();
   const PACE = {
-    'Sprint mode': { icon: 'directions_run', fill: 'orange' as const, bg: p.orangeBg },
-    'Steady pace': { icon: 'trending_up', fill: 'blue' as const, bg: p.tint },
-    'Comfortable pace': { icon: 'hiking', fill: 'mint' as const, bg: p.mintBg },
-  }[pacing.label] ?? { icon: 'hiking', fill: 'mint' as const, bg: p.mintBg };
+    'Sprint mode': { icon: 'directions_run', art: require('../../../assets/images/ui/pace-sprint.webp') as number, fill: 'orange' as const, bg: p.orangeBg },
+    'Steady pace': { icon: 'trending_up', art: require('../../../assets/images/ui/pace-steady.webp') as number, fill: 'blue' as const, bg: p.tint },
+    'Comfortable pace': { icon: 'hiking', art: require('../../../assets/images/ui/pace-comfortable.webp') as number, fill: 'mint' as const, bg: p.mintBg },
+  }[pacing.label] ?? { icon: 'hiking', art: require('../../../assets/images/ui/pace-comfortable.webp') as number, fill: 'mint' as const, bg: p.mintBg };
   const ringColour = days <= 60 ? K.orange : days <= 180 ? K.blue : K.mint;
   const horizonActive = (id: ExamHorizon) => (id === 'undecided' ? undecided : !undecided && year === (id === 'this-year' ? thisYear : thisYear + 1));
 
@@ -185,7 +185,7 @@ export default function ExamTargetScreen() {
 
             <KCard tight flat bg={PACE.bg} borderColor="transparent">
               <Row gap={12} top>
-                <Ico round icon={PACE.icon} fill={PACE.fill} />
+                <Image source={PACE.art} contentFit="contain" style={{ width: 48, height: 48 }} accessible={false} accessibilityIgnoresInvertColors />
                 <Col gap={2} f1>
                   <T k="b" w="900">
                     {pacing.label}

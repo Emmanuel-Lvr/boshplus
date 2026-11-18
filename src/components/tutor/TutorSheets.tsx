@@ -4,13 +4,16 @@ import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSubject } from '@/academic/subjects';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { SheetIn } from '@/components/ui/motion';
-import { Btn, Chip, Col, Ico, IconBtn, K, KCard, Ms, Row, T, kp } from '@/components/kit';
+import { Btn, Chip, Col, IconBtn, K, KCard, Ms, Row, T, kp } from '@/components/kit';
 import { SubjectMark } from '@/components/tutor/SubjectMark';
+import { useSheetSound } from '@/hooks/use-sound';
 import type { TutorLevel, TutorMode } from '@/store/tutor';
 import { colors } from '@/theme';
 
 function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  useSheetSound(visible);
   // The height cap comes from the screen: a percentage would be of the sheet's own wrapper, which is only as tall as
   // the sheet, so the bottom of it (the Done button) would fall outside the panel.
   const { height } = useWindowDimensions();
@@ -109,7 +112,7 @@ export function SubjectSheet({
         {onStyle ? (
           <KCard tight flat onPress={() => (close(), onStyle())} accessibilityRole="button" accessibilityLabel={`Teaching style: ${styleLabel}. Change`}>
             <Row gap={10}>
-              <Ico size="sm" tone="violet" icon="conversion_path" />
+              <ArtIcon name="mode-guided" size={36} />
               <T k="lbl" style={{ flex: 1 }}>
                 Teaching style
               </T>
@@ -145,7 +148,7 @@ export function ModeSheet({ visible, mode, level, onClose, onChange }: { visible
           return (
             <KCard key={m.id} tight sel={on} onPress={() => onChange({ mode: m.id })} accessibilityRole="radio" accessibilityState={{ checked: on }}>
               <Row gap={12} top>
-                <Ico size="sm" tone={m.id === 'guided' ? 'violet' : 'blue'} icon={m.icon} />
+                <ArtIcon name={m.id === 'guided' ? 'mode-guided' : 'mode-direct'} size={44} />
                 <Col f1 gap={2}>
                   <T w="800">{m.title}</T>
                   <T k="sm" color={kp().sub}>

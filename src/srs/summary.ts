@@ -35,9 +35,9 @@ export function useRevisionSummary(): RevisionSummary {
   const savedCards = useSavedCards((s) => s.cards[profile.path]);
   const today = dayKey();
   return useMemo(() => {
-    const course = getActiveCourse(profile.path, profile.subjects);
+    const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
     const cards = course ? revisionDeck({ course, path: profile.path, language, doneLessonIds: lessonsDone, banks, scheduled: cardStates, saved: savedRevisionCards(savedCards) }) : [];
     const q = buildQueue(cards, cardStates, today);
     return { total: cards.length, due: q.dueTotal, fresh: q.fresh.length };
-  }, [profile.path, profile.subjects, language, lessonsDone, cardStates, banks, today, savedCards]);
+  }, [profile.path, profile.subjects, profile.specialization, language, lessonsDone, cardStates, banks, today, savedCards]);
 }

@@ -118,7 +118,7 @@ export default function CodeChallengesScreen() {
           />
           <Grid cols={2}>
             <KCard tight onPress={() => go('/study-tools/code-arrange')} accessibilityRole="button" accessibilityLabel={`Arrange the lines. ${puzzlesDone} of ${puzzles.length} in order`} style={{ gap: 8 }}>
-              <Ico icon="swap_vert" tone="orange" />
+              <ArtIcon name="code-arrange" size={48} />
               <T k="b" w="800">
                 Arrange the lines
               </T>
@@ -180,9 +180,9 @@ function ChallengeRow({ challenge: c, solved, onOpen, last, number, boss, made }
       {solved ? (
         <Ico size="sm" icon="check" fill="mint" />
       ) : made ? (
-        <Ico size="sm" icon="auto_awesome" tone="violet" iconFill={false} />
+        <ArtIcon name="ui-sparkles" size={36} />
       ) : boss ? (
-        <Ico size="sm" icon="swords" tone="rose" />
+        <ArtIcon name="level-boss" size={36} />
       ) : (
         <Ico size="sm" tone="blue">
           <T k="lbl" color={p.onTint}>

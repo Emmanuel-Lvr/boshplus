@@ -195,7 +195,7 @@ function BalanceTab() {
         <KCard style={{ gap: 10 }}>
           <Row between>
             <Row gap={8}>
-              <Ico size="sm" icon="balance" tone="violet" iconFill={false} />
+              <ArtIcon name="chem-balance" size={36} />
               <T k="b" w="800">
                 Balanced equation
               </T>
@@ -364,7 +364,7 @@ function MolesTab() {
       {result?.ok ? (
         <KCard style={{ gap: 8 }}>
           <Row gap={8}>
-            <Ico size="sm" icon="scale" tone="orange" iconFill={false} />
+            <ArtIcon name="chem-molar" size={36} />
             <T k="b" w="800">
               Working
             </T>

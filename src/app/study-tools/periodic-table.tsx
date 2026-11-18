@@ -6,6 +6,7 @@ import { Bar, Btn, Chip, Col, Hero, IconBtn, Ico, K, KCard, KPill, LinkBtn, List
 import { ELEMENT_TONE } from '@/components/studytools/elementColors';
 import { PeriodicTable } from '@/components/studytools/PeriodicTable';
 import { EmptyState, ToolScreen, useAfterFirstPaint, useToolUsed } from '@/components/studytools/parts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { CATEGORY_LABEL, CATEGORY_ORDER, CATEGORY_SINGULAR, ELEMENTS, LATIN_NAME, getElement, type ChemicalElement, type ElementCategory } from '@/studytools/chemistry/elements';
@@ -43,7 +44,7 @@ function QuestCodex() {
   return (
     <Hero style={{ gap: 10 }}>
       <Row gap={12}>
-        <Ico size="lg" icon="auto_stories" iconSize={28} bg="rgba(255,255,255,0.14)" fg={K.gold} />
+        <ArtIcon name="periodic-table" size={56} />
         <Col gap={2} f1>
           <T k="tag" color={K.gold}>
             Quest Codex

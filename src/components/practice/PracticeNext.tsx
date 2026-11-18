@@ -3,9 +3,9 @@ import { useRouter, type Href } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { getSubject } from '@/academic';
 import { images } from '@/assets';
-import { Av, Bar, Btn, Col, Grid, Hero, Ico, K, KCard, KPill, LinkBtn, List, Ms, Ring, Rise, Row, RowI, Sect, T, kp, usePressed, type Tone } from '@/components/kit';
+import { SubjectTile } from '@/components/exam-centre/SubjectTile';
+import { Av, Bar, Btn, Col, Grid, Hero, K, KCard, KPill, LinkBtn, List, Ms, Ring, Rise, Row, RowI, Sect, T, kp, usePressed, type Tone } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { resolveMistakes } from '@/data/mistakes';
 import { useExamCentre } from '@/exam-centre/flag';
@@ -166,7 +166,7 @@ export function PracticeNext() {
                     accessibilityLabel={`${x.topic}, ${x.subject}. ${t(look.label)}, ${pct}%`}
                     onPress={() => go({ pathname: '/practice-topic', params: { subject: x.subjectId, topic: x.topic } })}
                   >
-                    <Ico size="sm" tone={TOPIC_TONES[i % TOPIC_TONES.length]} icon={getSubject(x.subjectId)?.icon ?? 'target'} iconFill={false} />
+                    <SubjectTile size="sm" subjectId={x.subjectId} tone={TOPIC_TONES[i % TOPIC_TONES.length]} fallback="target" />
                     <Col gap={6} f1>
                       <Row between gap={8}>
                         <T w="800" numberOfLines={1} style={{ flexShrink: 1 }}>

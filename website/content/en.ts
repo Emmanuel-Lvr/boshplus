@@ -675,7 +675,7 @@ export const forms = {
     message: 'I just joined the BoshPlus waitlist: free O Level and A Level revision with short lessons, quizzes and an AI tutor, in English and French. Join me!',
   },
   donations: { success: "We'll email you once donations open." },
-  newsletter: { title: 'Study tips in your inbox', body: "One short email when there's something worth reading. Unsubscribe any time.", button: 'Submit', sending: 'Sending…', success: "Subscribed! Check your inbox." },
+  newsletter: { title: 'Study tips in your inbox', body: "One short email when there's something worth reading. Unsubscribe any time.", button: 'Subscribe', sending: 'Sending…', success: "Subscribed! Check your inbox." },
   contact: {
     title: 'Questions about supporting us?',
     body: 'Send us a message and we’ll reply by email.',
@@ -696,10 +696,17 @@ export const footer = {
   columns: [
     { title: 'Product', links: [{ label: 'Features', href: '/#features' }, { label: 'AI Tutor', href: '/ai-study-tutor' }, { label: 'The App', href: '/#app' }, { label: 'Pricing', href: '/#pricing' }, { label: 'Free study tools', href: '/tools' }, { label: 'Download', href: '/download' }] },
     { title: 'Exams', links: [{ label: 'O Level', href: '/exams/o-level' }, { label: 'A Level', href: '/exams/a-level' }, { label: 'HND', href: '/exams/hnd' }, { label: 'BTS', href: '/exams/bts' }] },
-    { title: 'Company', links: [{ label: 'About', href: '/about' }, { label: 'For schools', href: '/schools' }, { label: 'Blog', href: '/blog' }, { label: 'Support us', href: '/support' }] },
-    { title: 'Info', links: [{ label: 'Help centre', href: '/help' }, { label: 'FAQ', href: '/#faq' }, { label: 'Contact', href: '/contact' }, { label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }] },
+    { title: 'Company', links: [{ label: 'About', href: '/about' }, { label: 'For schools', href: '/schools' }, { label: 'Blog', href: '/blog' }, { label: 'Contact', href: '/contact' }] },
+    { title: 'Help', links: [{ label: 'Help centre', href: '/help' }, { label: 'FAQ', href: '/#faq' }] },
   ],
+  /** Shown in the bottom row, beside the copyright. */
+  legal: [{ label: 'Privacy', href: '/privacy' }, { label: 'Terms', href: '/terms' }],
   madeWith: 'Made with Ollie for students everywhere.',
+  tagline: 'Lessons, quizzes and an AI tutor for O Level, A Level, HND and BTS. In English and French.',
+  newsKicker: 'From Ollie, once in a while',
+  whatsapp: 'Chat on WhatsApp',
+  whatsappShort: 'WhatsApp',
+  backToTop: 'Back to top',
 };
 
 /* ------------------------------------------------------------------ 404 */

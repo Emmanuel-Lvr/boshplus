@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
+import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { Btn, Col, Field, Hero, IconBtn, K, KCard, List, Ms, Note, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
@@ -62,7 +63,7 @@ export default function StudyRoomLobby() {
   }, [account]);
 
   const total = totalSec({ focusSec: Number(focus) * 60, breakSec: Number(rest) * 60, rounds: Number(rounds) });
-  const subjectOptions = [{ id: 'general', label: 'Anything' }, ...subjects.map((id) => ({ id, label: getSubject(id)?.name ?? id }))];
+  const subjectOptions = [{ id: 'general', label: 'Anything' }, ...subjects.map((id) => ({ id, label: getSubject(id)?.name ?? id, art: subjectArt(id) }))];
 
   const enter = (id: string) => router.push({ pathname: '/study-tools/room-live', params: { id } });
 

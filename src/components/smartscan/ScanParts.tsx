@@ -6,7 +6,9 @@ import { images } from '@/assets';
 import { MascotImage } from '@/components/ollie/MascotImage';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { Bar, Btn, Col, Ico, K, KCard, KPill, List, Ms, Note, Rise, Row, RowI, Seg, T, kp, type Tone } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { SheetIn } from '@/components/ui/motion';
+import { useSheetSound } from '@/hooks/use-sound';
 import { pagesLabel, type ScanDoc, type ScanQuestion, type ScanStep } from '@/smartscan/api';
 
 import { MathText } from './MathText';
@@ -27,10 +29,10 @@ export function ModeSwitch({ value, onChange }: { value: ReaderMode; onChange: (
 
 /* ------------------------------------------------------------------------------------------------ the introduction */
 
-function Point({ icon, tone, title, body }: { icon: string; tone: Tone; title: string; body: string }) {
+function Point({ icon, art, tone, title, body }: { icon: string; art?: ArtName; tone: Tone; title: string; body: string }) {
   return (
     <Row gap={12} top>
-      <Ico tone={tone} icon={icon} />
+      {art ? <ArtIcon name={art} size={44} /> : <Ico tone={tone} icon={icon} />}
       <Col f1>
         <T w="800">{title}</T>
         <T k="sm" color={kp().sub}>
@@ -43,6 +45,7 @@ function Point({ icon, tone, title, body }: { icon: string; tone: Tone; title: s
 
 /** The first time a student taps "Extract all questions": what SmartScan does, and that the PDF stays the source. */
 export function IntroSheet({ visible, onStart, onClose, busy }: { visible: boolean; onStart: () => void; onClose: () => void; busy: boolean }) {
+  useSheetSound(visible);
   const p = kp();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -59,9 +62,9 @@ export function IntroSheet({ visible, onStart, onClose, busy }: { visible: boole
                 <T k="h2">Turn this paper into questions</T>
               </Col>
             </Row>
-            <Point icon="document_scanner" tone="blue" title="Reads typed and scanned pages" body="Including maths, tables and diagrams." />
-            <Point icon="format_list_numbered" tone="violet" title="Splits it into numbered questions" body="Sections, parts (a), (b), marks and pages, word for word." />
-            <Point icon="link" tone="gold" title="Every question links to its page" body="The original PDF stays the source. Nothing is rewritten." />
+            <Point icon="document_scanner" art="scan-multiple" tone="blue" title="Reads typed and scanned pages" body="Including maths, tables and diagrams." />
+            <Point icon="format_list_numbered" art="scan-notes" tone="violet" title="Splits it into numbered questions" body="Sections, parts (a), (b), marks and pages, word for word." />
+            <Point icon="link" art="ask-related" tone="gold" title="Every question links to its page" body="The original PDF stays the source. Nothing is rewritten." />
             <Note icon="bolt" iconColor={p.primary}>
               Each paper is scanned once for everyone. If another student already did it, the questions open straight away.
             </Note>

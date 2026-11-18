@@ -52,7 +52,7 @@ jest.mock('@/components/settings/PushAlertsRow', () => {
 });
 jest.mock('@/reminders', () => ({ remindersSupported: true }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn() } }));
-jest.mock('@/lib/sounds', () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
+jest.mock('@/lib/sounds', () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 
 const mounted: ReactTestRenderer[] = [];
 /** Runs an action inside act and discards what it returns: the persisted settings store's setters return a promise, which act would wait for. */

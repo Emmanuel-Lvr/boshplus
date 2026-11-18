@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { haptic } from '@/lib/haptics';
+import { playEvent } from '@/lib/sounds';
 import { toPlainText, parseMarkup, type MathNode } from '@/studytools/formulas/markup';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
@@ -196,6 +197,8 @@ export function SearchField({ value, onChangeText, placeholder, label }: { value
 export interface ChipOption<T extends string> {
   id: T;
   label: string;
+  /** A picture before the label (a subject's). */
+  art?: number;
   /** A coloured dot before the label (the periodic table legend). */
   dot?: string;
   count?: number;
@@ -207,7 +210,7 @@ export function Chips<T extends string>({ options, value, onChange, label }: { o
     <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16 }}>
       {options.map((o) => (
         <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <KitChip label={o.label} accessibilityLabel={`${o.label}${o.count !== undefined ? `, ${o.count}` : ''}`} on={o.id === value} onPress={() => onChange(o.id)} />
+          <KitChip label={o.label} art={o.art} accessibilityLabel={`${o.label}${o.count !== undefined ? `, ${o.count}` : ''}`} on={o.id === value} onPress={() => onChange(o.id)} />
         </View>
       ))}
     </ScrollView>
@@ -228,6 +231,7 @@ export function useCopy(): { copied: boolean; copy: (text: string) => void } {
     Clipboard.setStringAsync(text)
       .then(() => {
         haptic.success();
+        playEvent('clipboard.copy');
         setCopied(true);
         AccessibilityInfo.announceForAccessibility('Copied');
         clearTimeout(timer.current);

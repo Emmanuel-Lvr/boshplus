@@ -15,9 +15,13 @@
 import type { AcademicPath } from '@/academic/types';
 import { getSubject } from '@/academic/subjects';
 import { draw, DIAGRAM_GUIDE, type DiagramSpec } from '@/server/diagrams';
-import { retrieve, type Media, type Passage, type RetrieveResult } from '@/server/knowledge/retrieve';
+import { enrichTopic, type EnrichResult } from '@/server/knowledge/live';
+import { retrieve, type Media, type Passage, type RetrieveRequest, type RetrieveResult } from '@/server/knowledge/retrieve';
 import { referenceBlock } from '@/server/knowledge/context';
 import { sha256 } from '@/server/knowledge/text';
+import { keyWords } from '@/server/knowledge/wiki';
+import { dbConfigFromEnv, type DbConfig } from '@/server/supabase';
+import { getProgramme } from '@/server/programmes';
 import { generateReply, pickProvider, type Provider } from '@/server/tutor-providers';
 
 import { checkLesson, type QualityReport } from './quality';
@@ -69,6 +73,9 @@ export interface GeneratedLesson {
   references: Reference[];
   /** Diagrams the AI described that failed their checks, with the reasons (kept for the reviewer, never shown). */
   refusedDiagrams: { title: string; errors: string[] }[];
+  /** The syllabus unit the lesson belongs to and its place in it, when it was written from a plan (lessons/plan.ts). */
+  unit?: string;
+  order?: number;
 }
 
 export interface LessonRequest {
@@ -78,6 +85,14 @@ export interface LessonRequest {
   lang: 'en' | 'fr';
   /** Extra guidance, e.g. the syllabus hint for the topic. */
   hint?: string;
+  /** The syllabus unit and the lesson's place in it (from a plan), kept with the lesson for the export. */
+  unit?: string;
+  order?: number;
+  /**
+   * Look the topic up in the open sources (Wikipedia, Simple English Wikipedia, Wikibooks, Wikidata, Commons) when the
+   * knowledge store has too little on it. On by default; off, the engine only uses what the store already holds.
+   */
+  live?: boolean;
 }
 
 export interface LessonResult {
@@ -85,6 +100,23 @@ export interface LessonResult {
   quality: QualityReport;
   sources: Reference[];
   hash: string;
+  /** What the live lookup added to the store for this lesson, when one was needed. */
+  fetched?: EnrichResult;
+}
+
+/** Fewest store passages a topic needs before the engine writes without looking anything up. */
+const ENOUGH_PASSAGES = 4;
+
+/**
+ * Whether what the store gave is really about the topic: enough passages from the store, and at least one article whose
+ * title or heading holds a word of the topic (a search for "osmosis" that only found "Water" does not count).
+ */
+export function storeCovers(found: RetrieveResult, topic: string): boolean {
+  const fromStore = found.passages.filter((p) => p.citation.kind !== 'boshplus-lesson');
+  if (fromStore.length < ENOUGH_PASSAGES) return false;
+  const want = new Set(keyWords(topic.replace(/\((lower|upper) sixth\)/gi, '')));
+  if (want.size === 0) return true;
+  return fromStore.some((p) => keyWords(p.heading).some((w) => want.has(w)));
 }
 
 export class LessonEngineError extends Error {
@@ -124,7 +156,7 @@ function systemPrompt(req: LessonRequest, subject: string, level: string, media:
   const pictures = media.length ? `PICTURES you may place with a "figure" block (openly licensed, credited automatically):\n${media.map((m) => `- id ${m.id}: ${m.title}${m.description ? ` (${m.description.slice(0, 200)})` : ''}`).join('\n')}` : 'PICTURES: none available; do not use "figure" blocks.';
   return `You are the lesson writer of BoshPlus, an exam-preparation app for students in Cameroon. Write ONE lesson as JSON.
 
-Subject: ${subject}. Level: ${level}. Topic: ${req.topic}.${req.hint ? ` The syllabus describes it as: ${req.hint}.` : ''}
+Subject: ${subject}.${req.unit ? ` Course: ${req.unit}.` : ''} Level: ${level}. Topic: ${req.topic}.${req.hint ? ` The syllabus describes it as: ${req.hint}.` : ''}
 Language: ${req.lang === 'fr' ? 'French (clear French for an exam student; French subject terms)' : 'English (British spelling)'}.
 
 How to write it:
@@ -246,12 +278,23 @@ export function parseLesson(raw: string, req: LessonRequest, subject: string, le
 }
 
 /** Writes, checks and returns one lesson. Does not store it (see `storeLesson`). */
-export async function generateLesson(req: LessonRequest, provider: Provider = pickProvider()): Promise<LessonResult> {
-  const subjectInfo = getSubject(req.subjectId);
+export async function generateLesson(req: LessonRequest, provider: Provider = pickProvider(), config: DbConfig | null = dbConfigFromEnv()): Promise<LessonResult> {
+  // A GCE subject, or an HND/BTS programme (the course is in `unit`, the chapter in `topic`).
+  const programme = getProgramme(req.subjectId);
+  const subjectInfo = getSubject(req.subjectId) ?? (programme && programme.path === req.path ? { name: programme.title } : undefined);
   if (!subjectInfo) throw new LessonEngineError('unknown_subject', 'Unknown subject.');
   const level = LEVEL_NAME[req.path];
-  const found = await retrieve({ query: `${req.topic}${req.hint ? ` ${req.hint}` : ''}`.slice(0, 480), lang: req.lang, path: req.path, subjects: [req.subjectId], focus: req.subjectId, caller: 'lesson', limit: 12 });
-  if (found.passages.length < 2) throw new LessonEngineError('no_material', 'Not enough reference material for this topic yet: download it first (scripts/knowledge).');
+  const ask: RetrieveRequest = { query: `${req.topic}${req.hint ? ` ${req.hint}` : ''}`.slice(0, 480), lang: req.lang, path: req.path, subjects: [req.subjectId], focus: req.subjectId, caller: 'lesson', limit: 12 };
+  let found = await retrieve(ask, config);
+  // Too little on this topic in the store: look it up in the open sources now, save it, and search again.
+  let fetched: EnrichResult | undefined;
+  if (req.live !== false && config && !storeCovers(found, req.topic)) {
+    fetched = await enrichTopic({ subjectId: req.subjectId, topic: req.topic, hint: req.hint, lang: req.lang, path: req.path }, config).catch(() => undefined);
+    if (fetched && fetched.documents.length > 0) found = await retrieve({ ...ask, fresh: true }, config);
+  }
+  if (found.passages.length < 2) {
+    throw new LessonEngineError('no_material', fetched ? `No usable source was found for "${req.topic}". Try a more precise topic name.` : 'Not enough reference material for this topic yet.');
+  }
 
   const system = systemPrompt(req, subjectInfo.name, level, found.media);
   const reference = referenceBlock(found, 14000);
@@ -262,7 +305,9 @@ export async function generateLesson(req: LessonRequest, provider: Provider = pi
     throw new LessonEngineError('ai', error instanceof Error ? error.message : 'The lesson writer is unavailable.');
   }
   const lesson = parseLesson(raw, req, subjectInfo.name, level, found);
+  if (req.unit) lesson.unit = req.unit.slice(0, 120);
+  if (Number.isInteger(req.order)) lesson.order = req.order;
   const quality = checkLesson(lesson, found, req.path);
   const hash = sha256(JSON.stringify(lesson));
-  return { lesson, quality, sources: lesson.references, hash };
+  return { lesson, quality, sources: lesson.references, hash, ...(fetched ? { fetched } : {}) };
 }

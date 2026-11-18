@@ -6,8 +6,9 @@ import { ActivityIndicator, Pressable, ScrollView, View, type ScrollViewInstance
 import type { AcademicPath } from '@/academic/types';
 import { images } from '@/assets';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { SwapIn } from '@/components/ui/motion';
-import { Bubble, Btn, Col, Field, Ico, K, KCard, KPill, Ms, Row, T, kp, type Tone } from '@/components/kit';
+import { Bubble, Btn, Col, Field, K, KCard, KPill, Ms, Row, T, kp, type Tone } from '@/components/kit';
 import { useScanFavourites } from '@/smartscan/favourites';
 import { questionTitle, smartScanApi, SmartScanError, type AskMode, type ScanPaper, type ScanQuestion, type SearchHit } from '@/smartscan/api';
 
@@ -16,15 +17,15 @@ import { marksLabel } from './ScanParts';
 
 type Action = 'explain' | 'solve' | 'hint' | 'breakdown' | 'similar' | 'related' | 'favourite' | 'practise';
 
-const ACTIONS: { id: Action; label: string; icon: string; tone: Tone; sub: string }[] = [
-  { id: 'hint', label: 'Hint', icon: 'lightbulb', tone: 'gold', sub: 'A nudge, not the answer.' },
-  { id: 'explain', label: 'Explain', icon: 'menu_book', tone: 'violet', sub: 'The idea behind it.' },
-  { id: 'breakdown', label: 'Break down', icon: 'account_tree', tone: 'blue', sub: 'Small steps to follow.' },
-  { id: 'solve', label: 'Solve', icon: 'task_alt', tone: 'mint', sub: 'The full working.' },
-  { id: 'similar', label: 'Similar', icon: 'content_copy', tone: 'cyan', sub: 'New ones to practise.' },
-  { id: 'related', label: 'Related', icon: 'hub', tone: 'teal', sub: 'From other papers.' },
-  { id: 'practise', label: 'Practise', icon: 'edit_note', tone: 'orange', sub: 'Ollie marks your answer.' },
-  { id: 'favourite', label: 'Favourite', icon: 'star', tone: 'pink', sub: 'Keep it for later.' },
+const ACTIONS: { id: Action; label: string; icon: string; art: ArtName; tone: Tone; sub: string }[] = [
+  { id: 'hint', label: 'Hint', icon: 'lightbulb', art: 'ui-hint', tone: 'gold', sub: 'A nudge, not the answer.' },
+  { id: 'explain', label: 'Explain', icon: 'menu_book', art: 'icon-explain', tone: 'violet', sub: 'The idea behind it.' },
+  { id: 'breakdown', label: 'Break down', icon: 'account_tree', art: 'ask-breakdown', tone: 'blue', sub: 'Small steps to follow.' },
+  { id: 'solve', label: 'Solve', icon: 'task_alt', art: 'ask-solve', tone: 'mint', sub: 'The full working.' },
+  { id: 'similar', label: 'Similar', icon: 'content_copy', art: 'ask-similar', tone: 'cyan', sub: 'New ones to practise.' },
+  { id: 'related', label: 'Related', icon: 'hub', art: 'ask-related', tone: 'teal', sub: 'From other papers.' },
+  { id: 'practise', label: 'Practise', icon: 'edit_note', art: 'ask-practise', tone: 'orange', sub: 'Ollie marks your answer.' },
+  { id: 'favourite', label: 'Favourite', icon: 'star', art: 'ui-star', tone: 'pink', sub: 'Keep it for later.' },
 ];
 
 const ASKED: Record<Exclude<AskMode, 'ask' | 'check'>, string> = {
@@ -198,7 +199,7 @@ export function AskPanel({ path, question, paper, initial = null, onChangeQuesti
                   accessibilityState={{ selected: on, disabled: busy && a.id !== 'favourite' }}
                   style={{ gap: 6, opacity: off ? 0.55 : 1 }}
                 >
-                  <Ico size="sm" tone={a.tone} icon={a.id === 'favourite' && favourite ? 'star_rate' : a.icon} />
+                  <ArtIcon name={a.art} size={40} style={a.id === 'favourite' && !favourite ? { opacity: 0.55 } : undefined} />
                   <T w="800">{a.id === 'favourite' && favourite ? 'Saved' : a.label}</T>
                   <T k="sm" color={p.sub}>
                     {a.sub}

@@ -5,8 +5,9 @@ import { Share } from 'react-native';
 
 import { images } from '@/assets';
 import { ConfettiRain } from '@/components/game/ConfettiRain';
-import { Btn, Col, Foot, Hero, Ico, K, KCard, KPill, List, Ms, Pop, Rise, Row, RowI, Sect, T, kp } from '@/components/kit';
+import { Btn, Col, Foot, Hero, K, KCard, KPill, List, Ms, Pop, Rise, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useT } from '@/i18n';
 import type { StringKey } from '@/i18n/strings';
 import { haptic } from '@/lib/haptics';
@@ -164,7 +165,7 @@ export function FinalView({ view, state, controls }: { view: QuizRoomView; state
 
       <KCard tight onPress={() => router.push(`/study-tools/rooms/game?session=${final.sessionId}` as never)} accessibilityRole="button" accessibilityLabel={`${missed > 0 ? t(missed === 1 ? 'qr.lookAgainOne' : 'qr.lookAgain', { n: missed }) : t('qr.review')}. ${t('qr.lookAgainBody')}`}>
         <Row gap={12}>
-          <Ico icon={missed > 0 ? 'healing' : 'fact_check'} tone={missed > 0 ? 'rose' : 'blue'} />
+          <ArtIcon name={missed > 0 ? 'mistakes' : 'review-cards'} size={44} />
           <Col f1>
             <T k="b" w="800">
               {missed > 0 ? t(missed === 1 ? 'qr.lookAgainOne' : 'qr.lookAgain', { n: missed }) : t('qr.review')}

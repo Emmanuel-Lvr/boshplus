@@ -1,3 +1,4 @@
+import { artFor } from '@/components/ui/FeatureIcon';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { dict } from '@/lib/dict';
@@ -30,7 +31,7 @@ export async function AiTutor() {
             <ul data-reveal-group className="flex flex-wrap gap-2">
               {tutor.modes.map((mode) => (
                 <li key={mode.label} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-[13px] font-bold">
-                  <Icon name={mode.icon} size={18} className="text-xp" />
+                  {artFor(mode.icon) ? <Img src={artFor(mode.icon)!} width={24} height={24} alt="" className="h-6 w-6 shrink-0 object-contain" /> : <Icon name={mode.icon} size={18} className="text-xp" />}
                   {mode.label}
                 </li>
               ))}

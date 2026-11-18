@@ -8,6 +8,7 @@ import { ReportSheet, type ReportTarget } from '@/components/exam-centre/ReportS
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
 import { StateCard } from '@/components/hnd/HndUi';
 import { Bar, Btn, Col, Foot, Hdr, Hero, Ico, K, KCard, KPill, LinkBtn, Ms, Note, Ring, Rise, Row, Sect, Seg, T, kp } from '@/components/kit';
+import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
 import { Screen } from '@/components/layout/Screen';
 import { getPaper } from '@/data/past-questions';
 import { resultSound } from '@/data/quiz-progress';
@@ -248,7 +249,7 @@ function Stat({ icon, fill, tone, value, label }: { icon: string; fill?: boolean
   const bg = tone === 'mint' ? p.mintBg : tone === 'rose' ? p.roseBg : tone === 'blue' ? p.tint : p.track;
   return (
     <View style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 16, backgroundColor: bg }}>
-      <Ms name={icon} size={20} color={ink} fill={fill} />
+      {gamePicture(icon) ? <GameIcon name={icon} size={22} /> : <Ms name={icon} size={20} color={ink} fill={fill} />}
       <T k="num" color={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
       </T>

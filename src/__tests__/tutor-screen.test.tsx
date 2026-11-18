@@ -24,7 +24,7 @@ jest.mock('@/hooks/use-keyboard-height', () => ({ useKeyboardHeight: () => 0 }))
 jest.mock('@/lib/useStudyTimer', () => ({ useStudyTimer: () => undefined }));
 jest.mock('@/lib/consent', () => ({ ensureAiConsent: async () => true }));
 jest.mock('@/lib/speech', () => ({ stopSpeaking: jest.fn(), speak: jest.fn(), prefetchSpeech: jest.fn() }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), success: jest.fn(), warning: jest.fn() } }));
 
 type StreamOptions = { onStatus?: (s: string) => void; onText?: (t: string) => void; signal?: AbortSignal; focus?: string; mode?: string };

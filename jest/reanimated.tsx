@@ -48,6 +48,8 @@ export const withSequence = <T,>(...values: T[]) => values[values.length - 1];
 export const withRepeat = <T,>(value: T) => value;
 export const cancelAnimation = () => undefined;
 export const runOnJS = <F extends (...args: never[]) => unknown>(fn: F) => fn;
+/** Gesture handlers built on Reanimated (react-native-gesture-handler's GestureDetector) ask for an event hook. */
+export const useEvent = () => () => undefined;
 export const interpolate = (value: number, input: number[], output: number[]) => {
   const t = (value - input[0]) / (input[input.length - 1] - input[0] || 1);
   return output[0] + (output[output.length - 1] - output[0]) * Math.max(0, Math.min(1, t));

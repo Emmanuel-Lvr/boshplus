@@ -5,6 +5,7 @@ import type { AcademicProfile } from '@/academic/types';
 import { pathInfo } from '@/academic/types';
 import { getSubject } from '@/academic/subjects';
 import { Btn, Col, Hero, Ico, K, KCard, LinkBtn, Ms, Rise, Row, T, kp, type Tone } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { tutorChipsFor } from '@/data/tutor';
 import { useMistakesStore } from '@/store/mistakes';
@@ -14,6 +15,8 @@ import { useStreak, useUserStore } from '@/store/user';
 import { ago, continueChat, daysToExam, greeting, mission } from '@/tutor/home';
 
 const STARTER_TONES: Tone[] = ['violet', 'blue', 'gold', 'mint'];
+/** The starter tiles' pictures, by the icon each starter names: explain, quiz me, a past question, revise. */
+const STARTER_ART: Record<string, ArtName | undefined> = { lightbulb: 'icon-explain', quiz: 'quest-questions', assignment: 'plan-paper', event_repeat: 'review-cards' };
 
 /**
  * Professor Ollie's home, where an empty chat starts: a greeting, the student's level and exam countdown, today's
@@ -96,7 +99,7 @@ export function TutorHome({
       {resume ? (
         <KCard tight onPress={() => onOpenChat(resume.id)} accessibilityLabel={`Continue: ${resume.title}`}>
           <Row gap={12}>
-            <Ico size="sm" tone="blue" icon="history" iconFill={false} />
+            <ArtIcon name="plan-catchup" size={36} />
             <Col f1>
               <T k="tag" color={p.sub} numberOfLines={1}>
                 Continue{resume.subject ? ` · ${getSubject(resume.subject)?.name ?? ''}` : ''} · {ago(resume.updatedAt)}
@@ -118,7 +121,7 @@ export function TutorHome({
           {starters.slice(0, 4).map((x, i) => (
             <View key={x.label} style={{ width: '47.5%', flexGrow: 1 }}>
               <KCard tight onPress={() => onAsk(x.prompt, subject ?? null)} accessibilityLabel={x.prompt} style={{ gap: 8, minHeight: 96 }}>
-                <Ico tone={STARTER_TONES[i % STARTER_TONES.length]} icon={x.icon} />
+                {STARTER_ART[x.icon] ? <ArtIcon name={STARTER_ART[x.icon]!} size={44} /> : <Ico tone={STARTER_TONES[i % STARTER_TONES.length]} icon={x.icon} />}
                 <T w="800">{x.label}</T>
               </KCard>
             </View>

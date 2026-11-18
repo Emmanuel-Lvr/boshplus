@@ -6,10 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSubject } from '@/academic/subjects';
 import { images } from '@/assets';
-import { Btn, Col, Hero, IconBtn, Ico, K, KCard, KPill, List, Ms, Note, Ring, Row, RowI, Sect, Segs, T, kp, type SegState } from '@/components/kit';
+import { Btn, Col, Hero, IconBtn, K, KCard, KPill, List, Ms, Note, Ring, Row, RowI, Sect, Segs, T, kp, type SegState } from '@/components/kit';
 import { MascotImage } from '@/components/ollie/MascotImage';
 import { EmptyState } from '@/components/studytools/parts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { haptic } from '@/lib/haptics';
+import { playEvent } from '@/lib/sounds';
 import { CHEER_INFO, CHEER_ORDER, lengthText, prettyCode } from '@/rooms/format';
 import { clock, totalSec } from '@/rooms/timer';
 import { cancelRoomAlerts, useRoomAlerts } from '@/rooms/useRoomAlerts';
@@ -152,6 +154,7 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
   const copy = async () => {
     await Clipboard.setStringAsync(room.code);
     haptic.success();
+    playEvent('clipboard.copy');
     setCopied(true);
   };
 
@@ -270,7 +273,7 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
         {timer.phase !== 'done' && alerts.permission === 'undetermined' ? (
           <KCard tight onPress={() => void alerts.ask()} accessibilityRole="button" accessibilityLabel="Allow alerts for breaks">
             <Row gap={12}>
-              <Ico size="sm" icon="notifications" tone="gold" />
+              <ArtIcon name="icon-bell" size={36} />
               <T k="sm" w="700" style={{ flex: 1 }}>
                 Get an alert when it is break time, even with the screen off.
               </T>

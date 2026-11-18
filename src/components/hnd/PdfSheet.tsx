@@ -9,6 +9,7 @@ import { MascotImage } from '@/components/ollie/MascotImage';
 import { Btn, Col, Field, Ico, IconBtn, K, KCard, KPill, Ms, Note, Row, T, kp } from '@/components/kit';
 import { HndError, hndApi, type PdfLink, type PdfRequest } from '@/hnd/api';
 import { MAX_CHOSEN, useHndSelection } from '@/hnd/selection';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ArtIcon } from '@/components/ui/ArtIcon';
@@ -49,6 +50,7 @@ function RadioCard({ title, body, on, onPress }: { title: string; body: string; 
 }
 
 export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: () => void }) {
+  useSheetSound(mode !== null);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const t = useT();
@@ -103,7 +105,7 @@ export function PdfSheet({ mode, onClose }: { mode: SheetMode | null; onClose: (
         <View style={{ maxHeight: '88%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: p.card, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: p.field, marginBottom: 12 }} />
           <Row gap={10} style={{ paddingHorizontal: 20 }}>
-            <Ico size="sm" tone="violet" icon="menu_book" />
+            <ArtIcon name="explore-library" size={36} />
             <T k="h3" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
               {heading}
             </T>

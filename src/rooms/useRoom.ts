@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { haptic } from '@/lib/haptics';
-import { playSound } from '@/lib/sounds';
+import { playEvent, playSound } from '@/lib/sounds';
 import { recordLab } from '@/studytools/game/store';
 
 import { roomApi, RoomError, type Cheer, type RoomApi, type RoomJson } from './api';
@@ -83,6 +83,8 @@ function useFocusRewards(roomId: string | null, settings: RoomSettings | null, s
         playSound('complete');
       } else if (timer.phase === 'focus') {
         haptic.tap();
+        // The timer starting, or a break ending and the next focus block beginning.
+        playEvent(previousPhase.current === 'waiting' ? 'timer.start' : 'timer.phase');
       }
     }
     previousPhase.current = timer.phase;
@@ -131,6 +133,7 @@ export function useRemoteRoom(roomId: string, api: RoomApi = roomApi): RoomView 
       if (shownCheers.current.has(key)) continue;
       shownCheers.current.add(key);
       setIncoming({ name: m.name, cheer: m.cheer, key });
+      playEvent('message.receive');
     }
   }, []);
 

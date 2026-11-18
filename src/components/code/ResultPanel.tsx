@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text as RNText, TextInput, View } from 'react-na
 import { images } from '@/assets';
 import { kp } from '@/components/kit';
 import { Icon } from '@/components/ui/Icon';
+import { playEvent } from '@/lib/sounds';
 import type { LanguageId } from '@/studytools/code/languages';
 import { hintFor, type RunResult, type TableResult } from '@/studytools/code/runner';
 
@@ -50,6 +51,7 @@ function CopyOutput({ text }: { text: string }) {
       accessibilityLabel={copied ? 'Output copied' : 'Copy the output'}
       onPress={async () => {
         await Clipboard.setStringAsync(text);
+        playEvent('clipboard.copy');
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}

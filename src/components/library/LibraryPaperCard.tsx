@@ -1,5 +1,7 @@
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 
+import { subjectArt } from '@/academic/subject-art';
 import { Bar, Btn, Col, Ico, IconBtn, KCard, KPill, Row, T, kp, type Tone } from '@/components/kit';
 import { examLabel } from '@/data/library';
 import { getPaperSubject, type PastPaper } from '@/data/past-questions';
@@ -41,7 +43,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
   return (
     <KCard style={{ gap: 10 }}>
       <Row gap={10}>
-        <Ico tone={toneFor(paper.subjectId)} icon={subject.icon ?? 'description'} iconFill={false} />
+        {(paper.subjectId ? subjectArt(paper.subjectId) : undefined) ? <Image source={subjectArt(paper.subjectId!)} contentFit="contain" style={{ width: 44, height: 44 }} accessible={false} /> : <Ico tone={toneFor(paper.subjectId)} icon={subject.icon ?? 'description'} iconFill={false} />}
         <Col f1>
           <T w="800" numberOfLines={2}>
             {paper.subject} · {paper.label}

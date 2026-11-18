@@ -156,7 +156,7 @@ export default function FeedbackScreen() {
   // The lesson the student is up to, when this reward is going back to the learning tabs (not to the Lab or another tool).
   const next = useMemo(() => {
     if (!profile || (to && to !== '/(tabs)' && to !== '/(tabs)/learn')) return null;
-    const course = getActiveCourse(profile.path, profile.subjects);
+    const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
     if (!course) return null;
     const r = resumeFor(course, lessonIds);
     return r.cta === 'Continue' ? r : null;

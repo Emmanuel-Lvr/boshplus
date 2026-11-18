@@ -43,6 +43,8 @@ export function weekActivity(daily: Record<string, DayLog>, now: Date = new Date
 
 export interface MasteryRow {
   name: string;
+  /** The subject, for its picture. */
+  subjectId?: string;
   badge: string;
   weak: boolean;
   quiz: string;
@@ -64,6 +66,7 @@ export function masteryRows(path: AcademicPath, best: Record<string, PaperResult
     const weak = pct < 50;
     rows.push({
       name: subject.name,
+      subjectId: subject.id,
       badge: weak ? (toFix ? `${toFix} to fix` : 'Needs work') : pct >= 80 ? 'Excellent' : pct >= 60 ? 'Good' : 'Improving',
       weak,
       quiz: `${pct}% Practice papers`,
@@ -110,6 +113,7 @@ export function courseMasteryRow(course: Course, doneIds: string[], scores: Reco
   const weak = stats.avg < 50;
   return {
     name: `${course.subject} (${course.levelTag})`,
+    subjectId: course.subjectId,
     badge: weak ? 'Needs work' : stats.avg >= 80 ? 'Excellent' : stats.avg >= 60 ? 'Good' : 'Improving',
     weak,
     quiz: `${stats.avg}% Lesson quizzes`,

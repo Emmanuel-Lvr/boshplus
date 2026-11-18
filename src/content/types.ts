@@ -40,6 +40,11 @@ export interface Lesson {
   blocks: LessonBlock[];
   /** Practice questions tagged to this lesson; the lesson quiz asks all of them. */
   questions: QuizQuestion[];
+  /**
+   * A lesson approved after this app was built whose text is not on the phone yet (src/lessons/downloads.ts): only its
+   * title, time and XP are known, and opening it fetches the rest.
+   */
+  remote?: boolean;
 }
 
 export interface Unit {
@@ -63,4 +68,6 @@ export interface Course extends PathScoped {
   icon: string;
   theme: PathTheme;
   units: Unit[];
+  /** An HND/BTS programme's course (downloaded): only students of this specialty get it. */
+  specialty?: string;
 }

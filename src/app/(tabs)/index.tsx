@@ -36,6 +36,7 @@ import { useRevisionSummary } from '@/srs/summary';
 import { planItemHref, useExamPlan } from '@/lib/useExamPlan';
 import { useGoalCelebration } from '@/lib/useGoalCelebration';
 import { useMilestoneAlerts } from '@/notifications/milestones';
+import { useDownloadsStore } from '@/lessons/downloads';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
@@ -66,7 +67,9 @@ export default function HomeScreen() {
   const today = todayFor(progress.daily[todayKey], profile.path);
   const xpToday = today?.xp ?? 0;
   // The course (lessons) of the student's own path; paths without lessons yet offer their past papers instead.
-  const course = useMemo(() => getActiveCourse(profile.path, profile.subjects), [profile.path, profile.subjects]);
+  // Redraws when lessons approved after the app was built arrive (they can add a course, such as an HND programme).
+  useDownloadsStore((s) => s.version);
+  const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
   const lesson = useMemo(() => (course ? resumeFor(course, progress.lessonIds, t) : null), [course, progress.lessonIds, t]);
   const paper = useMemo(
     () => (course ? null : resumeFromPapers(profile.path, profile.subjects, sessions, bestScores, t)),

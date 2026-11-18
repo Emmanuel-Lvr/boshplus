@@ -17,6 +17,7 @@ export default function AccountSettings() {
         <Group label="Session" note="Your progress stays saved on this device. Log back in with the same email to continue.">
           <ActionRow
             icon="logout"
+            art="icon-logout"
             title="Log out"
             onPress={() => {
               haptic.warning();

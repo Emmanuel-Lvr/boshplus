@@ -83,7 +83,7 @@ export function useStudySet(opts: { enabled: boolean; lessonParam?: string; unit
         const set = await withinWait((deps) => prepareUnitTest(profile, unitRef, language, consented, deps));
         study = { ...set, title: 'Unit Test', label: `${unitRef.course.subject} · ${unitRef.unit.title}`, scoreKey: unitScoreKey(unitRef.unit.id), returnTo: '/(tabs)/learn' };
       } else {
-        const course = getActiveCourse(path, profile.subjects);
+        const course = getActiveCourse(path, profile.subjects, profile.specialization);
         const answeredToday = user.daily[dayKey()]?.paths?.[path]?.questions ?? 0;
         const input = {
           profile,

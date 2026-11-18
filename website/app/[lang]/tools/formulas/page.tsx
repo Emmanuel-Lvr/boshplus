@@ -18,7 +18,7 @@ const LOOK: Record<string, { icon: string; tone: Tone; art?: string }> = {
   mathematics: { icon: 'functions', tone: 'primary', art: '/subjects/subject-mathematics.webp' },
   physics: { icon: 'bolt', tone: 'ai', art: '/subjects/subject-physics.webp' },
   chemistry: { icon: 'science', tone: 'mint', art: '/subjects/subject-chemistry.webp' },
-  electrical: { icon: 'electric_bolt', tone: 'xp' },
+  electrical: { icon: 'electric_bolt', tone: 'xp', art: '/icons/icon-electrical.webp' },
   engineering: { icon: 'engineering', tone: 'teal', art: '/icons/path-hnd.webp' },
 };
 

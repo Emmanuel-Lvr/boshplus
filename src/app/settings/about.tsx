@@ -4,8 +4,9 @@ import { useRouter } from 'expo-router';
 import { Alert, Linking } from 'react-native';
 
 import { images } from '@/assets';
-import { Bob, Col, Ico, K, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
+import { Bob, Col, K, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
 import { Group, NavRow, SettingsPage } from '@/components/settings/SettingsParts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useT } from '@/i18n';
 import { LEGAL } from '@/legal/documents';
 
@@ -38,7 +39,7 @@ export default function AboutSettings() {
 
       <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800" onPress={() => router.push('/rate-app' as never)} accessibilityRole="button" accessibilityLabel={`${t('settings.rate')}. ${t('settings.rateBody')}`}>
         <Row gap={12}>
-          <Ico round icon="star" fill="gold" />
+          <ArtIcon name="ui-star" size={44} />
           <Col f1>
             <T k="b" w="800">
               {t('settings.rate')}

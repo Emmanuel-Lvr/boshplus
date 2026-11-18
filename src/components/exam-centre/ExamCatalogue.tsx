@@ -2,14 +2,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { getSubject, pathInfo } from '@/academic';
+import { pathInfo } from '@/academic';
 import type { AcademicPath } from '@/academic/types';
 import { images } from '@/assets';
+import { SubjectTile } from '@/components/exam-centre/SubjectTile';
 import { PaperCard, SkeletonCards, StateCard } from '@/components/hnd/HndUi';
-import { Btn, Chip, Col, Ico, IconBtn, K, KCard, LinkBtn, Ms, Note, Row, SearchBox, T, kp } from '@/components/kit';
+import { Btn, Chip, Col, IconBtn, KCard, LinkBtn, Ms, Note, Row, SearchBox, T, kp } from '@/components/kit';
 import { toneFor } from '@/components/library/LibraryPaperCard';
 import { LibraryPaperRow } from '@/components/library/PaperLibraryUi';
 import { PapersCatalogue } from '@/components/papers/PapersCatalogue';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { searchContent } from '@/content/search';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
 import { filtersFor, PREVIEW, rememberPaper, searchTerm, sourceFrom, type SourceFilter } from '@/exam-centre/catalogue';
@@ -344,7 +346,7 @@ export function AiPaperCard({ paper, best, answered, locked, onPress }: { paper:
     <KCard onPress={onPress} accessibilityLabel={`${paper.subject}, ${paper.label}. ${t('exams.badgeAi')}`} style={{ gap: 10 }}>
       <SourceBadge source="ai" />
       <Row gap={12}>
-        <Ico tone={toneFor(paper.subjectId)} icon={getSubject(paper.subjectId)?.icon ?? 'description'} iconFill={false} />
+        <SubjectTile subjectId={paper.subjectId} tone={toneFor(paper.subjectId)} />
         <Col f1>
           <T w="800" numberOfLines={2}>
             {paper.subject} · {paper.label}
@@ -353,7 +355,7 @@ export function AiPaperCard({ paper, best, answered, locked, onPress }: { paper:
             {[t('hnd.questionCount', { n: paper.questions.length }), t('exams.minutes', { n: paper.durationMin }), status].filter(Boolean).join(' · ')}
           </T>
         </Col>
-        {locked ? <Ms name="workspace_premium" color={K.gold} /> : <Ms name="chevron_right" color={p.mute} />}
+        {locked ? <GameIcon name="crown" size={22} /> : <Ms name="chevron_right" color={p.mute} />}
       </Row>
     </KCard>
   );

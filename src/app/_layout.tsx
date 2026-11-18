@@ -145,6 +145,10 @@ function RootStack() {
           <Stack.Screen name="moderation" />
           <Stack.Screen name="explore" />
           <Stack.Screen name="api-management" />
+          {/* The owner's Lesson Studio: drafts waiting for review, planning a subject, and one draft's review. */}
+          <Stack.Screen name="lesson-studio" />
+          <Stack.Screen name="lesson-studio-plan" />
+          <Stack.Screen name="lesson-studio-review" />
           <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
           {/* A short Ollie celebration for the week's study goal or a best day, over Home. */}
           <Stack.Screen name="goal-celebration" options={{ presentation: 'transparentModal', animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />

@@ -119,7 +119,7 @@ function Stop({ stop, label, onPress }: { stop: QuestStop; label: string; onPres
 }
 
 /** The two lines beside a stop: its name and what state it is in. */
-function Label({ stop, width, title, note, noteColor, muted }: { stop: QuestStop; width: number; title: string; note: string; noteColor: string; muted?: boolean }) {
+function Label({ stop, width, title, note, noteColor, muted, fresh }: { stop: QuestStop; width: number; title: string; note: string; noteColor: string; muted?: boolean; fresh?: string }) {
   const p = kp();
   const now = stop.step.kind === 'now';
   const right = stop.side === 'right';
@@ -130,9 +130,19 @@ function Label({ stop, width, title, note, noteColor, muted }: { stop: QuestStop
       <T k="lbl" color={muted ? p.mute : p.text} numberOfLines={now ? 3 : 2} style={{ textAlign: right ? 'left' : 'right' }}>
         {title}
       </T>
-      <T k="tag" color={noteColor} numberOfLines={1} style={{ textAlign: right ? 'left' : 'right' }}>
-        {note}
-      </T>
+      <View style={{ flexDirection: right ? 'row' : 'row-reverse', alignItems: 'center', gap: 6 }}>
+        {/* A lesson that arrived since the student last looked (src/lessons/downloads.ts). */}
+        {fresh ? (
+          <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: K.gold }}>
+            <T k="tag" color={K.ink} numberOfLines={1}>
+              {fresh}
+            </T>
+          </View>
+        ) : null}
+        <T k="tag" color={noteColor} numberOfLines={1} style={{ textAlign: right ? 'left' : 'right', flexShrink: 1 }}>
+          {note}
+        </T>
+      </View>
     </View>
   );
 }
@@ -143,13 +153,15 @@ export interface QuestPathProps {
   onStep: (step: QuestStep) => void;
   /** The boss card's unit test, when one unit is shown. */
   boss?: Extract<QuestStep, { kind: 'test' }> | null;
+  /** Lessons that arrived since the student last looked: they carry a NEW tag. */
+  newIds?: ReadonlySet<string>;
 }
 
 /**
  * The Learn tab's quest path: round stops joined by a dotted trail, with Ollie reading beside the lesson the student is up
  * to, a reward chest after it, the unit test, and the boss stage card at the end.
  */
-export function QuestPath({ layout, width, onStep, boss }: QuestPathProps) {
+export function QuestPath({ layout, width, onStep, boss, newIds }: QuestPathProps) {
   const t = useT();
   const p = kp();
   const { stops, bossTop, height } = layout;
@@ -193,7 +205,15 @@ export function QuestPath({ layout, width, onStep, boss }: QuestPathProps) {
             return (
               <View key={step.lessonId} style={{ position: 'absolute', left: 0, top: 0 }}>
                 <Stop stop={stop} label={t('lx.a11yNow', { n: step.number, title: step.title, min: step.minutes, q: step.questions })} onPress={press} />
-                <Label stop={stop} width={width} title={step.title} note={t('lx.nowMeta', { min: step.minutes, q: step.questions })} noteColor={p.sub} />
+                <Label
+                  stop={stop}
+                  width={width}
+                  title={step.title}
+                  // A downloaded lesson whose text is not on the phone yet does not know its question count.
+                  note={step.questions ? t('lx.nowMeta', { min: step.minutes, q: step.questions }) : t('lx.nowMin', { min: step.minutes })}
+                  noteColor={p.sub}
+                  fresh={newIds?.has(step.lessonId) ? t('lx.new') : undefined}
+                />
               </View>
             );
           case 'chest':
@@ -207,7 +227,7 @@ export function QuestPath({ layout, width, onStep, boss }: QuestPathProps) {
             return (
               <View key={step.lessonId} style={{ position: 'absolute', left: 0, top: 0 }}>
                 <Stop stop={stop} label={t('lx.a11yLocked', { title: step.title })} onPress={press} />
-                <Label stop={stop} width={width} title={step.title} note={t('lx.locked')} noteColor={p.mute} muted />
+                <Label stop={stop} width={width} title={step.title} note={t('lx.locked')} noteColor={p.mute} muted fresh={newIds?.has(step.lessonId) ? t('lx.new') : undefined} />
               </View>
             );
           case 'test': {

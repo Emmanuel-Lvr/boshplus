@@ -1,10 +1,13 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 
+import { subjectArt } from '@/academic/subject-art';
 import { getSubject } from '@/academic/subjects';
 import { pathInfo } from '@/academic/types';
+import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { AnswerCard, type AnswerAction } from '@/components/tutor/AnswerCard';
@@ -13,6 +16,7 @@ import { ChatList } from '@/components/tutor/ChatList';
 import { JumpToLatest } from '@/components/tutor/JumpToLatest';
 import { MicButton } from '@/components/tutor/MicButton';
 import { RecordingBar } from '@/components/tutor/RecordingBar';
+import { SubjectMark } from '@/components/tutor/SubjectMark';
 import { TutorHeader } from '@/components/tutor/TutorHeader';
 import { TutorHome } from '@/components/tutor/TutorHome';
 import { FeedbackSheet, ModeSheet, SubjectSheet } from '@/components/tutor/TutorSheets';
@@ -26,7 +30,7 @@ import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
-import { playSound } from '@/lib/sounds';
+import { playEvent, playSound } from '@/lib/sounds';
 import { stopSpeaking } from '@/lib/speech';
 import { learningSnapshot } from '@/lib/learning-snapshot';
 import { makeCard, streamTutor, TutorError, TutorStreamError, type TutorStatus } from '@/lib/tutor';
@@ -75,11 +79,9 @@ function UserText({ text }: { text: string }) {
 /** A request that did not finish: what went wrong, in words, and what the student can do. */
 function Problem({ text, offline, latest, onRetry, onEdit }: { text: string; offline: boolean; latest: boolean; onRetry: () => void; onEdit: () => void }) {
   return (
-    <View accessibilityLiveRegion="polite" style={{ minWidth: 0, flexShrink: 1, gap: 14, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: kp().line, backgroundColor: kp().card, boxShadow: `0 4px 0 0 ${kp().line}` }}>
+    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', gap: 14, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: kp().line, backgroundColor: kp().card, boxShadow: `0 4px 0 0 ${kp().line}` }}>
       <View className="flex-row items-start gap-3">
-        <View className="h-11 w-11 items-center justify-center rounded-[14px]" style={{ backgroundColor: offline ? colors['surface-container'] : colors['error-container'] }}>
-          <Icon name={offline ? 'wifi_off' : 'error'} size={24} color={offline ? colors['on-surface-variant'] : colors['on-error-container']} />
-        </View>
+        <Image source={offline ? images.offline : images.oops} contentFit="contain" style={{ width: 56, height: 56 }} accessibilityIgnoresInvertColors />
         <View className="min-w-0 flex-1 gap-0.5">
           <Text variant="body-lg" weight="900" className="text-on-surface">
             {offline ? "You're offline" : "Ollie couldn't finish that"}
@@ -91,13 +93,15 @@ function Problem({ text, offline, latest, onRetry, onEdit }: { text: string; off
       </View>
       {latest ? (
         <View className="flex-row gap-2">
-          <Pressable accessibilityRole="button" onPress={onRetry} className="h-12 flex-1 items-center justify-center rounded-2xl bg-primary-container" style={{ boxShadow: `0 4px 0 0 ${colors.primary}` }}>
-            <Text variant="label-lg" weight="900" style={{ color: '#ffffff' }}>
+          <Pressable accessibilityRole="button" onPress={onRetry} className="h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-primary-container" style={{ boxShadow: `0 4px 0 0 ${colors.primary}` }}>
+            <Icon name="refresh" size={20} color="#ffffff" />
+            <Text variant="label-lg" weight="900" numberOfLines={1} style={{ color: '#ffffff' }}>
               Try again
             </Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={onEdit} className="h-12 flex-1 items-center justify-center rounded-2xl border border-outline-variant bg-surface-container-lowest">
-            <Text variant="label-lg" weight="900" className="text-on-surface">
+          <Pressable accessibilityRole="button" onPress={onEdit} className="h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border border-outline-variant bg-surface-container-lowest">
+            <Icon name="edit" size={20} color={colors['on-surface']} />
+            <Text variant="label-lg" weight="900" numberOfLines={1} className="text-on-surface">
               Edit question
             </Text>
           </Pressable>
@@ -263,6 +267,7 @@ export default function TutorScreen() {
       const partial = e instanceof TutorStreamError ? e.partial.trim() : '';
       if (partial) store.add(profile.path, { role: 'assistant', text: partial, stopped: true });
       const offline = e instanceof TutorError && e.code === 'offline';
+      playEvent('action.failed');
       store.add(profile.path, { role: 'assistant', text: offline ? 'offline' : e instanceof TutorError ? e.message : 'Something went wrong. Please try again.', error: true });
     } finally {
       if (request.current === controller) {
@@ -293,6 +298,7 @@ export default function TutorScreen() {
     const text = (override ?? input).trim();
     if (!text || busy) return;
     if (left <= 0) {
+      playEvent('content.locked');
       Alert.alert("You've reached today's free tutoring limit", 'Your questions come back at midnight. Premium lets you ask Ollie as much as you need.', [
         { text: 'Come back later', style: 'cancel' },
         { text: 'Explore Premium', onPress: () => router.push('/premium') },
@@ -303,6 +309,7 @@ export default function TutorScreen() {
     stopSpeaking();
     useTutorStore.getState().dropTrailingError(profile.path);
     useTutorStore.getState().add(profile.path, { role: 'user', text });
+    playEvent('message.send');
     setInput('');
     track('tutor_asked', { path: profile.path, viaChip: override !== undefined });
     void ask();
@@ -555,7 +562,7 @@ export default function TutorScreen() {
               onPress={() => setSheet('subject')}
               className="h-10 min-w-0 flex-1 flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
             >
-              <Icon name={(options.subject && getSubject(options.subject)?.icon) || 'apps'} size={18} color={colors['on-surface-variant']} />
+              {options.subject && subjectArt(options.subject) ? <SubjectMark subjectId={options.subject} size={24} /> : <Icon name={(options.subject && getSubject(options.subject)?.icon) || 'apps'} size={18} color={colors['on-surface-variant']} />}
               <Text variant="label-md" weight="800" numberOfLines={1} className="flex-1 text-on-surface">
                 {subjectName ?? 'All subjects'}
               </Text>
@@ -608,7 +615,7 @@ export default function TutorScreen() {
             <Animated.View
               key={m.id}
               entering={FadeInUp.springify().damping(16)}
-              className="self-start"
+              className={m.error ? 'self-stretch' : 'self-start'}
               style={{ maxWidth: '96%' }}
               onLayout={(e: LayoutChangeEvent) => {
                 positions.current[m.id] = e.nativeEvent.layout.y;

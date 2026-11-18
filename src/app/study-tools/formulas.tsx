@@ -1,8 +1,10 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { Bar, Btn, Chip, Col, Ico, K, KCard, KPill, List, Ms, Row, RowI, SearchBox, Sect, T, kp, tint, type Tone } from '@/components/kit';
+import { SUBJECT_ART } from '@/academic/subject-art';
+import { Bar, Btn, Chip, Col, K, KCard, KPill, List, Ms, Row, RowI, SearchBox, Sect, T, kp, tint, type Tone } from '@/components/kit';
 import { useLab } from '@/components/studytools/lab';
 import { Chips, EmptyState, MathView, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { pathInfo } from '@/academic';
@@ -17,13 +19,16 @@ import { ArtIcon } from '@/components/ui/ArtIcon';
 
 const SUBJECT_ICON: Record<FormulaSubject, string> = { mathematics: 'calculate', physics: 'bolt', chemistry: 'science', electrical: 'electrical_services', engineering: 'build' };
 
+/** Each formula subject's picture (the same pictures as Learn): electrical formulas use the electronics one. */
+const SUBJECT_PICTURE: Record<FormulaSubject, number> = { mathematics: SUBJECT_ART.mathematics, physics: SUBJECT_ART.physics, chemistry: SUBJECT_ART.chemistry, electrical: SUBJECT_ART.electronics, engineering: SUBJECT_ART.engineering };
+
 const SUBJECT_TONE: Record<FormulaSubject, Tone> = { mathematics: 'blue', physics: 'violet', chemistry: 'pink', electrical: 'gold', engineering: 'orange' };
 
 function FormulaRow({ formula, seen, last, onOpen }: { formula: Formula; seen: boolean; last: boolean; onOpen: () => void }) {
   const p = kp();
   return (
     <RowI last={last} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${formula.name}, ${SUBJECT_LABEL[formula.subject]}, ${formula.topic}${seen ? ', read' : ', new'}`}>
-      <Ico size="sm" icon={SUBJECT_ICON[formula.subject]} tone={SUBJECT_TONE[formula.subject]} iconFill={false} />
+      <Image source={SUBJECT_PICTURE[formula.subject]} contentFit="contain" style={{ width: 36, height: 36 }} accessible={false} />
       <Col gap={2} f1>
         <T k="b" w="800" numberOfLines={1}>
           {formula.name}
@@ -110,6 +115,7 @@ export default function FormulaLibraryScreen() {
             <Chip
               key={x}
               icon={SUBJECT_ICON[x]}
+              art={SUBJECT_PICTURE[x]}
               iconFill={false}
               label={`${SUBJECT_LABEL[x]} · ${count(x)}`}
               accessibilityLabel={SUBJECT_LABEL[x]}

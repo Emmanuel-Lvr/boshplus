@@ -8,6 +8,7 @@ import { Btn, Col, Hdr, Ico, IconBtn, KCard, KPill, LinkBtn, Ms, Row, T, kp } fr
 import { MathText } from '@/components/smartscan/MathText';
 import { ReportSheet } from '@/components/smartscan/ReportSheet';
 import { marksLabel, ScanState, StatusLine } from '@/components/smartscan/ScanParts';
+import { ArtIcon, type ArtName, ICON_ART } from '@/components/ui/ArtIcon';
 import { Text } from '@/components/ui/Text';
 import { useScanFavourites } from '@/smartscan/favourites';
 import { questionTitle, smartScanApi, SmartScanError, type ScanMeta, type ScanPaper, type ScanQuestion, type SearchHit } from '@/smartscan/api';
@@ -17,12 +18,12 @@ import { colors } from '@/theme';
 
 const LEVEL: Record<string, string> = { GCE_OL: 'O Level', GCE_AL: 'A Level', HND: 'HND', BTS: 'BTS' };
 
-function Action({ icon, tone, label, hint, onPress }: { icon: string; tone: 'gold' | 'violet' | 'blue' | 'mint'; label: string; hint: string; onPress: () => void }) {
+function Action({ icon, art, tone, label, hint, onPress }: { icon: string; art?: ArtName; tone: 'gold' | 'violet' | 'blue' | 'mint'; label: string; hint: string; onPress: () => void }) {
   const p = kp();
   return (
     <View style={{ width: '50%', padding: 6 }}>
       <KCard tight onPress={onPress} accessibilityLabel={label} style={{ gap: 6, minHeight: 104 }}>
-        <Ico size="sm" tone={tone} icon={icon} />
+        {art ? <ArtIcon name={art} size={40} /> : <Ico size="sm" tone={tone} icon={icon} />}
         <T w="800">{label}</T>
         <T k="sm" color={p.sub}>
           {hint}
@@ -104,7 +105,7 @@ export default function SmartScanQuestionScreen() {
     return (
       <ScrollView contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 4 }}>
         <Row gap={6} wrap>
-          <KPill tone="mint" icon="verified" label="Official" upper />
+          <KPill tone="mint" icon="verified" art={ICON_ART['ui-official']} label="Official" upper />
           <KPill tone="blue" label={paper.subject} upper />
           <KPill label={marksLabel(q.marks)} upper />
           <KPill label={q.pageEnd > q.pageStart ? `Pages ${q.pageStart}–${q.pageEnd}` : `Page ${q.pageStart}`} upper />
@@ -168,10 +169,10 @@ export default function SmartScanQuestionScreen() {
           </T>
         </Row>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6, marginTop: -8 }}>
-          <Action icon="lightbulb" tone="gold" label="Give me a hint" hint="A nudge, not the answer." onPress={() => ask('hint')} />
-          <Action icon="menu_book" tone="violet" label="Explain it" hint="The idea behind it." onPress={() => ask('explain')} />
-          <Action icon="format_list_numbered" tone="blue" label="Break it down" hint="Small steps to follow." onPress={() => ask('breakdown')} />
-          <Action icon="task_alt" tone="mint" label="Show a solution" hint="The full working." onPress={() => ask('solve')} />
+          <Action icon="lightbulb" art="ui-hint" tone="gold" label="Give me a hint" hint="A nudge, not the answer." onPress={() => ask('hint')} />
+          <Action icon="menu_book" art="icon-explain" tone="violet" label="Explain it" hint="The idea behind it." onPress={() => ask('explain')} />
+          <Action icon="format_list_numbered" art="ask-breakdown" tone="blue" label="Break it down" hint="Small steps to follow." onPress={() => ask('breakdown')} />
+          <Action icon="task_alt" art="ask-solve" tone="mint" label="Show a solution" hint="The full working." onPress={() => ask('solve')} />
         </View>
         <Btn tone="gold" icon="edit_note" label="Practise this question" onPress={() => ask('practise')} />
 

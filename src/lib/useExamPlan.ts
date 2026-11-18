@@ -31,7 +31,7 @@ export function useExamPlan(): ExamPlan | null {
 
   return useMemo(() => {
     if (!profile.examDate) return null;
-    const course = getActiveCourse(profile.path, profile.subjects);
+    const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
     const { progress: bySubject, weak } = subjectProgress(profile.path, best, mistakeItems, course, progress.lessonIds, progress.scores);
     const chosen = profile.subjects.length > 0 ? profile.subjects : getSubjectsForAcademicPath(profile.path, profile.specialization).map((s) => s.id);
     const subjects: PlanSubject[] = chosen.flatMap((id) => {

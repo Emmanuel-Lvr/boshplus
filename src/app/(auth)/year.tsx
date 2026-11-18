@@ -2,8 +2,9 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { Col, Ico, K, KCard, KPill, Ms, Pop, Row, Sect, T, kp } from '@/components/kit';
+import { Col, K, KCard, KPill, Ms, Pop, Row, Sect, T, kp } from '@/components/kit';
 import { OllieStrip, OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { nextJourneyRoute, SETUP_STEP_XP, yearGroups } from '@/data/onboarding';
 import { useOnboardingStore } from '@/store/onboarding';
 
@@ -92,7 +93,7 @@ export default function YearScreen() {
 
         <KCard tight flat bg={p.tealBg} borderColor="transparent">
           <Row gap={12} top>
-            <Ico round icon="account_tree" fill="navy" />
+            <ArtIcon name="icon-syllabus" size={44} />
             <Col gap={2} f1>
               <T k="b" w="800">
                 Dynamic Syllabus Mapping

@@ -16,6 +16,7 @@ import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { t as tNow, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ensureAiConsent } from '@/lib/consent';
+import { playEvent } from '@/lib/sounds';
 import { useUserStore } from '@/store/user';
 import { glass } from '@/theme';
 
@@ -140,6 +141,7 @@ export default function DiscussionScreen() {
     const before = { solved: data.post.solved, solvedReplyId: data.post.solvedReplyId };
     const next = before.solvedReplyId === replyId ? null : replyId;
     haptic.select();
+    if (next) playEvent('task.check');
     patchPost({ solved: next !== null, solvedReplyId: next });
     try {
       await communityApi.solve(data.post.id, next);
@@ -151,6 +153,7 @@ export default function DiscussionScreen() {
   }
 
   function confirmDelete(kind: TargetKind, targetId: string) {
+    playEvent('action.warning');
     Alert.alert(t(kind === 'post' ? 'discussion.deletePostTitle' : 'discussion.deleteReplyTitle'), t(kind === 'post' ? 'discussion.deletePostBody' : 'discussion.deleteReplyBody'), [
       { text: t('discussion.keepIt'), style: 'cancel' },
       {
@@ -159,6 +162,7 @@ export default function DiscussionScreen() {
         onPress: async () => {
           try {
             await communityApi.remove(kind, targetId);
+            playEvent('item.deleted');
             bump();
             if (kind === 'post') goBack();
             else dropReply(targetId);
@@ -199,11 +203,13 @@ export default function DiscussionScreen() {
     setProblem(null);
     try {
       const reply = await communityApi.reply({ post: id, body, name });
+      playEvent('message.send');
       setData((d) => ({ post: { ...d.post, replies: d.post.replies + 1 }, replies: [...d.replies, reply] }));
       setDraft('');
       bump();
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
     } catch (e) {
+      playEvent('action.failed');
       setProblem(messageOf(e));
     } finally {
       setSending(false);

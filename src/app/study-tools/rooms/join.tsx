@@ -6,8 +6,8 @@ import { Platform, TextInput, View, type TextInputInstance } from 'react-native'
 import Animated from 'react-native-reanimated';
 
 import { images } from '@/assets';
-import { Bob, Btn, Col, Field, Foot, Ico, K, KCard, KPill, LinkBtn, Ms, Pop, Row, T, kp } from '@/components/kit';
-import { OllieLine, StatusTag, difficultyLabel, levelLabel, roomSubjectLook, topicLabel } from '@/components/rooms/RoomUi';
+import { Bob, Btn, Col, Field, Foot, K, KCard, KPill, LinkBtn, Ms, Pop, Row, T, kp } from '@/components/kit';
+import { OllieLine, StatusTag, difficultyLabel, levelLabel, RoomSubjectTile, topicLabel } from '@/components/rooms/RoomUi';
 import { ToolScreen } from '@/components/studytools/parts';
 import { useShake } from '@/components/ui/motion';
 import { useT } from '@/i18n';
@@ -162,7 +162,7 @@ export default function JoinWithCode() {
                 </Row>
               ) : null}
               <Row gap={12}>
-                <Ico icon={peek.hasPassword ? 'lock' : roomSubjectLook(peek.subject).icon} tone={roomSubjectLook(peek.subject).tone} round />
+                <RoomSubjectTile subject={peek.subject} locked={peek.hasPassword} />
                 <Col f1>
                   <T k="b" w="800" numberOfLines={1}>
                     {peek.name}

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AVATARS, DEFAULT_AVATAR } from '@/avatars';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { colors } from '@/theme';
@@ -11,6 +12,7 @@ import { StudentAvatar } from './StudentAvatar';
 
 /** "Choose your picture": a bottom sheet with every avatar in a grid. Tapping one chooses it and closes the sheet. */
 export function AvatarPicker({ visible, selected, onPick, onClose }: { visible: boolean; selected: string | null; onPick: (id: string) => void; onClose: () => void }) {
+  useSheetSound(visible);
   const t = useT();
   const insets = useSafeAreaInsets();
   const current = AVATARS.some((a) => a.id === selected) ? selected : DEFAULT_AVATAR;

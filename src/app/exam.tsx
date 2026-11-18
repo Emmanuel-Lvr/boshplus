@@ -9,8 +9,9 @@ import { SourceBadge } from '@/components/exam-centre/SourceBadge';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
 import { QuizFeedbackBar } from '@/components/game/QuizFeedbackBar';
 import { StateCard } from '@/components/hnd/HndUi';
-import { Bar, Btn, Col, Foot, Hdr, Hero, Ico, IconBtn, K, KCard, KPill, LinkBtn, Ms, Note, Row, T, kp } from '@/components/kit';
+import { Bar, Btn, Col, Foot, Hdr, Hero, IconBtn, K, KCard, KPill, LinkBtn, Ms, Note, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { getPaper, type PastPaper } from '@/data/past-questions';
 import { clock, counts, LOW_TIME_S, secondsLeft } from '@/exams/rules';
 import { openAttemptFor, useExams, type LocalAttempt } from '@/exams/store';
@@ -121,7 +122,7 @@ function ModeCard({ on, icon, fill, tag, title, body, onPress }: { on: boolean; 
   return (
     <KCard sel={on} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${body}`} style={{ gap: 10 }}>
       <Row gap={12}>
-        <Ico fill={fill} icon={icon} />
+        <ArtIcon name={fill === 'orange' ? 'plan-exam' : 'plan-lesson'} size={48} />
         <Col f1>
           <T k="h3">{title}</T>
           <T k="tag" color={fill === 'orange' ? p.orangeInk : p.mintInk}>

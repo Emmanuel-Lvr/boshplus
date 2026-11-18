@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { isComboRun, resultSound } from '@/data/quiz-progress';
 import { playSound } from '@/lib/sounds';
+import { __test } from '@/sound/engine';
 import { useSettingsStore } from '@/store/settings';
 
-const mockPlayer = { seekTo: jest.fn(async (_seconds: number) => {}), play: jest.fn() };
+const mockPlayer = { seekTo: jest.fn(async (_seconds: number) => {}), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), volume: 1 };
 const mockCreate = jest.fn((..._args: unknown[]) => mockPlayer);
 const mockSetMode = jest.fn(async (_mode: object) => {});
 
@@ -20,6 +21,7 @@ describe('playSound', () => {
     mockPlayer.seekTo.mockClear();
     mockPlayer.play.mockClear();
     mockSetMode.mockClear();
+    __test.reset();
     useSettingsStore.setState({ soundEffects: true });
   });
 

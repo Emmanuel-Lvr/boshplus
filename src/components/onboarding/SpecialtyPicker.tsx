@@ -1,8 +1,10 @@
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { memo, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { getSpecializations, type AcademicPath, type Specialization } from '@/academic';
+import { programmeArt } from '@/academic/subject-art';
 import { Col, IconBtn, Ico, KPill, List, Ms, Pop, Row, RowI, SearchBox, T, kp, type Tone } from '@/components/kit';
 import { SETUP_STEP_XP } from '@/data/onboarding';
 import { useT } from '@/i18n';
@@ -34,6 +36,7 @@ function iconFor(field: string, title: string): { icon: string; tone: Tone } {
 const ProgRow = memo(function ProgRow({ item, selected, last, onSelect }: { item: Specialization; selected: boolean; last: boolean; onSelect: (id: string) => void }) {
   const p = kp();
   const look = iconFor(item.blurb, item.title);
+  const art = programmeArt(item.id);
   return (
     <RowI
       last={last}
@@ -46,7 +49,14 @@ const ProgRow = memo(function ProgRow({ item, selected, last, onSelect }: { item
         onSelect(item.id);
       }}
     >
-      {selected ? <Ico size="sm" icon={look.icon} fill="blue" /> : <Ico size="sm" icon={look.icon} tone={look.tone} />}
+      {/* The programme's picture (one of eight, by field), or the guessed icon when it has none. */}
+      {art ? (
+        <Image source={art} contentFit="contain" style={{ width: 36, height: 36 }} accessible={false} accessibilityIgnoresInvertColors />
+      ) : selected ? (
+        <Ico size="sm" icon={look.icon} fill="blue" />
+      ) : (
+        <Ico size="sm" icon={look.icon} tone={look.tone} />
+      )}
       <Col gap={4} f1>
         <T k="b" w={selected ? '800' : '700'}>
           {item.title}

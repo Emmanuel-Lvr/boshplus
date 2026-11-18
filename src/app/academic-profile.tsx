@@ -1,10 +1,13 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { daysUntil, generateStudyPlan, getSpecialization, getSubject, getSubjectsForAcademicPath, pathInfo, subjectTheme } from '@/academic';
+import { subjectArt } from '@/academic/subject-art';
 import { SettingsPage } from '@/components/settings/SettingsParts';
 import { Btn, Chip, Col, Hero, Ico, K, KCard, KPill, LinkBtn, List, Ms, Rise, Row, RowI, Sect, T, kp } from '@/components/kit';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { getActiveCourse } from '@/content';
 import { upcomingSessions } from '@/data/onboarding';
 import { subjectProgress } from '@/data/profile';
@@ -32,7 +35,7 @@ export default function AcademicProfileScreen() {
 
   // The pace and phase come from the same rules as the study plan, rebuilt from the profile and progress each time.
   const plan = useMemo(() => {
-    const course = getActiveCourse(profile.path, profile.subjects);
+    const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
     const { progress: bySubject, weak } = subjectProgress(profile.path, best, mistakes, course, progress.lessonIds, progress.scores);
     return generateStudyPlan({ academicPath: profile.path, subjects: profile.subjects, specialization: profile.specialization, examDate: profile.examDate, dailyGoal: profile.studyGoal, progress: bySubject, weakSubjects: weak });
   }, [profile, best, mistakes, progress.lessonIds, progress.scores]);
@@ -60,7 +63,7 @@ export default function AcademicProfileScreen() {
                 {lines}
               </T>
             </Col>
-            <Ico size="xl" icon={info.icon} bg="rgba(255,255,255,0.14)" fg={K.gold} iconSize={40} />
+            <ArtIcon name={profile.path === 'HND' ? 'path-hnd' : profile.path === 'BTS' ? 'path-bts' : 'path-gce'} size={72} />
           </Row>
         </Hero>
       </Rise>
@@ -70,7 +73,7 @@ export default function AcademicProfileScreen() {
         <List>
           {profile.year ? (
             <RowI accessibilityLabel={`Year: ${profile.year.replace('-', ' ').toUpperCase()}`}>
-              <Ico size="sm" icon="school" tone="blue" iconSize={20} />
+              <ArtIcon name={profile.path === 'HND' ? 'path-hnd' : profile.path === 'BTS' ? 'path-bts' : 'path-gce'} size={36} />
               <Col f1>
                 <T k="sm" color={p.sub}>
                   Year
@@ -82,7 +85,7 @@ export default function AcademicProfileScreen() {
             </RowI>
           ) : null}
           <RowI onPress={() => router.push('/change-path')} accessibilityRole="button" accessibilityLabel={`Exam: ${info.label}. Change academic path`}>
-            <Ico size="sm" icon="assignment" tone="violet" iconSize={20} />
+            <ArtIcon name="plan-exam" size={36} />
             <Col f1>
               <T k="sm" color={p.sub}>
                 Exam
@@ -94,7 +97,7 @@ export default function AcademicProfileScreen() {
             <Ms name="chevron_right" color={p.mute} />
           </RowI>
           <RowI accessibilityLabel={`Daily goal: ${plan.dailyQuestions} questions a day`}>
-            <Ico size="sm" icon="flag" tone="gold" iconSize={20} />
+            <ArtIcon name="ui-flag" size={36} />
             <Col f1>
               <T k="sm" color={p.sub}>
                 Daily goal
@@ -106,7 +109,7 @@ export default function AcademicProfileScreen() {
             <KPill upper tone="gold" label={PHASE_LABEL[plan.phase]} />
           </RowI>
           <RowI last onPress={() => router.push('/study-plan' as never)} accessibilityRole="button" accessibilityLabel={t('plan.title')}>
-            <Ico size="sm" icon="event_note" tone="mint" iconSize={20} />
+            <ArtIcon name="study-plan" size={36} />
             <Col f1>
               <T k="sm" color={p.sub}>
                 {t('plan.title')}
@@ -161,7 +164,7 @@ export default function AcademicProfileScreen() {
             const theme = subjectTheme(sub.key);
             return (
               <RowI key={sub.id} last={i === subjectList.length - 1} accessibilityLabel={sub.code ? `${sub.name}, paper ${sub.code}` : sub.name}>
-                <Ico bg={theme.tint} fg={theme.color} icon={sub.icon} />
+                {subjectArt(sub.id) ? <Image source={subjectArt(sub.id)} contentFit="contain" style={{ width: 44, height: 44 }} accessible={false} /> : <Ico bg={theme.tint} fg={theme.color} icon={sub.icon} />}
                 <Col f1>
                   <T k="b" w="800">
                     {sub.name}

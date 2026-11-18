@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,17 +9,21 @@ import { Bar, Btn, Fab, IconBtn, KCard, KPill, Ms, Rise, T, kp } from '@/compone
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
 import { LockedSheet } from '@/components/learn/LockedSheet';
+import { NewLessonsCard } from '@/components/learn/NewLessonsCard';
 import { layoutQuest, QuestPath } from '@/components/learn/QuestPath';
 import { UnitPickerSheet } from '@/components/learn/UnitPickerSheet';
 import { MascotImage } from '@/components/ollie/MascotImage';
 import { Icon } from '@/components/ui/Icon';
 import { pathInfo } from '@/academic';
+import { resolveSpecialtyId } from '@/academic/syllabus';
 import { subjectArt } from '@/academic/subject-art';
 import { courseStats, currentLesson, findLesson, getActiveCourse, unitScoreKey, type Course, type Score } from '@/content';
 import { currentUnitId, lockedPrompt, questSteps, unitRows, type LockedPrompt, type QuestStep } from '@/data/learn';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
+import { newLessonIds, syncLessons, useDownloadsStore } from '@/lessons/downloads';
 import { useAcademicProfile } from '@/store/academic';
+import { useSettingsStore } from '@/store/settings';
 import { useProgress } from '@/store/user';
 
 /** The row at the top of Learn: the subject's picture, the unit on screen (tap it to switch units) and Search. It scrolls with the page. */
@@ -136,7 +140,20 @@ export default function LearnScreen() {
   const { width: screen, height } = useWindowDimensions();
   const { streak, level, lessonIds, scores } = useProgress();
   const profile = useAcademicProfile();
-  const course = getActiveCourse(profile.path, profile.subjects);
+  const language = useSettingsStore((s) => s.language);
+  // Lessons approved after this app was built: the list is refreshed when Learn opens (at most every 30 minutes), and
+  // `version` redraws the path when it changes.
+  useDownloadsStore((s) => s.version);
+  const downloadIndex = useDownloadsStore((s) => s.index);
+  const downloadSeen = useDownloadsStore((s) => s.seen);
+  const downloadSaved = useDownloadsStore((s) => s.saved);
+  const markSeen = useDownloadsStore((s) => s.markSeen);
+  useFocusEffect(
+    useCallback(() => {
+      void syncLessons({ path: profile.path, lang: language === 'fr' ? 'fr' : 'en', subjects: profile.subjects, specialty: resolveSpecialtyId(profile.path, profile.specialization) });
+    }, [profile.path, profile.subjects, profile.specialization, language]),
+  );
+  const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
   // A unit chosen in Search arrives as a parameter and is shown first.
   const { unit: unitParam } = useLocalSearchParams<{ unit?: string }>();
   const [picked, setPicked] = useState<string | null>(unitParam ?? null);
@@ -162,6 +179,15 @@ export default function LearnScreen() {
   const ref = findLesson(profile.path, next?.id);
 
   const steps = questSteps(course, unit, lessonIds, scores);
+  // New in the unit on screen: arrived since the student last looked, and not done yet.
+  const unitLessons = course.units.find((u) => u.id === unit)?.lessons ?? [];
+  const fresh = newLessonIds(
+    unitLessons.filter((l) => !lessonIds.includes(l.id)).map((l) => l.id),
+    { index: downloadIndex, seen: downloadSeen },
+  );
+  const freshSet = new Set(fresh);
+  const freshTitles = unitLessons.filter((l) => freshSet.has(l.id)).map((l) => l.title);
+  const freshSaved = fresh.every((id) => !!downloadSaved[id]);
   const width = Math.min(screen, MAX_PATH);
   const tests = steps.filter((s): s is Extract<QuestStep, { kind: 'test' }> => s.kind === 'test');
   // One unit on screen ends in its boss stage; the whole-course path has a test per unit and no single boss.
@@ -243,6 +269,7 @@ export default function LearnScreen() {
     >
       <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 14 }}>
         <LearnHeader course={course} unit={unit} onOpenUnits={() => setUnitsOpen(true)} />
+        <NewLessonsCard titles={freshTitles} saved={freshSaved} onClose={() => markSeen(fresh)} />
         <UnitProgress course={course} unit={unit} lessonIds={lessonIds} scores={scores} current={currentOnPath && ref ? ref.number : null} />
       </View>
 
@@ -254,7 +281,7 @@ export default function LearnScreen() {
           place(currentY, top);
         }}
       >
-        <QuestPath layout={layout} width={width} onStep={onStep} boss={boss} />
+        <QuestPath layout={layout} width={width} onStep={onStep} boss={boss} newIds={freshSet} />
       </View>
 
       <UnitPickerSheet visible={unitsOpen} subject={course.subject} rows={unitRows(course, lessonIds)} selected={unit} onPick={pickUnit} onClose={() => setUnitsOpen(false)} />

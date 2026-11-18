@@ -6,9 +6,10 @@ import { images } from '@/assets';
 import { ReportSheet, type ReportTarget } from '@/components/exam-centre/ReportSheet';
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
 import { StateCard } from '@/components/hnd/HndUi';
-import { Bar, Btn, Col, Foot, Hdr, KCard, Ms, Note, Row, T, kp } from '@/components/kit';
+import { Bar, Btn, Col, Foot, Hdr, KCard, Note, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { BUTTON_LABEL, PaperTile, statusLine } from '@/components/library/PaperLibraryUi';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { recallPaper } from '@/exam-centre/catalogue';
 import { useT } from '@/i18n';
 import { formatSize, KIND_KEY, LANGUAGE_LABEL, paperLine, type LibraryPaper } from '@/library/api';
@@ -118,7 +119,7 @@ export default function ExamPaperScreen() {
         </Note>
 
         <Row gap={8}>
-          <Ms name={paper.access === 'free' ? 'lock_open' : 'workspace_premium'} color={paper.access === 'free' ? p.primary : p.goldInk} />
+          <ArtIcon name={paper.access === 'free' ? 'icon-unlocked' : 'ui-crown'} size={28} />
           <T w="800">{paper.access === 'free' ? t('exams.accessFree') : t('exams.accessPremium')}</T>
         </Row>
 

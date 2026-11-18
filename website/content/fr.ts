@@ -585,10 +585,16 @@ export const fr: Dict = {
     columns: [
       { title: 'Produit', links: [{ label: 'Fonctions', href: h('/#features') }, { label: 'Tuteur IA', href: h('/ai-study-tutor') }, { label: "L'appli", href: h('/#app') }, { label: 'Tarifs', href: h('/#pricing') }, { label: 'Outils gratuits', href: h('/tools') }, { label: 'Télécharger', href: h('/download') }] },
       { title: 'Examens', links: [{ label: 'O Level', href: h('/exams/o-level') }, { label: 'A Level', href: h('/exams/a-level') }, { label: 'HND', href: h('/exams/hnd') }, { label: 'BTS', href: h('/exams/bts') }] },
-      { title: 'BoshPlus', links: [{ label: 'À propos', href: h('/about') }, { label: 'Pour les écoles', href: h('/schools') }, { label: 'Blog', href: h('/blog') }, { label: 'Nous soutenir', href: h('/support') }] },
-      { title: 'Infos', links: [{ label: 'Centre d’aide', href: h('/help') }, { label: 'FAQ', href: h('/#faq') }, { label: 'Contact', href: h('/contact') }, { label: 'Confidentialité', href: h('/privacy') }, { label: 'Conditions', href: h('/terms') }] },
+      { title: 'BoshPlus', links: [{ label: 'À propos', href: h('/about') }, { label: 'Pour les écoles', href: h('/schools') }, { label: 'Blog', href: h('/blog') }, { label: 'Contact', href: h('/contact') }] },
+      { title: 'Aide', links: [{ label: 'Centre d’aide', href: h('/help') }, { label: 'FAQ', href: h('/#faq') }] },
     ],
+    legal: [{ label: 'Confidentialité', href: h('/privacy') }, { label: 'Conditions', href: h('/terms') }],
     madeWith: 'Fait avec Ollie pour les élèves du monde entier.',
+    tagline: 'Des leçons, des quiz et un tuteur IA pour le O Level, le A Level, le HND et le BTS. En anglais et en français.',
+    newsKicker: 'De la part d’Ollie, de temps en temps',
+    whatsapp: 'Écrire sur WhatsApp',
+    whatsappShort: 'WhatsApp',
+    backToTop: 'Haut de page',
   },
 
   notFound: {

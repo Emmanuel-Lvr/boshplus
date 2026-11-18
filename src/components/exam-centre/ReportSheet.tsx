@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Btn, Col, Field, Ico, IconBtn, K, KCard, Ms, Row, T, kp } from '@/components/kit';
+import { Btn, Col, Field, IconBtn, K, KCard, Ms, Row, T, kp } from '@/components/kit';
 import { examsApi, ExamError } from '@/exams/api';
 import type { ReportReason, ReportSource } from '@/exams/types';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { ArtIcon } from '@/components/ui/ArtIcon';
@@ -39,6 +40,7 @@ export interface ReportTarget {
 type Phase = { kind: 'choosing' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string };
 
 export function ReportSheet({ target, onClose }: { target: ReportTarget | null; onClose: () => void }) {
+  useSheetSound(!!target);
   return (
     <Modal visible={!!target} transparent animationType="slide" onRequestClose={onClose}>
       {/* Remounted for each report, so it always starts empty. */}
@@ -73,7 +75,7 @@ function ReportBody({ target, onClose }: { target: ReportTarget; onClose: () => 
       <View accessibilityViewIsModal style={{ gap: 16, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: p.card, paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 16 }}>
         <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: p.field }} />
         <Row gap={10}>
-          <Ico tone="rose" icon="flag" />
+          <ArtIcon name="ui-flag" size={44} />
           <Col f1>
             <T k="h3" accessibilityRole="header">
               {target.what === 'question' ? t('paperReport.titleQuestion') : t('paperReport.title')}

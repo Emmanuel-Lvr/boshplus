@@ -4,6 +4,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { Ans, Col, Ico, K, KCard, Ms, Note, Row, T, kp } from '@/components/kit';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import type { LessonBlock } from '@/content';
 import { useT } from '@/i18n';
 import { Text } from '@/components/ui/Text';
@@ -56,7 +57,7 @@ function Check({ block }: { block: Extract<LessonBlock, { type: 'check' }> }) {
   return (
     <KCard style={{ gap: 12 }}>
       <Row gap={8}>
-        <Ico size="sm" fill="blue" round icon="bolt" iconSize={18} />
+        <ArtIcon name="quest-questions" size={36} />
         <T k="h3">{t('ls.check')}</T>
       </Row>
       <Para text={block.prompt} />

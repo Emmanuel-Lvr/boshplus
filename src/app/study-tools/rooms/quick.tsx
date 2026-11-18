@@ -4,9 +4,9 @@ import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Btn, Col, Foot, Hdr, Ico, K, KCard, KPill, Note, Pop, Row, Seg, T, kp } from '@/components/kit';
+import { Btn, Col, Foot, Hdr, K, KCard, KPill, Note, Pop, Row, Seg, T, kp } from '@/components/kit';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
-import { OllieLine, difficultyLabel, languageLabel, levelLabel, roomSubjectLook, topicLabel } from '@/components/rooms/RoomUi';
+import { OllieLine, difficultyLabel, languageLabel, levelLabel, roomSubjectLook, RoomSubjectTile, topicLabel } from '@/components/rooms/RoomUi';
 import { Chips, ToolScreen } from '@/components/studytools/parts';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -128,7 +128,7 @@ export default function QuickMatch() {
             <Pop style={{ alignSelf: 'stretch' }}>
               <KCard tight borderColor={K.mint} lipColor={K.mint}>
                 <Row gap={12}>
-                  <Ico icon={look.icon} tone={look.tone} />
+                  <RoomSubjectTile subject={subjectOk} />
                   <Col f1>
                     <T k="b" w="800" numberOfLines={1}>
                       {subjectName(room.subject)} · {topicLabel(t, room.topic)}

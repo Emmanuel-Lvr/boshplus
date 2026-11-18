@@ -7,7 +7,7 @@ import { images } from '@/assets';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { Btn, Chip, Col, Grid, Hero, IconBtn, Ico, K, KCard, KPill, LinkBtn, List, Ms, Rise, Row, RowI, Sect, T, Toggle, kp, type Tone } from '@/components/kit';
-import { countryName, OllieLine, Sheet, Skeleton, roomSubjectLook, statusLabel, topicLabel } from '@/components/rooms/RoomUi';
+import { countryName, OllieLine, Sheet, Skeleton, RoomSubjectTile, statusLabel, topicLabel } from '@/components/rooms/RoomUi';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { quizRoomApi } from '@/rooms/quiz/api';
@@ -180,11 +180,10 @@ export default function StudyRoomsHome() {
             <Sect title={t('qr.liveNow')} right={<LinkBtn label={t('qr.seeAll')} onPress={() => go('/study-tools/rooms/explore')} />} />
             <List>
               {data.rooms.map((r, i) => {
-                const look = roomSubjectLook(r.subject);
                 const waiting = r.status === 'waiting';
                 return (
                   <RowI key={r.id} last={i === data.rooms.length - 1} onPress={() => go('/study-tools/rooms/explore')} accessibilityRole="button" accessibilityLabel={`${r.name}, ${t('qr.playersOf', { n: r.players, max: r.maxPlayers })}, ${statusLabel(t, r.status)}`}>
-                    <Ico icon={look.icon} tone={look.tone} />
+                    <RoomSubjectTile subject={r.subject} />
                     <Col f1>
                       <T k="b" w="800" numberOfLines={1}>
                         {r.name}
@@ -225,7 +224,7 @@ export default function StudyRoomsHome() {
         {account ? (
           <List>
             <RowI last>
-              <Ico size="sm" icon="public" tone="grey" iconFill={false} />
+              <ArtIcon name="explore-world" size={36} />
               <Pressable accessibilityRole="button" accessibilityLabel={t('qr.flagTitle')} accessibilityHint={showFlag && country ? t('qr.flagOn', { country: countryName(country, language) }) : t('qr.flagOff')} onPress={() => setFlagSheet(true)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                 <T k="b" w="800">
                   {t('qr.flagTitle')}

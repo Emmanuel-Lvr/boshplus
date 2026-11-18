@@ -4,6 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 
 import Animated from 'react-native-reanimated';
 
+import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { signInAgain } from '@/auth/reauth';
 import { Btn, IconBtn, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
@@ -12,6 +13,7 @@ import { Pulse, usePop } from '@/components/ui/motion';
 import { avatarFor, initialsOf } from '@/community/format';
 import { topicLook } from '@/community/topics';
 import { useT } from '@/i18n';
+import { playEvent } from '@/lib/sounds';
 
 /** A round picture made of the student's initials (the forum and the league know names, not pictures). */
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
@@ -33,7 +35,7 @@ export function LevelBadge({ level }: { level: number }) {
 /** The topic of a post as a coloured pill, in capitals. */
 export function TopicTag({ topic }: { topic: string }) {
   const look = topicLook(topic);
-  return <KPill bg={look.bg} fg={look.fg} label={look.label} upper style={{ alignSelf: 'flex-start', maxWidth: '100%' }} />;
+  return <KPill bg={look.bg} fg={look.fg} art={subjectArt(topic)} label={look.label} upper style={{ alignSelf: 'flex-start', maxWidth: '100%' }} />;
 }
 
 /** Solved (green, with a tick) or still open. */
@@ -129,7 +131,15 @@ export function BackBar({ title, right, close }: { title: string; right?: ReactN
   return (
     <>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <IconBtn icon={close ? 'close' : 'arrow_back'} label={t('community.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <IconBtn
+          icon={close ? 'close' : 'arrow_back'}
+          label={t('community.back')}
+          onPress={() => {
+            playEvent(close ? 'sheet.close' : 'nav.back');
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
+        />
         <T k="h3" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>
           {title}
         </T>

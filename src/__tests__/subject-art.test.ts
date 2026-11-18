@@ -39,3 +39,21 @@ describe('subject art', () => {
     expect(subjectArt('not-a-subject')).toBeUndefined();
   });
 });
+
+describe('HND and BTS programme pictures', () => {
+   
+  const specialties = require('@/academic/syllabus/specialties.json') as { id: string; field: string }[];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { fieldKindOf, programmeArt, FIELD_ART } = require('@/academic/subject-art') as typeof import('@/academic/subject-art');
+
+  it('gives every official programme one of the eight pictures, by its field', () => {
+    for (const s of specialties) expect([s.id, fieldKindOf(s.field)]).toEqual([s.id, expect.any(String)]);
+    expect(fieldKindOf('Génie Informatique')).toBe('computing');
+    expect(fieldKindOf('Information et Communication')).toBe('arts');
+    expect(fieldKindOf('Tourisme, Hôtellerie et Restauration')).toBe('hospitality');
+    expect(fieldKindOf('Économie Sociale et Familiale')).toBe('social');
+    expect(programmeArt('hnd-computer-engineering-software-engineering')).toBe(FIELD_ART.computing);
+    expect(subjectArt('hnd-computer-engineering-software-engineering')).toBe(FIELD_ART.computing);
+    expect(programmeArt('al-bio')).toBeUndefined();
+  });
+});

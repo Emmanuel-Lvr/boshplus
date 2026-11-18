@@ -5,6 +5,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { NotificationBell } from '@/components/layout/NotificationBell';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { Icon } from '@/components/ui/Icon';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { Text } from '@/components/ui/Text';
 import { images } from '@/assets';
 import { useUserStore } from '@/store/user';
@@ -43,7 +44,7 @@ export function AppHeader({ streak, level, onOpenSettings, showStats = true, sho
         {showStats && roomForStats ? (
           <>
             <View accessible accessibilityLabel={`${streak}-day streak`} className="flex-row items-center gap-space-xs rounded-full bg-surface-container px-space-xs py-0.5">
-              <Icon name="local_fire_department" size={18} color={colors.secondary} />
+              <GameIcon name="local_fire_department" size={18} />
               <Text variant="stats-counter" className="text-sm text-secondary">
                 {streak}
               </Text>

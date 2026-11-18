@@ -9,6 +9,7 @@ import { StateCard } from '@/components/hnd/HndUi';
 import { Bar, Btn, Col, Foot, Hdr, Ico, K, KCard, KPill, LinkBtn, Note, Ring, Row, T, kp } from '@/components/kit';
 import { Pulse } from '@/components/kit/motion';
 import { Screen } from '@/components/layout/Screen';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { cancelJob, newPaper, runJob, useExamJobs, type StepOutcome } from '@/exams/writer';
 import { useT } from '@/i18n';
 
@@ -157,7 +158,7 @@ function Step({ state, title, detail, progress }: { state: 'done' | 'now' | 'tod
         {state === 'now' ? (
           <View>
             <Pulse size={36} color="rgba(124,77,255,0.35)" spread={8} style={{ position: 'absolute' }} />
-            <Ico size="sm" round fill="violet" icon="edit" iconSize={20} iconFill={false} />
+            <ArtIcon name="exam-ai-write" size={36} />
           </View>
         ) : (
           <Ico size="sm" round fill={state === 'done' ? 'mint' : undefined} tone={state === 'todo' ? 'grey' : undefined} icon={state === 'done' ? 'check' : 'fact_check'} iconSize={20} iconFill={false} />
