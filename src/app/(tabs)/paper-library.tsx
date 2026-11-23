@@ -217,7 +217,7 @@ export default function PaperLibraryScreen() {
               ) : null}
 
               {!loading && !list.error && list.items.length === 0 ? (
-                filtered ? <StateCard image={images.thinking} title={t('library.noMatch')} action={t('library.clearFilters')} onAction={clearFilters} /> : <StateCard image={images.thinking} title={t('library.empty', { short: info.short })} />
+                filtered ? <StateCard image={images.search} title={t('library.noMatch')} action={t('library.clearFilters')} onAction={clearFilters} /> : <StateCard image={images.thinking} title={t('library.empty', { short: info.short })} />
               ) : null}
 
               {!loading && !list.error && list.items.length ? (

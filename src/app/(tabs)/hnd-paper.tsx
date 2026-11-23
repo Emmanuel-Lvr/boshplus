@@ -106,7 +106,7 @@ export default function HndPaperScreen() {
       />
       <View style={{ paddingHorizontal: 16, gap: 14 }}>
         {/* Opened without a paper (a stale link): say so rather than loading forever. */}
-        {!id ? <StateCard image={images.thinking} title={t('hnd.notFound')} action={t('hnd.seeAll')} onAction={() => router.navigate('/hnd-papers')} /> : null}
+        {!id ? <StateCard image={images.search} title={t('hnd.notFound')} action={t('hnd.seeAll')} onAction={() => router.navigate('/hnd-papers')} /> : null}
         {id && !ready ? <SkeletonCards /> : null}
         {ready && !d ? <StateCard image={images.offline} title={ready.error ?? t('hnd.unavailable')} action={t('library.tryAgain')} onAction={() => setRetry((n) => n + 1)} /> : null}
 

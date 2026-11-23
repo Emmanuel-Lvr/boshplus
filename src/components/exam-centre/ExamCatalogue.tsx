@@ -229,7 +229,7 @@ function OfficialSection({ path, q, preview, onSeeAll }: { path: AcademicPath; q
       ) : null}
 
       {!loading && !list.error && list.items.length === 0 ? (
-        preview ? <QuietNote>{q ? t('exams.noMatch') : t('library.empty', { short })}</QuietNote> : <StateCard image={images.thinking} title={q || year || kind ? t('library.noMatch') : t('library.empty', { short })} />
+        preview ? <QuietNote>{q ? t('exams.noMatch') : t('library.empty', { short })}</QuietNote> : <StateCard image={q || year || kind ? images.search : images.thinking} title={q || year || kind ? t('library.noMatch') : t('library.empty', { short })} />
       ) : null}
 
       {!loading && !list.error
@@ -292,7 +292,7 @@ function TypedSection({ q, preview, onSeeAll }: { q?: string; preview?: boolean;
           <StateCard image={images.offline} title={offline ? t('library.offline') : list.error.message} action={t('library.tryAgain')} onAction={() => setRetry((n) => n + 1)} />
         )
       ) : null}
-      {!loading && !list.error && list.items.length === 0 ? (preview ? <QuietNote>{q ? t('exams.noMatch') : t('exams.typedEmpty')}</QuietNote> : <StateCard image={images.thinking} title={q ? t('library.noMatch') : t('exams.typedEmpty')} />) : null}
+      {!loading && !list.error && list.items.length === 0 ? (preview ? <QuietNote>{q ? t('exams.noMatch') : t('exams.typedEmpty')}</QuietNote> : <StateCard image={q ? images.search : images.thinking} title={q ? t('library.noMatch') : t('exams.typedEmpty')} />) : null}
       {!loading && !list.error ? items.map((p) => <PaperCard key={p.id} paper={p} badge={<SourceBadge source="typed" />} onPress={() => router.push({ pathname: '/hnd-paper', params: { id: p.id } })} />) : null}
       {!preview && !loading && list.next ? <Btn tone="soft" sm label={moreBusy ? t('library.loading') : t('library.more')} disabled={moreBusy} onPress={more} /> : null}
     </View>

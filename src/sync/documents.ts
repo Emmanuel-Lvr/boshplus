@@ -26,6 +26,12 @@ import { wipeLibrary } from '@/library/runtime';
 import { isAvatarId } from '@/avatars';
 import { useSettingsStore } from '@/store/settings';
 import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
+import { useEduStore } from '@/edu/store';
+import { usePracticalStore } from '@/lab/store';
+import { useScanFavourites } from '@/smartscan/favourites';
+import { useOllieStore } from '@/store/ollie';
+import { useSavedCards } from '@/store/savedCards';
+import { useScanStore } from '@/store/scan';
 import { MAX_FROZEN_DAYS } from '@/lib/streak-freeze';
 import { mergeMilestoneRecords } from '@/lib/streak-milestones';
 import { useUserStore } from '@/store/user';
@@ -338,6 +344,8 @@ export function wipeLocalAccountData(): void {
   useStudyToolsStore.getState().reset();
   // The Lab's discoveries, badges and quests are this student's too.
   useLabStore.getState().reset();
+  // And their Practical Lab notebook, skills and lab XP record.
+  usePracticalStore.getState().reset();
   // So are their code projects and practice progress.
   useCodeStore.getState().reset();
   useChallengeStore.getState().reset();
@@ -353,4 +361,17 @@ export function wipeLocalAccountData(): void {
   useSeenStore.getState().reset();
   // Downloaded past papers (Premium ones among them) belong to the account too.
   wipeLibrary();
+  // What they kept from Explore (saved books and papers, trivia scores), their starred SmartScan questions, the questions they
+  // photographed and the revision cards they saved from Ollie's answers.
+  useEduStore.setState({ books: [], papers: [], quizzes: [] });
+  useScanFavourites.setState({ items: [] });
+  useScanStore.setState({ history: [], pending: null, pendingLesson: null });
+  useSavedCards.setState({ cards: {} });
+  // Which tips Ollie already gave: the next student should get his welcome too.
+  useOllieStore.setState({ lastShown: {}, snoozedUntil: {}, lastAnyAt: 0, day: '', count: 0 });
+  // Which badges were already sent to the inbox: left over, the next student's badges would never reach theirs. Loaded only here,
+  // because that module also holds a screen hook.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { useMilestoneStore } = require('@/notifications/milestones') as typeof import('@/notifications/milestones');
+  useMilestoneStore.setState({ badges: null, leagueAsked: null });
 }

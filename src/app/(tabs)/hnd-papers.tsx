@@ -179,7 +179,7 @@ export default function HndPapersScreen() {
           {!loading && error ? <StateCard image={images.offline} title={error} action={t('library.tryAgain')} onAction={() => setRetry((n) => n + 1)} /> : null}
           {!loading && !error && list.items.length === 0 ? (
             <StateCard
-              image={images.thinking}
+              image={images.search}
               title={searching ? t('hnd.noMatchSearch', { q: search }) : t('hnd.noMatch')}
               action={t('library.clearFilters')}
               onAction={() => {

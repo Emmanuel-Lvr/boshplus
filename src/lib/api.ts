@@ -31,12 +31,24 @@ async function clientId(): Promise<string> {
  */
 export async function postJson(path: string, body: unknown): Promise<Response> {
   const [id, token] = await Promise.all([clientId(), currentToken()]);
-  return fetch(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-bosh-client': id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body),
-  });
+  // A dead connection must not leave a screen waiting for ever. The limit is long because the server may try a second AI
+  // model after the first one times out; when it passes, the call fails like any lost connection ("check your internet").
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), POST_TIMEOUT_MS);
+  try {
+    return await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-bosh-client': id, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
+
+/** How long `postJson` waits for the server to start answering. */
+export const POST_TIMEOUT_MS = 150_000;
 
 /**
  * The full address of one of our API routes. The global `fetch` resolves relative paths against the server by itself;

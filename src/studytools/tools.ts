@@ -3,7 +3,7 @@
  * the Profile entry all read this one list.
  */
 
-export type ToolId = 'calculator' | 'periodic-table' | 'unit-converter' | 'formulas' | 'graph' | 'chemistry' | 'code' | 'room';
+export type ToolId = 'calculator' | 'periodic-table' | 'unit-converter' | 'formulas' | 'graph' | 'chemistry' | 'code' | 'room' | 'practical';
 
 export type ToolCategory = 'mathematics' | 'chemistry' | 'physics' | 'engineering' | 'coding' | 'general';
 
@@ -24,7 +24,7 @@ export interface ToolInfo {
   /** Material Symbols name. */
   icon: string;
   /** Route inside the Study Tools stack. */
-  href: '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/graph' | '/study-tools/chemistry' | '/study-tools/code' | '/study-tools/rooms';
+  href: '/study-tools/calculator' | '/study-tools/periodic-table' | '/study-tools/unit-converter' | '/study-tools/formulas' | '/study-tools/graph' | '/study-tools/chemistry' | '/study-tools/code' | '/study-tools/rooms' | '/study-tools/practical';
   categories: ToolCategory[];
   keywords: string[];
   /** Which of the app's colour pairs (background token, icon token) decorates the card. */
@@ -110,6 +110,16 @@ export const TOOLS: readonly ToolInfo[] = [
     href: '/study-tools/rooms',
     categories: ['general'],
     keywords: ['study', 'room', 'rooms', 'quiz', 'battle', 'match', 'compete', 'focus', 'timer', 'pomodoro', 'together', 'friends', 'group', 'concentrate', 'break', 'revise'],
+    accent: 'mint',
+  },
+  {
+    id: 'practical',
+    title: 'Practical Lab',
+    description: 'Practise the GCE practical exam: titrations, reading apparatus, results tables, ion tests and circuits.',
+    icon: 'science',
+    href: '/study-tools/practical',
+    categories: ['chemistry', 'physics'],
+    keywords: ['practical', 'experiment', 'lab', 'laboratory', 'titration', 'burette', 'pipette', 'end point', 'indicator', 'results table', 'qualitative', 'ion', 'cation', 'precipitate', 'circuit', 'ammeter', 'voltmeter', 'resistance', 'uncertainty', 'error', 'apparatus', 'notebook'],
     accent: 'mint',
   },
 ];

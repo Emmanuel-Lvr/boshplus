@@ -7,6 +7,7 @@ import { images } from '@/assets';
 import { Btn, Col, Hdr, Hero, Ico, K, KCard, KPill, List, Ms, Rise, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
 import { MomoPay } from '@/components/premium/MomoPay';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { alwaysFree, premiumPerks } from '@/data/premium';
 import { t as tNow, useT } from '@/i18n';
 import { LEGAL } from '@/legal/documents';
@@ -97,7 +98,7 @@ export default function PremiumScreen() {
           ) : (
             <KCard bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800" style={{ gap: 10 }}>
               <Row gap={10} top>
-                <Ico size="sm" round fill="gold" icon="hourglass_top" iconSize={20} />
+                <GameIcon name="timer" size={34} />
                 <Col gap={4} f1>
                   <T k="h3">{t('premium.notOnSale')}</T>
                   <T k="sm" color={p.goldInk}>

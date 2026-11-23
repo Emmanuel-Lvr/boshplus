@@ -18,6 +18,8 @@ export const ICON_ART = {
   chemistry: require('../../../assets/images/icons/tool-chemistry.webp'),
   code: require('../../../assets/images/icons/tool-code.webp'),
   room: require('../../../assets/images/icons/tool-study-room.webp'),
+  /** The Practical Lab: a flask of pink liquid on a tripod over a smiling Bunsen burner. */
+  practical: require('../../../assets/images/lab-tiles/lab-tile-practical.webp'),
   community: require('../../../assets/images/icons/more-community.webp'),
   'study-tools': require('../../../assets/images/icons/more-study-tools.webp'),
   explore: require('../../../assets/images/icons/more-explore.webp'),

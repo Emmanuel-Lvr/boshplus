@@ -39,11 +39,13 @@ function metaFor(tool: ToolInfo, saved: number): string {
       return `${LANGUAGES.length} languages run`;
     case 'room':
       return 'Quiz battles & focus';
+    case 'practical':
+      return 'Chemistry & Physics';
   }
 }
 
 /** The colour each tool wears in the toolbox. */
-const TOOL_TONE: Record<ToolId, Tone> = { calculator: 'blue', graph: 'violet', 'unit-converter': 'cyan', formulas: 'gold', 'periodic-table': 'pink', chemistry: 'lime', room: 'orange', code: 'blue' };
+const TOOL_TONE: Record<ToolId, Tone> = { calculator: 'blue', graph: 'violet', 'unit-converter': 'cyan', formulas: 'gold', 'periodic-table': 'pink', chemistry: 'lime', room: 'orange', code: 'blue', practical: 'mint' };
 /** The order of the tiles: the calculator across the top, the six small tools, then BoshPlus Codes across the bottom. */
 const TILE_ORDER: ToolId[] = ['graph', 'unit-converter', 'formulas', 'periodic-table', 'chemistry', 'room'];
 /** One short line under each tool's name. */
@@ -56,6 +58,7 @@ const TOOL_LINE: Record<ToolId, string> = {
   chemistry: 'Molar mass, moles, balancing.',
   room: 'Quiz battles and focus.',
   code: 'Write code and run it. Python, JavaScript, web and more.',
+  practical: 'Titrations, ion tests and circuits, marked by Ollie.',
 };
 
 /**
@@ -216,6 +219,23 @@ export default function StudyToolsHome() {
                   );
                 })}
               </Grid>
+              <KCard tight onPress={() => open(tool('practical'))} accessibilityRole="button" accessibilityLabel={a11y(tool('practical'))} style={{ opacity: dim('practical') }}>
+                <Row gap={12}>
+                  <ArtIcon name="practical" size={60} />
+                  <Col f1>
+                    <Row gap={6}>
+                      <T k="b" w="800" style={{ flexShrink: 1 }} numberOfLines={1}>
+                        {tool('practical').title}
+                      </T>
+                      {opened.includes('practical') ? null : <KPill tone="gold" label="NEW" />}
+                    </Row>
+                    <T k="sm" color={p.sub}>
+                      {TOOL_LINE.practical}
+                    </T>
+                  </Col>
+                  <Ms name="chevron_right" color={p.mute} />
+                </Row>
+              </KCard>
               <KCard tight bg={K.ink} borderColor={K.ink} lipColor="#000" onPress={() => open(tool('code'))} accessibilityRole="button" accessibilityLabel={a11y(tool('code'))} style={{ opacity: dim('code') }}>
                 <Row gap={12}>
                   <Image source={images.coding} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityIgnoresInvertColors />

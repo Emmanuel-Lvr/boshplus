@@ -56,6 +56,12 @@ export const images = {
   levelBadge: require('../assets/images/mascot/level-badge.webp'),
   /** Gown, headset and books: Ollie ready with an answer (the still of the "answering" animation's look). */
   books: require('../assets/images/mascot/mascot-books.webp'),
+  /** The Practical Lab poses: Ollie in a lab coat and goggles. */
+  lab: require('../assets/images/mascot/mascot-lab.webp'),
+  labCheer: require('../assets/images/mascot/mascot-lab-cheer.webp'),
+  labOops: require('../assets/images/mascot/mascot-lab-oops.webp'),
+  labExaminer: require('../assets/images/mascot/mascot-lab-examiner.webp'),
+  labMarking: require('../assets/images/mascot/mascot-lab-marking.webp'),
 } as const;
 
 /**

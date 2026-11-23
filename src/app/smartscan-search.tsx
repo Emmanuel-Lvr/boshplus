@@ -288,7 +288,7 @@ export default function SmartScanSearchScreen() {
         {result && text.trim().length >= 2 ? (
           result.total === 0 ? (
             <ScanState
-              image={images.thinking}
+              image={images.search}
               title="No questions found"
               body="Try another word, or search all papers. Only papers that were scanned with SmartScan can be searched."
             />

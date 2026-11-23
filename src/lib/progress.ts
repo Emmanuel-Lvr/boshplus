@@ -37,7 +37,8 @@ export function gapCovered(from: string, to: string, frozen: readonly string[]):
 
 /** Streak after being active on `today`, given the previous streak, last active day and the days a streak freeze covered. */
 export function advanceStreak(streak: number, lastActive: string | null, today: string, frozen: readonly string[] = []): number {
-  if (lastActive === today) return streak;
+  // A last day later than today (another phone a time zone ahead synced it, or the clock was set back) is not a broken streak.
+  if (lastActive && lastActive >= today) return Math.max(1, streak);
   if (lastActive && lastActive < today && gapCovered(lastActive, today, frozen)) return streak + 1;
   return 1;
 }
