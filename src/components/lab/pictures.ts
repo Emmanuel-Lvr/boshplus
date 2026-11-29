@@ -26,6 +26,19 @@ export const LAB_PICTURES = {
   tripod: require('../../../assets/images/lab/lab-tripod-gauze.webp'),
   vernier: require('../../../assets/images/lab/lab-vernier-calipers.webp'),
   waterBath: require('../../../assets/images/lab/lab-water-bath.webp'),
+  // Round 2 (2026-11-29), for the every-practical engines: measure and plot, crystals, microscope, flame and gas tests.
+  spring: require('../../../assets/images/lab/lab-spring.webp'),
+  metreRule: require('../../../assets/images/lab/lab-metre-rule.webp'),
+  slottedMasses: require('../../../assets/images/lab/lab-slotted-masses.webp'),
+  evaporatingBasin: require('../../../assets/images/lab/lab-evaporating-basin.webp'),
+  filterFunnel: require('../../../assets/images/lab/lab-filter-funnel.webp'),
+  measuringCylinder: require('../../../assets/images/lab/lab-measuring-cylinder.webp'),
+  spatulaRod: require('../../../assets/images/lab/lab-spatula-rod.webp'),
+  slide: require('../../../assets/images/lab/lab-slide.webp'),
+  flameLoop: require('../../../assets/images/lab/lab-flame-loop.webp'),
+  deliveryTube: require('../../../assets/images/lab/lab-delivery-tube.webp'),
+  splint: require('../../../assets/images/lab/lab-splint.webp'),
+  gasJar: require('../../../assets/images/lab/lab-gas-jar.webp'),
 } as const;
 
 export type LabPicture = keyof typeof LAB_PICTURES;
@@ -54,6 +67,18 @@ export const LAB_ASPECT: Record<LabPicture, number> = {
   tripod: 526 / 640,
   vernier: 640 / 219,
   waterBath: 632 / 640,
+  spring: 121 / 640,
+  metreRule: 65 / 900,
+  slottedMasses: 271 / 640,
+  evaporatingBasin: 640 / 399,
+  filterFunnel: 411 / 640,
+  measuringCylinder: 311 / 900,
+  spatulaRod: 640 / 618,
+  slide: 640 / 188,
+  flameLoop: 623 / 640,
+  deliveryTube: 376 / 640,
+  splint: 640 / 565,
+  gasJar: 342 / 640,
 };
 
 /** Where the blank screen sits on the stopwatch picture, as fractions of its width and height. */
@@ -95,4 +120,10 @@ export const LAB_TILES = {
   pendulum: require('../../../assets/images/lab-tiles/lab-tile-pendulum.webp'),
   circuit: require('../../../assets/images/lab-tiles/lab-tile-circuit.webp'),
   examMode: require('../../../assets/images/lab-tiles/lab-tile-exam-mode.webp'),
+  measurePlot: require('../../../assets/images/lab-tiles/lab-tile-measure-plot.webp'),
+  microscope: require('../../../assets/images/lab-tiles/lab-tile-microscope.webp'),
+  crystals: require('../../../assets/images/lab-tiles/lab-tile-crystals.webp'),
+  flameTest: require('../../../assets/images/lab-tiles/lab-tile-flame-test.webp'),
+  gasTests: require('../../../assets/images/lab-tiles/lab-tile-gas-tests.webp'),
+  redox: require('../../../assets/images/lab-tiles/lab-tile-redox.webp'),
 } as const;
