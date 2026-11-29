@@ -65,6 +65,9 @@ export interface BenchProps {
   side?: 'reading' | 'labels' | 'none';
   /** Before the burette is filled. */
   empty?: boolean;
+  /** The burette solution's colour (acid by default) and how strongly it shows. */
+  liquid?: string;
+  liquidOpacity?: number;
   accessibilityLabel: string;
   style?: StyleProp<ViewStyle>;
 }
@@ -73,7 +76,7 @@ export interface BenchProps {
  * A burette of acid clamped to a retort stand above a conical flask on a white tile: the real equipment pictures, with the
  * acid level, meniscus, scale, falling drop and the flask's colour drawn on top so the reading is always exact.
  */
-export function Bench({ reading, flask, streak, dropKey = 0, swirlKey = 0, side = 'reading', empty, accessibilityLabel, style }: BenchProps) {
+export function Bench({ reading, flask, streak, dropKey = 0, swirlKey = 0, side = 'reading', empty, liquid = '#9FB6F5', liquidOpacity = 0.42, accessibilityLabel, style }: BenchProps) {
   const [scale, setScale] = useState(1);
   const onLayout = (e: LayoutChangeEvent) => setScale(e.nativeEvent.layout.width / W);
   const level = Math.max(0, Math.min(50, reading));
@@ -120,7 +123,7 @@ export function Bench({ reading, flask, streak, dropKey = 0, swirlKey = 0, side 
       <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute' }} pointerEvents="none">
         {empty ? null : (
           <>
-            <Rect x={TUBE_L} y={top} width={TUBE_R - TUBE_L} height={Math.max(0, LIQUID_BOTTOM - top)} fill="#9FB6F5" opacity={0.42} />
+            <Rect x={TUBE_L} y={top} width={TUBE_R - TUBE_L} height={Math.max(0, LIQUID_BOTTOM - top)} fill={liquid} opacity={liquidOpacity} />
             <Path d={`M${TUBE_L} ${top} Q${(TUBE_L + TUBE_R) / 2} ${top + 4} ${TUBE_R} ${top}`} fill="none" stroke="#4F63B8" strokeWidth={1.2} />
           </>
         )}
@@ -176,7 +179,7 @@ export function Bench({ reading, flask, streak, dropKey = 0, swirlKey = 0, side 
       </Animated.View>
 
       {/* One drop falling from the jet into the flask. */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (180 - 2.5) * scale, top: (TIP_Y - 2) * scale, width: 5 * scale, height: 7 * scale, borderRadius: 4 * scale, backgroundColor: '#9FB6F5' }, dropStyle]} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (180 - 2.5) * scale, top: (TIP_Y - 2) * scale, width: 5 * scale, height: 7 * scale, borderRadius: 4 * scale, backgroundColor: liquid }, dropStyle]} />
     </View>
   );
 }
@@ -190,7 +193,7 @@ const MPX = 300;
 const MTOP = 10;
 
 /** A close-up of 1.00 cm³ of the burette scale with the meniscus at `value`. `start` is the first value shown. */
-export function Magnifier({ value, start, eyeLine = true, accessibilityLabel, style }: { value: number; start: number; eyeLine?: boolean; accessibilityLabel: string; style?: StyleProp<ViewStyle> }) {
+export function Magnifier({ value, start, eyeLine = true, liquid, accessibilityLabel, style }: { value: number; start: number; eyeLine?: boolean; /** A coloured solution (KMnO₄), drawn flat instead of the pale acid. */ liquid?: string; accessibilityLabel: string; style?: StyleProp<ViewStyle> }) {
   const y = MTOP + (value - start) * MPX;
   const ticks = Array.from({ length: 11 }, (_, i) => ({ y: MTOP + i * 30, long: i % 5 === 0 }));
   const labels = [0, 0.5, 1].map((d) => ({ y: MTOP + d * MPX + 4, text: (start + d).toFixed(1) }));
@@ -211,7 +214,7 @@ export function Magnifier({ value, start, eyeLine = true, accessibilityLabel, st
           </LinearGradient>
         </Defs>
         <Rect x={45} y={-4} width={80} height={340} fill="url(#mglass)" stroke="#9AA6D6" strokeWidth={2} />
-        <Path d={`M47 ${y - 12} Q85 ${y + 12} 123 ${y - 12} L123 334 L47 334 Z`} fill="url(#mliquid)" />
+        <Path d={`M47 ${y - 12} Q85 ${y + 12} 123 ${y - 12} L123 334 L47 334 Z`} fill={liquid ?? 'url(#mliquid)'} opacity={liquid ? 0.85 : 1} />
         <Path d={`M47 ${y - 12} Q85 ${y + 12} 123 ${y - 12}`} fill="none" stroke="#5367B8" strokeWidth={2} />
         <Path d={`M47 ${y - 14} Q85 ${y + 6} 123 ${y - 14}`} fill="none" stroke="#FFFFFF" strokeWidth={1.5} opacity={0.8} />
         {ticks.map((t) => (

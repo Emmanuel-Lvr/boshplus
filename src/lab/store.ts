@@ -10,7 +10,7 @@ import { appStorage } from '@/store/storage';
 import { dayKey } from '@/lib/progress';
 import { useUserStore } from '@/store/user';
 
-export type PracticalKind = 'titration' | 'qualitative' | 'circuit' | 'pendulum' | 'food' | 'plan' | 'stations';
+export type PracticalKind = 'titration' | 'qualitative' | 'circuit' | 'pendulum' | 'food' | 'plan' | 'stations' | 'plot' | 'tests' | 'scope' | 'steps';
 export type LabSubject = 'chemistry' | 'physics' | 'biology';
 export type PracticalSkill = 'reading' | 'tables' | 'graphs' | 'errors';
 
@@ -43,6 +43,9 @@ interface PracticalState {
   challengeDay: string | null;
   /** The last mean titre (for the uncertainty screen). */
   lastTitre: number | null;
+  /** The practical opened last (a catalogue id) and a line on how far it got, for "Pick up where you left off". */
+  lastOpened: { id: string; at: number; line: string } | null;
+  markOpened: (id: string, line: string) => void;
   addEntry: (entry: Omit<NotebookEntry, 'id' | 'at'>) => void;
   recordSkill: (skill: PracticalSkill, ok: boolean) => void;
   setLastTitre: (titre: number) => void;
@@ -56,6 +59,7 @@ const initial = {
   xpDay: { day: '', xp: 0 },
   challengeDay: null as string | null,
   lastTitre: null as number | null,
+  lastOpened: null as { id: string; at: number; line: string } | null,
 };
 
 let counter = 0;
@@ -72,13 +76,14 @@ export const usePracticalStore = create<PracticalState>()(
         }),
       recordSkill: (skill, ok) => set((s) => ({ skills: { ...s.skills, [skill]: [...(s.skills[skill] ?? []), ok ? 1 : 0].slice(-SKILL_WINDOW) } })),
       setLastTitre: (lastTitre) => set({ lastTitre: Number.isFinite(lastTitre) ? lastTitre : null }),
+      markOpened: (id, line) => set({ lastOpened: { id, at: Date.now(), line } }),
       reset: () => set({ ...initial, skills: { reading: [], tables: [], graphs: [], errors: [] } }),
     }),
     {
       name: 'boshplus-practical-lab',
       version: 1,
       storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ entries: s.entries, skills: s.skills, xpTotal: s.xpTotal, xpDay: s.xpDay, challengeDay: s.challengeDay, lastTitre: s.lastTitre }),
+      partialize: (s) => ({ entries: s.entries, skills: s.skills, xpTotal: s.xpTotal, xpDay: s.xpDay, challengeDay: s.challengeDay, lastTitre: s.lastTitre, lastOpened: s.lastOpened }),
     },
   ),
 );

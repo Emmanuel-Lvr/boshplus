@@ -4,47 +4,27 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
-import { Col, Grid, K, KCard, Ring, T, kp } from '@/components/kit';
-import { PicPill, subjectPicture } from '@/components/lab/parts';
+import { Btn, Col, Grid, K, KCard, Ms, Ring, T, kp } from '@/components/kit';
+import { PicPill } from '@/components/lab/parts';
 import { LAB_TILES } from '@/components/lab/pictures';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
-import { CHALLENGE_XP, skillPercent, usePracticalStore, type LabSubject, type PracticalSkill } from '@/lab/store';
+import { useAcademicStore } from '@/store/academic';
+import { CATALOGUE, ENGINE_ORDER, ENGINES, findPractical, LAB_SUBJECTS, LEVELS, practicalsFor, type CataloguePractical, type LabLevel } from '@/lab/catalogue';
+import { CHALLENGE_XP, DAILY_XP_CAP, skillPercent, usePracticalStore, type LabSubject, type PracticalSkill } from '@/lab/store';
 
-interface Practical {
-  title: string;
-  line: string;
-  /** The tile's picture. */
-  art: number;
-  href: Href;
-}
-
-const PRACTICALS: Record<LabSubject, Practical[]> = {
-  chemistry: [
-    { title: 'End-point trainer', line: 'Titrate drop by drop', art: LAB_TILES.endpoint, href: '/study-tools/practical/endpoint' },
-    { title: 'Qualitative analysis', line: 'Find the hidden ion', art: LAB_TILES.qualitative, href: '/study-tools/practical/qualitative' },
-    { title: 'Full titration', line: 'Bench to marking · 25 min', art: LAB_TILES.titration, href: '/study-tools/practical/titration' },
-    { title: 'Read the burette', line: 'Meniscus, 2 decimal places', art: LAB_TILES.reading, href: '/study-tools/practical/reading' },
-    { title: 'Uncertainty and errors', line: 'Percentage uncertainty', art: LAB_TILES.uncertainty, href: '/study-tools/practical/uncertainty' },
-    { title: 'Plan an experiment', line: 'Rate and temperature', art: LAB_TILES.planChem, href: '/study-tools/practical/planning?plan=thiosulfate' as Href },
-  ],
-  physics: [
-    { title: 'Simple pendulum', line: 'Time swings, plot T², find g', art: LAB_TILES.pendulum, href: '/study-tools/practical/pendulum' },
-    { title: 'Circuit builder', line: 'Ammeter, voltmeter, R = V ÷ I', art: LAB_TILES.circuit, href: '/study-tools/practical/circuit' },
-    { title: 'Practical exam mode', line: '4 timed stations, then marking', art: LAB_TILES.examMode, href: '/study-tools/practical/stations' },
-  ],
-  biology: [
-    { title: 'Food tests', line: 'Starch, sugar, protein, lipid', art: LAB_TILES.foodTests, href: '/study-tools/practical/food-tests' },
-    { title: 'Plan an experiment', line: 'Light and photosynthesis', art: LAB_TILES.planBio, href: '/study-tools/practical/planning?plan=pondweed' as Href },
-  ],
-};
-
-const SUBJECTS: { id: LabSubject; label: string }[] = [
-  { id: 'chemistry', label: 'Chemistry' },
-  { id: 'biology', label: 'Biology' },
-  { id: 'physics', label: 'Physics' },
+/** The older trainers: skills practised on their own (and the full acid–base titration), kept beside the practicals. */
+const TRAINERS: { title: string; line: string; art: number; href: Href }[] = [
+  { title: 'End-point trainer', line: 'Titrate drop by drop', art: LAB_TILES.endpoint, href: '/study-tools/practical/endpoint' },
+  { title: 'Qualitative analysis', line: 'Find the hidden ion', art: LAB_TILES.qualitative, href: '/study-tools/practical/qualitative' },
+  { title: 'Full titration', line: 'Bench to marking · 25 min', art: LAB_TILES.titration, href: '/study-tools/practical/titration' },
+  { title: 'Read the burette', line: 'Meniscus, 2 decimal places', art: LAB_TILES.reading, href: '/study-tools/practical/reading' },
+  { title: 'Uncertainty and errors', line: 'Percentage uncertainty', art: LAB_TILES.uncertainty, href: '/study-tools/practical/uncertainty' },
+  { title: 'Plan an experiment', line: 'Rate and temperature', art: LAB_TILES.planChem, href: '/study-tools/practical/planning?plan=thiosulfate' as Href },
+  { title: 'Circuit builder', line: 'Ammeter, voltmeter, R = V ÷ I', art: LAB_TILES.circuit, href: '/study-tools/practical/circuit' },
+  { title: 'Plan a biology experiment', line: 'Light and photosynthesis', art: LAB_TILES.planBio, href: '/study-tools/practical/planning?plan=pondweed' as Href },
 ];
 
 const SKILLS: { id: PracticalSkill; label: string; colour: string; practise?: { title: string; href: Href } }[] = [
@@ -54,51 +34,221 @@ const SKILLS: { id: PracticalSkill; label: string; colour: string; practise?: { 
   { id: 'errors', label: 'Errors', colour: K.rose, practise: { title: 'Uncertainty and errors', href: '/study-tools/practical/uncertainty' } },
 ];
 
+/** Each subject's colours on its card (the design's pink, violet and green). */
+const SUBJECT_LOOK: Record<LabSubject, { fill: string; edge: string; tint: string }> = {
+  chemistry: { fill: '#FF5C9E', edge: '#D82873', tint: '#FFF0F6' },
+  physics: { fill: '#7C4DFF', edge: '#5A2EE6', tint: '#F3EFFF' },
+  biology: { fill: '#8BD93A', edge: '#66AC1A', tint: '#F4FBEB' },
+};
+
+/** The picture beside a practical: its own tile where it has one, else its engine's. */
+function tileFor(x: CataloguePractical): number {
+  const own: Record<string, number> = {
+    'a-redox': LAB_TILES.redox,
+    'o-flame': LAB_TILES.flameTest,
+    'o-gases': LAB_TILES.gasTests,
+    'o-food': LAB_TILES.foodTests,
+    'a-nonreducing': LAB_TILES.foodTests,
+    'o-pendulum': LAB_TILES.pendulum,
+    'o-ohm': LAB_TILES.circuit,
+    'a-resistivity': LAB_TILES.circuit,
+    'a-internal': LAB_TILES.circuit,
+    'o-crystals': LAB_TILES.crystals,
+    'a-aspirin': LAB_TILES.crystals,
+  };
+  if (own[x.id]) return own[x.id];
+  if (x.engine === 'titration') return LAB_TILES.titration;
+  if (x.engine === 'tube') return LAB_TILES.qualitative;
+  if (x.engine === 'plot') return LAB_TILES.measurePlot;
+  if (x.engine === 'scope') return LAB_TILES.microscope;
+  return x.subject === 'biology' ? LAB_TILES.planBio : LAB_TILES.planChem;
+}
+
 /**
- * The Practical Lab (canvas board "Main"): today's lab challenge, how each practical skill is going, and the practicals for
- * each science.
+ * The Practical Lab (canvas "every practical", board Main): pick up where you left off, choose O Level Form 5 or A Level
+ * Upper Sixth and a science, and every practical for it is listed under its lab engine. Today's challenge, the skills
+ * card and the older trainers stay below.
  */
 export default function PracticalLab() {
   useToolUsed('practical');
   const p = kp();
   const router = useRouter();
+  // The student's own level first (A Level students start on Upper Sixth); anyone else starts on Form 5.
+  const path = useAcademicStore((s) => s.profile?.path);
+  const [level, setLevel] = useState<LabLevel>(path === 'GCE_AL' ? 'a' : 'o');
   const [subject, setSubject] = useState<LabSubject>('chemistry');
   const skills = usePracticalStore((s) => s.skills);
-  const xpTotal = usePracticalStore((s) => s.xpTotal);
+  const xpDay = usePracticalStore((s) => s.xpDay);
   const challengeDone = usePracticalStore((s) => s.challengeDay === dayKey());
   const notebookCount = usePracticalStore((s) => s.entries.length);
+  const lastOpened = usePracticalStore((s) => s.lastOpened);
+  const resume = lastOpened ? findPractical(lastOpened.id) : undefined;
+  const xpToday = xpDay.day === dayKey() ? xpDay.xp : 0;
 
   const go = (href: Href) => {
     haptic.tap();
     router.push(href);
   };
 
-  // Ollie suggests the weakest skill that has a practice, or one not tried yet.
+  const list = practicalsFor(level, subject);
+  const groups = ENGINE_ORDER.map((e) => ({ engine: e, items: list.filter((x) => x.engine === e) })).filter((g) => g.items.length > 0);
+  const total = CATALOGUE.filter((x) => x.level === level).length;
+  const subjectName = LAB_SUBJECTS.find((s) => s.id === subject)?.name ?? '';
+
   const scored = SKILLS.filter((s) => s.practise).map((s) => ({ ...s, pct: skillPercent(skills[s.id]) }));
   const suggestion = scored.find((s) => s.pct === null) ?? [...scored].sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0))[0];
-
-  const tiles = [...PRACTICALS[subject], { title: 'My practical notebook', line: `${notebookCount} practical${notebookCount === 1 ? '' : 's'} · share`, art: LAB_TILES.notebook, href: '/study-tools/practical/notebook' as Href }];
+  const trainers = [...TRAINERS, { title: 'My practical notebook', line: `${notebookCount} practical${notebookCount === 1 ? '' : 's'} · share`, art: LAB_TILES.notebook, href: '/study-tools/practical/notebook' as Href }];
 
   return (
-    <ToolScreen title="Practical Lab" subtitle="GCE practical exam trainer" fallback="/study-tools" right={<PicPill tone="xp" picture="bolt" label={`${xpTotal} XP`} accessibilityLabel={`${xpTotal} XP earned in the lab`} />}>
-      <Col gap={12} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Today’s lab challenge: hit the titration end point within one drop. ${challengeDone ? 'Done today.' : `${CHALLENGE_XP} XP.`}`} onPress={() => go('/study-tools/practical/endpoint')}>
-          <View style={{ borderRadius: 22, backgroundColor: p.hero, paddingVertical: 14, paddingLeft: 16, paddingRight: 124, minHeight: 116, boxShadow: `0 5px 0 0 ${p.heroEdge}` }}>
-            <T k="tag" w="900" color={p.heroSub} style={{ letterSpacing: 0.9 }}>
-              Today’s lab challenge
-            </T>
-            <T k="h3" w="900" color="#FFFFFF" size={18} lh={23} style={{ marginTop: 4 }}>
-              Hit the titration end point within one drop
-            </T>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
-              <Image source={gamePicture(challengeDone ? 'check_circle' : 'bolt')} contentFit="contain" style={{ width: 20, height: 20 }} accessibilityIgnoresInvertColors />
-              <T k="lbl" w="800" color="#FFE08A">
-                {challengeDone ? 'Done today · come back tomorrow' : `+${CHALLENGE_XP} XP · 5 min`}
+    <ToolScreen
+      title="Practical Lab"
+      subtitle="GCE practical exam trainer"
+      fallback="/study-tools"
+      right={<PicPill tone="gold" picture="bolt" label={`${xpToday}/${DAILY_XP_CAP} XP`} accessibilityLabel={`${xpToday} of ${DAILY_XP_CAP} lab XP earned today`} />}
+    >
+      <Col gap={20} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        {resume ? (
+          <View style={{ borderRadius: 16, backgroundColor: p.hero, padding: 16, flexDirection: 'row', gap: 12, alignItems: 'center', boxShadow: `0 5px 0 0 ${p.heroEdge}` }}>
+            <Image source={images.lab} contentFit="contain" style={{ width: 84, height: 84 }} accessibilityIgnoresInvertColors />
+            <Col gap={6} f1>
+              <T k="tag" w="800" color={p.heroSub}>
+                Pick up where you left off
+              </T>
+              <T k="b" w="900" size={18} lh={24} color="#FFFFFF">
+                {resume.title}
+              </T>
+              <T k="sm" color="#E8E5FF">
+                {lastOpened?.line}
+              </T>
+              <Btn label="Continue" tone="gold" sm trailingIcon="arrow_forward" onPress={() => go(resume.href)} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
+            </Col>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Today’s lab challenge: hit the titration end point within one drop. ${challengeDone ? 'Done today.' : `${CHALLENGE_XP} XP.`}`} onPress={() => go('/study-tools/practical/endpoint')}>
+            <View style={{ borderRadius: 22, backgroundColor: p.hero, paddingVertical: 14, paddingLeft: 16, paddingRight: 124, minHeight: 116, boxShadow: `0 5px 0 0 ${p.heroEdge}` }}>
+              <T k="tag" w="900" color={p.heroSub} style={{ letterSpacing: 0.9 }}>
+                Today’s lab challenge
+              </T>
+              <T k="h3" w="900" color="#FFFFFF" size={18} lh={23} style={{ marginTop: 4 }}>
+                Hit the titration end point within one drop
+              </T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                <Image source={gamePicture(challengeDone ? 'check_circle' : 'bolt')} contentFit="contain" style={{ width: 20, height: 20 }} accessibilityIgnoresInvertColors />
+                <T k="lbl" w="800" color="#FFE08A">
+                  {challengeDone ? 'Done today · come back tomorrow' : `+${CHALLENGE_XP} XP · 5 min`}
+                </T>
+              </View>
+              <Image source={images.lab} contentFit="contain" style={{ position: 'absolute', right: 4, bottom: 0, width: 116, height: 128 }} accessibilityIgnoresInvertColors />
+            </View>
+          </Pressable>
+        )}
+
+        <View accessibilityRole="radiogroup" accessibilityLabel="Level" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: p.tint }}>
+          {(['o', 'a'] as LabLevel[]).map((lv) => {
+            const on = lv === level;
+            return (
+              <Pressable
+                key={lv}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${LEVELS[lv].name}, ${LEVELS[lv].form}`}
+                onPress={() => {
+                  haptic.select();
+                  setLevel(lv);
+                }}
+                style={{ flex: 1, minHeight: 52, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? p.card : 'transparent', boxShadow: on ? `0 3px 0 0 ${p.line}` : undefined }}
+              >
+                <T k="b" w="900" size={16} lh={20}>
+                  {LEVELS[lv].name}
+                </T>
+                <T k="sm" w="700" color={p.sub}>
+                  {LEVELS[lv].form}
+                </T>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View accessibilityRole="radiogroup" accessibilityLabel="Subject" style={{ flexDirection: 'row', gap: 10 }}>
+          {LAB_SUBJECTS.map((s) => {
+            const on = s.id === subject;
+            const look = SUBJECT_LOOK[s.id];
+            const n = practicalsFor(level, s.id).length;
+            return (
+              <Pressable
+                key={s.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${s.name}, ${n} practicals`}
+                onPress={() => {
+                  haptic.select();
+                  setSubject(s.id);
+                }}
+                style={{ flex: 1, gap: 6, padding: 12, borderRadius: 18, backgroundColor: p.card, borderWidth: 2, borderColor: on ? look.fill : 'transparent', boxShadow: `0 4px 0 0 ${on ? look.edge : p.line}` }}
+              >
+                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: look.tint }}>
+                  <Ms name={s.icon} size={22} color={look.edge} />
+                </View>
+                <T k="b" w="800" size={14} lh={18} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {s.name}
+                </T>
+                <T k="sm" w="700" color={p.sub} numberOfLines={1}>
+                  {`${n} practicals`}
+                </T>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={{ gap: 2 }}>
+          <T k="h2" accessibilityRole="header">{`${LEVELS[level].form} ${subjectName}`}</T>
+          <T k="sm" color={p.sub}>
+            {`${list.length} practicals across ${groups.length} ${groups.length === 1 ? 'lab engine' : 'lab engines'} · ${total} in ${LEVELS[level].name} altogether`}
+          </T>
+        </View>
+
+        {groups.map((g) => (
+          <Col key={g.engine} gap={10}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: p.tint }}>
+                <Ms name={ENGINES[g.engine].icon} size={20} color={p.primary} />
+              </View>
+              <T k="h3" accessibilityRole="header" style={{ flex: 1 }}>
+                {ENGINES[g.engine].name}
+              </T>
+              <T k="tag" w="800" color={p.sub}>
+                {`${g.items.length} ${g.items.length === 1 ? 'practical' : 'practicals'}`}
               </T>
             </View>
-            <Image source={images.lab} contentFit="contain" style={{ position: 'absolute', right: 4, bottom: 0, width: 116, height: 128 }} accessibilityIgnoresInvertColors />
+            {g.items.map((it) => (
+              <KCard key={it.id} tight onPress={() => go(it.href)} accessibilityRole="button" accessibilityLabel={`${it.title}. ${it.desc}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, borderWidth: 0 }}>
+                <Image source={tileFor(it)} contentFit="contain" style={{ width: 48, height: 48 }} accessibilityIgnoresInvertColors />
+                <Col gap={2} f1>
+                  <T k="b" w="800" size={16} lh={20}>
+                    {it.title}
+                  </T>
+                  <T k="sm" color={p.sub}>
+                    {it.desc}
+                  </T>
+                </Col>
+                <Ms name="chevron_right" size={24} color={p.primary} />
+              </KCard>
+            ))}
+          </Col>
+        ))}
+
+        <View style={{ backgroundColor: p.card, borderRadius: 12, padding: 16, gap: 10, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Ms name="timer" size={24} color={K.violet} />
+            <T k="h3" accessibilityRole="header">
+              Practical Exam Mode
+            </T>
           </View>
-        </Pressable>
+          <T k="b" color={p.sub}>
+            {`${level === 'o' ? 'Timed stations set out like the GCE O Level practical.' : 'Timed stations set out like the GCE A Level practical.'} No hints, a real clock, and Ollie marks it the way examiners do.`}
+          </T>
+          <Btn label="Start a mock paper" onPress={() => go('/study-tools/practical/stations')} />
+        </View>
 
         <View style={{ borderRadius: 20, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line, paddingVertical: 12, paddingHorizontal: 14, gap: 8 }}>
           <T k="tag" w="900" color={p.sub} style={{ letterSpacing: 0.9 }}>
@@ -108,7 +258,7 @@ export default function PracticalLab() {
             {SKILLS.map((s) => {
               const pct = skillPercent(skills[s.id]);
               return (
-                <View key={s.id} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessible accessibilityLabel={`${s.label}: ${pct === null ? (s.practise ? 'not tried yet' : 'coming soon') : `${pct} percent`}`}>
+                <View key={s.id} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessible accessibilityLabel={`${s.label}: ${pct === null ? 'not tried yet' : `${pct} percent`}`}>
                   <Ring size="sm" value={pct ?? 0} color={s.colour}>
                     <T k="lbl" w="900">
                       {pct === null ? '–' : `${pct}%`}
@@ -134,43 +284,24 @@ export default function PracticalLab() {
           ) : null}
         </View>
 
-        <View accessibilityRole="tablist" accessibilityLabel="Subject" style={{ flexDirection: 'row', gap: 8 }}>
-          {SUBJECTS.map((s) => {
-            const on = subject === s.id;
-            return (
-              <Pressable
-                key={s.id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => {
-                  haptic.select();
-                  setSubject(s.id);
-                }}
-                style={{ flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 16, borderWidth: on ? 2 : 1.5, borderColor: on ? K.blue : p.line, backgroundColor: on ? p.tint : p.card, boxShadow: `0 4px 0 0 ${on ? K.blueEdge : p.line}` }}
-              >
-                <Image source={subjectPicture(s.id)} contentFit="contain" style={{ width: 30, height: 30 }} accessibilityIgnoresInvertColors />
-                <T k="lbl" w={on ? '900' : '800'} size={14} numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {s.label}
+        <Col gap={10}>
+          <T k="h3" accessibilityRole="header">
+            Skill Trainers
+          </T>
+          <Grid cols={2} gap={10}>
+            {trainers.map((t) => (
+              <KCard key={t.title} tight onPress={() => go(t.href)} accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.line}`} style={{ flex: 1, gap: 4 }}>
+                <Image source={t.art} contentFit="contain" style={{ width: 52, height: 52 }} accessibilityIgnoresInvertColors />
+                <T k="b" w="900">
+                  {t.title}
                 </T>
-              </Pressable>
-            );
-          })}
-        </View>
-
-
-        <Grid cols={2} gap={10}>
-          {tiles.map((t) => (
-            <KCard key={t.title} tight onPress={() => go(t.href)} accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.line}`} style={{ flex: 1, gap: 4 }}>
-              <Image source={t.art} contentFit="contain" style={{ width: 52, height: 52 }} accessibilityIgnoresInvertColors />
-              <T k="b" w="900">
-                {t.title}
-              </T>
-              <T k="sm" color={p.sub}>
-                {t.line}
-              </T>
-            </KCard>
-          ))}
-        </Grid>
+                <T k="sm" color={p.sub}>
+                  {t.line}
+                </T>
+              </KCard>
+            ))}
+          </Grid>
+        </Col>
       </Col>
     </ToolScreen>
   );
