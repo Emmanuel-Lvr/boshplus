@@ -30,7 +30,7 @@ const LATER_PIECE_TIMEOUT_MS = 30_000;
 const RETRY_TIMEOUT_MS = 15_000;
 /** Said by the phone's voice when it takes over part way through an answer, so the change is explained and not just heard. */
 const SWITCH_NOTICE: Record<Language, string> = {
-  en: "Switching to your phone's voice.",
+  en: "Switching to your phone’s voice.",
   fr: 'Je passe à la voix de ton téléphone.',
 };
 /**

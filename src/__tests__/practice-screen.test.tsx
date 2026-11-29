@@ -55,7 +55,7 @@ afterEach(() => {
 describe('Practice', () => {
   it('leaves the boss quiz, the exam countdown and the week chart to Home and Profile', () => {
     const text = textOf(render().root);
-    expect(text).toContain("Today's practice");
+    expect(text).toContain("Today’s practice");
     expect(text).not.toContain('Daily Boss Quiz');
     expect(text).not.toContain('Days Left');
     expect(text).not.toContain('Weekly Drill');
@@ -116,7 +116,7 @@ describe('Practice', () => {
   it('is in French for a student who chose French', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(render().root);
-    expect(text).toContain("S'entraîner");
+    expect(text).toContain("S’entraîner");
     expect(text).toContain('Coups de pouce rapides');
     expect(text).toContain('Bloqué ? Appelle Ollie');
   });

@@ -445,8 +445,8 @@ export default function FullTitration() {
         {/* ---------------- Ollie's marking */}
         {step === MARKED && marks ? (
           <>
-            <View style={{ borderRadius: 22, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line, boxShadow: `0 5px 0 0 ${p.line}`, paddingVertical: 16, paddingLeft: 16, paddingRight: 120, minHeight: 124 }} accessible accessibilityLabel={`Ollie's marking: ${marks.total} out of ${marks.max}. ${markingLine(marks.total, marks.max)}`}>
-              <Label>Ollie&apos;s marking · titration</Label>
+            <View style={{ borderRadius: 22, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line, boxShadow: `0 5px 0 0 ${p.line}`, paddingVertical: 16, paddingLeft: 16, paddingRight: 120, minHeight: 124 }} accessible accessibilityLabel={`Ollie’s marking: ${marks.total} out of ${marks.max}. ${markingLine(marks.total, marks.max)}`}>
+              <Label>Ollie’s marking · titration</Label>
               <Row gap={6} style={{ alignItems: 'baseline', marginTop: 6 }}>
                 <T k="hero" w="900" size={44} lh={50} color={K.blueEdge}>
                   {String(marks.total)}

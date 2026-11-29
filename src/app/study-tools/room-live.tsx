@@ -338,7 +338,7 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
 
         {!solo && room.members.length > 1 ? (
           <Col gap={8}>
-            <Sect title="Send A Cheer" />
+            <Sect title="Send a Cheer" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {CHEER_ORDER.map((kind, i) => (
                 <Pressable

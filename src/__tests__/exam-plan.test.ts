@@ -192,3 +192,17 @@ describe('following the day', () => {
     expect(nextItem(null)).toBeNull();
   });
 });
+
+describe('days before the student started', () => {
+  it('are neither missed nor made up later, while unstudied days after the start still count as missed', () => {
+    const plan = buildExamPlan(input({ startedOn: TODAY }))!;
+    const past = plan.weeks[0].days.filter((d) => d.date < TODAY);
+    expect(past.length).toBeGreaterThan(0);
+    expect(past.every((d) => d.state === 'before')).toBe(true);
+    const today = plan.weeks[0].days.find((d) => d.date === TODAY)!;
+    expect(today.items.some((i) => i.kind === 'catchup')).toBe(false);
+
+    const older = buildExamPlan(input({ startedOn: '2026-01-01' }))!;
+    expect(older.weeks[0].days.filter((d) => d.date < TODAY).every((d) => d.state === 'missed' || d.state === 'done')).toBe(true);
+  });
+});

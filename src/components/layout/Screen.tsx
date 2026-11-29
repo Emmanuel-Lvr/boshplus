@@ -124,6 +124,9 @@ export function Screen({
           </View>
           {belowHeader}
         </BlurView>
+      ) : scroll && insets.top > 0 ? (
+        // No top bar: a frosted strip behind the clock and battery, so scrolled content does not run under them.
+        <BlurView pointerEvents="none" intensity={40} tint={blurTint()} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: glass(0.8) }} />
       ) : null}
       {overlay ? (
         <View

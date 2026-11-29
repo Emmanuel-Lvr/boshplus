@@ -90,7 +90,7 @@ describe('deleteAccount', () => {
 describe('describeBackup', () => {
   const now = 10_000_000;
   it('describes each state in words', () => {
-    expect(describeBackup('syncing', null, now)).toBe('Backing up...');
+    expect(describeBackup('syncing', null, now)).toBe('Backing up…');
     expect(describeBackup('offline', now, now)).toMatch(/No connection/);
     expect(describeBackup('error', now, now)).toMatch(/problem/);
     expect(describeBackup('idle', null, now)).toBe('Not backed up yet');

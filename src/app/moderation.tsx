@@ -46,7 +46,7 @@ export default function ModerationScreen() {
       await moderationApi.decide(item.kind, item.id, action);
       setState((s) => (s?.items ? { items: s.items.filter((i) => i.id !== item.id) } : s));
     } catch (e) {
-      Alert.alert("Couldn't do that", messageOf(e));
+      Alert.alert("Couldn’t do that", messageOf(e));
     } finally {
       setBusy(null);
     }

@@ -103,7 +103,7 @@ function DocList({ docs, selected, onSelect, onChanged }: { docs: AdminDoc[]; se
       await smartScanAdminApi.queue(paper.id);
       onChanged();
     } catch (e) {
-      tell("Couldn't queue it", messageOf(e));
+      tell("Couldn’t queue it", messageOf(e));
     } finally {
       setBusy(null);
     }
@@ -116,7 +116,7 @@ function DocList({ docs, selected, onSelect, onChanged }: { docs: AdminDoc[]; se
       tell('Back in the queue', n ? `${n} page${n === 1 ? '' : 's'} will be read again the next time the worker runs.` : 'The paper goes through the worker again.');
       onChanged();
     } catch (e) {
-      tell("Couldn't do that", messageOf(e));
+      tell("Couldn’t do that", messageOf(e));
     } finally {
       setBusy(null);
     }
@@ -283,7 +283,7 @@ function Editor({ question, docId, onSaved, onNext, position }: { question: Admi
       await smartScanAdminApi.save(question.id, patch(), check);
       onSaved(check);
     } catch (e) {
-      tell("Couldn't save", messageOf(e));
+      tell("Couldn’t save", messageOf(e));
     } finally {
       setBusy(false);
     }
@@ -296,7 +296,7 @@ function Editor({ question, docId, onSaved, onNext, position }: { question: Admi
         await smartScanAdminApi.remove(question.id);
         onSaved(true);
       } catch (e) {
-        tell("Couldn't do that", messageOf(e));
+        tell("Couldn’t do that", messageOf(e));
       } finally {
         setBusy(false);
       }
@@ -309,7 +309,7 @@ function Editor({ question, docId, onSaved, onNext, position }: { question: Admi
       tell('Back in the queue', `Page ${question.pageStart} will be read again the next time the worker runs. Checked and corrected questions are kept.`);
       onSaved(false);
     } catch (e) {
-      tell("Couldn't do that", messageOf(e));
+      tell("Couldn’t do that", messageOf(e));
     } finally {
       setBusy(false);
     }
@@ -489,7 +489,7 @@ export default function SmartScanAdminScreen() {
       setQid(q?.id ?? null);
       setPage(q?.pageStart ?? 1);
     } catch (e) {
-      tell("Couldn't open it", messageOf(e));
+      tell("Couldn’t open it", messageOf(e));
     }
   }, [wide]);
 
@@ -526,7 +526,7 @@ export default function SmartScanAdminScreen() {
         setRound((r) => r + 1);
         void loadDetail(detail.doc.id);
       } catch (e) {
-        tell("Couldn't do that", messageOf(e));
+        tell("Couldn’t do that", messageOf(e));
       }
     });
 

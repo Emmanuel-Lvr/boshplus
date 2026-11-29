@@ -351,7 +351,7 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
         {!typing ? (
           <>
             {checking ? (
-              <Note icon="hourglass_top">{runner.status === 'starting' ? runner.message || 'Getting ready...' : `Checking test ${Math.min(progress.done + 1, progress.total)} of ${progress.total}...`}</Note>
+              <Note icon="hourglass_top">{runner.status === 'starting' ? runner.message || 'Getting ready…' : `Checking test ${Math.min(progress.done + 1, progress.total)} of ${progress.total}...`}</Note>
             ) : null}
 
             {!showReport && !checking ? (
@@ -496,7 +496,7 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
           {solved && showReport ? (
             <Btn flex label={next ? 'Next challenge' : 'All challenges'} onPress={() => (next ? router.replace({ pathname: '/study-tools/code-challenge', params: { id: next.id } }) : router.replace('/study-tools/code-challenges'))} />
           ) : (
-            <Btn flex tone={checking ? 'off' : 'mint'} icon={checking ? undefined : 'fact_check'} label={checking ? 'Checking...' : solved ? 'Check my code' : 'Check my code (+10 XP)'} disabled={checking} onPress={onCheck} />
+            <Btn flex tone={checking ? 'off' : 'mint'} icon={checking ? undefined : 'fact_check'} label={checking ? 'Checking…' : solved ? 'Check my code' : 'Check my code (+10 XP)'} disabled={checking} onPress={onCheck} />
           )}
         </Row>
       </Foot>

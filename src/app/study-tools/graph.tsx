@@ -470,7 +470,7 @@ export default function GraphScreen() {
 
         <Col gap={8}>
           <Sect
-            title="Treasure On The Map"
+            title="Treasure on the Map"
             right={
               <T k="tag" color={p.sub}>
                 In this view

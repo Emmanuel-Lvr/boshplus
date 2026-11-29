@@ -78,7 +78,7 @@ function Quakes() {
               </Row>
             </KCard>
           ))}
-          <SourceLine source={quakes.source} note="times in your phone's time zone" />
+          <SourceLine source={quakes.source} note="times in your phone’s time zone" />
         </Col>
       ) : null}
     </>

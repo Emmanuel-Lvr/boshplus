@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { Ans, Col, Ico, K, KCard, Ms, Note, Row, T, kp } from '@/components/kit';
@@ -83,6 +83,8 @@ function Check({ block }: { block: Extract<LessonBlock, { type: 'check' }> }) {
   );
 }
 
+
+const FORMULA_FONT = Platform.select({ ios: 'System', default: 'sans-serif' });
 /** Renders one lesson block (board "Lesson"): reading text, a definition, a formula card, a worked example, a takeaway or a check. */
 export function Block({ block }: { block: LessonBlock }) {
   const t = useT();
@@ -108,7 +110,9 @@ export function Block({ block }: { block: LessonBlock }) {
             {block.title}
           </T>
           {block.lines.map((line, i) => (
-            <T key={i} k="h2" center style={{ fontFamily: 'Menlo' }}>
+            // The phone's own font, which draws every superscript (ᵐ, ⁿ, ⁺) at one size; a monospace font gave each a full-width
+            // slot ("a m"), and the app font has only some of them, so the rest came from another font at another size.
+            <T key={i} k="h2" center style={{ fontFamily: FORMULA_FONT, fontWeight: '700' }}>
               {line}
             </T>
           ))}
@@ -119,7 +123,8 @@ export function Block({ block }: { block: LessonBlock }) {
       return (
         <Col gap={10}>
           <T k="tag" color={p.primary}>
-            {t('ls.example')} · {block.title}
+            {/* A block titled just "Worked example" would read "Worked example · Worked example". */}
+            {!block.title || /^worked example$|^exemple résolu$/i.test(block.title.trim()) ? t('ls.example') : `${t('ls.example')} · ${block.title}`}
           </T>
           <Para text={block.question} />
           <Col gap={8}>
@@ -130,7 +135,8 @@ export function Block({ block }: { block: LessonBlock }) {
                     {i + 1}
                   </T>
                 </Ico>
-                <T k="b" color={p.sub} style={{ flex: 1 }}>
+                {/* 7 pt down, so the first line sits level with the middle of the 36 pt number. */}
+                <T k="b" color={p.sub} style={{ flex: 1, paddingTop: 7 }}>
                   {step}
                 </T>
               </Row>
@@ -138,7 +144,7 @@ export function Block({ block }: { block: LessonBlock }) {
           </Col>
           <Row gap={12} top>
             <Ico size="sm" fill="mint" round icon="check" iconSize={18} />
-            <T k="b" w="800" color={p.mintInk} style={{ flex: 1 }}>
+            <T k="b" w="800" color={p.mintInk} style={{ flex: 1, paddingTop: 7 }}>
               {t('ls.answer', { a: block.answer })}
             </T>
           </Row>

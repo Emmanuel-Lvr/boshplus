@@ -61,7 +61,7 @@ function Result({ outcome, bestCombo, quiz = false }: { outcome: Outcome; bestCo
       <Bob>
         <Image source={outcome.paid ? images.chest : outcome.score >= 4 ? images.celebrate : images.mascot} contentFit="contain" style={{ width: 160, height: 160 }} accessibilityLabel="Ollie" />
       </Bob>
-      {outcome.personalBest ? <KPill lg tone="gold" icon="workspace_premium" label="New best" /> : null}
+      {outcome.personalBest ? <KPill lg tone="gold" icon="workspace_premium" label="New best" style={{ alignSelf: 'center' }} /> : null}
       <T k="h1" center accessibilityRole="header">
         {headline}
       </T>

@@ -130,7 +130,7 @@ export function SourceLine({ source, note }: { source: SourceCredit | null | und
   if (!source || !source.name) return null;
   const text = `Source: ${source.name}${source.licence ? ` · ${source.licence}` : ''}${note ? ` · ${note}` : ''}`;
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${text}. Opens the source's website.`} onPress={() => openLink(source.url)} style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start', paddingVertical: 6, minHeight: 32 }}>
+    <Pressable accessibilityRole="link" accessibilityLabel={`${text}. Opens the source’s website.`} onPress={() => openLink(source.url)} style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start', paddingVertical: 6, minHeight: 32 }}>
       <Ms name="info" size={14} color={p.mute} style={{ marginTop: 2 }} />
       <T k="sm" size={12} lh={16} color={p.mute} style={{ flex: 1 }}>
         {text}

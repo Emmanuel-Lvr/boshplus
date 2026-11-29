@@ -19,7 +19,7 @@ const parse = (key: string) => {
   return new Date(y, m - 1, d);
 };
 
-const STATE_ICON = { done: 'check', missed: 'priority_high', today: 'play_arrow', upcoming: 'radio_button_unchecked', exam: 'flag' } as const;
+const STATE_ICON = { done: 'check', missed: 'priority_high', today: 'play_arrow', upcoming: 'radio_button_unchecked', exam: 'flag', before: 'remove' } as const;
 
 /** The exam-countdown plan: today's list with a Start button, then every week to the exam, day by day. */
 export default function StudyPlanScreen() {
@@ -76,7 +76,7 @@ export default function StudyPlanScreen() {
   const bossItem = boss?.items.find((i) => i.kind === 'paper');
   // Where the time goes: the minutes each subject gets over the rest of the plan.
   const share = new Map<string, number>();
-  for (const w of plan.weeks) for (const d of w.days) if (d.state !== 'done' && d.state !== 'missed') for (const i of d.items) if (i.subject) share.set(i.subject, (share.get(i.subject) ?? 0) + i.minutes);
+  for (const w of plan.weeks) for (const d of w.days) if (d.state !== 'done' && d.state !== 'missed' && d.state !== 'before') for (const i of d.items) if (i.subject) share.set(i.subject, (share.get(i.subject) ?? 0) + i.minutes);
   const shareTotal = [...share.values()].reduce((a, b) => a + b, 0);
   const subjects = [...share.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const BAR_TONES = ['rose', 'violet', 'blue', 'mint', 'orange'] as const;
@@ -242,7 +242,7 @@ function DayDot({ day, short, full, t }: { day: PlanDay; short: string; full: st
   const fill = day.state === 'done' ? 'mint' : day.state === 'missed' ? 'rose' : day.state === 'exam' ? 'gold' : isToday ? 'blue' : undefined;
   const first = day.items[0];
   const icon = day.state === 'upcoming' ? (first ? KIND_LOOK[first.kind].icon : 'bedtime') : STATE_ICON[day.state];
-  const label = `${full}. ${day.state === 'missed' ? `${t('plan.missed')}. ` : ''}${day.items.length ? day.items.map((i) => planItemLabel(i, t)).join(', ') : t('plan.restDay')}`;
+  const label = day.state === 'before' ? `${full}. ${t('plan.beforeStart')}` : `${full}. ${day.state === 'missed' ? `${t('plan.missed')}. ` : ''}${day.items.length ? day.items.map((i) => planItemLabel(i, t)).join(', ') : t('plan.restDay')}`;
   const dot = <Ico size="sm" round fill={fill} tone={fill ? undefined : 'grey'} icon={icon} iconSize={18} iconFill={day.state !== 'upcoming'} />;
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={label} style={{ alignItems: 'center', gap: 4 }}>

@@ -177,12 +177,12 @@ describe('every milestone has a celebration', () => {
   });
 
   it('has the words from the designs, and words for every later milestone', () => {
-    expect(milestoneCopy(5)).toEqual({ headline: 'Amazing!', title: "You've reached a 5-day streak!" });
+    expect(milestoneCopy(5)).toEqual({ headline: 'Amazing!', title: "You’ve reached a 5-day streak!" });
     expect(milestoneCopy(10)).toEqual({ headline: 'Incredible!', title: '10 days of consistency!' });
-    expect(milestoneCopy(15)).toEqual({ headline: "You're on fire!", title: '15 days in a row!' });
+    expect(milestoneCopy(15)).toEqual({ headline: "You’re on fire!", title: '15 days in a row!' });
     expect(milestoneCopy(20)).toEqual({ headline: 'Unstoppable!', title: '20 days of dedication!' });
-    expect(milestoneCopy(25)).toEqual({ headline: 'Legendary!', title: "You've reached 25 days!" });
-    expect(milestoneCopy(30)).toEqual({ headline: '30 days strong!', title: "You're building a powerful habit!" });
+    expect(milestoneCopy(25)).toEqual({ headline: 'Legendary!', title: "You’ve reached 25 days!" });
+    expect(milestoneCopy(30)).toEqual({ headline: '30 days strong!', title: "You’re building a powerful habit!" });
     for (let d = 35; d <= 1000; d += 5) {
       const copy = milestoneCopy(d);
       expect(copy.headline.length).toBeGreaterThan(0);

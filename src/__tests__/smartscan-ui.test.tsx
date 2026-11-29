@@ -180,7 +180,7 @@ describe('the reader with SmartScan', () => {
     expect(has(root, 'a trial balance and a balance sheet;')).toBe(true);
     expect(has(root, 'Marks not shown')).toBe(true);
     expect(has(root, 'Figure 2 · page 3')).toBe(true);
-    expect(has(root, "We couldn't read pages 7 and 8")).toBe(true);
+    expect(has(root, "We couldn’t read pages 7 and 8")).toBe(true);
     expect(has(root, '2 more questions are waiting for a check')).toBe(true);
     await press(root, 'Section B · 1');
     expect(has(root, 'SYNTHETIC question 1.')).toBe(false);

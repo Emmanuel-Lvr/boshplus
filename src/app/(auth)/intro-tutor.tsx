@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { images } from '@/assets';
 import { IntroHeader, IntroShell, IntroTitle } from '@/components/onboarding/IntroShell';
@@ -75,7 +75,8 @@ export default function IntroTutorScreen() {
         <T k="tag" color={p.sub}>
           {t('intro.tutorTry')}
         </T>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 6, paddingTop: 2 }}>
+        {/* Three short chips: they wrap inside the card instead of scrolling, so none is cut by its edge. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 6, paddingTop: 2 }}>
           {TALKS.map((c, i) => (
             <Chip
               key={c.icon}
@@ -88,7 +89,7 @@ export default function IntroTutorScreen() {
               }}
             />
           ))}
-        </ScrollView>
+        </View>
       </Col>
 
       {/* A picture of the question box, not a working one: the real tutor comes after sign-up. */}

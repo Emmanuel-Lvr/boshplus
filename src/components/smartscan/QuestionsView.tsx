@@ -74,7 +74,7 @@ export function QuestionsView({ scan, onExtract, onOpen, onPage, onOriginal, onP
   if (isWorking(doc.status)) return <ScanProgress doc={doc} onKeepReading={onOriginal} />;
   if (doc.status === 'failed') {
     return (
-      <ScanState image={images.oops} title="We couldn't read this paper" body="None of its pages could be read reliably, so nothing was guessed. You can still read the PDF, and try SmartScan again later.">
+      <ScanState image={images.oops} title="We couldn’t read this paper" body="None of its pages could be read reliably, so nothing was guessed. You can still read the PDF, and try SmartScan again later.">
         {scan.problem ? (
           <T k="sm" center color={K.rose}>
             {scan.problem.message}
@@ -98,7 +98,7 @@ export function QuestionsView({ scan, onExtract, onOpen, onPage, onOriginal, onP
     return (
       <ScanState
         image={failed.length ? images.oops : images.thinking}
-        title={failed.length ? `We couldn't read ${listPages(failed)}` : doc.held ? 'Questions are being checked' : 'No questions in this PDF'}
+        title={failed.length ? `We couldn’t read ${listPages(failed)}` : doc.held ? 'Questions are being checked' : 'No questions in this PDF'}
         body={
           failed.length
             ? 'The scan is too faint to read reliably, and no questions were found on the other pages. Nothing was guessed.'
@@ -135,7 +135,7 @@ export function QuestionsView({ scan, onExtract, onOpen, onPage, onOriginal, onP
           <Row gap={8} top>
             <Ms name="error" fill size={20} color={kp().roseInk} />
             <T k="sm" w="800" color={kp().roseInk} style={{ flex: 1 }}>
-              {`We couldn't read ${listPages(doc.pagesFailed)}, so questions on ${doc.pagesFailed.length === 1 ? 'it' : 'them'} may be missing. Nothing was guessed. Read ${doc.pagesFailed.length === 1 ? 'that page' : 'those pages'} in the PDF.`}
+              {`We couldn’t read ${listPages(doc.pagesFailed)}, so questions on ${doc.pagesFailed.length === 1 ? 'it' : 'them'} may be missing. Nothing was guessed. Read ${doc.pagesFailed.length === 1 ? 'that page' : 'those pages'} in the PDF.`}
             </T>
             <Ms name={showFailed ? 'expand_less' : 'expand_more'} size={20} color={kp().roseInk} />
           </Row>

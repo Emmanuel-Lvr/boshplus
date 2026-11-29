@@ -34,7 +34,7 @@ export function ResetEmailStep({ initialEmail, busy, error, onSubmit }: { initia
         onSubmitEditing={() => ready && !busy && onSubmit(email)}
       />
       <ErrorBanner message={error} />
-      <TactileButton label={busy ? 'Sending...' : 'Send code'} radius={12} labelWeight="800" disabled={!ready || busy} onPress={() => onSubmit(email)} />
+      <TactileButton label={busy ? 'Sending…' : 'Send code'} radius={12} labelWeight="800" disabled={!ready || busy} onPress={() => onSubmit(email)} />
     </View>
   );
 }
@@ -60,7 +60,7 @@ export function NewPasswordStep({ busy, error, onSubmit }: { busy: boolean; erro
         ) : null}
       </View>
       <ErrorBanner message={error} />
-      <TactileButton label={busy ? 'Saving...' : 'Save and log in'} radius={12} labelWeight="800" disabled={!ready || busy} onPress={() => onSubmit(password)} />
+      <TactileButton label={busy ? 'Saving…' : 'Save and log in'} radius={12} labelWeight="800" disabled={!ready || busy} onPress={() => onSubmit(password)} />
     </View>
   );
 }

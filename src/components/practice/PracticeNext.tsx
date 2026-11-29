@@ -141,7 +141,7 @@ export function PracticeNext() {
           <Sect title={t('px.power')} />
           <Grid cols={3}>
             <Power art="review-cards" ink={p.violetInk} title={t('practice.reviewTitle')} detail={revision.due ? t('practice.due', { n: revision.due }) : revision.fresh ? t('practice.newCards', { n: revision.fresh }) : revision.total ? t('practice.caughtUp') : t('practice.learnFirst')} onPress={() => go('/revise')} delay={60} />
-            <Power art="mistakes" ink={p.roseInk} title={t('practiceNext.quickMistakes')} detail={mistakes ? t('practice.toFix', { n: mistakes }) : t('practice.allClear')} onPress={() => go('/mistakes')} delay={120} />
+            <Power art="mistakes" ink={mistakes ? p.roseInk : p.mintInk} title={t('practiceNext.quickMistakes')} detail={mistakes ? t('practice.toFix', { n: mistakes }) : t('practice.allClear')} onPress={() => go('/mistakes')} delay={120} />
             <Power art="drill" ink={p.primary} title={t('practice.card')} detail={t('px.fiveQuestions')} onPress={() => go('/practice-topic')} delay={180} />
           </Grid>
         </Col>
@@ -189,14 +189,19 @@ export function PracticeNext() {
           <Sect title={t('px.stuck')} />
           <Grid cols={2}>
             <KCard tight onPress={() => go('/scanner')} accessibilityLabel={`${t('practice.scanTitle')}. ${t('practice.scanHelp')}`} style={{ gap: 8 }}>
-              <ArtIcon name="scan-single" size={48} />
+              {/* Both pictures sit in the same 52 pt box, so the two titles line up. */}
+              <View style={{ height: 52, justifyContent: 'center' }}>
+                <ArtIcon name="scan-single" size={48} />
+              </View>
               <T w="800">{t('practice.scanTitle')}</T>
               <T k="sm" color={p.sub}>
                 {t('practice.scanHelp')}
               </T>
             </KCard>
             <KCard tight onPress={() => go('/tutor')} accessibilityLabel={`${t('practice.ollieTitle')}. ${t('practice.ollieHelp')}`} style={{ gap: 8 }}>
-              <Av source={images.mascotAvatar} />
+              <View style={{ height: 52, justifyContent: 'center' }}>
+                <Av source={images.mascotAvatar} />
+              </View>
               <T w="800">{t('practice.ollieTitle')}</T>
               <T k="sm" color={p.sub}>
                 {t('practice.ollieHelp')}

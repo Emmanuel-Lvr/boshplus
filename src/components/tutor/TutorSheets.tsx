@@ -181,7 +181,7 @@ export function ModeSheet({ visible, mode, level, onClose, onChange }: { visible
   );
 }
 
-const REASONS = ['Too complicated', 'Not accurate', 'Not detailed enough', "Didn't answer my question", 'Other'];
+const REASONS = ['Too complicated', 'Not accurate', 'Not detailed enough', "Didn’t answer my question", 'Other'];
 
 /** After "Not helpful": what went wrong (optional), and a better answer straight away. */
 export function FeedbackSheet({ visible, onClose, onSend }: { visible: boolean; onClose: () => void; onSend: (reason: string | undefined, simpler: boolean) => void }) {

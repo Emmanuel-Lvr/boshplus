@@ -62,7 +62,7 @@ export function useVoiceInput(onText: (text: string) => void) {
       const text = await transcribeVoiceNote(uri);
       if (run !== runRef.current) return; // Cancelled while it was being written down.
       if (text) onTextRef.current(text);
-      else Alert.alert("I didn't catch that", 'Tap the microphone and try again, a little closer this time.');
+      else Alert.alert("I didn’t catch that", 'Tap the microphone and try again, a little closer this time.');
     } catch (e) {
       if (run === runRef.current) Alert.alert('Voice question', e instanceof TutorError ? e.message : 'Something went wrong. Please try again.');
     } finally {

@@ -69,7 +69,7 @@ export default function ReviewDraft() {
       await studioApi.review(draft.id, 'approved');
       setApproved(true);
     } catch (e) {
-      Alert.alert("Couldn't approve it", e instanceof StudioError ? e.message : 'Please try again.');
+      Alert.alert("Couldn’t approve it", e instanceof StudioError ? e.message : 'Please try again.');
     } finally {
       setBusy(null);
     }
@@ -87,7 +87,7 @@ export default function ReviewDraft() {
             await studioApi.review(draft.id, 'rejected');
             back();
           } catch (e) {
-            Alert.alert("Couldn't reject it", e instanceof StudioError ? e.message : 'Please try again.');
+            Alert.alert("Couldn’t reject it", e instanceof StudioError ? e.message : 'Please try again.');
           } finally {
             setBusy(null);
           }
@@ -104,7 +104,7 @@ export default function ReviewDraft() {
       await studioApi.review(draft.id, 'rejected').catch(() => undefined);
       router.replace({ pathname: '/lesson-studio-review', params: { id: String(fresh.id) } });
     } catch (e) {
-      Alert.alert("Couldn't rewrite it", e instanceof StudioError ? e.message : 'Please try again.');
+      Alert.alert("Couldn’t rewrite it", e instanceof StudioError ? e.message : 'Please try again.');
     } finally {
       setBusy(null);
     }

@@ -23,7 +23,7 @@ export default function LevelStatusScreen() {
       onContinue={() => router.push(nextJourneyRoute('status', { family: 'gce', level: 'a', status }) as never)}
     >
       <Col gap={14}>
-        <OllieStrip title="Hey there!" body="Let’s dial in your personalized track" />
+        <OllieStrip title="Hey there!" body="Let’s fit your plan to where you are." />
         <Col gap={6}>
           <T k="h1" accessibilityRole="header">
             Where are you right now?
@@ -54,7 +54,7 @@ export default function LevelStatusScreen() {
         </View>
 
         <Note icon="favorite" iconColor={kp().violetInk}>
-          No pressure: Ollie customizes your revision velocity and daily targets accordingly.
+          No pressure: Ollie sets your daily targets to fit the time you have left.
         </Note>
       </Col>
     </OnboardingScreen>

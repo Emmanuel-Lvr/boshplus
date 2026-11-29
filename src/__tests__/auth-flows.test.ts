@@ -7,7 +7,7 @@ import { resendResetCode, resendSignInCode, resendSignUpCode, startPasswordReset
 const OK = { error: null };
 const err = (code: string, longMessage?: string): { error: ClerkErrorLike } => ({ error: { code, message: `raw ${code}`, longMessage } });
 
-/** A stand-in for Clerk's sign-up object whose answers are scripted, and which records what it was asked. */
+/** A stand-in for Clerk’s sign-up object whose answers are scripted, and which records what it was asked. */
 function fakeSignUp(over: { password?: unknown; send?: unknown; verify?: unknown; finalize?: unknown; statusAfterPassword?: string; statusAfterVerify?: string } = {}) {
   const calls: string[] = [];
   const state = { status: 'missing_requirements' as string | null };
@@ -108,7 +108,7 @@ describe('sign up', () => {
 
   it('tells the student when the code is wrong or has expired, and does not sign in', async () => {
     const wrong = fakeSignUp({ verify: err('form_code_incorrect') });
-    expect(await verifySignUp(wrong.signUp, '000000')).toMatchObject({ ok: false, message: expect.stringMatching(/isn't right/) });
+    expect(await verifySignUp(wrong.signUp, '000000')).toMatchObject({ ok: false, message: expect.stringMatching(/isn’t right/) });
     expect(wrong.calls).not.toContain('finalize:function');
     expect(await verifySignUp(fakeSignUp({ verify: err('verification_expired') }).signUp, '1')).toMatchObject({ message: expect.stringMatching(/expired/) });
   });
@@ -147,7 +147,7 @@ describe('log in', () => {
     for (const code of ['form_password_incorrect', 'form_identifier_not_found']) {
       const { signIn, calls } = fakeSignIn({ password: err(code) });
       const result = await startSignIn(signIn, { email: 'a@example.com', password: 'x' });
-      expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/don't match/) });
+      expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/don’t match/) });
       messages.push((result as { message: string }).message);
       expect(calls).not.toContain('finalize:function');
     }
@@ -192,7 +192,7 @@ describe('forgotten password', () => {
   it('gives a wrong code and the failure an unknown email would produce the very same message', async () => {
     const wrong = await verifyResetCode(fakeSignIn({ verifyReset: err('form_code_incorrect') }).signIn, '000000');
     const noAccount = await verifyResetCode(fakeSignIn({ verifyReset: err('resource_not_found') }).signIn, '000000');
-    expect(wrong).toMatchObject({ ok: false, message: expect.stringMatching(/isn't right/) });
+    expect(wrong).toMatchObject({ ok: false, message: expect.stringMatching(/isn’t right/) });
     expect((noAccount as { message: string }).message).toBe((wrong as { message: string }).message);
   });
 
@@ -234,8 +234,8 @@ describe('what the student is told when something goes wrong', () => {
   });
 
   it('reads the code from either shape Clerk uses for an error', () => {
-    expect(friendlyAuthError({ errors: [{ code: 'form_code_incorrect' }] }, 'code')).toMatch(/isn't right/);
-    expect(friendlyAuthError({ code: 'form_code_incorrect' }, 'code')).toMatch(/isn't right/);
+    expect(friendlyAuthError({ errors: [{ code: 'form_code_incorrect' }] }, 'code')).toMatch(/isn’t right/);
+    expect(friendlyAuthError({ code: 'form_code_incorrect' }, 'code')).toMatch(/isn’t right/);
   });
 
   // The shape Clerk really sends for a failed request (seen on a phone): the outer code is always "api_response_error",
@@ -245,13 +245,13 @@ describe('what the student is told when something goes wrong', () => {
   it('finds the real reason inside an API response error, not the generic "api_response_error" on the outside', () => {
     expect(friendlyAuthError(apiError('form_identifier_exists', 'That email address is taken. Please try another.'), 'sign-up')).toMatch(/already has an account/);
     expect(friendlyAuthError(apiError('form_password_pwned', 'Password has been found in an online data breach.'), 'sign-up')).toMatch(/data leak/);
-    expect(friendlyAuthError(apiError('form_password_incorrect', 'Password is incorrect. Try again, or use another method.'), 'sign-in')).toMatch(/don't match/);
+    expect(friendlyAuthError(apiError('form_password_incorrect', 'Password is incorrect. Try again, or use another method.'), 'sign-in')).toMatch(/don’t match/);
     expect(errorCode(apiError('form_code_incorrect', 'Incorrect code'))).toBe('form_code_incorrect');
     expect(errorCode({ code: 'api_response_error' })).toBe('api_response_error');
   });
 
   it('keeps a password reset the same for an email with no account, even in the shape Clerk really sends', async () => {
-    const unknown = { error: apiError('form_identifier_not_found', "Couldn't find your account.") };
+    const unknown = { error: apiError('form_identifier_not_found', "Couldn’t find your account.") };
     const noAccount = fakeSignIn({ create: unknown });
     expect(await startPasswordReset(noAccount.signIn, 'nobody@example.com')).toEqual({ ok: true, next: 'code' });
     expect(noAccount.calls).not.toContain('reset-send');
@@ -277,8 +277,8 @@ describe('what the student is told when something goes wrong', () => {
     expect(friendlyAuthError({ message: 'some other problem' }, 'sign-in')).toBe('Something went wrong. Please try again.');
   });
 
-  it('gives a sign-up its own password hint, but a log-in only ever says "don\'t match"', () => {
+  it('gives a sign-up its own password hint, but a log-in only ever says "don’t match"', () => {
     expect(friendlyAuthError({ code: 'form_password_incorrect' }, 'sign-up')).toMatch(/Check your password/);
-    expect(friendlyAuthError({ code: 'form_password_incorrect' }, 'sign-in')).toMatch(/don't match/);
+    expect(friendlyAuthError({ code: 'form_password_incorrect' }, 'sign-in')).toMatch(/don’t match/);
   });
 });

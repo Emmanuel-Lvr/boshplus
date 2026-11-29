@@ -31,7 +31,7 @@ export default function AboutSettings() {
             {t('settings.tagline')}
           </T>
         </Col>
-        <KPill lg tone="grey" label={t('settings.version', { version }).trim()} />
+        <KPill lg tone="grey" label={t('settings.version', { version }).trim()} style={{ alignSelf: 'center' }} />
         <T k="sm" center color={p.sub} style={{ maxWidth: 280 }}>
           {t('settings.aboutNote')}
         </T>

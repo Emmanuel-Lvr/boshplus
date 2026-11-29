@@ -148,7 +148,7 @@ export default function ChangePathScreen() {
         {step === 'specialty' ? (
           <>
             <Col gap={4}>
-              <T k="h2" accessibilityRole="header">What&apos;s your {info.short} programme?</T>
+              <T k="h2" accessibilityRole="header">What’s your {info.short} programme?</T>
               <T k="b" color={kp().sub}>
                 Search the official list. Ollie sticks to your programme.
               </T>

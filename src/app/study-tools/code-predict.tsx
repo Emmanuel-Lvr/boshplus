@@ -278,7 +278,7 @@ export default function PredictScreen() {
             </KCard>
             {slips.length > 0 ? (
               <Col gap={8}>
-                <Sect title="To Look At Again" />
+                <Sect title="To Look at Again" />
                 {slips.map(({ question, picked: chosen }) => (
                   <KCard key={question.id} tight style={{ gap: 8 }}>
                     <Row gap={8}>

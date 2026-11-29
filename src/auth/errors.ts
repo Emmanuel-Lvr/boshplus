@@ -7,8 +7,8 @@ export type AuthContext = 'sign-up' | 'sign-in' | 'code';
 
 export const GENERAL_ERROR = 'Something went wrong. Please try again.';
 
-/** What a failed request says when the phone is offline; screens can spot it to show their "You're offline" card instead. */
-export const NETWORK_ERROR = "Can't reach the server. Check your internet connection and try again.";
+/** What a failed request says when the phone is offline; screens can spot it to show their "You’re offline" card instead. */
+export const NETWORK_ERROR = "Can’t reach the server. Check your internet connection and try again.";
 
 interface ClerkErrorShape {
   code?: unknown;
@@ -52,7 +52,7 @@ export function friendlyAuthError(error: unknown, context: AuthContext): string 
     case 'form_identifier_not_found':
     case 'strategy_for_user_invalid':
     case 'form_password_validation_failed':
-      return context === 'sign-up' ? 'Check your password and try again.' : "That email and password don't match. Check them and try again.";
+      return context === 'sign-up' ? 'Check your password and try again.' : "That email and password don’t match. Check them and try again.";
     case 'form_password_pwned':
       return 'That password has appeared in a data leak. Please choose a different one.';
     case 'form_password_length_too_short': {
@@ -69,7 +69,7 @@ export function friendlyAuthError(error: unknown, context: AuthContext): string 
     case 'form_code_incorrect':
     case 'verification_failed':
     case 'form_code_invalid':
-      return "That code isn't right. Check it and try again.";
+      return "That code isn’t right. Check it and try again.";
     case 'verification_expired':
     case 'form_code_expired':
       return 'That code has expired. Tap Resend to get a new one.';
@@ -77,7 +77,7 @@ export function friendlyAuthError(error: unknown, context: AuthContext): string 
     case 'rate_limit_exceeded':
       return 'Too many tries. Please wait a minute and try again.';
     case 'session_exists':
-      return "You're already signed in.";
+      return "You’re already signed in.";
     case 'network_error':
     case 'clerk_network_error':
       return NETWORK_ERROR;

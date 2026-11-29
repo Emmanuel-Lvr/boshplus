@@ -113,7 +113,7 @@ const newProgram = (exampleId: string) => {
 describe('home', () => {
   it('shows the three languages and the examples, and nothing to clutter them', () => {
     const text = screenText(render(<CodePlaygroundHome />));
-    for (const t of ['Write code. Press Run.', 'Choose Your Language', 'Python', 'JavaScript', 'Web', 'C++', 'SQL', 'Try An Example', 'Hello, Python']) expect(text).toContain(t);
+    for (const t of ['Write code. Press Run.', 'Choose Your Language', 'Python', 'JavaScript', 'Web', 'C++', 'SQL', 'Try an Example', 'Hello, Python']) expect(text).toContain(t);
     expect(text).not.toContain('Your Programs');
     expect(text).not.toContain('Continue Where You Stopped');
     expect(text).not.toMatch(/Java\b/);

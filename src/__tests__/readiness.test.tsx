@@ -80,7 +80,7 @@ describe('Smart Revision', () => {
     expect(smartRevision([maths], [ev(1, 5, 5, [{ topic: 'Algebra', right: 5, total: 5 }])], NOW)).toBeNull();
   });
 
-  it('files an HND programme\'s drills under the student\'s subject', () => {
+  it('files an HND programme’s drills under the student’s subject', () => {
     const hnd: SubjectRef = { subjectId: 'hnd-swe', name: 'Software Engineering', ids: ['hnd-swe', 'swe-programme'] };
     const drill = { ...ev(1, 1, 5, [{ topic: 'Databases', right: 1, total: 5 }], 'drill'), subjectId: 'swe-programme' };
     expect(smartRevision([hnd], [drill], NOW)?.subjectId).toBe('hnd-swe');
@@ -138,22 +138,22 @@ describe('the Practice tab with the Exam Centre on', () => {
   it('is the same Practice for students who have not switched the Exam Centre on, with a link to Papers instead', () => {
     useSettingsStore.setState({ examCentreBeta: false });
     const text = textOf(render().root);
-    expect(text).toContain("Today's practice");
+    expect(text).toContain("Today’s practice");
     expect(text).toContain('Open Papers');
     expect(text).not.toContain('Open the Exam Centre');
   });
 
-  it('says all is caught up when nothing waits, and offers the quick starts but not the Exam Centre\'s', () => {
+  it('says all is caught up when nothing waits, and offers the quick starts but not the Exam Centre’s', () => {
     const text = textOf(render().root);
     expect(text).not.toContain('Create an exam');
     expect(text).toContain('Ready for a full paper?');
-    expect(text).toContain("Today's practice");
+    expect(text).toContain("Today’s practice");
     expect(text).toContain('All caught up for today');
     expect(text).toContain('Quick Power-Ups');
     expect(text).toContain('Practise a topic and it shows up here');
   });
 
-  it('plans the day from what is due, the mistakes and the weakest topic, and counts today\'s questions', () => {
+  it('plans the day from what is due, the mistakes and the weakest topic, and counts today’s questions', () => {
     Object.assign(mockRevision, { due: 12, total: 40 });
     useUserStore.setState({ daily: { [dayKey()]: { xp: 0, questions: 9, lessons: 0 } } as never });
     useTopicPractice.setState({ history: { k: { title: 'Probability', subjectId: 'ol-math', subjectName: 'Mathematics', best: 2, total: 5, last: 1, attempts: 1, at: Date.now() - 2 * DAY } } });

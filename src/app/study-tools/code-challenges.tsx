@@ -142,7 +142,7 @@ export default function CodeChallengesScreen() {
 
         {mine.length > 0 ? (
           <Col gap={8}>
-            <Sect title="Made For You" right={<KPill upper tone="violet" label="By Ollie" />} />
+            <Sect title="Made for You" right={<KPill upper tone="violet" label="By Ollie" />} />
             <List>
               {mine.map((c, i) => (
                 <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} last={i === mine.length - 1} made />

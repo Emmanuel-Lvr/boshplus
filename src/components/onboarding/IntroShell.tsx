@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, Foot, IconBtn, LinkBtn, Rise, Segs, T, kp, type SegState } from '@/components/kit';
 import { useT } from '@/i18n';
 
-/** How many intro screens come before "Hi, I'm Ollie". */
+/** How many intro screens come before "Hi, I’m Ollie". */
 export const INTRO_STEPS = 4;
 
 /** Where the student is in the intro: one segment for each of the three steps after Welcome (Welcome itself has none). */

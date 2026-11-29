@@ -61,10 +61,10 @@ export default function LearningPathScreen() {
             <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 22 }} accessibilityIgnoresInvertColors />
             <Col f1>
               <T k="b" w="800">
-                Personalized for you
+                Personalised for you
               </T>
               <T k="sm" color={kp().sub}>
-                We’ll optimize your daily practice goals to match national exam dates.
+                We’ll pace your daily practice to your exam date.
               </T>
             </Col>
           </Row>

@@ -78,7 +78,7 @@ describe('Study Tools inside Profile', () => {
   it('is in French for a student who chose French', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(renderProfile().root);
-    expect(text).toContain("Outils d'étude");
+    expect(text).toContain("Outils d’étude");
     expect(text).toContain('Calculatrice, tableau périodique, formules et plus.');
   });
 });

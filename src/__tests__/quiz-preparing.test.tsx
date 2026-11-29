@@ -31,7 +31,7 @@ describe('the "getting ready" screen', () => {
 
   it('names what is being written and lists the three real steps', () => {
     const daily = allText(render({ lesson: false, unit: false }));
-    expect(daily).toContain("Ollie is writing today's questions");
+    expect(daily).toContain("Ollie is writing today’s questions");
     expect(daily).toContain('Picking from what you have learned');
     expect(daily).toContain('Writing questions just for you');
     expect(daily).toContain('Checking every answer a second time');

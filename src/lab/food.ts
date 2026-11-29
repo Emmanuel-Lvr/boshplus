@@ -23,7 +23,7 @@ export interface FoodTest {
 
 export const FOOD_TESTS: FoodTest[] = [
   { id: 'starch', nutrient: 'Starch', reagent: 'iodine solution', positive: 'orange-brown to blue-black', negative: 'stays orange-brown', start: '#E8C9A0', positiveColour: '#1F2660', negativeColour: '#D9822B' },
-  { id: 'sugar', nutrient: 'Reducing sugar', reagent: "Benedict's solution, heated", positive: 'blue to brick-red precipitate', negative: 'stays blue', start: '#E8EEFF', positiveColour: '#E9A07A', positivePpt: '#B5461B', negativeColour: '#5B8DEF' },
+  { id: 'sugar', nutrient: 'Reducing sugar', reagent: "Benedict’s solution, heated", positive: 'blue to brick-red precipitate', negative: 'stays blue', start: '#E8EEFF', positiveColour: '#E9A07A', positivePpt: '#B5461B', negativeColour: '#5B8DEF' },
   { id: 'protein', nutrient: 'Protein', reagent: 'biuret solution', positive: 'blue to purple', negative: 'stays blue', start: '#E8EEFF', positiveColour: '#8B5CF6', negativeColour: '#93B4F5' },
   { id: 'lipid', nutrient: 'Lipid', reagent: 'ethanol, then water', positive: 'milky white emulsion', negative: 'stays clear', start: '#F4F6FF', positiveColour: '#F1F1F4', negativeColour: '#EEF3FF' },
 ];

@@ -293,7 +293,7 @@ export function ToolSearchResults({ query, onClear }: { query: string; onClear: 
         <View className="flex-row items-center gap-2.5 rounded-[14px] bg-surface-container-low px-3 py-2.5">
           <Icon name="flag" size={20} color={colors.tertiary} />
           <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-            Today&apos;s quest:{' '}
+            Today’s quest:{' '}
             <Text variant="body-sm" weight="800">
               {quest.title}
             </Text>

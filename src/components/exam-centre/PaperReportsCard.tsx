@@ -10,7 +10,7 @@ import type { OpenReport } from '@/exams/types';
 
 /** The owner's list of problems students reported with papers and questions (Moderation page). Owner-only, so English. */
 
-const SOURCE: Record<OpenReport['source'], string> = { official: 'Official paper', typed: 'Typed paper', ai: "Ollie's question" };
+const SOURCE: Record<OpenReport['source'], string> = { official: 'Official paper', typed: 'Typed paper', ai: "Ollie’s question" };
 const REASON: Record<OpenReport['reason'], string> = {
   missing_pages: 'Pages missing or unreadable',
   wrong_details: 'Wrong subject, year or level',
@@ -44,7 +44,7 @@ export function PaperReportsCard() {
       await examsApi.resolve(r);
       setItems((list) => (Array.isArray(list) ? list.filter((x) => x.id !== r.id) : list));
     } catch (e) {
-      Alert.alert("Couldn't do that", e instanceof Error ? e.message : 'Please try again.');
+      Alert.alert("Couldn’t do that", e instanceof Error ? e.message : 'Please try again.');
     } finally {
       setBusy(null);
     }

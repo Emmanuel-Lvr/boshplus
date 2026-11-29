@@ -32,7 +32,7 @@ const indices: Lesson = {
     {
       type: 'formula',
       title: 'Laws of indices',
-      lines: ['aᵐ × aⁿ = aᵐ⁺ⁿ', 'aᵐ ÷ aⁿ = aᵐ⁻ⁿ', '(aᵐ)ⁿ = aᵐⁿ', 'a⁰ = 1', 'a⁻ⁿ = 1 / aⁿ', 'a^(1/2) = √a      a^(m/n) = (ⁿ√a)ᵐ'],
+      lines: ['aᵐ × aⁿ = aᵐ⁺ⁿ', 'aᵐ ÷ aⁿ = aᵐ⁻ⁿ', '(aᵐ)ⁿ = aᵐⁿ', 'a⁰ = 1', 'a⁻ⁿ = 1 / aⁿ', 'a^(1/2) = √a', 'a^(m/n) = (ⁿ√a)ᵐ'],
     },
     {
       type: 'example',
@@ -183,7 +183,7 @@ const radians: Lesson = {
   xp: 50,
   blocks: [
     { type: 'text', text: 'One **radian** is the angle at the centre of a circle when the arc is the same length as the radius. A full turn is 2π radians, so 180° = π radians.' },
-    { type: 'formula', title: 'Converting', lines: ['degrees → radians: multiply by π/180', 'radians → degrees: multiply by 180/π', '30° = π/6     45° = π/4     60° = π/3     90° = π/2'] },
+    { type: 'formula', title: 'Converting', lines: ['degrees → radians: multiply by π/180', 'radians → degrees: multiply by 180/π', '30° = π/6     45° = π/4', '60° = π/3     90° = π/2'] },
     { type: 'formula', title: 'Arcs and sectors (θ in radians)', lines: ['Arc length: s = rθ', 'Sector area: A = ½r²θ'] },
     {
       type: 'example',

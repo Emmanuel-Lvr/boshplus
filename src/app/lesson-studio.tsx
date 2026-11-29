@@ -47,7 +47,7 @@ export default function LessonStudio() {
         text: 'Withdraw',
         style: 'destructive',
         onPress: () => {
-          studioApi.review(id, 'rejected').then(load, (e) => Alert.alert("Couldn't withdraw it", e instanceof StudioError ? e.message : 'Please try again.'));
+          studioApi.review(id, 'rejected').then(load, (e) => Alert.alert("Couldn’t withdraw it", e instanceof StudioError ? e.message : 'Please try again.'));
         },
       },
     ]);
@@ -75,7 +75,7 @@ export default function LessonStudio() {
             ))}
           </Row>
           <T k="sm" color={p.sub}>
-            From Wikipedia, Simple English Wikipedia, Wikibooks, Wikidata and Wikimedia Commons. A topic it doesn&apos;t have yet is looked up when a lesson needs it.
+            From Wikipedia, Simple English Wikipedia, Wikibooks, Wikidata and Wikimedia Commons. A topic it doesn’t have yet is looked up when a lesson needs it.
           </T>
         </KCard>
       ) : null}
@@ -159,7 +159,7 @@ export default function LessonStudio() {
                 <T k="h3">{d.content?.title ?? d.topic}</T>
                 <Row gap={12}>
                   <T k="sm" w="700" color={p.sub}>
-                    {d.quality?.ok ? `Quality ${d.quality.score}` : "Can't be approved yet"}
+                    {d.quality?.ok ? `Quality ${d.quality.score}` : "Can’t be approved yet"}
                   </T>
                   {d.quality?.ok ? (
                     <>

@@ -22,7 +22,7 @@ let played: string[];
 let spoken: string[];
 let disk: Map<string, number>;
 
-/** What the phone's own voice has been told to say, and what the natural voice has been asked and has played. */
+/** What the phone’s own voice has been told to say, and what the natural voice has been asked and has played. */
 async function load(): Promise<typeof import('@/lib/speech')> {
   jest.resetModules();
   disk = new Map();
@@ -167,7 +167,7 @@ describe('reading an answer in the natural voice', () => {
     expect(spoken).toEqual([]);
   });
 
-  it('says so when the phone\'s voice takes over, and reads only what is left', async () => {
+  it('says so when the phone’s voice takes over, and reads only what is left', async () => {
     handler = (body) => (body.text === PIECES[2] ? failed(502) : made(body.model ?? MAIN));
     const { speak } = await load();
     await speak(TEXT, 'en', true, () => undefined);
@@ -175,7 +175,7 @@ describe('reading an answer in the natural voice', () => {
     expect(requests.filter((r) => r.text === PIECES[2])).toHaveLength(2);
     expect(played).toHaveLength(2);
     expect(spoken).toHaveLength(1);
-    expect(spoken[0].startsWith("Switching to your phone's voice.")).toBe(true);
+    expect(spoken[0].startsWith("Switching to your phone’s voice.")).toBe(true);
     expect(spoken[0]).toContain(PIECES[2]);
     expect(spoken[0]).toContain(PIECES[PIECES.length - 1]);
     expect(spoken[0]).not.toContain(PIECES[0]);
@@ -194,7 +194,7 @@ describe('reading an answer in the natural voice', () => {
     await speak(TEXT, 'en', true, () => undefined);
 
     expect(requests.filter((r) => r.text === PIECES[2])).toHaveLength(1);
-    expect(spoken[0].startsWith("Switching to your phone's voice.")).toBe(true);
+    expect(spoken[0].startsWith("Switching to your phone’s voice.")).toBe(true);
   });
 
   it('refuses a clip from another model, tells the student, and forgets the stale first piece', async () => {
@@ -203,7 +203,7 @@ describe('reading an answer in the natural voice', () => {
     await speak(TEXT, 'en', true, () => undefined);
 
     expect(spoken).toHaveLength(1);
-    expect(spoken[0].startsWith("Switching to your phone's voice.")).toBe(true);
+    expect(spoken[0].startsWith("Switching to your phone’s voice.")).toBe(true);
     expect(played).toHaveLength(2);
     // The saved first piece is gone, so the next reading makes the whole answer afresh.
     expect([...disk.keys()].some((uri) => uri.includes(`${KEYS[0]}-0@`))).toBe(false);
@@ -235,7 +235,7 @@ describe('reading an answer in the natural voice', () => {
     expect(requests.every((r) => r.model === undefined)).toBe(true);
   });
 
-  it('uses the phone\'s voice from the start, with no announcement, when not even the first piece can be made', async () => {
+  it('uses the phone’s voice from the start, with no announcement, when not even the first piece can be made', async () => {
     handler = () => failed(502);
     const { speak } = await load();
     await speak(TEXT, 'en', true, () => undefined);

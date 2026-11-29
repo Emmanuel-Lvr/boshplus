@@ -51,7 +51,7 @@ const render = (element: React.ReactElement) => {
   mounted.push(renderer);
   return renderer;
 };
-/** Runs an action inside act and discards what it returns: the persisted store's setters return a promise, which act would wait for. */
+/** Runs an action inside act and discards what it returns: the persisted store’s setters return a promise, which act would wait for. */
 const run = (action: () => unknown) =>
   act(() => {
     action();
@@ -77,7 +77,7 @@ const pressableText = (r: ReactTestRenderer, text: string) => {
   run(() => node.props.onPress());
 };
 
-/** An icon name the app's font does not have renders as an empty box; the Icon component only warns. Fail on that. */
+/** An icon name the app’s font does not have renders as an empty box; the Icon component only warns. Fail on that. */
 let iconWarnings: string[] = [];
 let warn: ReturnType<typeof jest.spyOn>;
 
@@ -182,7 +182,7 @@ describe('Study Tools home', () => {
 
   it('matches formulas by the start of a word, and a one- or two-letter search as a whole word', () => {
     expect(startsAWord('discriminant nature of roots', 'na')).toBe(false);
-    expect(startsAWord("ohm's law", 'ohm')).toBe(true);
+    expect(startsAWord("ohm’s law", 'ohm')).toBe(true);
     expect(startsAWord('molar mass', 'mass mol')).toBe(true);
     expect(startsAWord('ph of a solution', 'ph')).toBe(true);
     const r = render(<StudyToolsHome />);
@@ -305,7 +305,7 @@ describe('Scientific Calculator', () => {
 describe('Calculator in the arcade design', () => {
   const keys = (r: ReactTestRenderer, ...labels: string[]) => labels.forEach((l) => press(r, l));
 
-  it('shows Ollie\'s strip, the display label and the recent calculations tray', () => {
+  it('shows Ollie’s strip, the display label and the recent calculations tray', () => {
     const text = screenText(render(<CalculatorScreen />));
     expect(text).toContain('Type a calculation');
     expect(text).toContain('Recent Calculations');
@@ -339,7 +339,7 @@ describe('Calculator in the arcade design', () => {
     expect(mockOpenTutor).toHaveBeenCalledWith(expect.stringContaining('step by step'));
   });
 
-  it('has the design\'s scientific rows, with the rest of the keys on the second layer', () => {
+  it('has the design’s scientific rows, with the rest of the keys on the second layer', () => {
     const r = render(<CalculatorScreen />);
     pressableText(r, 'Scientific');
     for (const label of ['Second function', 'sin', 'cos', 'tan', 'Logarithm base 10', 'Natural logarithm', 'Square root', 'Squared', 'Power', 'Pi', 'Euler number', 'Reciprocal', 'Percent', 'Cubed', 'Nth root', 'Factorial', 'Absolute value']) expect(byLabel(r, label)).toBeDefined();
@@ -717,7 +717,7 @@ describe('Formula Library', () => {
     expect(screenText(r)).toContain('Quadratic formula');
     type(r, 'Search formulas', 'ohm');
     let text = screenText(r);
-    expect(text).toContain("Ohm's law");
+    expect(text).toContain("Ohm’s law");
     expect(text).not.toContain('Quadratic formula');
     type(r, 'Search formulas', '');
     press(r, 'Chemistry');
@@ -734,7 +734,7 @@ describe('Formula Library', () => {
     expect(useStudyToolsStore.getState().favoriteFormulas).toEqual(['quadratic-formula']);
     press(r, 'Only my favourite formulas');
     expect(screenText(r)).toContain('Quadratic formula');
-    expect(screenText(r)).not.toContain("Ohm's law");
+    expect(screenText(r)).not.toContain("Ohm’s law");
     const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Quadratic formula,') && typeof n.props.onPress === 'function')[0];
     run(() => row.props.onPress());
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/formula', params: { id: 'quadratic-formula' } });
@@ -770,7 +770,7 @@ describe('Graph Plotter', () => {
   it('plots the starting function and finds its root', () => {
     const r = render(<GraphScreen />);
     const text = screenText(r);
-    expect(text).toContain('Treasure On The Map');
+    expect(text).toContain('Treasure on the Map');
     expect(text).toContain('x ≈ 0');
     expect(text).toContain('(0, 0)');
     expect(text).toContain('Numerical approximations');

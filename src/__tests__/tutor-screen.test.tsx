@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe('the tutor home', () => {
-  it("shows the exam countdown, today's mission from real practice, and the student's subjects", async () => {
+  it("shows the exam countdown, today’s mission from real practice, and the student’s subjects", async () => {
     const root = await render();
     expect(has(root, 'days to your GCE A/L exam')).toBe(true);
     expect(has(root, "TODAY'S LEARNING MISSION")).toBe(true);
@@ -149,11 +149,11 @@ describe('asking Ollie', () => {
 
   it('says plainly when the phone is offline, and lets the question be edited', async () => {
     const { TutorStreamError } = jest.requireActual<typeof import('@/lib/tutor')>('@/lib/tutor');
-    mockStream.mockRejectedValue(new TutorStreamError('offline', "I can't reach my books.", ''));
+    mockStream.mockRejectedValue(new TutorStreamError('offline', "I can’t reach my books.", ''));
     const root = await render();
     await press(root, 'Study this topic');
     await flush();
-    expect(has(root, "You're offline")).toBe(true);
+    expect(has(root, "You’re offline")).toBe(true);
     await press(root, 'Edit question');
     expect(threadOf(useTutorStore.getState(), 'GCE_AL')).toEqual([]);
     const box = root.find((n) => n.props.accessibilityLabel === 'Your question' && typeof n.props.onChangeText === 'function');
@@ -165,7 +165,7 @@ describe('asking Ollie', () => {
     const root = await render();
     await press(root, 'Study this topic');
     await flush();
-    // Once a chat has started, the subject and style are the header's button (the chips are only on the empty home).
+    // Once a chat has started, the subject and style are the header’s button (the chips are only on the empty home).
     await press(root, 'Subject: Pure Mathematics with Mechanics. Teaching style: Guided. Change');
     await press(root, 'Physics');
     expect(has(root, 'This chat is about something else.')).toBe(true);

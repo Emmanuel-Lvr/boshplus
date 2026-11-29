@@ -27,7 +27,7 @@ describe('formula data', () => {
 
   it('includes the formulas the syllabus asks for', () => {
     const names = FORMULAS.map((f) => f.name.toLowerCase()).join(' | ');
-    for (const needle of ['quadratic', 'pythagoras', 'arithmetic progression', 'geometric progression', 'differentiation', 'integration', 'probability', 'equations of motion', "newton's second", 'momentum', 'work', 'power', 'pressure', 'density', 'wave', 'number of moles', 'molar mass', 'molar concentration', 'dilution', 'ideal gas', 'percentage composition', "ohm's law", 'electrical power', 'resistors in series', 'resistors in parallel']) {
+    for (const needle of ['quadratic', 'pythagoras', 'arithmetic progression', 'geometric progression', 'differentiation', 'integration', 'probability', 'equations of motion', "newton’s second", 'momentum', 'work', 'power', 'pressure', 'density', 'wave', 'number of moles', 'molar mass', 'molar concentration', 'dilution', 'ideal gas', 'percentage composition', "ohm’s law", 'electrical power', 'resistors in series', 'resistors in parallel']) {
       expect({ needle, found: names.includes(needle) }).toEqual({ needle, found: true });
     }
   });

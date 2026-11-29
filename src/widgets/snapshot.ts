@@ -272,7 +272,7 @@ export function sceneFor(input: WidgetInput, at: Date, props: CardProps): Pick<O
   if (activeToday && isStreakMilestone(streak)) return { scene: 'milestone', headline: days, headlineShort: String(streak), message: `${streak} days in a row. Amazing!` };
   if (activeToday) return { scene: 'done', headline: days, headlineShort: String(streak), message: props.doneToday ? 'All done for today. Rest easy!' : 'Streak safe today. Keep going?' };
   if (props.mood === 'atRisk') return { scene: 'miss', headline: days, headlineShort: String(streak), message: 'Miss you already!', note: props.cardNote || undefined };
-  return { scene: 'ready', headline: days, headlineShort: String(streak), message: at.getHours() < 12 ? "Ready for today's lesson?" : 'One quick lesson keeps it going.' };
+  return { scene: 'ready', headline: days, headlineShort: String(streak), message: at.getHours() < 12 ? "Ready for today’s lesson?" : 'One quick lesson keeps it going.' };
 }
 
 /** The card without its scene words (`sceneFor` adds them). */

@@ -116,7 +116,7 @@ function DoneRow({ quest, index }: { quest: Quest; index: number }) {
   );
 }
 
-/** "Today's Quests": what is done, a bar of one segment per quest, today's XP, and the quests themselves. */
+/** "Today’s Quests": what is done, a bar of one segment per quest, today's XP, and the quests themselves. */
 export function QuestsCard({ quests, xpToday, onQuest }: { quests: Quest[]; xpToday: number; onQuest: (id: Quest['id']) => void }) {
   const t = useT();
   const p = hp();

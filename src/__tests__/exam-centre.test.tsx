@@ -29,7 +29,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { children?: unknown }) => <>{children as never}</> }));
-// The catalogue's servers and downloads are covered in exam-catalogue.test.tsx: here they answer with nothing.
+// The catalogue’s servers and downloads are covered in exam-catalogue.test.tsx: here they answer with nothing.
 jest.mock('@/library/api', () => ({ ...jest.requireActual<typeof import('@/library/api')>('@/library/api'), libraryApi: { facets: async () => null, papers: async () => ({ items: [], next: null }) } }));
 jest.mock('@/hnd/api', () => ({ ...jest.requireActual<typeof import('@/hnd/api')>('@/hnd/api'), hndApi: { papers: async () => ({ items: [], next: null }) } }));
 jest.mock('@/library/runtime', () => ({
@@ -159,7 +159,7 @@ describe('the Papers tab', () => {
     expect(textOf(r.root)).not.toContain('HND past papers');
     press(r, labelled('Original past papers'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'exams', source: 'official' });
-    press(r, labelled("Ollie's practice papers"));
+    press(r, labelled("Ollie’s practice papers"));
     expect(mockSetParams).toHaveBeenLastCalledWith({ section: 'exams', source: 'ai' });
   });
 

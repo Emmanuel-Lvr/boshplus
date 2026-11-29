@@ -84,7 +84,7 @@ function Problem({ text, offline, latest, onRetry, onEdit }: { text: string; off
         <Image source={offline ? images.offline : images.oops} contentFit="contain" style={{ width: 56, height: 56 }} accessibilityIgnoresInvertColors />
         <View className="min-w-0 flex-1 gap-0.5">
           <Text variant="body-lg" weight="900" className="text-on-surface">
-            {offline ? "You're offline" : "Ollie couldn't finish that"}
+            {offline ? "You’re offline" : "Ollie couldn’t finish that"}
           </Text>
           <Text variant="body-sm" className="text-on-surface-variant">
             {offline ? 'Check your connection and try again. Your question is kept.' : text || 'Something went wrong while I was writing. Your question is kept.'}
@@ -299,7 +299,7 @@ export default function TutorScreen() {
     if (!text || busy) return;
     if (left <= 0) {
       playEvent('content.locked');
-      Alert.alert("You've reached today's free tutoring limit", 'Your questions come back at midnight. Premium lets you ask Ollie as much as you need.', [
+      Alert.alert("You’ve reached today’s free tutoring limit", 'Your questions come back at midnight. Premium lets you ask Ollie as much as you need.', [
         { text: 'Come back later', style: 'cancel' },
         { text: 'Explore Premium', onPress: () => router.push('/premium') },
       ]);
@@ -406,7 +406,7 @@ export default function TutorScreen() {
       haptic.success();
       track('tutor_card_saved', { kind: card.kind });
     } catch (e) {
-      Alert.alert("Couldn't save the card", e instanceof TutorError ? e.message : 'Please try again.');
+      Alert.alert("Couldn’t save the card", e instanceof TutorError ? e.message : 'Please try again.');
     } finally {
       setSaving(null);
     }

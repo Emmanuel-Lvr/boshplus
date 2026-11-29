@@ -78,7 +78,7 @@ export default function LogInScreen() {
 
   if (account.step === 'code') {
     return (
-      <AuthScreen label="Verify it's you">
+      <AuthScreen label="Verify it’s you">
         <AuthHero pose="mail" title="Check your email">
           <HeroChip icon="key" iconColor={colors.tertiary} label="SECRET CODE" />
         </AuthHero>
@@ -91,7 +91,7 @@ export default function LogInScreen() {
           onSubmit={account.verifyCode}
           onResend={account.resendCode}
           onBack={account.back}
-          reason="This is a new phone for your account, so Ollie checks it's really you."
+          reason="This is a new phone for your account, so Ollie checks it’s really you."
         />
       </AuthScreen>
     );
@@ -130,7 +130,7 @@ export default function LogInScreen() {
       <AuthHero
         title="Welcome back"
         subtitle={streak > 0 ? 'Log in to keep your streak alive.' : 'Log in and your progress comes back.'}
-        bubble={account.error ? "Hmm, let's try that again." : streak > 0 ? 'I missed you!' : 'Hello again!'}
+        bubble={account.error ? 'Hmm, let’s try that again.' : streak > 0 ? 'I missed you!' : 'Hello again!'}
       />
       {streak > 0 ? <StreakStrip streak={streak} studiedToday={studiedToday} /> : null}
 
@@ -193,7 +193,7 @@ export default function LogInScreen() {
             >
               <Shine />
               <Text variant="label-lg" className="text-on-primary" style={{ fontSize: 17 }}>
-                {account.busy ? 'Logging in...' : 'Log in'}
+                {account.busy ? 'Logging in…' : 'Log in'}
               </Text>
               {account.busy ? <ActivityIndicator color={colors['on-primary']} /> : <FlameMark size={20} color="#FFC93C" />}
             </View>

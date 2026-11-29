@@ -56,7 +56,7 @@ export function useDeviceLogIn(): LogInController {
       if (busy) return;
       const saved = useUserStore.getState().email;
       if (!saved || saved !== email.trim().toLowerCase()) {
-        setError("We couldn't find an account for that email on this device. Check the address or create a new account.");
+        setError("We couldn’t find an account for that email on this device. Check the address or create a new account.");
         return;
       }
       setError(null);

@@ -82,7 +82,7 @@ export function mission(profile: AcademicProfile, topics: readonly TopicRecord[]
     title: `Get started with ${name}`,
     subjectId: first,
     subjectName: name,
-    reason: "You haven't practised yet, so here is a good first step: the big ideas of the subject and how it is examined.",
+    reason: "You haven’t practised yet, so here is a good first step: the big ideas of the subject and how it is examined.",
     prompt: `Give me an overview of ${name}: the main topics, what the exam usually asks, and where I should start.`,
     source: 'start',
   };

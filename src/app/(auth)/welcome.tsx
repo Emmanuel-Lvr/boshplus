@@ -38,7 +38,7 @@ export default function WelcomeScreen() {
   const status = useOnboardingStore((s) => s.status);
   const at = useOnboardingStore((s) => s.at);
   const logInNext = useSessionStore((s) => s.logInNext);
-  // A student who left the setup part-way through skips the intro: "Hi, I'm Ollie" offers to pick up where they were.
+  // A student who left the setup part-way through skips the intro: "Hi, I’m Ollie" offers to pick up where they were.
   const resuming = resumeRoutes({ family, level, status }, at).length > 0;
 
   // Arrived here from "Sign in again": go straight on to Log In (back still returns to this screen).

@@ -62,7 +62,7 @@ interface Pending {
   truncated: boolean;
 }
 
-const startingText = (kind: RunnerKind): string => (kind === 'python' ? 'Starting Python...' : kind === 'cpp' ? 'Starting the C++ runner...' : kind === 'sql' ? 'Starting SQL...' : 'Starting JavaScript...');
+const startingText = (kind: RunnerKind): string => (kind === 'python' ? 'Starting Python…' : kind === 'cpp' ? 'Starting the C++ runner…' : kind === 'sql' ? 'Starting SQL…' : 'Starting JavaScript…');
 
 const STARTUP_TIMEOUT_MS: Record<RunnerKind, number> = { javascript: 8000, cpp: 30000, sql: 60000, python: 120000 };
 

@@ -55,7 +55,7 @@ jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(),
 jest.mock('@/lib/sounds', () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 
 const mounted: ReactTestRenderer[] = [];
-/** Runs an action inside act and discards what it returns: the persisted settings store's setters return a promise, which act would wait for. */
+/** Runs an action inside act and discards what it returns: the persisted settings store’s setters return a promise, which act would wait for. */
 const run = (action: () => unknown) =>
   act(() => {
     action();
@@ -136,7 +136,7 @@ describe('the Settings hub', () => {
     }
   });
 
-  it('opens the account from the student\'s own card at the top', () => {
+  it('opens the account from the student’s own card at the top', () => {
     const r = render(<SettingsHub />);
     run(() => pressableWith(r, 'Ada').props.onPress());
     expect(mockPush).toHaveBeenCalledWith('/settings/account');
@@ -185,15 +185,15 @@ describe('Language', () => {
 });
 
 describe('Study & tutor', () => {
-  it('turns hints and Ollie\'s tips on and off', () => {
+  it('turns hints and Ollie’s tips on and off', () => {
     const r = render(<StudySettings />);
     run(() => switchLabelled(r, 'Hints first').props.onValueChange(false));
-    run(() => switchLabelled(r, "Ollie's tips").props.onValueChange(false));
+    run(() => switchLabelled(r, "Ollie’s tips").props.onValueChange(false));
     expect(useSettingsStore.getState()).toMatchObject({ tutorMode: 'direct', ollieTips: false });
   });
   it('can be switched by pressing the whole row', () => {
     const r = render(<StudySettings />);
-    run(() => pressableWith(r, "Ollie's tips").props.onPress());
+    run(() => pressableWith(r, "Ollie’s tips").props.onPress());
     expect(useSettingsStore.getState().ollieTips).toBe(false);
   });
 });

@@ -26,7 +26,8 @@ export interface PlanItem {
   minutes: number;
 }
 
-export type PlanDayState = 'done' | 'missed' | 'today' | 'upcoming' | 'exam';
+/** `before`: a day of this week before the student started using BoshPlus, so neither studied nor missed. */
+export type PlanDayState = 'done' | 'missed' | 'today' | 'upcoming' | 'exam' | 'before';
 
 export interface PlanDay {
   date: string;
@@ -74,6 +75,8 @@ export interface PlanInput {
   mistakeCount: number;
   /** Whether past papers exist for the student's path. */
   hasPapers: boolean;
+  /** The first day the student used the app; earlier days are not counted as missed. */
+  startedOn?: string;
 }
 
 /** Most weeks shown: a plan for next year's exam is not a plan. */
@@ -123,7 +126,7 @@ function rotationFor(subjects: readonly PlanSubject[], slots: number, weekIndex:
 }
 
 export function buildExamPlan(input: PlanInput): ExamPlan | null {
-  const { today, examDate, weeklyGoal, minutesByDay, subjects, dueCards, mistakeCount, hasPapers } = input;
+  const { today, examDate, weeklyGoal, minutesByDay, subjects, dueCards, mistakeCount, hasPapers, startedOn } = input;
   if (!examDate) return null;
   const daysLeft = daysBetween(today, examDate);
   if (daysLeft < 0) return null;
@@ -192,10 +195,11 @@ export function buildExamPlan(input: PlanInput): ExamPlan | null {
         items = studyItems(rotation[i], date, mode, budget);
       }
 
-      const state: PlanDayState = mode === 'today' ? 'today' : mode === 'future' ? 'upcoming' : studied > 0 ? 'done' : 'missed';
+      const beforeStart = mode === 'past' && studied === 0 && !!startedOn && date < startedOn;
+      const state: PlanDayState = mode === 'today' ? 'today' : mode === 'future' ? 'upcoming' : studied > 0 ? 'done' : beforeStart ? 'before' : 'missed';
       const plannedStudy = items[0] && ['lesson', 'practice'].includes(items[0].kind);
-      // A planned study day with nothing in it is remembered, so today can make it up.
-      if (mode === 'past' && studied === 0 && plannedStudy) missedSubject = subjects.find((s) => s.id === items[0].subjectId) ?? missedSubject;
+      // A planned study day with nothing in it is remembered, so today can make it up (not a day before the student started).
+      if (mode === 'past' && studied === 0 && plannedStudy && !beforeStart) missedSubject = subjects.find((s) => s.id === items[0].subjectId) ?? missedSubject;
       if (mode === 'today' && missedSubject && plannedStudy && items[0].subjectId !== missedSubject.id && !eve) {
         items = [...items, { kind: 'catchup', subjectId: missedSubject.id, subject: missedSubject.name, minutes: CATCHUP_MINUTES }];
       }

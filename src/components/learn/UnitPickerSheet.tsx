@@ -106,7 +106,7 @@ export function UnitPickerSheet({
                       {row.state === 'current' ? (
                         <View className="rounded-full bg-primary px-2 py-0.5">
                           <Text variant="label-sm" className="uppercase text-on-primary">
-                            You&apos;re here
+                            You’re here
                           </Text>
                         </View>
                       ) : null}

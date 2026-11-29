@@ -101,12 +101,12 @@ export default function ExamTargetScreen() {
             When is your exam?
           </T>
           <T k="b" color={p.sub}>
-            Set a target so BoshPlus can build your personalized roadmap.
+            Set a target and BoshPlus will pace your plan to it.
           </T>
         </Col>
 
         <Col gap={8}>
-          <Sect title="Target Session" k="lbl" right={<KPill xp icon="bolt" label={`+${SETUP_STEP_XP} XP`} />} />
+          <Sect title="Exam session" k="lbl" right={<KPill xp icon="bolt" label={`+${SETUP_STEP_XP} XP`} />} />
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 16, backgroundColor: p.track }}>
             {HORIZONS.map((h) => {
               const active = horizonActive(h.id);

@@ -29,7 +29,7 @@ export function ErrorBanner({ message, action }: { message: string | null; actio
   );
 }
 
-/** "You're offline": a calm card (not a red error) with a Try again button, since nothing went wrong but the connection. */
+/** "You’re offline": a calm card (not a red error) with a Try again button, since nothing went wrong but the connection. */
 export function OfflineCard({ onRetry }: { onRetry: () => void }) {
   return (
     <Reveal>
@@ -38,7 +38,7 @@ export function OfflineCard({ onRetry }: { onRetry: () => void }) {
           <Icon name="wifi_off" size={20} color="#B85A00" />
         </View>
         <View className="min-w-0 flex-1 gap-1">
-          <Text variant="label-lg">You&apos;re offline</Text>
+          <Text variant="label-lg">You’re offline</Text>
           <Text variant="body-sm" className="text-on-surface-variant">
             Connect to Wi-Fi or data to log in. Anything saved on this phone is safe.
           </Text>

@@ -73,7 +73,8 @@ describe('Home, the playful parts', () => {
   it('shows the week with the pace that reaches the weekly goal', () => {
     const text = textOf(render(<HomeScreen />).root);
     expect(text).toContain('This Week');
-    expect(text).toMatch(/About \d+ min a day reaches your goal by Sunday\./);
+    // On a Sunday (the last day of the week) it says "today" instead of "a day … by Sunday".
+    expect(text).toMatch(/About \d+ min (a day reaches your goal by Sunday|today reaches your goal)\./);
   });
 
   it('puts the reward in the Up next button, and keeps the streak quest out of the quests', () => {
@@ -123,10 +124,10 @@ describe('Home', () => {
     expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/lesson' }));
   });
 
-  it("shows Today's Quests and starts one from its row", () => {
+  it("shows Today’s Quests and starts one from its row", () => {
     const r = render(<HomeScreen />);
     const text = textOf(r.root);
-    expect(text).toContain("Today's Quests");
+    expect(text).toContain("Today’s Quests");
     expect(text).toContain('0 of 3 done');
     press(r, (n) => /^Answer \d+ questions/.test(n.props.accessibilityLabel ?? ''));
     expect(mockPush).toHaveBeenCalledWith('/quiz');
@@ -146,7 +147,7 @@ describe('Home', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/profile');
   });
 
-  it("follows today's study plan when the student has an exam date, and counts down to the exam", () => {
+  it("follows today’s study plan when the student has an exam date, and counts down to the exam", () => {
     useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: inDays(70) });
     let plan: ReturnType<typeof useExamPlan> = null;
     function P() {
@@ -172,7 +173,7 @@ describe('Home', () => {
     useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: inDays(30) });
     const text = textOf(render(<HomeScreen />).root);
     for (const french of ['30 jours', 'avant GCE A/L', 'À suivre', 'Quêtes du jour', 'Termine une leçon', 'Niveau 1', 'Ta première leçon', 'Épreuve du jour', 'Tes matières', 'Cette semaine']) expect(text).toContain(french);
-    for (const english of ['Good morning', 'Good afternoon', 'Good evening', 'days to your', 'Up next', 'Start', 'Finish a lesson', 'Mixed practice', 'Mixed Practice', 'Any lesson', "Ollie's tip", 'Level', 'today', 'Welcome', 'Answer', 'Quick Wins', 'This Week']) {
+    for (const english of ['Good morning', 'Good afternoon', 'Good evening', 'days to your', 'Up next', 'Start', 'Finish a lesson', 'Mixed practice', 'Mixed Practice', 'Any lesson', "Ollie’s tip", 'Level', 'today', 'Welcome', 'Answer', 'Quick Wins', 'This Week']) {
       expect({ english, found: text.includes(english) }).toEqual({ english, found: false });
     }
   });

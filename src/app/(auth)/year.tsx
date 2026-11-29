@@ -68,7 +68,7 @@ export default function YearScreen() {
             Which year are you in?
           </T>
           <T k="b" color={p.sub}>
-            Helps Professor Ollie calibrate question difficulty and tailored exam pacing.
+            Professor Ollie uses it to set the right difficulty and pace your plan.
           </T>
         </Col>
 

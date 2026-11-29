@@ -98,7 +98,7 @@ describe('dailyChallengeFor', () => {
 
   it("says each round counts toward the day's goal only when the goal is more than one round", () => {
     expect(dailyChallengeFor(profile, 10).description).not.toContain('counts toward');
-    expect(dailyChallengeFor(profile, 30).description).toContain("Every round counts toward today's 30 questions.");
+    expect(dailyChallengeFor(profile, 30).description).toContain("Every round counts toward today’s 30 questions.");
   });
 });
 

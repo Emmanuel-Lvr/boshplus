@@ -61,7 +61,7 @@ export default function Notebook() {
         <View style={{ borderRadius: 20, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line, boxShadow: `0 5px 0 0 ${p.line}`, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <ArtIcon name="graph" size={48} />
           <T k="sm" color={p.sub} style={{ flex: 1 }}>
-            Every practical you finish in the lab is kept here with Ollie&apos;s mark. Share it as a PDF to show your teacher how you are practising.
+            Every practical you finish in the lab is kept here with Ollie’s mark. Share it as a PDF to show your teacher how you are practising.
           </T>
         </View>
 

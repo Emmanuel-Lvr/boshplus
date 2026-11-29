@@ -18,7 +18,7 @@ const STEP_MS = 2400;
  * one keeps working until the questions arrive. Never a percentage, which would be a made-up number.
  */
 export function QuizPreparing({ lesson, unit, revise = false }: { lesson: boolean; unit: boolean; revise?: boolean }) {
-  const what = revise ? 'your revision questions' : lesson ? 'your lesson quiz' : unit ? 'your unit test' : "today's questions";
+  const what = revise ? 'your revision questions' : lesson ? 'your lesson quiz' : unit ? 'your unit test' : "today’s questions";
   const steps = [
     revise ? 'Looking at the lessons you finished' : lesson ? 'Reading your lesson' : unit ? 'Reading the whole unit' : 'Picking from what you have learned',
     'Writing questions just for you',

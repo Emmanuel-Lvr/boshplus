@@ -154,12 +154,12 @@ export function OutputBody({
   if (phase === 'preparing') {
     body = (
       <View style={{ gap: 6 }}>
-        <RNText style={{ ...MONO_TEXT, color: kp().text }}>{language === 'python' ? 'Getting Python ready...' : language === 'c' || language === 'cpp' ? 'Getting the C runner ready...' : language === 'sql' ? 'Getting SQL ready...' : 'Getting ready...'}</RNText>
+        <RNText style={{ ...MONO_TEXT, color: kp().text }}>{language === 'python' ? 'Getting Python ready…' : language === 'c' || language === 'cpp' ? 'Getting the C runner ready…' : language === 'sql' ? 'Getting SQL ready…' : 'Getting ready…'}</RNText>
         {message && !/^Starting/.test(message) ? <RNText style={{ color: kp().sub, fontSize: 13, lineHeight: 19 }}>{message}</RNText> : null}
       </View>
     );
   } else if (phase === 'running') {
-    body = <RNText style={{ ...MONO_TEXT, color: kp().sub }}>Running...</RNText>;
+    body = <RNText style={{ ...MONO_TEXT, color: kp().sub }}>Running…</RNText>;
   } else if (phase === 'failed') {
     body = <RNText style={{ color: kp().roseInk, fontSize: 14, lineHeight: 20 }}>{message || 'The program could not start. Check your internet connection and press Run again.'}</RNText>;
   } else if (!result) {

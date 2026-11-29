@@ -2787,7 +2787,7 @@
     },
     {
       "id": "newton-second",
-      "name": "Newton's second law",
+      "name": "Newton’s second law",
       "subject": "physics",
       "topic": "Forces",
       "equation": "F = ma",
@@ -2964,7 +2964,7 @@
     },
     {
       "id": "hookes-law",
-      "name": "Hooke's law",
+      "name": "Hooke’s law",
       "subject": "physics",
       "topic": "Forces",
       "equation": "F = kx",
@@ -4262,7 +4262,7 @@
     },
     {
       "id": "gravitation",
-      "name": "Newton's law of gravitation",
+      "name": "Newton’s law of gravitation",
       "subject": "physics",
       "topic": "Forces",
       "equation": "F = {G m₁ m₂}/{r²}",
@@ -4639,7 +4639,7 @@
     },
     {
       "id": "phys-ohm",
-      "name": "Ohm's law",
+      "name": "Ohm’s law",
       "subject": "physics",
       "topic": "Electricity & magnetism",
       "equation": "V = IR",
@@ -5519,7 +5519,7 @@
     },
     {
       "id": "boyle-charles",
-      "name": "Boyle's and Charles's laws",
+      "name": "Boyle’s and Charles’s laws",
       "subject": "chemistry",
       "topic": "Gases",
       "equation": "P₁V₁ = P₂V₂     {V₁}/{T₁} = {V₂}/{T₂}     {P₁V₁}/{T₁} = {P₂V₂}/{T₂}",
@@ -5979,7 +5979,7 @@
     },
     {
       "id": "ohms-law",
-      "name": "Ohm's law",
+      "name": "Ohm’s law",
       "subject": "electrical",
       "topic": "DC circuits",
       "equation": "V = IR",
@@ -6444,7 +6444,7 @@
     },
     {
       "id": "kirchhoff",
-      "name": "Kirchhoff's laws",
+      "name": "Kirchhoff’s laws",
       "subject": "electrical",
       "topic": "DC circuits",
       "equation": "ΣI_{in} = ΣI_{out}     ΣV = 0 (around a closed loop)",
@@ -7791,7 +7791,7 @@
         },
         {
           "symbol": "E",
-          "meaning": "Young's modulus",
+          "meaning": "Young’s modulus",
           "unit": "Pa",
           "symbolTree": [
             {

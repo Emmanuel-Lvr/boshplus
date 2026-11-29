@@ -23,6 +23,8 @@ function SubjectTile({ subject, selected, onToggle }: { subject: Subject; select
       {({ pressed }) => (
         <View
           style={{
+            // Fills its row, so tiles with a one-line name are as tall as their neighbours.
+            flexGrow: 1,
             minHeight: 132,
             alignItems: 'center',
             gap: 6,
@@ -93,14 +95,14 @@ export default function SubjectsScreen() {
             Choose your subjects
           </T>
           <T k="b" color={p.sub}>
-            Select at least 1 subject to personalize your daily quests and mock tests. Only your own exam’s subjects are listed.
+            Select at least 1 subject to personalise your daily quests and mock tests. Only your own exam’s subjects are listed.
           </T>
         </Col>
 
         <Row between accessibilityLiveRegion="polite">
           <Row gap={8}>
-            <KPill lg tone="blue" icon="check_circle" label={n === 1 ? '1 subject picked' : `${n} subjects picked`} />
-            {path ? <KPill upper tone="grey" label={pathInfo(path).short} /> : null}
+            {n > 0 ? <KPill lg tone="blue" icon="check_circle" label={n === 1 ? '1 subject picked' : `${n} subjects picked`} style={{ alignSelf: 'center' }} /> : <KPill lg tone="grey" label="No subjects picked yet" style={{ alignSelf: 'center' }} />}
+            {path ? <KPill upper tone="grey" label={pathInfo(path).short} style={{ alignSelf: 'center' }} /> : null}
           </Row>
           {n > 0 ? (
             <Pop>

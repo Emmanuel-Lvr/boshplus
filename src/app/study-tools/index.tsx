@@ -202,7 +202,7 @@ export default function StudyToolsHome() {
                 {TILE_ORDER.map((id) => {
                   const t = tool(id);
                   return (
-                    <KCard key={id} tight onPress={() => open(t)} accessibilityRole="button" accessibilityLabel={a11y(t)} style={{ minHeight: 132, gap: 8, justifyContent: 'space-between', opacity: dim(id) }}>
+                    <KCard key={id} tight onPress={() => open(t)} accessibilityRole="button" accessibilityLabel={a11y(t)} style={{ flex: 1, minHeight: 132, gap: 8, justifyContent: 'space-between', opacity: dim(id) }}>
                       <Row between top>
                         {hasArt(id) ? <ArtIcon name={id} size={52} /> : <Ico icon={id === 'room' ? 'timer' : t.icon} tone={TOOL_TONE[id]} />}
                         {opened.includes(id) ? null : <KPill tone="gold" label="NEW" />}
@@ -211,7 +211,8 @@ export default function StudyToolsHome() {
                         <T k="b" w="800" numberOfLines={1}>
                           {t.title}
                         </T>
-                        <T k="sm" color={p.sub} numberOfLines={2}>
+                        {/* Room for two lines on every tile, so the two titles in a row line up. */}
+                        <T k="sm" color={p.sub} numberOfLines={2} style={{ minHeight: 36 }}>
                           {TOOL_LINE[id]}
                         </T>
                       </Col>

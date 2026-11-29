@@ -316,7 +316,7 @@ function Editor({ program }: { program: Program }) {
             {program.name}
           </RNText>
           <T k="tag" color={files.saved ? kp().mintInk : kp().sub}>
-            {files.saved ? 'Saved' : 'Saving...'}
+            {files.saved ? 'Saved' : 'Saving…'}
           </T>
         </Pressable>
         <IconBtn icon="undo" label="Undo the last change" onPress={() => files.undo(current)} color={files.canUndo(current) ? kp().text : kp().field} />
@@ -403,7 +403,7 @@ function Editor({ program }: { program: Program }) {
           <Pressable accessibilityRole="button" accessibilityLabel="Ask Ollie about this code" onPress={ask} style={{ width: 56, height: 56, marginBottom: 5, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: kp().violetBg, borderWidth: 1.5, borderColor: K.violet }}>
             <Ms name="psychology" fill color={kp().violetInk} />
           </Pressable>
-          <Btn flex tone={running ? 'off' : 'mint'} icon={running ? undefined : 'play_arrow'} label={running ? 'Running...' : 'Run'} disabled={running} onPress={onRun} />
+          <Btn flex tone={running ? 'off' : 'mint'} icon={running ? undefined : 'play_arrow'} label={running ? 'Running…' : 'Run'} disabled={running} onPress={onRun} />
           {running ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Stop the program" onPress={runner.stop} style={{ width: 56, height: 56, marginBottom: 5, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: kp().roseBg }}>
               <Ms name="stop" fill color={kp().roseInk} />

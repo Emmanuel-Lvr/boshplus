@@ -136,7 +136,7 @@ export default function StudyRoomLobby() {
             <T k="sm" color={p.sub}>
               Room {invitedCode.slice(0, 3)} {invitedCode.slice(3)}. {account ? 'Press Join to go in.' : 'Sign in to your BoshPlus account to join it.'}
             </T>
-            <Btn sm tone={!account || busy !== null ? 'off' : 'mint'} icon="login" label={busy === 'join' ? 'Joining...' : 'Join this room'} disabled={!account || busy !== null} onPress={join} />
+            <Btn sm tone={!account || busy !== null ? 'off' : 'mint'} icon="login" label={busy === 'join' ? 'Joining…' : 'Join this room'} disabled={!account || busy !== null} onPress={join} />
           </KCard>
         ) : null}
 
@@ -158,7 +158,7 @@ export default function StudyRoomLobby() {
         ) : null}
 
         <Col gap={8}>
-          <Sect title="Make A Room" />
+          <Sect title="Make a Room" />
           <List>
             <RowI>
               <Col f1>
@@ -196,7 +196,7 @@ export default function StudyRoomLobby() {
           </List>
           <T k="lbl">Studying</T>
           <Chips options={subjectOptions} value={subject} onChange={setSubject} label="Subject" />
-          <Btn icon="group_add" label={busy === 'create' ? 'Making your room...' : 'Start a room with friends'} tone={!account || busy !== null ? 'off' : 'primary'} disabled={!account || busy !== null} onPress={create} />
+          <Btn icon="group_add" label={busy === 'create' ? 'Making your room…' : 'Start a room with friends'} tone={!account || busy !== null ? 'off' : 'primary'} disabled={!account || busy !== null} onPress={create} />
           <Btn tone="soft" icon="person" label="Study alone" disabled={busy !== null} onPress={alone} />
           {!account ? (
             <T k="sm" color={p.sub}>
@@ -206,7 +206,7 @@ export default function StudyRoomLobby() {
         </Col>
 
         <Col gap={8}>
-          <Sect title="Join A Room" />
+          <Sect title="Join a Room" />
           <T k="tag" color={p.sub}>
             Room code
           </T>

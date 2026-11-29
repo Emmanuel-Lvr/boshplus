@@ -50,7 +50,7 @@ function LearnHeader({ course, unit, onOpenUnits }: { course: Course; unit: stri
           {where}
         </T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-          <T k="h2" numberOfLines={1} style={{ flexShrink: 1 }}>
+          <T k="h2" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1 }}>
             {title}
           </T>
           <Ms name="expand_more" color={p.text} />
@@ -250,7 +250,8 @@ export default function LearnScreen() {
       openLesson(ref.lesson.id);
     }
   };
-  const jumpIcon = !currentOnPath ? 'my_location' : where === 'below' ? 'keyboard_double_arrow_down' : 'keyboard_double_arrow_up';
+  // In view, the button opens the lesson, so it shows "play" rather than an arrow pointing at nothing.
+  const jumpIcon = !currentOnPath ? 'my_location' : where === 'below' ? 'keyboard_double_arrow_down' : where === 'above' ? 'keyboard_double_arrow_up' : 'play_arrow';
 
   return (
     <Screen

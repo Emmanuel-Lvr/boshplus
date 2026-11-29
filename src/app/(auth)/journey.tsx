@@ -13,24 +13,26 @@ import { useOnboardingStore } from '@/store/onboarding';
 import { useSessionStore } from '@/store/session';
 
 const BENEFITS: { icon: string; art: ArtName | 'streak'; label: string; tone: Tone }[] = [
-  { icon: 'target', art: 'icon-syllabus', label: 'Smart Goals', tone: 'blue' },
-  { icon: 'school', art: 'path-gce', label: 'Curated Prep', tone: 'gold' },
-  { icon: 'insights', art: 'streak', label: 'XP Streaks', tone: 'violet' },
+  { icon: 'target', art: 'icon-syllabus', label: 'Daily goals', tone: 'blue' },
+  { icon: 'school', art: 'path-gce', label: 'Exam practice', tone: 'gold' },
+  { icon: 'insights', art: 'streak', label: 'XP and streaks', tone: 'violet' },
 ];
 
-/** Onboarding 01 "Let's build your learning journey": the intro to the personalisation flow. */
+/** Onboarding 01 "Let’s build your learning journey": the intro to the personalisation flow. */
 export default function JourneyIntroScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // A short screen (or a large font setting, which needs the room) gets a smaller Ollie.
   const { height, fontScale } = useWindowDimensions();
-  const compact = height < 760 || (height < 880 && fontScale > 1.15);
   const family = useOnboardingStore((s) => s.family);
   const level = useOnboardingStore((s) => s.level);
   const status = useOnboardingStore((s) => s.status);
   const at = useOnboardingStore((s) => s.at);
   // A student who left part-way through (or whose app restarted) picks up where they were, with their answers.
   const resume = resumeRoutes({ family, level, status }, at);
+  // "Welcome back" has a two-line heading and an extra "Start over" link, so it needs the smaller Ollie on most phones
+  // for the quest card to fit above the buttons.
+  const compact = height < 760 || (height < 880 && fontScale > 1.15) || (resume.length > 0 && height < 920);
   const logInNext = useSessionStore((s) => s.logInNext);
 
   // Arrived here from "Sign in again": go straight on to Log In (back still returns to this intro).
@@ -70,14 +72,14 @@ export default function JourneyIntroScreen() {
           <Bob>
             <Image source={images.celebrate} contentFit="contain" style={{ width: compact ? 124 : 156, height: compact ? 124 : 156 }} accessibilityLabel="Professor Ollie" />
           </Bob>
-          <KPill lg tone="gold" icon="waving_hand" label="Hi, I’m Ollie" />
+          <KPill lg tone="gold" icon="waving_hand" label="Hi, I’m Ollie" style={{ alignSelf: 'center' }} />
           <T k="h1" center accessibilityRole="header">
             {resume.length > 0 ? 'Welcome back! Let’s finish your plan.' : 'Let’s set up your study plan.'}
           </T>
           <T k="b" center color={p.sub} style={{ maxWidth: 320 }}>
-            Tell us a little about yourself and we’ll personalize BoshPlus for your target exams.
+            Tell us a little about yourself and we’ll personalise BoshPlus for your target exams.
           </T>
-          <KPill upper tone="grey" icon="schedule" iconFill={false} label="About 60 seconds" />
+          <KPill upper tone="grey" icon="schedule" iconFill={false} label="About 60 seconds" style={{ alignSelf: 'center' }} />
         </Col>
 
         <Grid cols={3}>
@@ -85,7 +87,7 @@ export default function JourneyIntroScreen() {
             const c = tint(b.tone);
             return (
               <View key={b.label} style={{ alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 16, backgroundColor: c.bg }}>
-                {b.art === 'streak' ? <GameIcon name="local_fire_department" size={34} /> : <ArtIcon name={b.art} size={40} />}
+                {b.art === 'streak' ? <GameIcon name="local_fire_department" size={40} /> : <ArtIcon name={b.art} size={40} />}
                 <T k="lbl" center color={c.fg}>
                   {b.label}
                 </T>
@@ -120,7 +122,7 @@ export default function JourneyIntroScreen() {
             <>
               <Btn label="Let’s build it" trailingIcon="arrow_forward" onPress={start} />
               <T k="sm" center color={p.sub}>
-                Your answers shape your lessons, challenges, and tailored study plan.
+                Your answers shape your lessons, challenges and study plan.
               </T>
             </>
           )}

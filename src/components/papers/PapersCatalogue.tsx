@@ -191,18 +191,19 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
     <>
       <View style={embedded ? { gap: 16 } : { paddingHorizontal: 16, paddingTop: 14, gap: 16 }}>
         {embedded ? null : (
-          <Row gap={10} top>
-            <Col gap={4} f1>
-              <T k="h1" accessibilityRole="header">
+          // The pills sit beside the title only, so the intro below gets the full width instead of a narrow column.
+          <Col gap={4}>
+            <Row gap={10}>
+              <T k="h1" accessibilityRole="header" style={{ flex: 1 }}>
                 {t('papers.title')}
               </T>
-              <T k="sm" color={p.sub}>
-                {t('papers.intro', { short: info.short })}
-              </T>
-            </Col>
-            <KPill lg tone="orange" icon="local_fire_department" label={String(progress.streak)} accessibilityLabel={t('papers.streak', { n: progress.streak })} />
-            <KPill lg xp icon="bolt" label={progress.totalXp.toLocaleString('en-US')} accessibilityLabel={`${progress.totalXp.toLocaleString('en-US')} XP`} />
-          </Row>
+              <KPill lg tone="orange" icon="local_fire_department" label={String(progress.streak)} accessibilityLabel={t('papers.streak', { n: progress.streak })} style={{ alignSelf: 'center' }} />
+              <KPill lg xp icon="bolt" label={progress.totalXp.toLocaleString('en-US')} accessibilityLabel={`${progress.totalXp.toLocaleString('en-US')} XP`} style={{ alignSelf: 'center' }} />
+            </Row>
+            <T k="sm" color={p.sub}>
+              {t('papers.intro', { short: info.short })}
+            </T>
+          </Col>
         )}
 
         <SearchBox

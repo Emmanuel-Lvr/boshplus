@@ -52,7 +52,7 @@ export default function IntroStreakScreen() {
                 <KPill xp icon="bolt" label="+10 XP" style={{ alignSelf: 'flex-start' }} />
               </Pop>
             ) : (
-              <KPill label={t('intro.streakNotYet')} style={{ alignSelf: 'flex-start' }} />
+              <KPill label={t('intro.streakNotYet')} bg={p.card} fg={p.orangeInk} style={{ alignSelf: 'flex-start' }} />
             )}
           </Col>
         </Row>
@@ -97,7 +97,7 @@ export default function IntroStreakScreen() {
               {done ? '20 / 20 XP' : '10 / 20 XP'}
             </T>
           </Row>
-          <Bar tone="gold" value={done ? 100 : 50} />
+          <Bar tone="gold" value={done ? 100 : 50} track={p.card} />
         </Col>
       </KCard>
 

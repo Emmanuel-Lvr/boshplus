@@ -68,7 +68,8 @@ export function UpNextCard({ hero, step, onPress }: UpNextCardProps) {
             {step.title}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2 }}>
-            {step.minutes !== null ? (
+            {/* A plan step's progress already says "0 / 15 min today", so its length is not said twice. */}
+            {step.minutes !== null && !(step.progressLabel && step.progress !== null && step.progressLabel.includes(`/ ${step.minutes} min`)) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon name="schedule" size={16} color={HOME.heroMeta} />
                 <Text variant="label-md" weight="700" style={{ fontSize: 13, lineHeight: 16, color: HOME.heroMeta }}>{`${step.minutes} min`}</Text>

@@ -18,8 +18,8 @@ export const learningPaths: { id: ExamFamily; icon: string; title: string; blurb
   {
     id: 'gce',
     icon: 'school',
-    title: 'GCE Advanced & O/L',
-    blurb: 'Cameroon & West Africa GCE Ordinary and Advanced Level syllabi with past mocks.',
+    title: 'GCE O & A Level',
+    blurb: 'Cameroon GCE Board Ordinary and Advanced Level: lessons, practice and past papers for your syllabus.',
     tag: 'Popular',
     chips: [
       { icon: 'verified', label: 'O-Levels' },
@@ -42,15 +42,15 @@ export const gceLevels: {
     id: 'o',
     icon: 'menu_book',
     title: 'GCE O Level',
-    subtitle: 'Ordinary Level · Build your foundation',
-    points: ['Form 1 to Form 5 comprehensive syllabus', 'Fundamental sciences, arts & commercial drills', 'Practice questions written from your syllabus'],
+    subtitle: 'Ordinary Level · the Form 5 exam',
+    points: ['Lessons for the subjects you sit', 'Practice questions written from your syllabus', 'Past papers and timed mock exams'],
   },
   {
     id: 'a',
     icon: 'school',
     title: 'GCE A Level',
-    subtitle: 'Advanced Level · Take your knowledge further',
-    points: ['Lower & Upper Sixth comprehensive syllabus', 'Rigorous Paper 1 (MCQ), 2 & 3 problem sets', 'Socratic AI tutoring & marking schemes'],
+    subtitle: 'Advanced Level · the Upper Sixth exam',
+    points: ['Lower and Upper Sixth lessons', 'Paper 1, 2 and 3 practice, marked like the exam', 'Professor Ollie explains each step'],
     note: 'Focuses on university entry requirements and high-yield scoring units!',
   },
 ];
@@ -64,10 +64,10 @@ export const levelStatuses: {
   tile: string;
   iconColor: string;
 }[] = [
-  { id: 'preparing', icon: 'trending_up', title: 'Preparing', blurb: "I'm currently studying for my upcoming A Level exams.", tile: '#dee0ff', iconColor: '#183ce6' },
-  { id: 'retaking', icon: 'replay', title: 'Retaking', blurb: "I'm repeating one or more subjects to boost my score.", tile: '#e8deff', iconColor: '#5e25e1' },
-  { id: 'starting', icon: 'rocket_launch', title: 'Just starting', blurb: "I'm beginning my A Level journey in Lower Sixth.", tile: '#ffdf9a', iconColor: '#775a00' },
-  { id: 'completed', icon: 'workspace_premium', title: 'Completed', blurb: "I've finished my A Level, reviewing for university entrance.", tile: '#e8e5ff', iconColor: '#183ce6' },
+  { id: 'preparing', icon: 'trending_up', title: 'Preparing', blurb: 'I’m studying for my A Level exams.', tile: '#dee0ff', iconColor: '#183ce6' },
+  { id: 'retaking', icon: 'replay', title: 'Retaking', blurb: 'I’m resitting one or more subjects to raise my grade.', tile: '#e8deff', iconColor: '#5e25e1' },
+  { id: 'starting', icon: 'rocket_launch', title: 'Just starting', blurb: 'I’m starting A Level in Lower Sixth.', tile: '#ffdf9a', iconColor: '#775a00' },
+  { id: 'completed', icon: 'workspace_premium', title: 'Completed', blurb: 'I’ve finished A Level and I’m revising for university entrance.', tile: '#e8e5ff', iconColor: '#183ce6' },
 ];
 
 /** Year of study, by family. GCE has no year step: its level already says where the student is. */

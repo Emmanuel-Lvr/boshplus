@@ -75,7 +75,7 @@ describe('lessons approved after the app was built', () => {
     const r = render(<LessonDownload id="gen-al-math-proof" title="Proof by induction" crumb="Mathematics" />);
     await act(async () => undefined);
     const all = textOf(r.root);
-    expect(all).toContain("This lesson isn't on your phone yet");
+    expect(all).toContain("This lesson isn’t on your phone yet");
     expect(all).toContain('“Proof by induction” is new.');
     mockEnsure.mockRejectedValue(new LessonsError('not_found', 'Gone.'));
     const retry = r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).includes('Try again'))[0];

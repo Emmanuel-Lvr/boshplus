@@ -42,5 +42,5 @@ export function comboTitle(run: number): string {
   if (run === 4) return 'Four in a row!';
   if (run === 3) return 'Three in a row!';
   if (run === 2) return 'Two in a row! Nice!';
-  return "Awesome! That's correct!";
+  return "Awesome! That’s correct!";
 }

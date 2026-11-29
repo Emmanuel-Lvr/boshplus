@@ -142,7 +142,7 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
       <ErrorBanner message={error} />
 
       <TactileButton
-        label={busy ? 'Checking...' : submitLabel}
+        label={busy ? 'Checking…' : submitLabel}
         radius={16}
         labelWeight="900"
         leadingIcon={busy ? undefined : submitIcon}
@@ -154,7 +154,7 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
       <View className="flex-row items-center justify-center gap-2">
         {secondsLeft > 0 ? <CountdownRing fraction={secondsLeft / RESEND_AFTER_SECONDS} /> : null}
         <Text variant="body-md" className="text-on-surface-variant">
-          Didn&apos;t get it?
+          Didn’t get it?
         </Text>
         <Pressable accessibilityRole="button" disabled={secondsLeft > 0 || busy} onPress={resend} hitSlop={8}>
           <Text variant="label-lg" className={secondsLeft > 0 || busy ? 'text-on-surface-variant' : 'text-primary'}>

@@ -87,7 +87,7 @@ export function ThisWeekCard() {
   const bars = weekBars(today, perDay);
   const todayIndex = Math.max(0, bars.findIndex((b) => b.isToday));
   const daysLeft = 7 - todayIndex;
-  const pace = left === 0 ? t('home.week.goalMet') : t('hx.week.pace', { n: Math.ceil(left / daysLeft) });
+  const pace = left === 0 ? t('home.week.goalMet') : t(daysLeft <= 1 ? 'hx.week.paceToday' : 'hx.week.pace', { n: Math.ceil(left / daysLeft) });
   const letters = language === 'fr' ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return (
     <View style={[cardStyle(24), { padding: 16, gap: 12 }]}>
@@ -339,11 +339,12 @@ export function SubjectCards() {
                 )}
               </View>
               <View style={{ gap: 2, paddingHorizontal: 2 }}>
-                <Text variant="body-md" weight="800" numberOfLines={1} style={{ fontSize: 16, lineHeight: 21, color: p.text, textAlign: 'center' }}>
+                {/* Two lines for long names ("Pure Mathematics with Mechanics"), kept on every card so the cards line up. */}
+                <Text variant="body-md" weight="800" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 16, lineHeight: 21, minHeight: 42, color: p.text, textAlign: 'center' }}>
                   {c.name}
                 </Text>
                 {/* Two lines kept for every card, so the bars line up whatever each subject says. */}
-                <Text variant="label-md" weight="700" numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, minHeight: 32, color: p.sub }}>
+                <Text variant="label-md" weight="700" numberOfLines={2} style={{ fontSize: 12, lineHeight: 16, minHeight: 32, color: p.sub, textAlign: 'center' }}>
                   {line}
                 </Text>
               </View>

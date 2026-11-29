@@ -111,7 +111,7 @@ describe('the rating sheet', () => {
     mockReview.mockResolvedValue(true);
     const r = render();
     await press(r, 'Continue');
-    expect(textOf(r.root)).toContain("That made Ollie's day!");
+    expect(textOf(r.root)).toContain("That made Ollie’s day!");
     await press(r, 'Rate on the App Store');
     expect(mockReview).toHaveBeenCalled();
     expect(useRatingStore.getState().status).toBe('rated');

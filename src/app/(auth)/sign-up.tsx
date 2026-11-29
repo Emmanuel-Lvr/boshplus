@@ -37,7 +37,7 @@ export default function SignUpScreen() {
   const draftPath = useDraftPath();
   const hasProfile = useAcademicStore((s) => s.profile !== null);
   const account = useSignUpController();
-  // A new Google or Apple account lands on "You're signed in" (name and terms) below. An account that already existed is
+  // A new Google or Apple account lands on "You’re signed in" (name and terms) below. An account that already existed is
   // sent to log-in, which restores its saved progress instead of replacing it with this setup's answers.
   const social = useSocialSignIn((outcome) => {
     if (outcome === 'existing') router.replace('/(auth)/log-in');
@@ -111,7 +111,7 @@ export default function SignUpScreen() {
     return (
       <AuthScreen journey quest="almost">
         <ConfettiRain count={24} bursts={3} />
-        <AuthHero pose="celebrate" title="You're in!" subtitle="One last thing, then your first lesson." />
+        <AuthHero pose="celebrate" title="You’re in!" subtitle="One last thing, then your first lesson." />
 
         <View
           className="flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest p-3"
@@ -146,7 +146,7 @@ export default function SignUpScreen() {
         <View className="mt-auto gap-3 pt-6">
           {setupXp > 0 ? <RewardCard xp={setupXp} /> : null}
           <TactileButton
-            label={account.busy ? 'Saving...' : setupXp > 0 ? 'Claim reward and start' : 'Finish setup'}
+            label={account.busy ? 'Saving…' : setupXp > 0 ? 'Claim reward and start' : 'Finish setup'}
             radius={16}
             labelWeight="900"
             trailingIcon={account.busy ? undefined : 'arrow_forward'}
@@ -228,7 +228,7 @@ export default function SignUpScreen() {
 
         <View className="pt-1">
           <TactileButton
-            label={account.busy ? 'Creating account...' : setupXp > 0 ? `Claim +${setupXp} XP and finish` : 'Create account'}
+            label={account.busy ? 'Creating account…' : setupXp > 0 ? `Claim +${setupXp} XP and finish` : 'Create account'}
             radius={16}
             labelWeight="900"
             leadingIcon={account.busy || setupXp === 0 ? undefined : 'bolt'}

@@ -106,7 +106,7 @@ describe('Learn', () => {
     const text = textOf(r.root);
     expect(text).toContain('Choose a Unit');
     course.units.forEach((u) => expect(text).toContain(u.title));
-    expect(text).toContain("You're here");
+    expect(text).toContain("You’re here");
     press(r, label(`Unit 1, ${unit1.title}`));
     expect(textOf(r.root)).toContain(`Unit 1 of ${course.units.length}`);
     // Away from the current lesson, a pill brings the student back to it.

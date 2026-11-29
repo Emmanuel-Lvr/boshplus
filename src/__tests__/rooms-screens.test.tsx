@@ -144,7 +144,7 @@ describe('the lobby', () => {
     const r = render(<StudyRoomLobby />);
     await settle();
     const text = screenText(r);
-    for (const t of ['Make A Room', 'Start a room with friends', 'Study alone', 'Join A Room', 'there is no chat']) expect(text).toContain(t);
+    for (const t of ['Make a Room', 'Start a room with friends', 'Study alone', 'Join a Room', 'there is no chat']) expect(text).toContain(t);
     expect(text).toContain('1 h 55 min in all');
   });
 

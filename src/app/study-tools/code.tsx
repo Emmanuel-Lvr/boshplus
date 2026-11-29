@@ -257,7 +257,7 @@ export default function CodePlaygroundHome() {
 
         <Col gap={8}>
           <Sect
-            title="Try An Example"
+            title="Try an Example"
             right={
               <T k="tag" color={p.sub}>
                 Tap and run

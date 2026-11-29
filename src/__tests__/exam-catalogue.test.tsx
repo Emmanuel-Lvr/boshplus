@@ -138,7 +138,7 @@ describe('Exams', () => {
     const text = textOf(r.root);
     expect(text).toContain('Official past papers');
     expect(text).toContain('Typed past papers');
-    expect(text).toContain("Ollie's practice papers");
+    expect(text).toContain("Ollie’s practice papers");
     expect(text).toContain('SYNTHETIC o3');
     expect(text).not.toContain('SYNTHETIC o4');
     expect(text).toContain('Official past paper');
@@ -185,7 +185,7 @@ describe('Exams', () => {
     expect(text).toContain('SYNTHETIC o4');
     expect(text).toContain('2098');
     expect(text).toContain('Marking guide');
-    expect(text).not.toContain("Ollie's practice papers");
+    expect(text).not.toContain("Ollie’s practice papers");
   });
 
   it('says the official papers are unreachable offline without hiding the other sources', async () => {
@@ -198,7 +198,7 @@ describe('Exams', () => {
   });
 });
 
-describe('an official paper\'s page', () => {
+describe('an official paper’s page', () => {
   it('shows where the paper comes from and downloads it', async () => {
     rememberPaper(official('p1', { version: 2 }));
     mockParams.id = 'p1';

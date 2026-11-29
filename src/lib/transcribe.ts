@@ -24,7 +24,7 @@ export async function transcribeVoiceNote(uri: string): Promise<string> {
   try {
     response = await postJson('/api/transcribe', { audio, mimeType: 'audio/mp4' });
   } catch {
-    throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }
   let data: { text?: string; error?: string; message?: string } = {};
   try {

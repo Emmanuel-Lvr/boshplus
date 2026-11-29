@@ -199,7 +199,7 @@ function Writer({ language, level, topicId }: { language: ChallengeLanguage; lev
         <Row gap={8} accessibilityLiveRegion="polite">
           <Ms name={busy === 'writing' ? 'edit' : 'task_alt'} size={20} color={p.violetInk} />
           <T k="sm" w="700" style={{ flex: 1 }}>
-            {busy === 'writing' ? 'Ollie is writing your challenge...' : 'Checking it with its own answer...'}
+            {busy === 'writing' ? 'Ollie is writing your challenge…' : 'Checking it with its own answer…'}
             {attempt > 1 ? ' (second try)' : ''}
           </T>
         </Row>
@@ -211,7 +211,7 @@ function Writer({ language, level, topicId }: { language: ChallengeLanguage; lev
           </T>
         </View>
       ) : null}
-      <Btn tone={busy ? 'off' : 'violet'} icon={busy ? undefined : 'auto_awesome'} label={busy ? 'Working...' : 'Write me a challenge'} disabled={busy !== null} onPress={go} />
+      <Btn tone={busy ? 'off' : 'violet'} icon={busy ? undefined : 'auto_awesome'} label={busy ? 'Working…' : 'Write me a challenge'} disabled={busy !== null} onPress={go} />
     </Col>
   );
 }

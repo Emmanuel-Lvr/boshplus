@@ -82,10 +82,10 @@ export default function PracticalLab() {
   return (
     <ToolScreen title="Practical Lab" subtitle="GCE practical exam trainer" fallback="/study-tools" right={<PicPill tone="xp" picture="bolt" label={`${xpTotal} XP`} accessibilityLabel={`${xpTotal} XP earned in the lab`} />}>
       <Col gap={12} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Today's lab challenge: hit the titration end point within one drop. ${challengeDone ? 'Done today.' : `${CHALLENGE_XP} XP.`}`} onPress={() => go('/study-tools/practical/endpoint')}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Today’s lab challenge: hit the titration end point within one drop. ${challengeDone ? 'Done today.' : `${CHALLENGE_XP} XP.`}`} onPress={() => go('/study-tools/practical/endpoint')}>
           <View style={{ borderRadius: 22, backgroundColor: p.hero, paddingVertical: 14, paddingLeft: 16, paddingRight: 124, minHeight: 116, boxShadow: `0 5px 0 0 ${p.heroEdge}` }}>
             <T k="tag" w="900" color={p.heroSub} style={{ letterSpacing: 0.9 }}>
-              Today&apos;s lab challenge
+              Today’s lab challenge
             </T>
             <T k="h3" w="900" color="#FFFFFF" size={18} lh={23} style={{ marginTop: 4 }}>
               Hit the titration end point within one drop
@@ -160,7 +160,7 @@ export default function PracticalLab() {
 
         <Grid cols={2} gap={10}>
           {tiles.map((t) => (
-            <KCard key={t.title} tight onPress={() => go(t.href)} accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.line}`} style={{ gap: 4 }}>
+            <KCard key={t.title} tight onPress={() => go(t.href)} accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.line}`} style={{ flex: 1, gap: 4 }}>
               <Image source={t.art} contentFit="contain" style={{ width: 52, height: 52 }} accessibilityIgnoresInvertColors />
               <T k="b" w="900">
                 {t.title}

@@ -41,7 +41,7 @@ export function ProcessingCard({ api = papersAdminApi }: { api?: typeof papersAd
       Alert.alert('Back in the queue', `${n} ${n === 1 ? 'paper goes' : 'papers go'} through the worker again the next time it runs.`);
       setRound((r) => r + 1);
     } catch (e) {
-      Alert.alert("Couldn't do that", e instanceof Error ? e.message : 'Please try again.');
+      Alert.alert("Couldn’t do that", e instanceof Error ? e.message : 'Please try again.');
     } finally {
       setBusy(false);
     }

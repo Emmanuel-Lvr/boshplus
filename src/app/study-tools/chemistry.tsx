@@ -420,7 +420,7 @@ export default function ChemistryScreen() {
         {tab === 'moles' ? <MolesTab /> : null}
 
         <Col gap={8}>
-          <Sect title="More In The Toolkit" />
+          <Sect title="More in the Toolkit" />
           <List>
             {related.map((l, i) => (
               <RowI key={l.title} last={i === related.length - 1} onPress={l.go} accessibilityRole="button" accessibilityLabel={`${l.title}. ${l.body}`}>

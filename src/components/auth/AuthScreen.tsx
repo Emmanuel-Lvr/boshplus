@@ -116,7 +116,7 @@ function TopBar({ label }: { label?: string }) {
 
 const POSES = { wave: images.wave, mail: images.mail, celebrate: images.celebrate } as const;
 const POSE_LABELS = { wave: 'Professor Ollie waving', mail: 'Professor Ollie holding a letter', celebrate: 'Professor Ollie jumping for joy' } as const;
-/** Ollie's size per pose, as on the canvas: waving on Log In, a letter on the code screens, jumping on "You're in". */
+/** Ollie's size per pose, as on the canvas: waving on Log In, a letter on the code screens, jumping on "You’re in". */
 const SIZES = { wave: 100, mail: 124, celebrate: 150 } as const;
 const STAR = 'M12 2l2.6 6.9L22 12l-7.4 3.1L12 22l-2.6-6.9L2 12l7.4-3.1z';
 const STAGE = 300;

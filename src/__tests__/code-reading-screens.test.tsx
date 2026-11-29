@@ -257,7 +257,7 @@ describe('what does it print', () => {
     expect(text).toContain('5 out of 5');
     expect(text).toContain('A perfect round');
     expect(Object.keys(useChallengeStore.getState().answered).sort()).toEqual([...new Set(seen)].sort());
-    // 3 XP for each new right answer (the first-tool badge adds its own 15, which is not the Lab's everyday XP).
+    // 3 XP for each new right answer (the first-tool badge adds its own 15, which is not the Lab’s everyday XP).
     expect(useLabStore.getState().day.xp).toBe(15);
     expect(text).toContain('+15 XP');
   });
@@ -293,7 +293,7 @@ describe('what does it print', () => {
       await pressText(r, i === 4 ? 'See how you did' : 'Next question');
     }
     const text = screenText(r);
-    expect(text).toContain('To Look At Again');
+    expect(text).toContain('To Look at Again');
     expect(text).toContain('You said');
     expect(text).toContain('It prints');
     expect(text).toContain(slipped.explanation);

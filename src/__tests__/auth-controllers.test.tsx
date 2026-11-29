@@ -101,12 +101,12 @@ describe('sign-up with an account', () => {
 
   it('saves the profile, signs in and opens the app only once the code is accepted', async () => {
     mockFlow.startSignUp.mockResolvedValue(ok('verify'));
-    mockFlow.verifySignUp.mockResolvedValueOnce(no("That code isn't right. Check it and try again.")).mockResolvedValueOnce(ok('done'));
+    mockFlow.verifySignUp.mockResolvedValueOnce(no("That code isn’t right. Check it and try again.")).mockResolvedValueOnce(ok('done'));
     const h = mount<SignUpController>(useAccountSignUp);
     await act(async () => h.now().submit(input));
 
     await act(async () => h.now().verify('111111'));
-    expect(h.now().error).toMatch(/isn't right/);
+    expect(h.now().error).toMatch(/isn’t right/);
     expect(useSessionStore.getState().signedIn).toBe(false);
 
     await act(async () => h.now().verify('222222'));
@@ -165,10 +165,10 @@ describe('sign-up without accounts', () => {
 
 describe('log-in with an account', () => {
   it('shows the failure and stays on the form', async () => {
-    mockFlow.startSignIn.mockResolvedValue(no("That email and password don't match. Check them and try again."));
+    mockFlow.startSignIn.mockResolvedValue(no("That email and password don’t match. Check them and try again."));
     const h = mount<LogInController>(useAccountLogIn);
     await act(async () => h.now().logIn('a@example.com', 'wrong'));
-    expect(h.now()).toMatchObject({ step: 'form', error: expect.stringMatching(/don't match/) });
+    expect(h.now()).toMatchObject({ step: 'form', error: expect.stringMatching(/don’t match/) });
   });
 
   it('asks for the emailed code on a new phone, then waits for the progress to arrive', async () => {
@@ -250,7 +250,7 @@ describe('log-in without accounts', () => {
     useUserStore.setState({ email: 'amina@example.com' });
     const h = mount<LogInController>(useDeviceLogIn);
     act(() => h.now().logIn('other@example.com', 'x'));
-    expect(h.now().error).toMatch(/couldn't find an account/);
+    expect(h.now().error).toMatch(/couldn’t find an account/);
     expect(mockReplace).not.toHaveBeenCalled();
 
     act(() => h.now().logIn('Amina@Example.com', 'anything'));

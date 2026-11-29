@@ -116,7 +116,7 @@ export default function LessonScreen() {
         right={
           <Row gap={10} f1 style={{ flex: 1 }}>
             <Col f1>
-              <T k="tag" color={p.primary} numberOfLines={1}>
+              <T k="tag" color={p.primary} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {ref.course.subject} · {unit.title}
               </T>
               <T k="lbl">{t('ls.lessonOf', { n: numberInUnit, total: inUnit })}</T>

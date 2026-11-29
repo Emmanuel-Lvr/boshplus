@@ -263,7 +263,7 @@ export default function TopicPracticeScreen() {
           <Animated.View entering={FadeInUp.duration(300)}>
             <KCard style={{ alignItems: 'center', gap: 12, overflow: 'hidden' }}>
               {band === 'great' ? pieces.map((c, i) => <Confetti key={i} color={c.c} width={8} height={12} style={c.style} delay={i * 90} driftDelay={i * 200} />) : null}
-              <KPill tone="blue" label={chosen?.title ?? ''} upper style={{ maxWidth: '100%' }} />
+              <KPill tone="blue" label={chosen?.title ?? ''} upper style={{ maxWidth: '100%', alignSelf: 'center' }} />
               <Ring value={pct} color={ringColor} accessibilityLabel={`${score}/${questions.length}`}>
                 <T k="big">{`${score}/${questions.length}`}</T>
                 <T k="tag" color={p.sub}>
@@ -333,7 +333,7 @@ export default function TopicPracticeScreen() {
         {header}
         <View style={{ alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingTop: 24 }}>
           <Image source={images.thinking} contentFit="contain" style={{ width: 132, height: 143 }} accessibilityLabel="Professor Ollie is thinking" />
-          <KPill tone="blue" label={chosen?.title ?? ''} style={{ maxWidth: '100%' }} />
+          <KPill tone="blue" label={chosen?.title ?? ''} style={{ maxWidth: '100%', alignSelf: 'center' }} />
           <T k="h3" center>
             {t('practice.making')}
           </T>
