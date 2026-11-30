@@ -58,7 +58,7 @@ function server(live: ReturnType<typeof entry>[], opts: { offline?: boolean } = 
 beforeEach(() => {
   disk.clear();
   setLessonFilesForTests(files);
-  useDownloadsStore.setState({ path: null, lang: 'en', index: [], courses: [], saved: {}, seen: [], syncedAt: 0, autoSave: true, wifiOnly: true, saving: {} });
+  useDownloadsStore.setState({ path: null, lang: 'en', index: [], courses: [], saved: {}, seen: [], syncedAt: 0, lastError: null, triedAt: 0, autoSave: true, wifiOnly: true, saving: {} });
   network.type = 'WIFI';
 });
 
@@ -135,5 +135,55 @@ describe('what the phone accepts from the server', () => {
   it('labels sizes', () => {
     expect(sizeLabel(1_400_000)).toBe('1.4 MB');
     expect(sizeLabel(320_000)).toBe('320 KB');
+  });
+});
+
+describe('checking for new lessons safely', () => {
+  it('shares one check between callers that ask at the same time', async () => {
+    const { fetchImpl, calls } = server([entry('gen-ol-bio-a')]);
+    const opts = { path: 'GCE_OL' as const, lang: 'en' as const, subjects: ['ol-bio'], force: true, fetchImpl };
+    await Promise.all([syncLessons(opts), syncLessons(opts), syncLessons(opts)]);
+    expect(calls.filter((c) => !c.includes('id=')).length).toBe(1);
+  });
+
+  it('remembers why a check failed, keeps what it had, waits before trying again, and clears the problem once it works', async () => {
+    const live = [entry('gen-ol-bio-a')];
+    await syncLessons({ path: 'GCE_OL', lang: 'en', subjects: ['ol-bio'], force: true, fetchImpl: server(live).fetchImpl });
+    const before = useDownloadsStore.getState().index.length;
+    useDownloadsStore.setState({ syncedAt: 0 });
+    const down = server(live, { offline: true });
+    await syncLessons({ path: 'GCE_OL', lang: 'en', subjects: ['ol-bio'], fetchImpl: down.fetchImpl });
+    expect(useDownloadsStore.getState().lastError).toBe('offline');
+    expect(useDownloadsStore.getState().index.length).toBe(before);
+    // Opening Learn again straight away does not ask again.
+    await syncLessons({ path: 'GCE_OL', lang: 'en', subjects: ['ol-bio'], fetchImpl: down.fetchImpl });
+    expect(down.calls.length).toBe(1);
+    // "Try again" does, and success clears the problem.
+    await syncLessons({ path: 'GCE_OL', lang: 'en', subjects: ['ol-bio'], force: true, fetchImpl: server(live).fetchImpl });
+    expect(useDownloadsStore.getState().lastError).toBeNull();
+  });
+});
+
+describe('reading the lesson list from the server', () => {
+  it('keeps one entry per lesson (its newest version) and makes times, XP and sizes sensible', () => {
+    const { lessons } = readIndex({
+      lessons: [entry('gen-ol-bio-a', { version: 1, title: 'Old' }), entry('gen-ol-bio-a', { version: 3, title: 'New' }), entry('gen-ol-bio-b', { minutes: -4, xp: 'lots', bytes: Number.NaN, pictures: undefined })],
+      courses: [],
+    });
+    expect(lessons.map((l) => [l.id, l.title])).toEqual([
+      ['gen-ol-bio-a', 'New'],
+      ['gen-ol-bio-b', 'Lesson gen-ol-bio-b'],
+    ]);
+    expect(lessons[1]).toMatchObject({ minutes: 5, xp: 0, bytes: 0, pictures: 0 });
+  });
+
+  it('leaves out entries with no subject, so saving by subject never guesses', () => {
+    expect(readIndex({ lessons: [entry('gen-ol-bio-a', { subjectId: undefined })] }).lessons).toEqual([]);
+  });
+
+  it('leaves out questions the quiz could not show, and fixes a missing reading time', () => {
+    const lesson = readLesson({ lesson: { ...full('gen-ol-bio-a'), minutes: undefined, questions: [{ prompt: 'Q?', options: ['a', 'b'], correct: 0, xp: 5 }, { prompt: '' }, null] } }, 'gen-ol-bio-a');
+    expect(lesson?.questions).toHaveLength(1);
+    expect(lesson?.minutes).toBe(5);
   });
 });

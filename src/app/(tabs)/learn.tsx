@@ -1,13 +1,13 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { images } from '@/assets';
-import { Bar, Btn, Fab, IconBtn, KCard, KPill, Ms, Rise, T, kp } from '@/components/kit';
+import { Btn, IconBtn, KCard, Ms, T, kp } from '@/components/kit';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
+import { CourseChips, LearnProgress, LessonsStatus, ReviewCard, UpNextCard, WeeklyGoalCard } from '@/components/learn/LearnCards';
 import { LockedSheet } from '@/components/learn/LockedSheet';
 import { NewLessonsCard } from '@/components/learn/NewLessonsCard';
 import { layoutQuest, QuestPath } from '@/components/learn/QuestPath';
@@ -17,14 +17,21 @@ import { Icon } from '@/components/ui/Icon';
 import { pathInfo } from '@/academic';
 import { resolveSpecialtyId } from '@/academic/syllabus';
 import { subjectArt } from '@/academic/subject-art';
-import { courseStats, currentLesson, findLesson, getActiveCourse, unitScoreKey, type Course, type Score } from '@/content';
-import { currentUnitId, lockedPrompt, questSteps, unitRows, type LockedPrompt, type QuestStep } from '@/data/learn';
+import { currentLesson, findLesson, getActiveCourse, studentCourses, unitComplete, unitScoreKey, type Course } from '@/content';
+import { currentUnitId, daysAway, lessonsThisWeek, lockedPrompt, nextStep, questSteps, reviewSuggestions, unitRows, type LockedPrompt, type QuestStep, type ReviewItem } from '@/data/learn';
+import { resolveMistakes } from '@/data/mistakes';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { newLessonIds, syncLessons, useDownloadsStore } from '@/lessons/downloads';
+import { useLearnStore } from '@/learn/store';
+import { availability, newLessonIds, syncLessons, useDownloadsStore } from '@/lessons/downloads';
+import { useOnline } from '@/lessons/online';
+import { dayKey } from '@/lib/progress';
+import { weekStart } from '@/lib/study-time';
+import { useRevisionSummary } from '@/srs/summary';
+import { useMistakesStore } from '@/store/mistakes';
 import { useAcademicProfile } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
-import { useProgress } from '@/store/user';
+import { useProgress, useUserStore } from '@/store/user';
 
 /** The row at the top of Learn: the subject's picture, the unit on screen (tap it to switch units) and Search. It scrolls with the page. */
 function LearnHeader({ course, unit, onOpenUnits }: { course: Course; unit: string; onOpenUnits: () => void }) {
@@ -61,49 +68,6 @@ function LearnHeader({ course, unit, onOpenUnits }: { course: Course; unit: stri
   );
 }
 
-/** Progress for what is on screen: the unit's lessons (or the whole course), the XP they have paid, and what comes next. */
-function UnitProgress({ course, unit, lessonIds, scores, current }: { course: Course; unit: string; lessonIds: string[]; scores: Record<string, Score>; current: number | null }) {
-  const t = useT();
-  const p = kp();
-  const u = course.units.find((x) => x.id === unit);
-  const shown = u ? u.lessons : course.units.flatMap((x) => x.lessons);
-  const finished = shown.filter((l) => lessonIds.includes(l.id));
-  const stats = courseStats(course, lessonIds, scores);
-  const done = u ? finished.length : stats.done;
-  const total = u ? shown.length : stats.total;
-  const xp = finished.reduce((sum, l) => sum + l.xp, 0);
-  // What comes next: the chest after the current lesson, or the unit test once every lesson here is done.
-  const next =
-    current !== null
-      ? { icon: 'redeem', color: p.goldInk, text: t('lx.chestLine', { n: current }) }
-      : u && total > 0 && done === total
-        ? scores[unitScoreKey(u.id)]
-          ? { icon: 'verified', color: p.mintInk, text: t('lx.testPassedLine') }
-          : { icon: 'quiz', color: p.primary, text: t('lx.testOpenLine') }
-        : null;
-  return (
-    <Rise>
-      <KCard style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <T k="b" w="800" style={{ flexShrink: 1 }}>
-            {t('lx.lessons', { done, total })}
-          </T>
-          <KPill xp icon="bolt" label={t('lx.xpEarned', { xp })} />
-        </View>
-        <Bar thick value={total ? (done / total) * 100 : 0} accessibilityLabel={t('lx.lessonsDone', { done, total })} />
-        {next ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ms name={next.icon} size={16} color={next.color} />
-            <T k="sm" color={p.sub} style={{ flex: 1 }}>
-              {next.text}
-            </T>
-          </View>
-        ) : null}
-      </KCard>
-    </Rise>
-  );
-}
-
 /** Shown for a path whose lessons are not written yet: nothing from another path stands in for them. */
 function NoLessons({ label }: { label: string }) {
   const router = useRouter();
@@ -125,46 +89,48 @@ function NoLessons({ label }: { label: string }) {
   );
 }
 
-/** Room taken at the top (status bar) and bottom (tab bar and the jump button) of the screen, for deciding whether the current lesson is in view. */
-const TOP_CHROME = 24;
-const BOTTOM_CHROME = 150;
-/** Height the floating jump button covers above the tab bar (button + edge + gaps). */
-const JUMP_ROOM = 80;
 /** The path is drawn on the design's phone width and no wider than a large phone, so it stays a path on a tablet. */
 const MAX_PATH = 448;
 
 export default function LearnScreen() {
   const router = useRouter();
   const t = useT();
-  const insets = useSafeAreaInsets();
-  const { width: screen, height } = useWindowDimensions();
-  const { streak, level, lessonIds, scores } = useProgress();
+  const { width: screen } = useWindowDimensions();
+  const { streak, level, lessonIds, scores, name } = useProgress();
   const profile = useAcademicProfile();
   const language = useSettingsStore((s) => s.language);
+  const online = useOnline();
   // Lessons approved after this app was built: the list is refreshed when Learn opens (at most every 30 minutes), and
   // `version` redraws the path when it changes.
   useDownloadsStore((s) => s.version);
   const downloadIndex = useDownloadsStore((s) => s.index);
   const downloadSeen = useDownloadsStore((s) => s.seen);
   const downloadSaved = useDownloadsStore((s) => s.saved);
+  const lastError = useDownloadsStore((s) => s.lastError);
   const markSeen = useDownloadsStore((s) => s.markSeen);
-  useFocusEffect(
-    useCallback(() => {
-      void syncLessons({ path: profile.path, lang: language === 'fr' ? 'fr' : 'en', subjects: profile.subjects, specialty: resolveSpecialtyId(profile.path, profile.specialization) });
-    }, [profile.path, profile.subjects, profile.specialization, language]),
+  // The course the student picked (redraws when it changes), and their weekly goal.
+  useLearnStore((s) => s.courseByPath[profile.path]);
+  const chooseCourse = useLearnStore((s) => s.chooseCourse);
+  const weeklyGoal = useLearnStore((s) => s.weeklyGoal);
+  const setWeeklyGoal = useLearnStore((s) => s.setWeeklyGoal);
+  const daily = useUserStore((s) => s.daily);
+  const lastActive = useUserStore((s) => s.lastActive);
+  const mistakeItems = useMistakesStore((s) => s.items);
+  const revision = useRevisionSummary();
+  const specialty = resolveSpecialtyId(profile.path, profile.specialization);
+  const sync = useCallback(
+    (force?: boolean) => void syncLessons({ path: profile.path, lang: language === 'fr' ? 'fr' : 'en', subjects: profile.subjects, specialty, force }),
+    [profile.path, profile.subjects, specialty, language],
   );
+  useFocusEffect(useCallback(() => sync(), [sync]));
+  const courses = studentCourses(profile.path, profile.subjects, profile.specialization);
   const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
   // A unit chosen in Search arrives as a parameter and is shown first.
   const { unit: unitParam } = useLocalSearchParams<{ unit?: string }>();
   const [picked, setPicked] = useState<string | null>(unitParam ?? null);
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [locked, setLocked] = useState<{ prompt: LockedPrompt; about: string } | null>(null);
-
-  // Where the path starts in the scroll content, and whether the current lesson is above, in or below the visible part.
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const scrollY = useRef(0);
-  const [pathTop, setPathTop] = useState(0);
-  const [where, setWhere] = useState<'above' | 'visible' | 'below'>('visible');
 
   if (!course) {
     return (
@@ -173,14 +139,15 @@ export default function LearnScreen() {
       </Screen>
     );
   }
-
-  const unit = picked ?? currentUnitId(course, lessonIds);
+  // A unit picked in another course (or one that went away) falls back to where the student is up to.
+  const unit = picked && (picked === 'all' || course.units.some((u) => u.id === picked)) ? picked : currentUnitId(course, lessonIds);
+  const today = dayKey();
+  const step = nextStep(course, lessonIds, scores, daysAway(lastActive, today));
   const next = currentLesson(course, lessonIds);
   const ref = findLesson(profile.path, next?.id);
-
   const steps = questSteps(course, unit, lessonIds, scores);
   // New in the unit on screen: arrived since the student last looked, and not done yet.
-  const unitLessons = course.units.find((u) => u.id === unit)?.lessons ?? [];
+  const unitLessons = course.units.find((u) => u.id === unit)?.lessons ?? course.units.flatMap((u) => u.lessons);
   const fresh = newLessonIds(
     unitLessons.filter((l) => !lessonIds.includes(l.id)).map((l) => l.id),
     { index: downloadIndex, seen: downloadSeen },
@@ -188,101 +155,103 @@ export default function LearnScreen() {
   const freshSet = new Set(fresh);
   const freshTitles = unitLessons.filter((l) => freshSet.has(l.id)).map((l) => l.title);
   const freshSaved = fresh.every((id) => !!downloadSaved[id]);
+  const needNet = unitLessons.filter((l) => !lessonIds.includes(l.id) && availability(l, { index: downloadIndex }) === 'online').length;
   const width = Math.min(screen, MAX_PATH);
   const tests = steps.filter((s): s is Extract<QuestStep, { kind: 'test' }> => s.kind === 'test');
   // One unit on screen ends in its boss stage; the whole-course path has a test per unit and no single boss.
   const boss = tests.length === 1 ? tests[0] : null;
   const layout = layoutQuest(steps, width, !!boss);
-  const currentY = layout.currentY;
-  const currentOnPath = currentY !== null;
-
-  const place = (y: number | null, top: number) => {
-    if (y === null) return setWhere('visible');
-    const at = top + y;
-    const from = scrollY.current + insets.top + TOP_CHROME;
-    const to = scrollY.current + height - insets.bottom - BOTTOM_CHROME;
-    setWhere(at < from ? 'above' : at > to ? 'below' : 'visible');
-  };
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    scrollY.current = e.nativeEvent.contentOffset.y;
-    place(currentY, pathTop);
-  };
+  const shownUnit = course.units.find((u) => u.id === unit);
+  const testLine = shownUnit && unitComplete(shownUnit, lessonIds) ? (scores[unitScoreKey(shownUnit.id)] ? t('lx.testPassedLine') : t('lx.testOpenLine')) : shownUnit ? t('ln.testLocked') : null;
+  const review = reviewSuggestions(course, lessonIds, scores, {
+    dueCards: revision.due,
+    mistakes: resolveMistakes(profile.path, mistakeItems).filter((m) => m.subject.id === course.subjectId).length,
+  });
+  const weekDone = lessonsThisWeek(daily, profile.path, today, weekStart(today));
 
   const openLesson = (id: string) => router.push({ pathname: '/lesson', params: { id } });
+  const openTest = (unitId: string) => router.push({ pathname: '/quiz', params: { unit: unitId } });
   const upTo = ref ? { id: ref.lesson.id, number: ref.number, title: ref.lesson.title, minutes: ref.lesson.minutes } : null;
-  const onStep = (step: QuestStep) => {
-    if (step.kind === 'done' || step.kind === 'now') {
+  const onStep = (s: QuestStep) => {
+    if (s.kind === 'done' || s.kind === 'now' || s.kind === 'open') {
       haptic.tap();
-      openLesson(step.lessonId);
-    } else if (step.kind === 'test' && step.state !== 'locked') {
+      openLesson(s.lessonId);
+    } else if (s.kind === 'test' && s.state !== 'locked') {
       haptic.tap();
-      router.push({ pathname: '/quiz', params: { unit: step.unitId } });
+      openTest(s.unitId);
     } else {
       // A locked step explains itself and, instead of leaving the student to scroll and find where they are, offers the lesson they are up to.
       haptic.warning();
-      if (step.kind === 'chest') setLocked({ prompt: { ...lockedPrompt(t('lx.chestBody', { xp: step.xp, n: step.number }), upTo), title: t('lx.chestTitle') }, about: t('lx.chest') });
-      else if (step.kind === 'locked') setLocked({ prompt: lockedPrompt(step.message, upTo), about: step.title });
-      else if (step.kind === 'test') setLocked({ prompt: lockedPrompt(step.message, upTo), about: t('lx.unitTest') });
+      if (s.kind === 'chest') setLocked({ prompt: { ...lockedPrompt(t('lx.chestBody', { xp: s.xp, n: s.number }), upTo), title: t('lx.chestTitle') }, about: t('lx.chest') });
+      else if (s.kind === 'locked') setLocked({ prompt: lockedPrompt(s.message, upTo), about: s.title });
+      else if (s.kind === 'test') setLocked({ prompt: lockedPrompt(s.message, upTo), about: t('lx.unitTest') });
     }
   };
-
   const pickUnit = (id: string) => {
     haptic.select();
     setUnitsOpen(false);
     setPicked(id);
-    setWhere('visible');
-    scrollY.current = 0;
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
-
-  // The one way to the lesson the student is up to: back from another unit, into view when scrolled away, and into the lesson when it is already in view.
-  const jump = () => {
-    haptic.tap();
-    if (!ref) return;
-    if (!currentOnPath) {
-      setPicked(null);
-      setWhere('visible');
-      scrollY.current = 0;
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
-    } else if (where !== 'visible' && currentY !== null) {
-      scrollRef.current?.scrollTo({ y: Math.max(0, pathTop + currentY - height / 2 + 80), animated: true });
-    } else {
-      openLesson(ref.lesson.id);
-    }
+  const pickCourse = (id: string) => {
+    if (id === course.id) return;
+    haptic.select();
+    chooseCourse(profile.path, id);
+    setPicked(null);
   };
-  // In view, the button opens the lesson, so it shows "play" rather than an arrow pointing at nothing.
-  const jumpIcon = !currentOnPath ? 'my_location' : where === 'below' ? 'keyboard_double_arrow_down' : where === 'above' ? 'keyboard_double_arrow_up' : 'play_arrow';
+  const openReview = (item: ReviewItem) => {
+    haptic.tap();
+    if (item.kind === 'cards') router.push('/revise');
+    else if (item.kind === 'mistakes') router.push({ pathname: '/quiz', params: { mode: 'mistakes', subject: course.subjectId } });
+    else router.push({ pathname: '/quiz', params: { lesson: item.lessonId } });
+  };
+  const nextLesson = step.kind === 'lesson' || step.kind === 'catchup' ? step.lesson : null;
 
   return (
-    <Screen
-      scrollRef={scrollRef}
-      onScroll={onScroll}
-      // Room under the path for the floating jump button (56 tall, its 5 pt edge and 8 pt gaps), so the boss card at the
-      // bottom can scroll clear of it instead of hiding behind it.
-      bottomPad={ref ? JUMP_ROOM : 0}
-      overlay={
-        ref ? (
-          <View pointerEvents="box-none" style={{ alignItems: 'flex-end', paddingRight: 16 }}>
-            <Fab icon={jumpIcon} label={t('lx.jump', { n: ref.number })} accessibilityLabel={`${t('lx.jump', { n: ref.number })}, ${ref.lesson.title}`} onPress={jump} style={{ marginBottom: 8 }} />
-          </View>
-        ) : undefined
-      }
-    >
+    <Screen scrollRef={scrollRef}>
       <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 14 }}>
         <LearnHeader course={course} unit={unit} onOpenUnits={() => setUnitsOpen(true)} />
+        <CourseChips courses={courses} active={course.id} onPick={pickCourse} />
+        <LessonsStatus online={online} lastError={lastError} needNet={needNet} onRetry={() => sync(true)} />
+        <UpNextCard
+          step={step}
+          subject={course.subject}
+          name={name}
+          where={nextLesson ? availability(nextLesson, { index: downloadIndex }) : null}
+          shownUnit={unit}
+          carryOn={step.kind === 'test' && next ? { id: next.id, title: next.title } : null}
+          onStart={(id) => {
+            haptic.tap();
+            openLesson(id);
+          }}
+          onTest={(id) => {
+            haptic.tap();
+            openTest(id);
+          }}
+          onShowUnit={pickUnit}
+        />
         <NewLessonsCard titles={freshTitles} saved={freshSaved} onClose={() => markSeen(fresh)} />
-        <UnitProgress course={course} unit={unit} lessonIds={lessonIds} scores={scores} current={currentOnPath && ref ? ref.number : null} />
+        <LearnProgress course={course} unit={unit} doneIds={lessonIds} testLine={testLine} />
+        <WeeklyGoalCard
+          goal={weeklyGoal}
+          done={weekDone}
+          onPick={(n) => {
+            haptic.select();
+            setWeeklyGoal(n);
+          }}
+          onReminders={() => router.push('/settings/alerts')}
+        />
+        <T k="h3" accessibilityRole="header" style={{ marginTop: 4 }}>
+          {shownUnit ? t('ln.pathTitle', { n: course.units.indexOf(shownUnit) + 1 }) : t('ln.pathAll')}
+        </T>
       </View>
 
-      <View
-        style={{ marginTop: 14 }}
-        onLayout={(e) => {
-          const top = Math.round(e.nativeEvent.layout.y);
-          setPathTop(top);
-          place(currentY, top);
-        }}
-      >
+      <View style={{ marginTop: 4 }}>
         <QuestPath layout={layout} width={width} onStep={onStep} boss={boss} newIds={freshSet} />
+      </View>
+
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 }}>
+        <ReviewCard items={review} onOpen={openReview} />
       </View>
 
       <UnitPickerSheet visible={unitsOpen} subject={course.subject} rows={unitRows(course, lessonIds)} selected={unit} onPick={pickUnit} onClose={() => setUnitsOpen(false)} />

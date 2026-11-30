@@ -23,6 +23,8 @@ import { lessonFiles, type LessonFiles } from './files';
  */
 
 const SYNC_EVERY_MS = 30 * 60 * 1000;
+/** After a failed check, the next one waits this long (opening Learn again does not hammer a server that is down). */
+const RETRY_AFTER_MS = 2 * 60 * 1000;
 
 interface Saved {
   version: number;
@@ -41,6 +43,10 @@ interface DownloadsState {
   /** Lessons the student has already been told about (the "new lessons" card closed, or the lesson opened). */
   seen: string[];
   syncedAt: number;
+  /** Why the last check for new lessons failed ('offline': no connection; 'server': it answered wrongly), or null. */
+  lastError: 'offline' | 'server' | null;
+  /** When the list was last asked for, successful or not (not kept between launches). */
+  triedAt: number;
   autoSave: boolean;
   wifiOnly: boolean;
   /** Units being saved right now, 0 to 1 (not kept between launches). */
@@ -63,6 +69,8 @@ export const useDownloadsStore = create<DownloadsState>()(
       saved: {},
       seen: [],
       syncedAt: 0,
+      lastError: null,
+      triedAt: 0,
       autoSave: true,
       wifiOnly: true,
       saving: {},
@@ -74,7 +82,7 @@ export const useDownloadsStore = create<DownloadsState>()(
     {
       name: 'boshplus-downloaded-lessons',
       storage: createJSONStorage(() => appStorage),
-      partialize: ({ saving: _saving, version: _version, setAutoSave: _a, setWifiOnly: _w, markSeen: _m, ...kept }) => kept,
+      partialize: ({ saving: _saving, version: _version, triedAt: _t, setAutoSave: _a, setWifiOnly: _w, markSeen: _m, ...kept }) => kept,
       onRehydrateStorage: () => () => loadSavedLessons(),
     },
   ),
@@ -199,13 +207,29 @@ export function removeSubject(subjectId: string): void {
  * saving on and the right connection) saves the new lessons of the student's subjects. Quiet on failure: the phone keeps
  * what it had.
  */
-export async function syncLessons(opts: { path: AcademicPath; lang: 'en' | 'fr'; subjects: readonly string[]; specialty?: string; force?: boolean; fetchImpl?: typeof fetch }): Promise<void> {
+let running: Promise<void> | null = null;
+
+export function syncLessons(opts: { path: AcademicPath; lang: 'en' | 'fr'; subjects: readonly string[]; specialty?: string; force?: boolean; fetchImpl?: typeof fetch }): Promise<void> {
+  // One check at a time: Learn, Home and a pull to refresh asking together share it.
+  if (running) return running;
+  running = runSync(opts).finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function runSync(opts: { path: AcademicPath; lang: 'en' | 'fr'; subjects: readonly string[]; specialty?: string; force?: boolean; fetchImpl?: typeof fetch }): Promise<void> {
   const s = useDownloadsStore.getState();
-  if (!opts.force && s.path === opts.path && s.lang === opts.lang && s.specialty === (opts.specialty ?? null) && Date.now() - s.syncedAt < SYNC_EVERY_MS) return;
+  const same = s.path === opts.path && s.lang === opts.lang && s.specialty === (opts.specialty ?? null);
+  if (!opts.force && same && Date.now() - s.syncedAt < SYNC_EVERY_MS) return;
+  if (!opts.force && same && s.lastError && Date.now() - s.triedAt < RETRY_AFTER_MS) return;
+  useDownloadsStore.setState({ triedAt: Date.now() });
   let fresh: { lessons: PublishedLesson[]; courses: PublishedCourse[] };
   try {
     fresh = await fetchLessonIndex(opts.path, opts.lang, opts.fetchImpl, opts.specialty);
-  } catch {
+  } catch (error) {
+    // The phone keeps what it had; Learn says so only when it matters (see `lastError`).
+    useDownloadsStore.setState({ lastError: error instanceof LessonsError && error.code === 'server' ? 'server' : 'offline' });
     return;
   }
   // Withdrawn lessons (and those of another level) lose their saved text.
@@ -217,7 +241,7 @@ export async function syncLessons(opts: { path: AcademicPath; lang: 'en' | 'fr';
     bodies.delete(id);
     delete saved[id];
   }
-  useDownloadsStore.setState({ path: opts.path, lang: opts.lang, specialty: opts.specialty ?? null, index: fresh.lessons, courses: fresh.courses, saved, syncedAt: Date.now() });
+  useDownloadsStore.setState({ path: opts.path, lang: opts.lang, specialty: opts.specialty ?? null, index: fresh.lessons, courses: fresh.courses, saved, syncedAt: Date.now(), lastError: null });
   publishToCourses();
 
   const after = useDownloadsStore.getState();
@@ -237,6 +261,17 @@ export function unitDownloads(unitId: string, state: Pick<DownloadsState, 'index
   if (lessons.length === 0) return null;
   const savedCount = lessons.filter((l) => state.saved[l.id]?.version === l.version).length;
   return { ids: lessons.map((l) => l.id), total: lessons.length, saved: savedCount, bytes: lessons.reduce((n, l) => n + l.bytes + l.pictures * 120_000, 0) };
+}
+
+/**
+ * Whether a lesson can be read with no connection: 'app' (came with the app), 'saved' (downloaded and saved on the phone, at
+ * its current version or an older one), or 'online' (its text is not on the phone yet: one connection is needed).
+ */
+export type Availability = 'app' | 'saved' | 'online';
+
+export function availability(lesson: Pick<Lesson, 'id' | 'remote'>, state: Pick<DownloadsState, 'index'> = useDownloadsStore.getState()): Availability {
+  if (lesson.remote) return 'online';
+  return state.index.some((l) => l.id === lesson.id) ? 'saved' : 'app';
 }
 
 /** Lessons that arrived since the student last looked, among `ids`. */

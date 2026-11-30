@@ -35,6 +35,7 @@ import { useScanStore } from '@/store/scan';
 import { MAX_FROZEN_DAYS } from '@/lib/streak-freeze';
 import { mergeMilestoneRecords } from '@/lib/streak-milestones';
 import { useUserStore } from '@/store/user';
+import { useLearnStore } from '@/learn/store';
 
 import type { Adapter, Doc } from './engine';
 import { canonical, mergeChats, mergeFields, mergeMistakes, mergeProgress, mergeRevision, mergeStudyLog, same } from './merge';
@@ -351,6 +352,8 @@ export function wipeLocalAccountData(): void {
   useChallengeStore.getState().reset();
   // The time they studied (heat map, calendar, notes) belongs to them too.
   useStudyLog.getState().reset();
+  // Their Learn choices: which course they study and their weekly lesson goal.
+  useLearnStore.getState().reset();
   // What they practised by topic is theirs too (kept on this phone only).
   useTopicPractice.getState().reset();
   // And the minutes they focused in study rooms.

@@ -1,0 +1,145 @@
+import { afterEach, describe, expect, it } from '@jest/globals';
+
+import { currentLesson, getActiveCourse, getCourses, lessonStates, setPreferredCourse, studentCourses, type Course, type Lesson } from '@/content';
+import type { QuizQuestion } from '@/data/quiz';
+import { AWAY_DAYS, daysAway, lessonsThisWeek, nextStep, questSteps, reviewSuggestions, unitRows } from '@/data/learn';
+import { mergeProgress } from '@/sync/merge';
+
+const q = (i: number): QuizQuestion => ({ prompt: `Q${i}?`, options: ['a', 'b', 'c', 'd'], correct: 0, xp: 5 }) as QuizQuestion;
+const lesson = (id: string): Lesson => ({ id, title: `Lesson ${id}`, minutes: 6, xp: 40, blocks: [], questions: [0, 1, 2, 3, 4, 5].map(q) });
+const course = (units: string[][]): Course =>
+  ({
+    id: 'c',
+    academicPath: 'GCE_AL',
+    subjectId: 'al-math',
+    subject: 'Maths',
+    level: 'GCE Advanced Level',
+    levelTag: 'A',
+    icon: 'calculate',
+    theme: { accent: '#000', edge: '#000', light: '#fff', ink: '#000' },
+    units: units.map((ids, i) => ({ id: `u${i + 1}`, title: `Unit ${i + 1}`, short: `U${i + 1}`, blurb: '', lessons: ids.map(lesson) })),
+  }) as unknown as Course;
+
+describe('a lesson added behind the student', () => {
+  // Unit 1 was finished and unit 2 begun; then a lesson ("1c") was approved for unit 1.
+  const c = course([
+    ['1a', '1b', '1c'],
+    ['2a', '2b'],
+  ]);
+  const done = ['1a', '1b', '2a'];
+
+  it('is open to read, and never locks the lesson the student is on', () => {
+    expect(lessonStates(c, done)).toEqual({ '1a': 'done', '1b': 'done', '1c': 'open', '2a': 'done', '2b': 'current' });
+    expect(currentLesson(c, done)?.id).toBe('2b');
+    expect(questSteps(c, 'u1', done, {}).find((s) => s.kind === 'open')).toMatchObject({ lessonId: '1c' });
+    expect(unitRows(c, done).map((r) => r.state)).toEqual(['open', 'current']);
+  });
+
+  it('is suggested as a catch-up once everything else is done', () => {
+    expect(nextStep(c, ['1a', '1b', '2a', '2b'], { 'unit:u2': { correct: 3, total: 4 } }, 0)).toMatchObject({ kind: 'catchup', lesson: { id: '1c' }, unitNumber: 1 });
+  });
+
+  it('becomes the current lesson again for a student who never got past it', () => {
+    expect(lessonStates(c, ['1a'])).toMatchObject({ '1b': 'current', '1c': 'locked', '2a': 'locked' });
+  });
+});
+
+describe('what Learn suggests next', () => {
+  const c = course([
+    ['1a', '1b'],
+    ['2a', '2b'],
+  ]);
+
+  it('starts a new student on the first lesson', () => {
+    expect(nextStep(c, [], {}, null)).toMatchObject({ kind: 'lesson', why: 'start', lesson: { id: '1a' }, unitNumber: 1, numberInUnit: 1 });
+  });
+
+  it('carries on in the unit, and welcomes back a student who has been away a few days', () => {
+    expect(nextStep(c, ['1a'], {}, 1)).toMatchObject({ kind: 'lesson', why: 'continue', lesson: { id: '1b' } });
+    expect(nextStep(c, ['1a'], {}, AWAY_DAYS)).toMatchObject({ kind: 'lesson', why: 'welcome-back' });
+  });
+
+  it('offers the unit test right after a unit is finished, and stops pressing it once the next unit is begun', () => {
+    expect(nextStep(c, ['1a', '1b'], {}, 0)).toMatchObject({ kind: 'test', unit: { id: 'u1' }, unitNumber: 1, questions: 6 });
+    expect(nextStep(c, ['1a', '1b'], { 'unit:u1': { correct: 4, total: 6 } }, 0)).toMatchObject({ kind: 'lesson', why: 'new-unit', lesson: { id: '2a' } });
+    expect(nextStep(c, ['1a', '1b', '2a'], {}, 0)).toMatchObject({ kind: 'lesson', why: 'continue', lesson: { id: '2b' } });
+  });
+
+  it('says the course is finished when it is', () => {
+    expect(nextStep(c, ['1a', '1b', '2a', '2b'], { 'unit:u2': { correct: 6, total: 6 } }, 0)).toEqual({ kind: 'done' });
+  });
+});
+
+describe('optional review', () => {
+  const c = course([['1a', '1b', '1c']]);
+
+  it('offers due cards, then mistakes, then the finished lesson whose quiz went worst (under 70% only)', () => {
+    const scores = { 'lesson:1a': { correct: 5, total: 6 }, 'lesson:1b': { correct: 2, total: 6 }, 'lesson:1c': { correct: 1, total: 6 } };
+    expect(reviewSuggestions(c, ['1a', '1b'], scores, { dueCards: 4, mistakes: 2 })).toEqual([
+      { kind: 'cards', count: 4 },
+      { kind: 'mistakes', count: 2 },
+      // 1c went worse but is not finished, so it is not offered.
+      { kind: 'retry', lessonId: '1b', title: 'Lesson 1b', correct: 2, total: 6 },
+    ]);
+  });
+
+  it('offers nothing when there is nothing worth reviewing', () => {
+    expect(reviewSuggestions(c, ['1a'], { 'lesson:1a': { correct: 6, total: 6 } }, { dueCards: 0, mistakes: 0 })).toEqual([]);
+  });
+});
+
+describe('the weekly goal and time away', () => {
+  it('counts this path’s lessons from Monday to today only', () => {
+    const daily = {
+      '2026-11-29': { lessons: 2, paths: { GCE_AL: { lessons: 2 } } },
+      '2026-11-30': { lessons: 3, paths: { GCE_AL: { lessons: 1 }, GCE_OL: { lessons: 2 } } },
+      '2026-12-01': { lessons: 1, paths: { GCE_AL: { lessons: 1 } } },
+    };
+    expect(lessonsThisWeek(daily, 'GCE_AL', '2026-12-01', '2026-11-30')).toBe(2);
+  });
+
+  it('knows how many days the student has been away, and nothing for a new student', () => {
+    expect(daysAway('2026-11-25', '2026-11-30')).toBe(5);
+    expect(daysAway(null, '2026-11-30')).toBeNull();
+    expect(daysAway('not a day', '2026-11-30')).toBeNull();
+  });
+});
+
+describe('which course Learn shows', () => {
+  afterEach(() => {
+    setPreferredCourse('GCE_AL', null);
+  });
+  const al = getCourses('GCE_AL');
+  const math = al.find((c) => c.subjectId === 'al-math')!;
+  const cs = al.find((c) => c.subjectId === 'al-cs')!;
+
+  it('offers the student’s own courses in the order they chose their subjects', () => {
+    expect(studentCourses('GCE_AL', ['al-cs', 'al-math']).map((c) => c.id).slice(0, 2)).toEqual([cs.id, math.id]);
+    expect(getActiveCourse('GCE_AL', ['al-cs', 'al-math'])?.id).toBe(cs.id);
+  });
+
+  it('keeps the course the student picked, but only while it is one of theirs', () => {
+    setPreferredCourse('GCE_AL', math.id);
+    expect(getActiveCourse('GCE_AL', ['al-cs', 'al-math'])?.id).toBe(math.id);
+    expect(getActiveCourse('GCE_AL', ['al-cs'])?.id).toBe(cs.id);
+  });
+
+  it('never shows a course from another path, even when one was picked', () => {
+    const ol = getCourses('GCE_OL')[0];
+    setPreferredCourse('GCE_AL', ol.id);
+    expect(getActiveCourse('GCE_AL', ['al-math'])?.academicPath).toBe('GCE_AL');
+    expect(studentCourses('GCE_AL', ['ol-math']).every((c) => c.academicPath === 'GCE_AL')).toBe(true);
+  });
+});
+
+describe('progress from two phones', () => {
+  it('never loses a finished lesson, a best score or XP when the two are merged', () => {
+    const a = { lessonsDone: ['1a', '1b'], scores: { 'lesson:1a': { correct: 5, total: 6 } }, totalXp: 120, xpLedger: { phoneA: 120 } };
+    const b = { lessonsDone: ['1a', '2a'], scores: { 'lesson:1a': { correct: 2, total: 6 }, 'unit:u1': { correct: 4, total: 6 } }, totalXp: 80, xpLedger: { phoneB: 80 } };
+    const merged = mergeProgress(a, b) as { lessonsDone: string[]; scores: Record<string, { correct: number }>; totalXp: number };
+    expect(merged.lessonsDone).toEqual(['1a', '1b', '2a']);
+    expect(merged.scores['lesson:1a'].correct).toBe(5);
+    expect(merged.scores['unit:u1'].correct).toBe(4);
+    expect(merged.totalXp).toBe(200);
+  });
+});

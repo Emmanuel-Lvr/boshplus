@@ -88,6 +88,9 @@ function lookOf(step: QuestStep): Look {
       return { bg: K.gold, lip: K.goldEdge, ink: K.ink, icon: 'redeem', iconSize: 32, fill: true, depth: 6 };
     case 'locked':
       return { ...shut, icon: 'lock' };
+    case 'open':
+      // Readable now, but not where the student is up to: a soft blue ring, not the bright "now" stop.
+      return { bg: p.tint, lip: K.blueEdge, ink: p.primary, icon: 'menu_book', iconSize: 28, fill: false, depth: 6 };
     case 'test':
       if (step.state === 'passed') return done;
       if (step.state === 'open') return { bg: K.blue, lip: K.blueEdge, ink: '#ffffff', icon: 'quiz', iconSize: 32, fill: true, depth: 6 };
@@ -226,8 +229,15 @@ export function QuestPath({ layout, width, onStep, boss, newIds }: QuestPathProp
           case 'locked':
             return (
               <View key={step.lessonId} style={{ position: 'absolute', left: 0, top: 0 }}>
-                <Stop stop={stop} label={t('lx.a11yLocked', { title: step.title })} onPress={press} />
-                <Label stop={stop} width={width} title={step.title} note={t('lx.locked')} noteColor={p.mute} muted fresh={newIds?.has(step.lessonId) ? t('lx.new') : undefined} />
+                <Stop stop={stop} label={`${t('lx.a11yLocked', { title: step.title })} ${t('lx.lockedAfter', { n: step.number - 1 })}`} onPress={press} />
+                <Label stop={stop} width={width} title={step.title} note={step.number > 1 ? t('lx.lockedAfter', { n: step.number - 1 }) : t('lx.locked')} noteColor={p.mute} muted fresh={newIds?.has(step.lessonId) ? t('lx.new') : undefined} />
+              </View>
+            );
+          case 'open':
+            return (
+              <View key={step.lessonId} style={{ position: 'absolute', left: 0, top: 0 }}>
+                <Stop stop={stop} label={t('lx.a11yOpen', { n: step.number, title: step.title, min: step.minutes })} onPress={press} />
+                <Label stop={stop} width={width} title={step.title} note={t('lx.openNote', { min: step.minutes })} noteColor={p.primary} fresh={newIds?.has(step.lessonId) ? t('lx.new') : undefined} />
               </View>
             );
           case 'test': {

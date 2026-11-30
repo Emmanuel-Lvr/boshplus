@@ -85,10 +85,14 @@ describe('Learn', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });
   });
 
-  it('shows what the unit has paid so far and the chest after the current lesson', () => {
+  it('shows the unit and the whole course apart, says when the unit test opens, and keeps the chest after the current lesson', () => {
     const text = textOf(render().root);
-    expect(text).toContain(`${unit2.lessons[0].xp} XP earned`);
-    expect(text).toContain(`Finish Lesson ${number} to open the reward chest.`);
+    expect(text).toContain('This unit');
+    expect(text).toContain(`1 of ${unit2.lessons.length} lessons`);
+    expect(text).toContain('Whole course');
+    expect(text).toContain(`${unit1.lessons.length + 1} of ${lessons.length} lessons`);
+    expect(text).toContain('The unit test opens when every lesson here is done.');
+    expect(text).not.toContain('to open the reward chest');
     expect(text).toContain(`Opens after Lesson ${number}`);
     expect(text).toContain('Boss stage');
     expect(text).toContain(`Opens when all ${unit2.lessons.length} lessons are done.`);
@@ -109,8 +113,8 @@ describe('Learn', () => {
     expect(text).toContain("You’re here");
     press(r, label(`Unit 1, ${unit1.title}`));
     expect(textOf(r.root)).toContain(`Unit 1 of ${course.units.length}`);
-    // Away from the current lesson, a pill brings the student back to it.
-    press(r, label(`Jump to Lesson ${number}`));
+    // Away from the current lesson, the Up next card brings the student back to its unit.
+    press(r, label('Show unit 2'));
     expect(textOf(r.root)).toContain(`Unit 2 of ${course.units.length}`);
   });
 
@@ -119,7 +123,7 @@ describe('Learn', () => {
     press(r, label(`${unit2.lessons[2].title}, locked`));
     const text = textOf(r.root);
     expect(text).toContain('Not unlocked yet');
-    expect(text).toContain(`Finish "${current.title}" first to unlock this lesson.`);
+    expect(text).toContain(`Lessons open one at a time. Finish "${current.title}" first to unlock this one.`);
     expect(text).toContain(`1 of ${unit2.lessons.length} done`);
     press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes(`Go to Lesson ${number}`));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });

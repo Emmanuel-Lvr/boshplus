@@ -111,14 +111,35 @@ const allCourses = (): Course[] => (merged ??= withDownloaded(ALL_COURSES));
 export const getCourses = (path: AcademicPath): Course[] => getContentForAcademicPath(allCourses(), path);
 
 /**
- * The course Learn, Home and Profile show: the first course of the student's subjects, or of the
- * path when none of their subjects has a course yet. Undefined when the path has no courses at all.
+ * The courses a student can study on Learn, in the order they are offered: their HND/BTS programme first (it is their whole
+ * programme), then the courses of their own subjects in the order they chose them. When none of their subjects has a course
+ * yet, the first course of their own path stands in, as it always has. Never a course of another path, and never another
+ * programme's course.
  */
-export function getActiveCourse(path: AcademicPath, subjectIds: readonly string[] = [], specialization?: string): Course | undefined {
-  // An HND/BTS programme's course belongs to its own students only; for them it comes first (it is their whole programme).
+export function studentCourses(path: AcademicPath, subjectIds: readonly string[] = [], specialization?: string): Course[] {
   const specialty = specialization ? resolveSpecialtyId(path, specialization) : undefined;
   const courses = getCourses(path).filter((c) => !c.specialty || c.specialty === specialty);
-  return courses.find((c) => !!c.specialty) ?? courses.find((c) => subjectIds.includes(c.subjectId)) ?? courses[0];
+  const programme = courses.filter((c) => !!c.specialty);
+  const own = subjectIds.flatMap((id) => courses.filter((c) => !c.specialty && c.subjectId === id));
+  const list = [...new Map([...programme, ...own].map((c) => [c.id, c])).values()];
+  return list.length ? list : courses.slice(0, 1);
+}
+
+/** The course the student chose on Learn, per path (src/learn/store.ts sets it; the server never does). */
+let preferred: Partial<Record<AcademicPath, string>> = {};
+
+export function setPreferredCourse(path: AcademicPath, courseId: string | null): void {
+  const { [path]: _old, ...rest } = preferred;
+  preferred = courseId ? { ...rest, [path]: courseId } : rest;
+}
+
+/**
+ * The course Learn, Home and Profile show: the one the student picked on Learn when it is still one of theirs, otherwise
+ * the first of `studentCourses`. Undefined when the path has no courses at all.
+ */
+export function getActiveCourse(path: AcademicPath, subjectIds: readonly string[] = [], specialization?: string): Course | undefined {
+  const courses = studentCourses(path, subjectIds, specialization);
+  return courses.find((c) => c.id === preferred[path]) ?? courses[0];
 }
 
 export interface LessonRef {
@@ -161,25 +182,45 @@ export function lessonIdsForPath(path: AcademicPath, doneIds: readonly string[])
   return doneIds.filter((id) => own.has(id));
 }
 
-export type LessonState = 'done' | 'current' | 'locked';
+/**
+ * done, current (the lesson the student is up to), open (unfinished but behind them: a lesson added to a unit they had already
+ * passed, so it can be read any time without holding them back), or locked (ahead of them).
+ */
+export type LessonState = 'done' | 'current' | 'open' | 'locked';
 
-/** Lessons unlock in order: everything before the first unfinished lesson is done, that lesson is current, the rest are locked. */
-export function lessonStates(course: Course, doneIds: string[]): Record<string, LessonState> {
+/**
+ * Where the student is up to: the first unfinished lesson after the furthest lesson they finished (or the very first
+ * lesson). A lesson approved later for an earlier unit never pulls them back or locks what they were doing: it is "open".
+ * When everything after their furthest lesson is done, the first unfinished lesson anywhere is current.
+ */
+function frontier(lessons: Lesson[], done: ReadonlySet<string>): number {
+  let last = -1;
+  lessons.forEach((l, i) => {
+    if (done.has(l.id)) last = i;
+  });
+  const ahead = lessons.findIndex((l, i) => i > last && !done.has(l.id));
+  return ahead >= 0 ? ahead : lessons.findIndex((l) => !done.has(l.id));
+}
+
+export function lessonStates(course: Course, doneIds: readonly string[]): Record<string, LessonState> {
+  const lessons = courseLessons(course);
+  const done = new Set(doneIds);
+  const at = frontier(lessons, done);
   const states: Record<string, LessonState> = {};
-  let foundCurrent = false;
-  for (const lesson of courseLessons(course)) {
-    if (doneIds.includes(lesson.id)) states[lesson.id] = 'done';
-    else if (!foundCurrent) {
-      states[lesson.id] = 'current';
-      foundCurrent = true;
-    } else states[lesson.id] = 'locked';
-  }
+  lessons.forEach((l, i) => {
+    states[l.id] = done.has(l.id) ? 'done' : i === at ? 'current' : at >= 0 && i < at ? 'open' : 'locked';
+  });
   return states;
 }
 
-export const currentLesson = (course: Course, doneIds: string[]): Lesson | undefined => courseLessons(course).find((l) => !doneIds.includes(l.id));
+/** The lesson the student is up to (see `lessonStates`), or undefined when the course is finished. */
+export function currentLesson(course: Course, doneIds: readonly string[]): Lesson | undefined {
+  const lessons = courseLessons(course);
+  const at = frontier(lessons, new Set(doneIds));
+  return at >= 0 ? lessons[at] : undefined;
+}
 
-export const unitComplete = (unit: Unit, doneIds: string[]) => unit.lessons.every((l) => doneIds.includes(l.id));
+export const unitComplete = (unit: Unit, doneIds: readonly string[]) => unit.lessons.length > 0 && unit.lessons.every((l) => doneIds.includes(l.id));
 
 /** The harder questions from each lesson, for the end-of-unit test. */
 export function unitTestQuestions(unit: Unit): QuizQuestion[] {
@@ -222,7 +263,7 @@ export function courseStats(course: Course, doneIds: string[], scores: Record<st
   return {
     total: lessons.length,
     done: done.length,
-    percent: Math.round((done.length / lessons.length) * 100),
+    percent: lessons.length ? Math.round((done.length / lessons.length) * 100) : 0,
     xp: done.reduce((sum, l) => sum + l.xp, 0),
     avg: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null,
   };
