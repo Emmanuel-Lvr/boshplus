@@ -39,16 +39,38 @@ for (const f of readdirSync(join(ROOT, 'src/content')).filter((x) => x.endsWith(
   for (const m of text.matchAll(/: Course = \{\s*id: '([a-z0-9-]+)',\s*academicPath: '[A-Z_]+',\s*subjectId: '([a-z0-9-]+)'/g)) courseOf.set(m[2], m[1]);
 }
 
-const res = await fetch(`${URL_}/rest/v1/rpc/kb_lessons_list`, {
-  method: 'POST',
-  headers: { apikey: KEY, ...(KEY.startsWith('eyJ') ? { authorization: `Bearer ${KEY}` } : {}), 'content-type': 'application/json' },
-  body: JSON.stringify({ p_status: 'approved', p_limit: 200 }),
-});
-if (!res.ok) {
-  console.error(`kb_lessons_list failed: ${res.status}`);
-  process.exit(1);
+const call = (fn, args) =>
+  fetch(`${URL_}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: KEY, ...(KEY.startsWith('eyJ') ? { authorization: `Bearer ${KEY}` } : {}), 'content-type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+
+// Every approved lesson, a page at a time (kb_lessons_page, migration 0029), so none is cut off after 200. Before 0029 has
+// been run, the older kb_lessons_list answers with its newest 200, and the export says so.
+const approved = [];
+let before = null;
+for (let page = 0; page < 50; page++) {
+  const res = await call('kb_lessons_page', { p_status: 'approved', p_before_id: before, p_limit: 200 });
+  if (!res.ok && page === 0 && res.status < 500) {
+    console.warn('kb_lessons_page is missing (run migration 0029): exporting only the newest 200 approved lessons.');
+    const old = await call('kb_lessons_list', { p_status: 'approved', p_limit: 200 });
+    if (!old.ok) {
+      console.error(`kb_lessons_list failed: ${old.status}`);
+      process.exit(1);
+    }
+    approved.push(...(await old.json()));
+    break;
+  }
+  if (!res.ok) {
+    console.error(`kb_lessons_page failed: ${res.status}`);
+    process.exit(1);
+  }
+  const rows = await res.json();
+  approved.push(...rows);
+  if (rows.length < 200) break;
+  before = Math.min(...rows.map((r) => r.id));
 }
-const approved = await res.json();
 const newest = new Map();
 for (const l of approved) {
   const key = `${l.subjectId}:${l.lang}:${l.topic.toLowerCase()}`;

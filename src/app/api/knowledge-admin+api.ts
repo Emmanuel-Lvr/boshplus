@@ -7,6 +7,8 @@ import { DocumentError, saveOwnerDocument, type Permission } from '@/server/know
 import { generateLesson, LessonEngineError } from '@/server/lessons/engine';
 import { planSubject, PlanError } from '@/server/lessons/plan';
 import { isAdmin } from '@/server/moderation';
+import { lessonRows } from '@/server/lessons/rows';
+import type { LessonRow } from '@/server/lessons/publish';
 import { dbConfigFromEnv, rpc } from '@/server/supabase';
 import { hasKey, pickProvider } from '@/server/tutor-providers';
 
@@ -64,10 +66,11 @@ export async function GET(request: Request) {
     const [stats, drafts, approved] = await Promise.all([
       rpc('kb_stats', {}),
       rpc('kb_lessons_list', { p_status: 'draft', p_limit: 50 }),
-      rpc<{ id: number; subjectId: string; topic: string; lang: string; version: number; content?: { title?: string } }[]>('kb_lessons_list', { p_status: 'approved', p_limit: 200 }),
+      // Every live lesson, a page at a time, so the studio can withdraw any of them, not only the newest 200.
+      lessonRows('approved'),
     ]);
     // Live lessons without their text: the studio only lists them (to withdraw one).
-    const live = (Array.isArray(approved) ? approved : []).map((l) => ({ id: l.id, subjectId: l.subjectId, topic: l.topic, lang: l.lang, version: l.version, title: l.content?.title ?? l.topic }));
+    const live = approved.map((l) => ({ id: l.id, subjectId: l.subjectId, topic: l.topic, lang: l.lang, version: l.version, title: (l.content as { title?: string } | undefined)?.title ?? l.topic }));
     return json({ stats, drafts, live });
   } catch {
     return json({ error: 'server', message: 'The knowledge store could not be read. Has migration 0027 been run?' }, 500);
@@ -177,7 +180,8 @@ export async function POST(request: Request) {
     try {
       if (body.status === 'approved') {
         // A lesson with quality errors (missing parts, unsourced or copied text, bad licences) is never approved.
-        const drafts = await rpc<{ id: number; quality: { ok?: boolean } }[]>('kb_lessons_list', { p_status: 'draft', p_limit: 200 });
+        // Any draft can be approved, however many are waiting: all of them are read, a page at a time.
+        const drafts = (await lessonRows('draft')) as (LessonRow & { quality?: { ok?: boolean } })[];
         const lesson = drafts.find((l) => l.id === body.id);
         if (!lesson) return json({ error: 'not_found', message: 'No draft with that id.' }, 404);
         if (lesson.quality?.ok !== true) return json({ error: 'quality', message: 'This lesson failed its quality checks; fix or regenerate it first.' }, 409);

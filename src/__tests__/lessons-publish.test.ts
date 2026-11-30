@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 
 import type { GeneratedLesson } from '@/server/lessons/engine';
 import { publishedId, publishedIndex, publishedLesson, type LessonRow } from '@/server/lessons/publish';
+import { LESSON_PAGE, lessonRows } from '@/server/lessons/rows';
+import { DbError } from '@/server/supabase';
 
 function generated(over: Partial<GeneratedLesson> = {}): GeneratedLesson {
   return {
@@ -85,6 +87,24 @@ describe('/api/lessons', () => {
     delete process.env.SUPABASE_SECRET_KEY;
   });
 
+  it('lists every approved lesson of a level, even past 200, and serves the oldest one too', async () => {
+    // 250 approved lessons of one level, served by the database newest first, 200 a page (as kb_lessons_page does).
+    const many = Array.from({ length: 250 }, (_, i) => row({ id: 1000 - i, topic: `Topic ${i}`, content: { title: `Lesson ${i}`, topic: `Topic ${i}`, order: i } }));
+    rpc.mockImplementation(async (name, args) => {
+      if (name !== 'kb_lessons_page') throw new Error(`unexpected ${name}`);
+      const { p_before_id: before, p_limit: limit } = args as { p_before_id: number | null; p_limit: number };
+      return many.filter((r) => before === null || r.id < before).slice(0, limit);
+    });
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded after jest.doMock
+    const { GET } = require('@/app/api/lessons+api') as typeof import('@/app/api/lessons+api');
+    const list = (await (await GET(new Request('https://app.test/api/lessons?path=GCE_AL&lang=en'))).json()) as { lessons: { title: string }[] };
+    expect(list.lessons).toHaveLength(250);
+    // The oldest lesson (the last of the second page) is there and can be opened.
+    const oldest = many[249];
+    expect((await GET(new Request(`https://app.test/api/lessons?id=${publishedId(oldest)}`))).status).toBe(200);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+
   it('lists a level and serves one lesson, reading the database once', async () => {
     rpc.mockResolvedValue([row()]);
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded after jest.doMock
@@ -98,5 +118,53 @@ describe('/api/lessons', () => {
     expect((await GET(new Request('https://app.test/api/lessons?id=gen-al-bio-nothing'))).status).toBe(404);
     expect((await GET(new Request('https://app.test/api/lessons?id=../../etc'))).status).toBe(400);
     expect((await GET(new Request('https://app.test/api/lessons'))).status).toBe(400);
+  });
+});
+
+describe('reading every lesson, a page at a time', () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => row({ id: 5000 - i, topic: `T${i}` }));
+  const pager = (all: LessonRow[]) =>
+    jest.fn(async (_name: string, args: Record<string, unknown>) => {
+      const before = args.p_before_id as number | null;
+      return all.filter((r) => before === null || r.id < before).slice(0, args.p_limit as number);
+    });
+  const config = { url: 'https://x.supabase.co', key: 'sb_secret_test' };
+
+  it('follows the pages until a short one, with no lesson missed or repeated', async () => {
+    const call = pager(rows(450));
+    const got = await lessonRows('approved', config, call as never);
+    expect(got).toHaveLength(450);
+    expect(new Set(got.map((r) => r.id)).size).toBe(450);
+    expect(call).toHaveBeenCalledTimes(3);
+    expect(call.mock.calls.map((c) => (c[1] as { p_before_id: number | null }).p_before_id)).toEqual([null, 4801, 4601]);
+  });
+
+  it('asks once more after an exactly full page, then stops on the empty one', async () => {
+    const call = pager(rows(LESSON_PAGE));
+    expect(await lessonRows('approved', config, call as never)).toHaveLength(LESSON_PAGE);
+    expect(call).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to the older list when migration 0029 has not been run yet', async () => {
+    const call = jest.fn(async (name: string) => {
+      if (name === 'kb_lessons_page') throw new DbError('rejected', 'missing', 404);
+      return rows(3);
+    });
+    expect(await lessonRows('approved', config, call as never)).toHaveLength(3);
+    expect(call.mock.calls.map((c) => c[0])).toEqual(['kb_lessons_page', 'kb_lessons_list']);
+  });
+
+  it('passes a real database failure on, rather than pretending there are no lessons', async () => {
+    const call = jest.fn(async () => {
+      throw new DbError('unavailable', 'down', 503);
+    });
+    await expect(lessonRows('approved', config, call as never)).rejects.toBeInstanceOf(DbError);
+  });
+
+  it('never loops forever on a page whose ids do not go down', async () => {
+    const stuck = rows(LESSON_PAGE);
+    const call = jest.fn(async () => stuck);
+    expect(await lessonRows('approved', config, call as never)).toHaveLength(LESSON_PAGE * 2);
+    expect(call).toHaveBeenCalledTimes(2);
   });
 });

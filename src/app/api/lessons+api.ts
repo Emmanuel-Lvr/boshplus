@@ -1,7 +1,8 @@
 import { isAcademicPath } from '@/academic/types';
 import { guard } from '@/server/guard';
 import { publishedIndex, publishedLesson, type LessonRow } from '@/server/lessons/publish';
-import { dbConfigFromEnv, rpc } from '@/server/supabase';
+import { lessonRows } from '@/server/lessons/rows';
+import { dbConfigFromEnv } from '@/server/supabase';
 
 /**
  * The lessons the owner approved, for students' phones. No sign-in: the lessons are openly licensed teaching material.
@@ -23,8 +24,9 @@ export function resetLessonsCache(): void {
 
 async function approvedRows(): Promise<LessonRow[]> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.rows;
-  const rows = await rpc<LessonRow[]>('kb_lessons_list', { p_status: 'approved', p_limit: 200 }, dbConfigFromEnv(), 8000);
-  cache = { at: Date.now(), rows: Array.isArray(rows) ? rows : [] };
+  // Every approved lesson, a page at a time: never only the newest 200.
+  const rows = await lessonRows('approved', dbConfigFromEnv());
+  cache = { at: Date.now(), rows };
   return cache.rows;
 }
 
