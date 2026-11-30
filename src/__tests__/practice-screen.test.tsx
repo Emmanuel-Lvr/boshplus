@@ -61,13 +61,15 @@ describe('Practice', () => {
     expect(text).not.toContain('Weekly Drill');
   });
 
-  it('says all is caught up, with no Start button, when there is nothing to review or fix', () => {
+  it('starts the day with a quick drill, never "all caught up" beside 0 of 30, when nothing is waiting', () => {
     const r = render();
     const text = textOf(r.root);
-    expect(text).toContain('All caught up for today');
+    expect(text).toContain('Start today with a quick drill');
+    expect(text).not.toContain('All caught up');
     expect(text).toContain('Learn first');
     expect(text).toContain('All clear');
-    expect(r.root.findAll(button('Start'))).toHaveLength(0);
+    press(r, button('Start a drill'));
+    expect(mockPush).toHaveBeenCalledWith('/practice-topic');
   });
 
   it('puts due review cards first, with one button that starts the review', () => {
@@ -79,7 +81,8 @@ describe('Practice', () => {
     expect(text).toContain('12 due');
     expect(text).toContain('Fix 1 mistakes');
     expect(text).toContain('1 to fix');
-    press(r, button('Start'));
+    expect(text).toContain('30 questions to today’s goal');
+    press(r, button('Start with the cards'));
     expect(mockPush).toHaveBeenCalledWith('/revise');
   });
 
@@ -89,7 +92,7 @@ describe('Practice', () => {
     const text = textOf(r.root);
     expect(text).toContain('Caught up');
     expect(text).toContain('Fix 2 mistakes');
-    press(r, button('Start'));
+    press(r, button('Start with your mistakes'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/quiz', params: { mode: 'mistakes' } });
   });
 
@@ -103,7 +106,6 @@ describe('Practice', () => {
       ['Review cards', '/revise'],
       ['Mistakes', '/mistakes'],
       ['Topic Practice', '/practice-topic'],
-      ['Scan Question', '/scanner'],
       ['Ask Prof. Ollie', '/tutor'],
       ['Ready for a full paper?', '/past-questions'],
     ];

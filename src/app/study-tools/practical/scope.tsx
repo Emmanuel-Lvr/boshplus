@@ -40,17 +40,29 @@ export default function ScopeScreen() {
 }
 
 const num = (s: string) => Number.parseFloat(s.replace(',', '.'));
+/** Where the focus knob starts, and where each lens is sharp (each a little further than the last). */
+const FOCUS_START = 30;
+const focusTarget = (lensIndex: number) => 50 + lensIndex * 9;
 
 function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; title: string; tag: string }) {
   const p = kp();
   const [lensIndex, setLens] = useState(0);
-  const [focused, setFocused] = useState(true);
+  // The focus knob's position, 0 to 100. Each lens is sharp at its own spot, close to the last (the lenses are nearly parfocal).
+  const [focus, setFocus] = useState(FOCUS_START);
+  const [knob, setKnob] = useState<'coarse' | 'fine'>('coarse');
+  const [ticked, setTicked] = useState<boolean[]>(() => sp.rules.map(() => false));
   const [warn, setWarn] = useState(false);
   const [a, setA] = useState(sp.calc.a.value);
   const [b, setB] = useState(sp.calc.b.value);
   const [saved, setSaved] = useState(false);
   const lens = sp.lenses[lensIndex];
   const top = lensIndex === sp.lenses.length - 1;
+  const err = Math.abs(focus - focusTarget(lensIndex));
+  const focused = err <= 3;
+  const sharpWord = focused ? 'Sharp' : err <= 12 ? 'Nearly there' : 'Blurry';
+  const fineOnly = top && !sp.hand;
+  const drawn = ticked.filter(Boolean).length;
+  const stage = !focused ? 1 : !top ? 2 : drawn < sp.rules.length || !saved ? 3 : 4;
 
   const unitsPerMm = sp.cellMm ? 80 / sp.cellMm : (UNITS_PER_MM[sp.specimen] ?? 100);
   const scale = 304 / (lens.fov * unitsPerMm);
@@ -74,23 +86,19 @@ function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; ti
   const pickLens = (i: number) => {
     haptic.select();
     setLens(i);
-    setFocused(i === 0);
     setWarn(false);
+    if (i === sp.lenses.length - 1 && !sp.hand) setKnob('fine');
   };
-  const coarse = () => {
+  /** Turn the chosen knob one notch: the coarse knob moves far, the fine knob a little. */
+  const turn = (dir: -1 | 1) => {
     haptic.tap();
-    if (top && !sp.hand) {
+    if (knob === 'coarse' && fineOnly) {
       setWarn(true);
       playEvent('answer.wrong');
-    } else {
-      setFocused(true);
-      setWarn(false);
+      return;
     }
-  };
-  const fine = () => {
-    haptic.tap();
-    setFocused(true);
     setWarn(false);
+    setFocus((v) => Math.max(0, Math.min(100, v + dir * (sp.hand ? 4 : knob === 'coarse' ? 8 : 2))));
   };
 
   const status = warn
@@ -106,6 +114,20 @@ function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; ti
   return (
     <ToolScreen title={title} subtitle={tag} fallback="/study-tools/practical">
       <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+        <View accessibilityRole="list" accessibilityLabel="Steps" style={{ flexDirection: 'row', gap: 6 }}>
+          {['Slide', 'Find', 'Focus', 'Draw'].map((name, i) => {
+            const isDone = i < stage;
+            const current = i === stage;
+            return (
+              <View key={name} accessible accessibilityLabel={`${name}${isDone ? ', done' : current ? ', now' : ''}`} style={{ flex: 1, gap: 4 }}>
+                <View style={{ height: 8, borderRadius: 999, backgroundColor: isDone ? K.mint : current ? K.blue : p.halo }} />
+                <T k="tag" w="800" color={current ? p.primary : isDone ? p.mintInk : p.mute} style={{ fontSize: 11 }}>
+                  {name}
+                </T>
+              </View>
+            );
+          })}
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {sp.prep.map((x) => (
             <View key={x} style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: p.mintBg }}>
@@ -120,6 +142,7 @@ function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; ti
               specimen={sp.specimen}
               scale={scale}
               focused={focused}
+              blur={Math.min(1, err / 30)}
               bubble={sp.specimen === 'onion' ? { x: { 0: 196, 1: 214, 2: 236 }[lensIndex] ?? 214, y: { 0: 112, 1: 100, 2: 92 }[lensIndex] ?? 100, r: { 0: 5, 1: 13, 2: 46 }[lensIndex] ?? 13 } : undefined}
               graticule={sp.specimen === 'graticule'}
               accessibilityLabel={`${sp.drawTitle} at ×${magnification}${focused ? ', in focus' : ', out of focus'}`}
@@ -151,22 +174,57 @@ function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; ti
                 })}
               </View>
               <T k="tag" w="800" color="#C9CEFF">
-                FOCUS
+                {sp.hand ? 'MOVE THE LENS' : 'KNOB'}
               </T>
-              <Row gap={6}>
-                <Pressable accessibilityRole="button" onPress={coarse} style={{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2E2E46', boxShadow: '0 4px 0 0 #000000' }}>
-                  <T k="b" w="800" size={14} color="#F2EFFF">
-                    {sp.hand ? 'Move the lens' : 'Coarse knob'}
-                  </T>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={fine} style={{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2E2E46', boxShadow: '0 4px 0 0 #000000' }}>
-                  <T k="b" w="800" size={14} color="#F2EFFF">
-                    {sp.hand ? 'Hold it steady' : 'Fine knob'}
-                  </T>
-                </Pressable>
-              </Row>
+              {sp.hand ? null : (
+                <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6 }}>
+                  {(['coarse', 'fine'] as const).map((k) => {
+                    const on = k === knob;
+                    return (
+                      <Pressable
+                        key={k}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                        accessibilityLabel={k === 'coarse' ? 'Coarse knob' : 'Fine knob'}
+                        onPress={() => {
+                          haptic.select();
+                          setKnob(k);
+                        }}
+                        style={{ flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on ? '#BBC3FF' : 'transparent', backgroundColor: on ? '#3A3A5C' : '#2E2E46' }}
+                      >
+                        <T k="b" w="800" size={14} color="#F2EFFF">
+                          {k === 'coarse' ? 'Coarse' : 'Fine'}
+                        </T>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
             </Col>
           </Row>
+          {/* The focus track: where the knob is now, and how sharp the image looks. Turned a notch at a time. */}
+          <View style={{ gap: 6 }}>
+            <Row between>
+              <T k="tag" w="800" color="#C9CEFF">
+                FOCUS
+              </T>
+              <T k="tag" w="900" color={focused ? '#8DFFB0' : '#FFD678'}>
+                {sharpWord.toUpperCase()}
+              </T>
+            </Row>
+            <Row gap={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Turn the ${sp.hand ? 'lens' : knob + ' knob'} down`} onPress={() => turn(-1)} style={{ width: 48, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2E2E46', boxShadow: '0 4px 0 0 #000000' }}>
+                <Ms name="remove" color="#F2EFFF" />
+              </Pressable>
+              <View accessible accessibilityRole="adjustable" accessibilityLabel={`Focus: ${sharpWord}`} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => turn(e.nativeEvent.actionName === 'increment' ? 1 : -1)} style={{ flex: 1, height: 44, justifyContent: 'center' }}>
+                <View style={{ height: 8, borderRadius: 999, backgroundColor: '#2E2E46' }} />
+                <View style={{ position: 'absolute', left: `${focus}%`, marginLeft: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: focused ? K.mint : '#F2EFFF', borderWidth: 3, borderColor: '#1B1B2F' }} />
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Turn the ${sp.hand ? 'lens' : knob + ' knob'} up`} onPress={() => turn(1)} style={{ width: 48, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2E2E46', boxShadow: '0 4px 0 0 #000000' }}>
+                <Ms name="add" color="#F2EFFF" />
+              </Pressable>
+            </Row>
+          </View>
         </View>
 
         <Row gap={8}>
@@ -181,21 +239,42 @@ function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; ti
         <StatusLine icon={status.icon} text={status.text} tone={status.tone} />
 
         <Col gap={8}>
-          <EngineHeading>Your Drawing</EngineHeading>
+          <EngineHeading>Draw It</EngineHeading>
           <View style={{ backgroundColor: p.card, borderRadius: 12, padding: 12, gap: 10, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
             <SpecimenDrawing specimen={sp.specimen} labels={sp.labels} title={drawTitle} />
-            {sp.rules.map((r) => (
-              <View key={r} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-                <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: K.mint }}>
-                  <T k="sm" w="900" color="#FFFFFF">
-                    ✓
+            <Row between>
+              <T k="tag" w="800" color={p.sub}>
+                TICK EACH RULE YOUR DRAWING KEEPS
+              </T>
+              <T k="tag" w="900" color={drawn === sp.rules.length ? p.mintInk : p.sub}>{`${drawn} OF ${sp.rules.length}`}</T>
+            </Row>
+            {sp.rules.map((r, i) => {
+              const on = ticked[i];
+              return (
+                <Pressable
+                  key={r}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={r}
+                  onPress={() => {
+                    haptic.select();
+                    setTicked((prev) => prev.map((x, j) => (j === i ? !x : x)));
+                  }}
+                  style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10, backgroundColor: on ? p.mintBg : 'transparent' }}
+                >
+                  <View style={{ width: 24, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? K.mint : p.card, borderWidth: on ? 0 : 2, borderColor: p.line }}>
+                    {on ? (
+                      <T k="sm" w="900" color="#FFFFFF">
+                        ✓
+                      </T>
+                    ) : null}
+                  </View>
+                  <T k="b" style={{ flex: 1 }}>
+                    {r}
                   </T>
-                </View>
-                <T k="b" style={{ flex: 1 }}>
-                  {r}
-                </T>
-              </View>
-            ))}
+                </Pressable>
+              );
+            })}
           </View>
         </Col>
 

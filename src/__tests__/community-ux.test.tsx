@@ -122,12 +122,12 @@ describe('when the forum cannot load', () => {
     expect(pressable(r, 'Sign in again')).toBeNull();
   });
 
-  it('offers to sign in again when the login has expired, as well as Try again', () => {
+  it('invites the student to sign in, instead of an error, when the login has expired', () => {
     mockFeedError = expired();
     const r = render();
-    expect(textOf(r.root)).toContain('Please sign in again.');
-    expect(pressable(r, 'Try again')).not.toBeNull();
-    act(() => pressable(r, 'Sign in again').props.onPress());
+    expect(textOf(r.root)).toContain('Study with other students');
+    expect(textOf(r.root)).not.toContain('Please sign in again.');
+    act(() => pressable(r, 'Sign in to join').props.onPress());
     // Without accounts the placeholder session simply ends; the intro then opens Log In.
     expect(useSessionStore.getState()).toMatchObject({ signedIn: false, logInNext: true });
   });
@@ -139,13 +139,20 @@ describe('when the forum cannot load', () => {
 });
 
 describe('when the league cannot load', () => {
-  it('offers Try again and, for an expired login, Sign in again', () => {
+  it('invites the student to sign in when the login has expired', () => {
     mockBoardError = expired();
+    const r = render();
+    act(() => tabs(slot(r, 'slot-body')!)[1].props.onPress());
+    expect(textOf(r.root)).toContain('Study with other students');
+    expect(pressable(r, 'Sign in to join')).not.toBeNull();
+  });
+
+  it('offers Try again when the league cannot load for another reason', () => {
+    mockBoardError = new CommunityError(500, 'server', 'Something went wrong.');
     const r = render();
     act(() => tabs(slot(r, 'slot-body')!)[1].props.onPress());
     act(() => pressable(r, 'Try again').props.onPress());
     expect(mockReload).toHaveBeenCalledTimes(1);
-    expect(pressable(r, 'Sign in again')).not.toBeNull();
   });
 
   it('offers Try again even for an error that is not worth retrying automatically', () => {
@@ -173,7 +180,7 @@ describe('signing in again', () => {
     mockFeedError = expired();
     const r = render();
     await act(async () => {
-      pressable(r, 'Sign in again').props.onPress();
+      pressable(r, 'Sign in to join').props.onPress();
       await Promise.resolve();
       await Promise.resolve();
     });

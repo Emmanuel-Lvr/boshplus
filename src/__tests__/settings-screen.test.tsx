@@ -98,23 +98,23 @@ afterEach(() => {
 });
 
 describe('the Settings hub', () => {
-  it('shows who the student is, then one row for each kind of choice, with what is chosen now', () => {
+  it('shows who the student is, then the choices in groups, with what is chosen now', () => {
     const text = screenText(render(<SettingsHub />));
-    for (const heading of ['Settings', 'Ada', 'Level', 'Account & backup', 'Academic profile', 'Alerts & reminders', 'Study & tutor', 'Voice & sounds', 'Language', 'AI & privacy', 'About BoshPlus', 'Contact us']) expect(text).toContain(heading);
+    for (const heading of ['Settings', 'Ada', 'Account & backup', 'Your studies', 'Academic profile', 'Hints first', 'Study & tutor', 'Look and sound', 'Language', 'Sound effects', 'Voice & sounds', 'On this phone', 'Alerts & reminders', 'AI & privacy', 'About BoshPlus', 'Contact us', 'Log out']) expect(text).toContain(heading);
     expect(text).toContain('English');
-    expect(text).toContain('Hints first');
     expect(text).toContain('Version 9.9.9');
     expect(text).not.toContain('Moderation');
   });
 
-  it('says on or off for alerts, voice and AI as they are now', () => {
+  it('says on or off for alerts, voice and AI as they are now, and changes the language in place', () => {
     const r = render(<SettingsHub />);
     expect(screenText(r)).toMatch(/Alerts & reminders.*Off/s);
     act(() => {
-      useSettingsStore.setState({ reminders: true, aiConsent: true, tutorMode: 'direct' });
+      useSettingsStore.setState({ reminders: true, aiConsent: true });
     });
-    expect(screenText(r)).toContain('Direct answers');
     expect(screenText(r)).toMatch(/Alerts & reminders.*On/s);
+    run(() => r.root.findAll((n) => n.props.accessibilityRole === 'radio' && n.props.accessibilityLabel === 'Français' && typeof n.props.onPress === 'function')[0].props.onPress());
+    expect(useSettingsStore.getState().language).toBe('fr');
   });
 
   it('opens the right screen from each row', () => {
@@ -124,7 +124,6 @@ describe('the Settings hub', () => {
       ['Alerts & reminders', '/settings/alerts'],
       ['Study & tutor', '/settings/study'],
       ['Voice & sounds', '/settings/voice'],
-      ['Language', '/settings/language'],
       ['AI & privacy', '/settings/ai-privacy'],
       ['About BoshPlus', '/settings/about'],
       ['Academic profile', '/academic-profile'],
@@ -142,9 +141,11 @@ describe('the Settings hub', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/account');
   });
 
-  it('shows the email when there is one', () => {
-    useUserStore.setState({ email: 'ada@example.com' });
-    expect(screenText(render(<SettingsHub />))).toContain('ada@example.com');
+  it('asks before logging out', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const r = render(<SettingsHub />);
+    run(() => pressableWith(r, 'Log out').props.onPress());
+    expect(alert).toHaveBeenCalledWith('Log out?', expect.any(String), expect.any(Array));
   });
 
   it('opens the mail app for "Contact us", or shows the address when none can be opened', async () => {

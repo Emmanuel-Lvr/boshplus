@@ -162,8 +162,9 @@ function SpecimenArt({ specimen }: { specimen: Specimen }) {
 }
 
 /** The circular field of view down the eyepiece. */
-export function MicroscopeField({ specimen, scale, focused, bubble, graticule, accessibilityLabel }: { specimen: Specimen; scale: number; focused: boolean; bubble?: { x: number; y: number; r: number }; graticule?: boolean; accessibilityLabel: string }) {
-  const copies = focused ? [[0, 0, 1]] : [[-3, -2, 0.4], [3, 2, 0.4], [0, 0, 0.45]];
+export function MicroscopeField({ specimen, scale, focused, blur, bubble, graticule, accessibilityLabel }: { specimen: Specimen; scale: number; focused: boolean; /** How far out of focus, 0 to 1: the further, the wider the double image. */ blur?: number; bubble?: { x: number; y: number; r: number }; graticule?: boolean; accessibilityLabel: string }) {
+  const k = 1.5 + (blur ?? 0.25) * 8;
+  const copies = focused ? [[0, 0, 1]] : [[-k, -k * 0.7, 0.4], [k, k * 0.7, 0.4], [0, 0, 0.45]];
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={{ width: '100%', aspectRatio: 1 }}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${S} ${S}`}>

@@ -7,6 +7,7 @@ import TitrationScreen from '@/app/study-tools/practical/redox';
 import ScopeScreen from '@/app/study-tools/practical/scope';
 import StepsScreen from '@/app/study-tools/practical/steps';
 import TestsScreen from '@/app/study-tools/practical/tests';
+import { rigFor } from '@/components/lab/PlotRigs';
 import { CATALOGUE, findPractical, practicalsFor } from '@/lab/catalogue';
 import { analyse, findPlot, PLOT_PRACTICALS, plotRows, sucroseWaterPotential } from '@/lab/plot';
 import { findTitration, isConcordant, newSample, TITRATIONS, trialOutcome } from '@/lab/redox';
@@ -140,13 +141,71 @@ describe('measure and plot', () => {
   });
 });
 
+describe('lab benches for measure and plot', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('times a reading: the stop button waits until the cross is gone', () => {
+    jest.useFakeTimers();
+    mockParams.id = 'o-rate';
+    const r = render(<PlotScreen />);
+    press(r, 'Add acid: start');
+    expect(pressable(r, 'Cross gone: stop')).toBeUndefined();
+    act(() => {
+      jest.advanceTimersByTime(9000);
+    });
+    expect(screenText(r)).toContain('Now! Take the reading.');
+    press(r, 'Cross gone: stop');
+    expect(screenText(r)).toContain('3 more readings to go');
+  });
+
+  it('only records the image once the screen is moved to the sharp spot', () => {
+    mockParams.id = 'o-lens';
+    const r = render(<PlotScreen />);
+    expect(pressable(r, 'Sharp: record')).toBeUndefined();
+    for (let i = 0; i < 40 && !pressable(r, 'Sharp: record'); i += 1) press(r, 'Closer');
+    press(r, 'Sharp: record');
+    expect(screenText(r)).toMatch(/\d more readings? to go/);
+  });
+
+  it('can finish every plot practical through its own bench', () => {
+    jest.useFakeTimers();
+    for (const p of PLOT_PRACTICALS) {
+      usePracticalStore.getState().reset();
+      mockParams.id = p.id;
+      const r = render(<PlotScreen />);
+      const info = rigFor(p.id);
+      for (let step = 0; step < plotRows(p).length - 1; step += 1) {
+        if (info.mode === 'timed') {
+          press(r, info.startLabel!);
+          act(() => {
+            jest.advanceTimersByTime(9000);
+          });
+          press(r, info.stopLabel!);
+        } else if (info.mode === 'adjust') {
+          const record = p.id === 'o-lens' ? 'Sharp: record' : 'Level: record';
+          const move = p.id === 'o-lens' ? 'Closer' : 'In';
+          for (let i = 0; i < 40 && !pressable(r, record); i += 1) press(r, move);
+          press(r, record);
+        } else press(r, p.next);
+      }
+      expect(usePracticalStore.getState().entries[0]).toMatchObject({ kind: 'plot' });
+    }
+  });
+});
+
 describe('test-tube analysis', () => {
   it('fills the results table as each observation is picked', () => {
     mockParams.id = 'o-flame';
     const r = render(<TestsScreen />);
+    // The observations only come once the test is done.
+    expect(pressable(r, 'A. Golden-yellow flame')).toBeUndefined();
+    press(r, 'Hold it in the flame');
     press(r, 'A. Golden-yellow flame');
     expect(screenText(r)).toContain('Na⁺ present');
     press(r, 'K⁺');
+    press(r, 'Hold it in the flame');
     press(r, 'A. Golden-yellow flame');
     expect(screenText(r)).toContain('INCORRECT');
     press(r, 'B. Lilac flame');
@@ -166,6 +225,22 @@ describe('test-tube analysis', () => {
       const r = render(<TestsScreen />);
       expect(screenText(r)).toContain(findPractical(p.id)!.title);
     }
+  });
+});
+
+describe('test-tube steps', () => {
+  it('adds the reagent a drop at a time, then in excess, before asking what was seen', () => {
+    mockParams.id = 'o-cations';
+    const r = render(<TestsScreen />);
+    expect(pressable(r, 'Add in excess')).toBeUndefined();
+    press(r, 'Add a drop');
+    press(r, 'Add a drop');
+    expect(screenText(r)).toContain('2 DROPS');
+    expect(pressable(r, 'C. Light blue precipitate, insoluble in excess')).toBeUndefined();
+    press(r, 'Add in excess');
+    expect(pressable(r, 'Add a drop')).toBeUndefined();
+    press(r, 'C. Light blue precipitate, insoluble in excess');
+    expect(screenText(r)).toContain('Cu²⁺ present');
   });
 });
 
@@ -208,9 +283,16 @@ describe('microscope and drawing', () => {
     const r = render(<ScopeScreen />);
     press(r, '×40 objective');
     press(r, 'Coarse knob');
+    press(r, 'Turn the coarse knob up');
     expect(screenText(r)).toContain('the coarse knob can drive the lens into the slide');
     press(r, 'Fine knob');
+    expect(screenText(r)).toContain('BLURRY');
+    for (let i = 0; i < 40 && !screenText(r).includes('SHARP'); i += 1) press(r, 'Turn the fine knob up');
     expect(screenText(r)).toContain('Sharp.');
+    // The drawing rules are the student's own checklist.
+    expect(screenText(r)).toContain(`0 OF ${findScope('o-onion')!.rules.length}`);
+    press(r, findScope('o-onion')!.rules[0]);
+    expect(screenText(r)).toContain(`1 OF ${findScope('o-onion')!.rules.length}`);
     expect(screenText(r)).toContain('50 ÷ 0.25 = ×200');
   });
 

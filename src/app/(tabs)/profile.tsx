@@ -5,11 +5,12 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { getSpecialization, pathInfo } from '@/academic';
-import { Bar, Col, Grid, Hero, Ico, IconBtn, K, KCard, KPill, LinkBtn, List, Ms, Rise, Row, RowI, Sect, T, kp, type Tone } from '@/components/kit';
+import { subjectArt } from '@/academic/subject-art';
+import { Bar, Col, Hero, Ico, IconBtn, K, KCard, KPill, LinkBtn, List, Ms, Ring, Rise, Row, RowI, Sect, T, kp, type Tone } from '@/components/kit';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { Screen } from '@/components/layout/Screen';
 import { AvatarPicker } from '@/components/profile/AvatarPicker';
-import { MasteryRowView } from '@/components/profile/MasteryRowView';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { useActivity } from '@/community/activity';
 import { getActiveCourse } from '@/content';
@@ -26,21 +27,19 @@ import { usePapersStore } from '@/store/papers';
 import { minutesByDay, useStudyLog } from '@/store/studyLog';
 import { useProgress, useUserStore } from '@/store/user';
 
-/** Tallest bar in the week chart, in points. */
-const BAR_MAX = 72;
-
-/** One number of the week: a filled icon, the value, and what it counts. */
-function WeekStat({ icon, color, value, label }: { icon: string; color: string; value: string; label: string }) {
+/** One of the three numbers under the player card: its picture, the value, and what it counts. */
+function StatTile({ art, game, value, label, onPress }: { art?: ArtName; game?: string; value: string; label: string; onPress?: () => void }) {
+  const p = kp();
   return (
-    <View accessible accessibilityLabel={`${value} ${label}`} style={{ alignItems: 'center', gap: 2 }}>
-      <Ms name={icon} color={color} fill />
+    <KCard tight onPress={onPress} accessibilityLabel={`${value} ${label}`} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 12 }}>
+      {art ? <ArtIcon name={art} size={32} /> : game ? <GameIcon name={game} size={28} /> : null}
       <T k="num" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
       </T>
-      <T k="tag" center color={kp().sub} numberOfLines={2}>
+      <T k="tag" center color={p.sub} numberOfLines={2} style={{ fontSize: 10 }}>
         {label}
       </T>
-    </View>
+    </KCard>
   );
 }
 
@@ -85,7 +84,12 @@ export default function ProfileScreen() {
 
   const p = kp();
   const earned = badges.filter((b) => !b.locked).length;
-  const nextBadge = badges.find((b) => b.locked);
+  // The badge shown in detail: the one tapped, or the next one to earn.
+  const [picked, setPicked] = useState<number | null>(null);
+  const badgeAt = picked ?? Math.max(0, badges.findIndex((b) => b.locked));
+  const badge = badges[badgeAt];
+  const [badgeHave, badgeTarget] = badge?.locked ? badge.status.split('/').map(Number) : [0, 0];
+  const badgeLeft = Math.max(0, badgeTarget - badgeHave);
 
   return (
     <Screen bottomPad={24}>
@@ -107,6 +111,11 @@ export default function ProfileScreen() {
                   <StudentAvatar id={avatar} size={84} />
                 </View>
                 <Ico fill="gold" size="sm" round icon="edit" iconSize={16} style={{ position: 'absolute', right: -4, bottom: -4, width: 32, height: 32 }} />
+                <View accessible accessibilityLabel={t('pf.level', { n: level })} style={{ position: 'absolute', left: -4, bottom: -4, minWidth: 32, height: 32, paddingHorizontal: 6, borderRadius: 999, borderWidth: 2, borderColor: p.hero, backgroundColor: K.blue, alignItems: 'center', justifyContent: 'center' }}>
+                  <T w="900" size={15} color="#ffffff">
+                    {String(level)}
+                  </T>
+                </View>
               </Pressable>
               <Col gap={4} f1>
                 <T k="h2" color="#ffffff" numberOfLines={1}>
@@ -116,13 +125,17 @@ export default function ProfileScreen() {
                   {pathLine}
                 </T>
                 <Row gap={6} wrap style={{ marginTop: 4 }}>
-                  <KPill fill="gold" label={t('pf.level', { n: level })} />
+                  <View accessible accessibilityLabel={t('pf.rank', { title: levelTitle(level).title })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingLeft: 4, paddingRight: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' }}>
+                    <Image source={rankArt(level)} contentFit="contain" style={{ width: 24, height: 24 }} accessibilityIgnoresInvertColors />
+                    <T k="sm" w="800" color="#ffffff">
+                      {levelTitle(level).title}
+                    </T>
+                  </View>
                   <Pressable accessibilityRole="button" onPress={() => router.push('/premium')} hitSlop={6}>
                     <KPill bg="rgba(255,255,255,0.16)" fg="#ffffff" label={premium ? t('profile.premium') : t('profile.freeShort')} upper />
                   </Pressable>
                 </Row>
               </Col>
-              <Image source={rankArt(level)} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityLabel={t('pf.rank', { title: levelTitle(level).title })} />
             </Row>
             <Col gap={6}>
               <Row between>
@@ -136,43 +149,58 @@ export default function ProfileScreen() {
           </Hero>
         </Rise>
 
-        {/* 2. This week: streak, XP, study time and the XP each day */}
+        {/* 2. Three numbers: streak, XP this week, time studied this week (to the study-time page) */}
         <Rise delay={60}>
-          <KCard style={{ gap: 12 }}>
-            <Row between>
-              <T k="h3" accessibilityRole="header">
-                {t('profile.thisWeek')}
-              </T>
-              <LinkBtn label={t('profile.studyTimeTitle')} trailingIcon="chevron_right" onPress={() => router.push('/study-time')} />
-            </Row>
-            <Grid cols={3}>
-              <WeekStat icon="local_fire_department" color={K.orange} value={String(streak)} label={t('profile.dayStreak')} />
-              <WeekStat icon="bolt" color={K.xp} value={weekXp.toLocaleString('en-US')} label={t('profile.xpEarned')} />
-              <WeekStat icon="schedule" color={p.primary} value={formatDuration(weekMinutes)} label={t('profile.studied')} />
-            </Grid>
-            <View accessible accessibilityRole="image" accessibilityLabel={`${t('profile.weekChart')}. ${week.days.filter((d) => !d.future).map((d) => d.tip).join('. ')}`} style={{ height: (weekXp > 0 ? BAR_MAX : 28) + 22, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-              {week.days.map((d) => {
-                const empty = d.future || d.xp === 0;
-                const height = empty ? 6 : Math.max(10, Math.round((d.pct / 100) * BAR_MAX));
-                return (
-                  <View key={d.key} style={{ flex: 1, gap: 4, alignItems: 'stretch', justifyContent: 'flex-end' }}>
-                    <View style={{ height, borderRadius: 8, backgroundColor: empty ? p.track : d.today ? K.blue : K.gold }} />
-                    <T k="tag" center color={d.today ? p.primary : p.sub}>
-                      {d.key.charAt(0)}
-                    </T>
-                  </View>
-                );
-              })}
-            </View>
-            {weekXp === 0 ? (
-              <T k="sm" center color={p.sub}>
-                {t('profile.weekEmpty')}
-              </T>
-            ) : null}
-          </KCard>
+          <Row gap={8}>
+            <StatTile art="ui-streak" value={String(streak)} label={t('profile.dayStreak')} />
+            <StatTile game="bolt" value={weekXp.toLocaleString('en-US')} label={t('profile.xpEarned')} />
+            <StatTile art="ui-clock" value={formatDuration(weekMinutes)} label={t('profile.studied')} onPress={() => router.push('/study-time')} />
+          </Row>
         </Rise>
 
-        {/* 3. Subject mastery */}
+        {/* 3. Badges */}
+        <KCard style={{ gap: 12 }}>
+          <Row between>
+            <T k="h3" accessibilityRole="header">
+              {t('pf.badges')}
+            </T>
+            <KPill tone="gold" label={t('pf.badgesOf', { n: earned, total: badges.length })} />
+          </Row>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {badges.map((b, i) => {
+              const on = i === badgeAt;
+              return (
+                <Pressable
+                  key={b.label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${b.label}. ${b.locked ? b.status : t('pf.badgeEarned')}`}
+                  onPress={() => setPicked(i)}
+                  style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 14, borderWidth: 2, borderColor: on ? K.gold : 'transparent', backgroundColor: on ? p.goldBg : 'transparent' }}
+                >
+                  <ArtIcon name={b.id} size={48} style={b.locked ? { opacity: 0.3 } : undefined} />
+                  <T k="tag" center color={b.locked ? p.mute : p.text} numberOfLines={2}>
+                    {b.label}
+                  </T>
+                </Pressable>
+              );
+            })}
+          </View>
+          {badge ? (
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 12, borderRadius: 16, backgroundColor: p.halo }}>
+              <ArtIcon name={badge.id} size={52} style={badge.locked ? { opacity: 0.45 } : undefined} />
+              <Col gap={4} f1>
+                <T w="900">{badge.locked ? t('pf.badgeNext', { label: badge.label }) : `${badge.label} ✓`}</T>
+                <T k="sm" color={p.sub}>
+                  {badge.locked ? t(`pf.badgeTodo.${badge.id}`, { n: badgeLeft, v: badgeHave }) : t(`pf.badgeGot.${badge.id}`)}
+                </T>
+                <Bar tone="gold" thin value={badge.locked ? (badgeHave / Math.max(1, badgeHave + badgeLeft)) * 100 : 100} />
+              </Col>
+            </View>
+          ) : null}
+        </KCard>
+
+        {/* 4. Subject mastery */}
         <Col gap={10}>
           <Sect title={t('pf.mastery')} />
           {mastery.length === 0 ? (
@@ -186,44 +214,25 @@ export default function ProfileScreen() {
               </Row>
             </KCard>
           ) : (
-            <List>
-              {mastery.map((m, i) => (
-                <MasteryRowView key={m.name} row={m} index={i} last={i === mastery.length - 1} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {mastery.map((m) => (
+                <View key={m.name} style={{ width: '48.5%' }}>
+                  <KCard tight onPress={() => router.navigate('/learn')} accessibilityLabel={t('pf.masteryA11y', { name: m.name, pct: m.pct, detail: `${m.badge}. ${m.quiz}. ${m.detailLeft}: ${m.detailRight}` })} style={{ alignItems: 'center', gap: 6 }}>
+                    <Ring value={m.pct} size="md" color={m.weak ? '#FF4D6D' : m.fill}>
+                      {m.subjectId && subjectArt(m.subjectId) ? <ArtIcon name={subjectArt(m.subjectId)!} size={44} /> : <T k="h3">{`${m.pct}%`}</T>}
+                    </Ring>
+                    <T w="900" center numberOfLines={2}>
+                      {m.name}
+                    </T>
+                    <T k="sm" center color={m.weak ? p.roseInk : p.sub} numberOfLines={1}>
+                      {`${m.pct}% · ${m.detailRight}`}
+                    </T>
+                  </KCard>
+                </View>
               ))}
-            </List>
+            </View>
           )}
         </Col>
-
-        {/* 4. Badges */}
-        <KCard style={{ gap: 12 }}>
-          <Row between>
-            <T k="h3" accessibilityRole="header">
-              {t('pf.badges')}
-            </T>
-            <KPill tone="gold" label={t('pf.badgesOf', { n: earned, total: badges.length })} />
-          </Row>
-          <Grid cols={4}>
-            {badges.map((b) => (
-              <View key={b.label} accessible accessibilityLabel={`${b.label}. ${b.status}`} style={{ alignItems: 'center', gap: 6 }}>
-                {b.locked ? (
-                  <View style={{ width: 56, height: 56, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: p.field, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ms name="lock" color={p.mute} />
-                  </View>
-                ) : (
-                  <ArtIcon name={b.id} size={56} />
-                )}
-                <T k="tag" center color={b.locked ? p.mute : p.text}>
-                  {b.label}
-                </T>
-              </View>
-            ))}
-          </Grid>
-          {nextBadge ? (
-            <T k="sm" color={p.sub}>
-              {t('pf.nextBadge', { label: nextBadge.label, status: nextBadge.status })}
-            </T>
-          ) : null}
-        </KCard>
 
         {/* 5. Everything else, in one list */}
         <Col gap={10}>

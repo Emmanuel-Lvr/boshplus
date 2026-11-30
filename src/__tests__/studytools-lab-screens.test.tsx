@@ -90,13 +90,9 @@ function playTrial(r: ReactTestRenderer, pick: (q: ReturnType<typeof buildTrial>
 }
 
 describe('the toolbox home with the Lab', () => {
-  it('shows the rank, the Daily Trial and today\'s three quests', () => {
+  it('shows the Lab rank in the header', () => {
     const r = render(<StudyToolsHome />);
-    const text = screenText(r);
-    expect(text).toContain('Lab Rookie');
-    expect(text).toContain('Daily Trial');
-    expect(text).toContain('Daily Trial ready');
-    expect(text).toContain('0 of 3 quests');
+    expect(screenText(r)).toContain('Lab Rookie');
   });
 
   it('starts the trial and opens the Lab progress screen', () => {
@@ -110,7 +106,7 @@ describe('the toolbox home with the Lab', () => {
 
   it('marks tools that have not been opened, and stops once they are', () => {
     const r = render(<StudyToolsHome />);
-    expect(screenText(r)).toContain('NEW');
+    expect(r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.endsWith('Not opened yet.')).length).toBeGreaterThan(0);
     run(() => TOOL_IDS.forEach((id) => useLabStore.getState().openTool(id)));
     const card = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Scientific Calculator.'))[0];
     expect(card.props.accessibilityLabel).not.toContain('Not opened yet');
@@ -119,7 +115,7 @@ describe('the toolbox home with the Lab', () => {
   it('hides the game while searching, so the results are the only thing there', () => {
     const r = render(<StudyToolsHome />);
     run(() => (r.root.findAll((n) => n.props.accessibilityLabel === 'Search tools' && typeof n.props.onChangeText === 'function')[0].props.onChangeText('molar')));
-    expect(screenText(r)).not.toContain('Lab rank');
+    expect(screenText(r)).not.toContain('What Do You Need?');
   });
 });
 const TOOL_IDS = ['calculator', 'periodic-table', 'unit-converter', 'formulas', 'graph', 'chemistry'] as const;

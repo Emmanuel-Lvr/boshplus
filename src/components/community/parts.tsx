@@ -12,6 +12,7 @@ import { MascotImage } from '@/components/ollie/MascotImage';
 import { Pulse, usePop } from '@/components/ui/motion';
 import { avatarFor, initialsOf } from '@/community/format';
 import { topicLook } from '@/community/topics';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useT } from '@/i18n';
 import { playEvent } from '@/lib/sounds';
 
@@ -111,6 +112,28 @@ export function ForumProblem({ message, onRetry, onSignIn, offline = false }: { 
           {onRetry ? <Btn tone={onSignIn ? 'soft' : 'primary'} label={t('community.tryAgain')} icon="refresh" onPress={onRetry} /> : null}
         </View>
       ) : null}
+    </KCard>
+  );
+}
+
+/** Board "Community", signed out: an invitation to join instead of an error, with one way in. */
+export function SignInInvite({ onSignIn }: { onSignIn: () => void }) {
+  const t = useT();
+  const p = kp();
+  return (
+    <KCard style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <ArtIcon name="room-join" size={72} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <T k="h3" accessibilityRole="header">
+            {t('community.inviteTitle')}
+          </T>
+          <T k="sm" color={p.sub}>
+            {t('community.inviteBody')}
+          </T>
+        </View>
+      </View>
+      <Btn label={t('community.inviteCta')} onPress={onSignIn} />
     </KCard>
   );
 }

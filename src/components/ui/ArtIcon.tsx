@@ -108,6 +108,8 @@ export const ICON_ART = {
   'ui-clock': require('../../../assets/images/ui/ui-clock.webp'),
   'ui-streak': require('../../../assets/images/ui/ui-streak.webp'),
   'ui-done': require('../../../assets/images/ui/ui-done.webp'),
+  'ui-blank': require('../../../assets/images/ui/ui-blank.webp'),
+  'help-share': require('../../../assets/images/ui/help-share.webp'),
   'ui-wrong': require('../../../assets/images/ui/ui-wrong.webp'),
   'ui-star': require('../../../assets/images/ui/ui-star.webp'),
   'ui-lock': require('../../../assets/images/ui/ui-lock.webp'),

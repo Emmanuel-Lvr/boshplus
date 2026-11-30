@@ -12,7 +12,8 @@ import { Bar, Btn, Chip, Col, Hero, Ico, IconBtn, K, KCard, KPill, List, Ms, Not
 import { Screen } from '@/components/layout/Screen';
 import { LibraryPaperCard, type PdfState } from '@/components/library/LibraryPaperCard';
 import { OfflinePromoCard } from '@/components/library/LibraryCards';
-import { NewPaperCard, type NewPaperOption } from '@/components/library/NewPaperCard';
+import { MakePaperCard, type PaperLength } from '@/components/library/MakePaperCard';
+import type { NewPaperOption } from '@/components/library/NewPaperCard';
 import { PdfPaywallSheet } from '@/components/library/PdfPaywallSheet';
 import { ArtIcon } from '@/components/ui/ArtIcon';
 import { searchContent } from '@/content/search';
@@ -151,11 +152,11 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
     router.push('/premium');
   };
 
-  const write = async (option: NewPaperOption) => {
+  const write = async (option: NewPaperOption, length: PaperLength | null = null) => {
     if (writing) return;
-    // In the Exam Centre Ollie writes papers on the server, where the student picks the kind of paper first.
+    // In the Exam Centre Ollie writes papers on the server, where the student checks the kind of paper and the time first.
     if (embedded) {
-      router.push({ pathname: '/exam-create', params: { subject: option.subjectId } });
+      router.push({ pathname: '/exam-create', params: { subject: option.subjectId, ...(length ? { count: String(length.count) } : {}) } });
       return;
     }
     if (option.locked) {
@@ -205,6 +206,12 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
             </T>
           </Col>
         )}
+
+        {!searching && newPaperOptions.length ? (
+          <Rise>
+            <MakePaperCard options={newPaperOptions} writing={writing} lengths={embedded} short={info.short} onWrite={write} />
+          </Rise>
+        ) : null}
 
         <SearchBox
           value={query}
@@ -275,11 +282,6 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
           </Col>
         ) : null}
 
-        {!searching && newPaperOptions.length ? (
-          <Rise delay={60}>
-            <NewPaperCard options={newPaperOptions} writing={writing} onWrite={write} />
-          </Rise>
-        ) : null}
 
         <Col gap={10}>
           <Col>

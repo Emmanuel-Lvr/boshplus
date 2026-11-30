@@ -13,14 +13,12 @@ import {
   Btn,
   Col,
   Hdr,
-  Hero,
   Ico,
   IconBtn,
   K,
   KCard,
   LinkBtn,
   List,
-  Ms,
   Rise,
   Row,
   T,
@@ -38,7 +36,9 @@ import {
 } from "@/notifications/present";
 import { useInbox } from "@/notifications/useInbox";
 import { remindersSupported } from "@/reminders";
-import { useSettingsStore } from "@/store/settings";
+import { Group } from "@/components/settings/SettingsParts";
+import { PushAlertsRow } from "@/components/settings/PushAlertsRow";
+import { RemindersRows } from "@/components/settings/RemindersRows";
 
 const ICON: Record<NotificationJson["kind"], { name: string; tone: Tone }> = {
   reply: { name: "forum", tone: "mint" },
@@ -67,7 +67,6 @@ export default function NotificationsScreen() {
   const inbox = useInbox();
   const reauth = useReauth();
   const p = kp();
-  const noAlerts = useSettingsStore((s) => !s.reminders && !s.streakAlert);
 
   const open = (n: NotificationJson) => {
     if (!n.read) inbox.markRead(n.id);
@@ -109,35 +108,6 @@ export default function NotificationsScreen() {
         }
       />
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
-        {remindersSupported && noAlerts ? (
-          <Hero style={{ gap: 0 }}>
-            <Row gap={12}>
-              <Image
-                source={images.wave}
-                contentFit="contain"
-                style={{ width: 72, height: 72 }}
-                accessibilityIgnoresInvertColors
-              />
-              <Col gap={8} f1>
-                <T k="h3" color="#ffffff">
-                  {t("notifications.remindersTitle")}
-                </T>
-                <T k="sm" color={p.heroSub}>
-                  {t("notifications.remindersBody")}
-                </T>
-                <View style={{ alignSelf: "flex-start" }}>
-                  <Btn
-                    sm
-                    tone="gold"
-                    label={t("notifications.turnOn")}
-                    onPress={() => router.push("/settings/alerts" as never)}
-                  />
-                </View>
-              </Col>
-            </Row>
-          </Hero>
-        ) : null}
-
         {inbox.status === "loading" ? (
           <>
             <PostSkeleton />
@@ -146,12 +116,30 @@ export default function NotificationsScreen() {
           </>
         ) : null}
 
-        {inbox.status === "error" && inbox.error ? (
+        {inbox.status === "error" && inbox.error && isLoginExpired(inbox.error) ? (
+          // Signed out: a calm invitation, not an error. Alerts live with the account, so they follow the student to any phone.
+          <KCard style={{ alignItems: "center", gap: 10 }}>
+            <ArtIcon name="icon-bell" size={88} />
+            <T k="h2" center>
+              {t("notifications.signInTitle")}
+            </T>
+            <T k="b" center color={p.sub}>
+              {t("notifications.signInBody")}
+            </T>
+            <View style={{ alignSelf: "stretch" }}>
+              <Btn icon="login" label={t("notifications.signIn")} onPress={reauth} />
+            </View>
+            <T k="sm" center color={p.sub}>
+              {t("notifications.signInSafe")}
+            </T>
+          </KCard>
+        ) : null}
+
+        {inbox.status === "error" && inbox.error && !isLoginExpired(inbox.error) ? (
           <ForumProblem
             offline={inbox.error.status === 0}
             message={inbox.error.message}
             onRetry={inbox.reload}
-            onSignIn={isLoginExpired(inbox.error) ? reauth : undefined}
           />
         ) : null}
 
@@ -214,14 +202,14 @@ export default function NotificationsScreen() {
         ) : null}
 
         {inbox.status === "ready" && inbox.items.length === 0 ? (
-          <KCard flat style={{ alignItems: "center", gap: 8 }}>
-            <Ms name="notifications" size={40} color={p.primary} />
-            <T k="h3" center>
-              {t("notifications.emptyTitle")}
-            </T>
-            <T k="sm" center color={p.sub}>
+          <KCard style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Image source={images.reading} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityIgnoresInvertColors />
+            <Col gap={2} f1>
+            <T k="h3">{t("notifications.emptyTitle")}</T>
+            <T k="sm" color={p.sub}>
               {t("notifications.emptyBody")}
             </T>
+            </Col>
           </KCard>
         ) : null}
 
@@ -250,6 +238,16 @@ export default function NotificationsScreen() {
               onPress={confirmClear}
             />
           </View>
+        ) : null}
+
+        {/* The same switches as Settings › Alerts, so the two can never disagree. */}
+        {remindersSupported ? (
+          <>
+            <RemindersRows />
+            <Group label={t("settings.alertsCommunity")} index={1}>
+              <PushAlertsRow />
+            </Group>
+          </>
         ) : null}
       </View>
     </Screen>

@@ -221,15 +221,14 @@ describe('the notifications screen', () => {
     expect(textOf(r.root)).toContain('Ben replied to your question');
   });
 
-  it('offers to turn on reminders while both are off, and not otherwise', async () => {
+  it('shows the same reminder switches as Settings, so the two never disagree', async () => {
     useSettingsStore.setState({ reminders: false, streakAlert: false });
     const r = await render();
-    expect(textOf(r.root)).toContain('Get study reminders');
-    press(r, (n) => /Turn on reminders/.test(textOf(n)) && n.props.accessibilityRole === 'button');
-    expect(mockPush).toHaveBeenCalledWith('/settings/alerts');
-    act(() => r.unmount());
-    useSettingsStore.setState({ reminders: true });
-    expect(textOf((await render()).root)).not.toContain('Get study reminders');
+    const text = textOf(r.root);
+    expect(text).toContain('Study reminder');
+    expect(text).toContain('Streak alert');
+    expect(text).toContain('Alerts about your questions');
+    expect(text).not.toContain('Get study reminders');
   });
 
   it('shows more when there is another page', async () => {

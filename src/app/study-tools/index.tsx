@@ -1,23 +1,24 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image } from 'expo-image';
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
-import { Bar, Chip, Col, Grid, Hero, Ico, K, KCard, KPill, Ms, Rise, Row, SearchBox, Sect, T, kp, type Tone } from '@/components/kit';
+import { Col, Ico, K, KCard, List, Ms, Row, RowI, SearchBox, Sect, T, kp, type Tone } from '@/components/kit';
 import { useLab } from '@/components/studytools/lab';
 import { ArtIcon, hasArt } from '@/components/ui/ArtIcon';
 import { ToolScreen } from '@/components/studytools/parts';
 import { ToolSearchResults, TryChips } from '@/components/studytools/ToolSearch';
 import { haptic } from '@/lib/haptics';
+import { CATALOGUE, findPractical } from '@/lab/catalogue';
+import { usePracticalStore } from '@/lab/store';
 import { ELEMENTS } from '@/studytools/chemistry/elements';
 import { LANGUAGES } from '@/studytools/code/languages';
 import { FORMULAS } from '@/studytools/formulas/data';
-import { questsFinished } from '@/studytools/game/lab';
 import { labRankArt } from '@/studytools/game/rank-art';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
-import { filterTools, getTool, TOOL_CATEGORIES, TOOLS, type ToolCategory, type ToolId, type ToolInfo } from '@/studytools/tools';
+import { getTool, type ToolId, type ToolInfo } from '@/studytools/tools';
 import { UNIT_CATEGORIES } from '@/studytools/units/data';
 
 /** One true fact about a tool, from the data behind it: no invented numbers. */
@@ -46,8 +47,6 @@ function metaFor(tool: ToolInfo, saved: number): string {
 
 /** The colour each tool wears in the toolbox. */
 const TOOL_TONE: Record<ToolId, Tone> = { calculator: 'blue', graph: 'violet', 'unit-converter': 'cyan', formulas: 'gold', 'periodic-table': 'pink', chemistry: 'lime', room: 'orange', code: 'blue', practical: 'mint' };
-/** The order of the tiles: the calculator across the top, the six small tools, then BoshPlus Codes across the bottom. */
-const TILE_ORDER: ToolId[] = ['graph', 'unit-converter', 'formulas', 'periodic-table', 'chemistry', 'room'];
 /** One short line under each tool's name. */
 const TOOL_LINE: Record<ToolId, string> = {
   calculator: 'Sums, powers, sin, cos, tan and logs.',
@@ -61,45 +60,64 @@ const TOOL_LINE: Record<ToolId, string> = {
   practical: 'Titrations, ion tests and circuits, marked by Ollie.',
 };
 
+/** The four things a student most often comes here for (board "Study Tools", "What Do You Need?"). */
+const INTENTS: { id: ToolId; title: string; note: string; bg: 'tint' | 'goldBg' | 'mintBg' | 'violetBg' }[] = [
+  { id: 'calculator', title: 'Work out a sum', note: 'Scientific calculator', bg: 'tint' },
+  { id: 'formulas', title: 'Find a formula', note: `${FORMULAS.length} formulas`, bg: 'goldBg' },
+  { id: 'graph', title: 'Plot a graph', note: 'Plot, zoom, find roots', bg: 'mintBg' },
+  { id: 'room', title: 'Focus with friends', note: 'A shared study timer', bg: 'violetBg' },
+];
+
+/** Every tool, in three groups; the Practical Lab has its own card above. */
+const GROUPS: { name: string; ids: ToolId[] }[] = [
+  { name: 'MATHS', ids: ['calculator', 'graph', 'unit-converter', 'formulas'] },
+  { name: 'SCIENCE', ids: ['periodic-table', 'chemistry'] },
+  { name: 'CODE AND FOCUS', ids: ['code', 'room'] },
+];
+
 /**
- * The toolbox: one search box (it also answers sums), the Lab card with rank, Daily Trial and quests, the tool used last,
- * then every tool as a tile. Typing turns the page into grouped results.
+ * The toolbox (board "Study Tools"): one search box (it also answers sums), four tiles for what students come for most, the
+ * Practical Lab, and every tool in groups with a red dot on the ones not opened yet. The Lab rank sits in the header.
+ * Typing turns the page into grouped results.
  */
 export default function StudyToolsHome() {
   const router = useRouter();
   const p = kp();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<ToolCategory | 'all'>('all');
   const recents = useStudyToolsStore((s) => s.recentTools);
   const saved = useStudyToolsStore((s) => s.history.length);
   const opened = useLabStore((s) => s.toolsOpened);
-  const { day, quests, rank } = useLab();
+  const lastPractical = usePracticalStore((s) => s.lastOpened);
+  const { rank } = useLab();
   const searching = query.trim() !== '';
-  const resume = recents.map(getTool).find((t): t is ToolInfo => !!t);
-  const inCategory = new Set(filterTools({ category }).map((t) => t.id));
+  const resume = recents.map(getTool).find((t): t is ToolInfo => !!t && t.id !== 'practical');
+  const continuePractical = lastPractical ? findPractical(lastPractical.id) : undefined;
   const open = (t: ToolInfo) => {
     haptic.tap();
     router.push(t.href);
   };
-  const goLab = () => {
-    haptic.tap();
-    router.push('/study-tools/lab');
-  };
-  const toNext = rank.next ? Math.max(0, rank.next.at - rank.have) : 0;
-  const finished = questsFinished(day, quests);
   const art = labRankArt(rank.rank.name);
-  const glass = 'rgba(255,255,255,0.14)';
   const tool = (id: ToolId) => getTool(id)!;
-  const dim = (id: ToolId) => (inCategory.has(id) ? 1 : 0.35);
-  const a11y = (t: ToolInfo) => `${t.title}. ${t.description}${opened.includes(t.id) ? '' : ' New.'}${inCategory.has(t.id) ? '' : ' Not in this category.'}`;
+  const a11y = (t: ToolInfo) => `${t.title}. ${t.description}${opened.includes(t.id) ? '' : ' Not opened yet.'}`;
 
   return (
     <ToolScreen
       title="Study Tools"
       fallback="/(tabs)/profile"
       right={
-        <Pressable accessibilityRole="button" accessibilityLabel="Your Lab: rank, quests and badges" onPress={goLab} style={{ minHeight: 44, justifyContent: 'center', marginRight: 4 }}>
-          <KPill lg tone="gold" icon="science" label="Your Lab" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Your Lab: rank, quests and badges"
+          onPress={() => {
+            haptic.tap();
+            router.push('/study-tools/lab');
+          }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingLeft: 4, paddingRight: 12, marginRight: 4, borderRadius: 999, backgroundColor: p.goldBg }}
+        >
+          <Image source={art ?? images.mascotAvatar} contentFit="contain" style={{ width: 30, height: 30 }} accessibilityIgnoresInvertColors />
+          <T k="lbl" w="900" color={p.goldInk} numberOfLines={1}>
+            {rank.rank.name}
+          </T>
         </Pressable>
       }
     >
@@ -111,48 +129,10 @@ export default function StudyToolsHome() {
           <ToolSearchResults query={query} onClear={() => setQuery('')} />
         ) : (
           <>
-            <Rise>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Your Lab. Rank: ${rank.rank.name}. ${rank.have} discoveries. ${rank.next ? `${toNext} more to reach ${rank.next.name}.` : 'The top rank.'}`} onPress={goLab}>
-                <Hero style={{ gap: 12 }}>
-                  <Row gap={12}>
-                    <Image source={art ?? images.mascotAvatar} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityIgnoresInvertColors />
-                    <Col gap={2} f1>
-                      <T k="tag" color={K.gold}>
-                        Lab rank
-                      </T>
-                      <T k="h3" color="#fff" numberOfLines={1}>
-                        {rank.rank.name}
-                      </T>
-                      <T k="sm" color="#c9ceff">
-                        {rank.have} {rank.have === 1 ? 'discovery' : 'discoveries'}
-                        {rank.next ? ` · ${toNext} more to reach ${rank.next.name}` : ' · the top rank'}
-                      </T>
-                    </Col>
-                    <Ms name="chevron_right" color="#fff" />
-                  </Row>
-                  <Bar tone="gold" value={rank.pct} track="rgba(255,255,255,0.18)" />
-                  <Row gap={8} wrap>
-                    <KPill lg bg={glass} fg="#fff">
-                      <Ms name={day.trialDone ? 'check_circle' : 'bolt'} fill size={18} color={K.gold} />
-                      <T k="lbl" size={14} lh={18} color="#fff">
-                        {day.trialDone ? 'Daily Trial done' : 'Daily Trial ready'}
-                      </T>
-                    </KPill>
-                    <KPill lg bg={glass} fg="#fff">
-                      <Ms name="flag" fill size={18} color={K.gold} />
-                      <T k="lbl" size={14} lh={18} color="#fff">
-                        {finished} of {quests.length} quests
-                      </T>
-                    </KPill>
-                  </Row>
-                </Hero>
-              </Pressable>
-            </Rise>
-
             {resume ? (
               <KCard tight onPress={() => open(resume)} accessibilityRole="button" accessibilityLabel={`Continue where you left off: ${resume.title}`}>
                 <Row gap={12}>
-                  {hasArt(resume.id) ? <ArtIcon name={resume.id} size={48} /> : <Ico icon={resume.icon} tone={TOOL_TONE[resume.id]} />}
+                  {hasArt(resume.id) ? <ArtIcon name={resume.id} size={40} /> : <Ico icon={resume.icon} tone={TOOL_TONE[resume.id]} />}
                   <Col f1>
                     <T k="tag" color={p.sub}>
                       Continue
@@ -169,88 +149,76 @@ export default function StudyToolsHome() {
               </KCard>
             ) : null}
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="toolbar" accessibilityLabel="Tool categories">
-              {TOOL_CATEGORIES.map((c) => (
-                <Chip key={c.id} label={c.id === 'all' ? 'All tools' : c.label} on={category === c.id} onPress={() => setCategory(c.id)} />
-              ))}
-            </ScrollView>
-
             <Col gap={10}>
-              <Sect
-                title="Your Toolbox"
-                right={
-                  <T k="tag" color={p.sub}>
-                    {category === 'all' ? TOOLS.length : inCategory.size} tools
-                  </T>
-                }
-              />
-              <KCard tight onPress={() => open(tool('calculator'))} accessibilityRole="button" accessibilityLabel={a11y(tool('calculator'))} style={{ opacity: dim('calculator') }}>
-                <Row gap={12}>
-                  <ArtIcon name="calculator" size={60} />
-                  <Col f1>
-                    <T k="b" w="800">
-                      {tool('calculator').title}
-                    </T>
-                    <T k="sm" color={p.sub}>
-                      {TOOL_LINE.calculator}
-                    </T>
-                  </Col>
-                  <Ms name="chevron_right" color={p.mute} />
-                </Row>
-              </KCard>
-              <Grid cols={2} gap={12}>
-                {TILE_ORDER.map((id) => {
-                  const t = tool(id);
-                  return (
-                    <KCard key={id} tight onPress={() => open(t)} accessibilityRole="button" accessibilityLabel={a11y(t)} style={{ flex: 1, minHeight: 132, gap: 8, justifyContent: 'space-between', opacity: dim(id) }}>
-                      <Row between top>
-                        {hasArt(id) ? <ArtIcon name={id} size={52} /> : <Ico icon={id === 'room' ? 'timer' : t.icon} tone={TOOL_TONE[id]} />}
-                        {opened.includes(id) ? null : <KPill tone="gold" label="NEW" />}
-                      </Row>
-                      <Col gap={2}>
-                        <T k="b" w="800" numberOfLines={1}>
-                          {t.title}
-                        </T>
-                        {/* Room for two lines on every tile, so the two titles in a row line up. */}
-                        <T k="sm" color={p.sub} numberOfLines={2} style={{ minHeight: 36 }}>
-                          {TOOL_LINE[id]}
-                        </T>
-                      </Col>
-                    </KCard>
-                  );
-                })}
-              </Grid>
-              <KCard tight onPress={() => open(tool('practical'))} accessibilityRole="button" accessibilityLabel={a11y(tool('practical'))} style={{ opacity: dim('practical') }}>
-                <Row gap={12}>
-                  <ArtIcon name="practical" size={60} />
-                  <Col f1>
-                    <Row gap={6}>
-                      <T k="b" w="800" style={{ flexShrink: 1 }} numberOfLines={1}>
-                        {tool('practical').title}
+              <T k="h3" accessibilityRole="header">
+                What Do You Need?
+              </T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {INTENTS.map((it) => (
+                  <View key={it.id} style={{ width: '48.5%' }}>
+                    <KCard tight bg={p[it.bg]} borderColor={p[it.bg]} onPress={() => open(tool(it.id))} accessibilityRole="button" accessibilityLabel={`${it.title}: ${it.note}`} style={{ gap: 6, minHeight: 132 }}>
+                      {hasArt(it.id) ? <ArtIcon name={it.id} size={48} /> : <Ico icon={tool(it.id).icon} tone={TOOL_TONE[it.id]} />}
+                      <T k="b" w="900" lh={20}>
+                        {it.title}
                       </T>
-                      {opened.includes('practical') ? null : <KPill tone="gold" label="NEW" />}
-                    </Row>
-                    <T k="sm" color={p.sub}>
-                      {TOOL_LINE.practical}
-                    </T>
-                  </Col>
-                  <Ms name="chevron_right" color={p.mute} />
-                </Row>
-              </KCard>
-              <KCard tight bg={K.ink} borderColor={K.ink} lipColor="#000" onPress={() => open(tool('code'))} accessibilityRole="button" accessibilityLabel={a11y(tool('code'))} style={{ opacity: dim('code') }}>
-                <Row gap={12}>
-                  <Image source={images.coding} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityIgnoresInvertColors />
-                  <Col f1>
-                    <T k="b" w="800" color="#fff">
-                      {tool('code').title}
-                    </T>
-                    <T k="sm" color="#c9ceff">
-                      {TOOL_LINE.code}
-                    </T>
-                  </Col>
-                  <Ms name="chevron_right" color="#fff" />
-                </Row>
-              </KCard>
+                      <T k="sm" color={p.sub} numberOfLines={2}>
+                        {it.note}
+                      </T>
+                    </KCard>
+                  </View>
+                ))}
+              </View>
+            </Col>
+
+            <KCard tight onPress={() => (continuePractical ? router.push(continuePractical.href) : open(tool('practical')))} accessibilityRole="button" accessibilityLabel={`${a11y(tool('practical'))}${continuePractical ? ` Continue: ${continuePractical.title}.` : ''}`}>
+              <Row gap={12}>
+                <ArtIcon name="practical" size={56} />
+                <Col f1>
+                  <T k="tag" color={p.primary}>
+                    PRACTICAL LAB
+                  </T>
+                  <T k="b" w="900">{`${CATALOGUE.length} practicals for Form 5 and Upper Sixth`}</T>
+                  <T k="sm" color={p.sub} numberOfLines={1}>
+                    {continuePractical ? `Continue: ${continuePractical.title}` : TOOL_LINE.practical}
+                  </T>
+                </Col>
+                <Ms name="chevron_right" color={p.mute} />
+              </Row>
+            </KCard>
+
+            <Col gap={12}>
+              <Sect title="All Tools" />
+              {GROUPS.map((g) => (
+                <Col key={g.name} gap={8}>
+                  <T k="tag" color={p.sub}>
+                    {g.name}
+                  </T>
+                  <List>
+                    {g.ids.map((id, i) => {
+                      const t = tool(id);
+                      const fresh = !opened.includes(id);
+                      return (
+                        <RowI key={id} last={i === g.ids.length - 1} onPress={() => open(t)} accessibilityLabel={a11y(t)}>
+                          {hasArt(id) ? <ArtIcon name={id} size={40} /> : <Ico size="sm" icon={id === 'room' ? 'timer' : t.icon} tone={TOOL_TONE[id]} />}
+                          <Col f1>
+                            <T w="800" numberOfLines={1}>
+                              {t.title}
+                            </T>
+                            <T k="sm" color={p.sub} numberOfLines={1}>
+                              {TOOL_LINE[id]}
+                            </T>
+                          </Col>
+                          {fresh ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: K.rose }} /> : null}
+                          <Ms name="chevron_right" color={p.mute} />
+                        </RowI>
+                      );
+                    })}
+                  </List>
+                </Col>
+              ))}
+              <T k="sm" color={p.sub}>
+                A red dot marks a tool you have not opened yet.
+              </T>
             </Col>
 
             <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => router.push('/tutor')} accessibilityRole="button" accessibilityLabel="Not sure which tool? Tell Professor Ollie the question and he will pick one.">

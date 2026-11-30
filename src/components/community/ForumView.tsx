@@ -16,7 +16,7 @@ import { haptic } from '@/lib/haptics';
 import { useUnreadCount } from '@/notifications/unread';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
 import { CommunityBar, type CommunityTab } from './CommunitySwitch';
-import { Avatar, ForumProblem, LikeButton, PostSkeleton, StatusBadge, useReauth } from './parts';
+import { Avatar, ForumProblem, LikeButton, PostSkeleton, SignInInvite, StatusBadge, useReauth } from './parts';
 
 /** One question in the feed (board "Forum"): who asked it and when, its topic, the title, then its state, likes and replies. */
 function PostCard({ post, fresh, onOpen, onLike }: { post: ForumPost; fresh: number; onOpen: () => void; onLike: () => void }) {
@@ -150,7 +150,13 @@ export function ForumView({ onSwitch }: { onSwitch: (v: CommunityTab) => void })
           </>
         ) : null}
 
-        {feed.status === 'error' && feed.error ? <ForumProblem offline={feed.error.status === 0} message={feed.error.message} onRetry={feed.reload} onSignIn={isLoginExpired(feed.error) ? reauth : undefined} /> : null}
+        {feed.status === 'error' && feed.error ? (
+          isLoginExpired(feed.error) ? (
+          <SignInInvite onSignIn={reauth} />
+        ) : (
+          <ForumProblem offline={feed.error.status === 0} message={feed.error.message} onRetry={feed.reload} />
+        )
+        ) : null}
 
         {feed.status === 'ready'
           ? feed.posts.map((post, i) => (

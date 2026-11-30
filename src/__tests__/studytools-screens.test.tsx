@@ -130,16 +130,12 @@ describe('Study Tools home', () => {
     for (const fact of [`Collect all ${ELEMENTS.length}.`, 'Sums, powers, sin, cos, tan and logs.', 'Molar mass, moles, balancing.', 'Plot, zoom, find roots.']) expect(text).toContain(fact);
   });
 
-  it('fades the tools outside a category without taking them away, with a count on each chip', () => {
+  it('groups every tool and offers four tiles for what students come for most', () => {
     const r = render(<StudyToolsHome />);
     const text = screenText(r);
-    for (const label of ['All tools', 'Mathematics', 'Chemistry', 'Physics', 'Engineering', 'Coding', 'General']) expect(text).toContain(label);
-    pressableText(r, 'Chemistry');
-    expect(tile(r, 'Periodic Table').props.accessibilityLabel).not.toContain('Not in this category');
-    expect(tile(r, 'Chemistry Toolkit').props.accessibilityLabel).not.toContain('Not in this category');
-    expect(tile(r, 'Graph Plotter').props.accessibilityLabel).toContain('Not in this category');
-    const strip = r.root.findAll((n) => n.props.accessibilityLabel === 'Tool categories' && n.props.horizontal === true);
-    expect(strip.length).toBeGreaterThan(0);
+    for (const label of ['What Do You Need?', 'Work out a sum', 'Find a formula', 'Plot a graph', 'Focus with friends', 'MATHS', 'SCIENCE', 'CODE AND FOCUS']) expect(text).toContain(label);
+    press(r, 'Plot a graph: Plot, zoom, find roots');
+    expect(mockPush).toHaveBeenLastCalledWith('/study-tools/graph');
   });
 
   it('only shows Continue once a tool has been used, and opens it', () => {

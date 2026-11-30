@@ -19,7 +19,7 @@ import { useAcademicPath } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
 import { useProgress } from '@/store/user';
 import { CommunityBar, type CommunityTab } from './CommunitySwitch';
-import { Avatar, ForumProblem, PostSkeleton, useReauth } from './parts';
+import { Avatar, ForumProblem, PostSkeleton, SignInInvite, useReauth } from './parts';
 
 const ordinal = (n: number) => {
   if (useSettingsStore.getState().language === 'fr') return n === 1 ? '1er' : `${n}e`;
@@ -212,7 +212,13 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }
           </>
         ) : null}
 
-        {status === 'error' && error ? <ForumProblem offline={error.status === 0} message={error.message} onRetry={reload} onSignIn={isLoginExpired(error) ? reauth : undefined} /> : null}
+        {status === 'error' && error ? (
+          isLoginExpired(error) ? (
+          <SignInInvite onSignIn={reauth} />
+        ) : (
+          <ForumProblem offline={error.status === 0} message={error.message} onRetry={reload} />
+        )
+        ) : null}
 
         {status === 'ready' && board && rows.length === 0 ? (
           <KCard flat style={{ alignItems: 'center', gap: 8 }}>

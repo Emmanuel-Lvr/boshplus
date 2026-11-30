@@ -34,6 +34,8 @@ const DRILL_QUESTIONS = 5;
 
 interface PlanItem {
   key: string;
+  /** Roughly how long it takes, for the total under the title. */
+  minutes: number;
   /** Its illustrated icon (components/ui/ArtIcon). */
   art: ArtName;
   title: string;
@@ -66,18 +68,23 @@ export function PracticeNext() {
   const plan: PlanItem[] = [];
   if (revision.due > 0 || revision.fresh > 0) {
     const n = revision.due || revision.fresh;
-    plan.push({ key: 'review', art: 'review-cards', title: t('practiceNext.planReview', { n }), detail: t('practiceNext.minutes', { n: Math.max(2, Math.round(n * 0.5)) }), go: '/revise' });
+    const minutes = Math.max(2, Math.round(n * 0.5));
+    plan.push({ key: 'review', minutes, art: 'review-cards', title: t('practiceNext.planReview', { n }), detail: t('practiceNext.minutes', { n: minutes }), go: '/revise' });
   }
   if (mistakes > 0) {
     const n = Math.min(mistakes, 10);
-    plan.push({ key: 'mistakes', art: 'mistakes', title: t('practiceNext.planMistakes', { n }), detail: t('practiceNext.minutes', { n: Math.max(2, Math.round(n * 1.25)) }), go: { pathname: '/quiz', params: { mode: 'mistakes' } } });
+    const minutes = Math.max(2, Math.round(n * 1.25));
+    plan.push({ key: 'mistakes', minutes, art: 'mistakes', title: t('practiceNext.planMistakes', { n }), detail: t('practiceNext.minutes', { n: minutes }), go: { pathname: '/quiz', params: { mode: 'mistakes' } } });
   }
-  if (r.pick) plan.push({ key: 'drill', art: 'drill', title: t('practiceNext.planDrill', { topic: r.pick.topic }), detail: t('px.qs', { n: DRILL_QUESTIONS }), go: { pathname: '/practice-topic', params: { subject: r.pick.subjectId, topic: r.pick.topic } } });
+  if (r.pick) plan.push({ key: 'drill', minutes: DRILL_QUESTIONS, art: 'drill', title: t('practiceNext.planDrill', { topic: r.pick.topic }), detail: t('px.qs', { n: DRILL_QUESTIONS }), go: { pathname: '/practice-topic', params: { subject: r.pick.subjectId, topic: r.pick.topic } } });
 
   const left = Math.max(0, DAILY_QUESTIONS - today);
   const countLine = t('practiceNext.todayCount', { n: today, goal: DAILY_QUESTIONS });
-  const title = plan.length || today > 0 ? countLine : t('practiceNext.caughtUp');
-  const sub = left === 0 ? t('px.goalDone') : plan.length ? (left === 1 ? t('px.leftOne') : t('px.left', { n: left })) : t('practiceNext.caughtUpBody');
+  const planMinutes = plan.reduce((n, item) => n + item.minutes, 0);
+  // "All caught up" only once today's goal is done, never beside 0 of 30. With nothing waiting, a quick drill starts the day.
+  const title = left === 0 ? t('practiceNext.caughtUp') : plan.length ? (left === 1 ? t('px.toGoalOne') : t('px.toGoal', { n: left })) : today === 0 ? t('px.startDrill') : countLine;
+  const sub = left === 0 ? t('px.goalDone') : plan.length ? t('px.fastest', { n: planMinutes }) : today === 0 ? t('px.startDrillBody') : left === 1 ? t('px.leftOne') : t('px.left', { n: left });
+  const startLabel = plan.length ? t(plan[0].key === 'review' ? 'px.startCards' : plan[0].key === 'mistakes' ? 'px.startMistakes' : 'px.startTheDrill') : t('px.startADrill');
   const go = (href: Href) => {
     haptic.tap();
     router.push(href);
@@ -133,7 +140,7 @@ export function PracticeNext() {
                 ))}
               </View>
             ) : null}
-            {plan.length ? <Btn tone="gold" label={t('practiceNext.go')} trailingIcon="arrow_forward" onPress={() => router.push(plan[0].go)} /> : null}
+            {left > 0 ? <Btn tone="gold" label={startLabel} trailingIcon="arrow_forward" onPress={() => router.push(plan.length ? plan[0].go : '/practice-topic')} /> : null}
           </Hero>
         </Rise>
 
@@ -187,27 +194,18 @@ export function PracticeNext() {
 
         <Col gap={10}>
           <Sect title={t('px.stuck')} />
-          <Grid cols={2}>
-            <KCard tight onPress={() => go('/scanner')} accessibilityLabel={`${t('practice.scanTitle')}. ${t('practice.scanHelp')}`} style={{ gap: 8 }}>
-              {/* Both pictures sit in the same 52 pt box, so the two titles line up. */}
-              <View style={{ height: 52, justifyContent: 'center' }}>
-                <ArtIcon name="scan-single" size={48} />
-              </View>
-              <T w="800">{t('practice.scanTitle')}</T>
-              <T k="sm" color={p.sub}>
-                {t('practice.scanHelp')}
+          <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => go('/tutor')} accessibilityLabel={`${t('practice.ollieTitle')}. ${t('px.askHow')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Av source={images.mascotAvatar} />
+            <Col f1>
+              <T w="900" color={p.violetInk}>
+                {t('practice.ollieTitle')}
               </T>
-            </KCard>
-            <KCard tight onPress={() => go('/tutor')} accessibilityLabel={`${t('practice.ollieTitle')}. ${t('practice.ollieHelp')}`} style={{ gap: 8 }}>
-              <View style={{ height: 52, justifyContent: 'center' }}>
-                <Av source={images.mascotAvatar} />
-              </View>
-              <T w="800">{t('practice.ollieTitle')}</T>
               <T k="sm" color={p.sub}>
-                {t('practice.ollieHelp')}
+                {t('px.askHow')}
               </T>
-            </KCard>
-          </Grid>
+            </Col>
+            <Ms name="chevron_right" color={p.violetInk} />
+          </KCard>
         </Col>
 
         <KCard onPress={() => router.navigate('/past-questions')} accessibilityLabel={`${t('practiceNext.fullPaper')} ${centre ? t('px.openCentre') : t('px.openPapers')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

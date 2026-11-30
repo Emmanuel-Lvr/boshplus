@@ -2,11 +2,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { Btn, Col, K, Ms, Row, T, kp } from '@/components/kit';
+import { Col, K, Ms, Row, T, kp } from '@/components/kit';
 import { BenchScene, EngineHeading, IntroCard, ResultCard, ResultsTable, StatCard } from '@/components/lab/engine';
-import { GlassBlock } from '@/components/lab/Instruments';
 import { PencilGraph } from '@/components/lab/PencilGraph';
-import { SpringRig } from '@/components/lab/SpringRig';
+import { PlotRig } from '@/components/lab/PlotRigs';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { playEvent } from '@/lib/sounds';
 import { findPractical, practicalTag } from '@/lab/catalogue';
@@ -87,24 +86,22 @@ function PlotRun({ practical: p, title, tag, subject }: { practical: PlotPractic
       <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
         <IntroCard text={p.intro} />
 
-        {p.rig === 'spring' ? <SpringRig reading={row.r} masses={Math.round(row.x)} accessibilityLabel={`Steel spring hanging from a clamp beside a vertical metre rule, ${Math.round(row.x)} slotted masses on the hanger; pointer at ${readText} cm`} /> : null}
-        {p.rig === 'glass' ? (
-          <View style={{ borderRadius: 16, overflow: 'hidden', boxShadow: `0 4px 0 0 ${kit.line}` }}>
-            <GlassBlock i={Math.round(row.x)} r={Math.round(row.r)} accessibilityLabel={`A ray enters the glass block at ${xText} degrees and bends to ${readText} degrees`} />
-          </View>
-        ) : null}
-        {p.rig === 'bench' && p.apparatus.length > 0 ? <BenchScene pictures={p.apparatus} height={170} accessibilityLabel={`On the bench: ${p.apparatus.join(', ')}. ${rigLabel}`} /> : null}
+        <PlotRig
+          key={n}
+          practical={p}
+          rows={rows}
+          n={n}
+          done={complete}
+          onTake={() => setN((v) => Math.min(last, v + 1))}
+          onBack={() => setN((v) => Math.max(0, v - 1))}
+          fallback={p.apparatus.length > 0 ? <BenchScene pictures={p.apparatus} height={170} accessibilityLabel={`On the bench: ${p.apparatus.join(', ')}. ${rigLabel}`} /> : null}
+        />
 
         <Row gap={8}>
           <StatCard label={p.xCard} value={xText} unit={p.xUnit} />
           <StatCard label={p.instrument} value={readText} unit={p.readUnit} accent />
           {derivedCard?.card ? <StatCard label={derivedCard.card} value={row.d[0].toFixed(derivedCard.dp)} unit={derivedCard.head.split(' / ')[1]} /> : null}
         </Row>
-        <Row gap={10}>
-          <Btn label={p.back} tone="soft" flex disabled={n === 0} onPress={() => setN((v) => Math.max(0, v - 1))} />
-          <Btn label={p.next} flex disabled={complete} onPress={() => setN((v) => Math.min(last, v + 1))} />
-        </Row>
-
         <Col gap={8}>
           <EngineHeading>Results Table</EngineHeading>
           <ResultsTable heads={heads} rows={tableRows} current={n} />

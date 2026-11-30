@@ -167,6 +167,41 @@ function TitrationRun({ practical: tp, tag, title }: { practical: TitrationPract
 
         <IntroCard text={tp.intro} />
 
+        {/* The three titres side by side (board "Titration"): rough as a guide, then the two trials as they are run. */}
+        <Row gap={8}>
+          {[
+            { name: 'ROUGH', value: sample.rough.toFixed(2), note: 'a guide only', state: 'plain' as const },
+            ...([0, 1] as const).map((i) => {
+              const t = trials[i];
+              const running = live === i && phase < 2 && t.marked === null;
+              const ok = t.marked === 'good' && (i === 0 || concordant);
+              return {
+                name: `TRIAL ${i + 1}`,
+                value: t.marked && t.marked !== 'early' ? t.added.toFixed(2) : running && t.added > 0 ? t.added.toFixed(2) : '…',
+                note: t.marked === 'good' ? (i === 1 ? (concordant ? '✓ concordant' : 'try again') : '✓ good end point') : t.marked === 'over' ? 'overshot' : running ? 'running now' : 'to come',
+                state: ok ? ('done' as const) : t.marked === 'over' || (i === 1 && t.marked === 'good' && !concordant) ? ('bad' as const) : running ? ('now' as const) : ('plain' as const),
+              };
+            }),
+          ].map((c) => (
+            <View
+              key={c.name}
+              accessible
+              accessibilityLabel={`${c.name.toLowerCase()}: ${c.value === '…' ? 'not yet' : `${c.value} cubic centimetres`}, ${c.note}`}
+              style={{ flex: 1, gap: 0, padding: 10, borderRadius: 16, borderWidth: c.state === 'now' ? 2 : 0, borderColor: K.blue, backgroundColor: c.state === 'done' ? p.mintBg : c.state === 'now' ? p.tint : c.state === 'bad' ? p.roseBg : p.card, boxShadow: c.state === 'plain' ? `0 3px 0 0 ${p.line}` : undefined }}
+            >
+              <T k="tag" w="900" color={c.state === 'done' ? p.mintInk : c.state === 'now' ? p.primary : c.state === 'bad' ? p.roseInk : p.sub} style={{ fontSize: 10 }}>
+                {c.name}
+              </T>
+              <T k="h3" color={c.state === 'done' ? p.mintInk : c.state === 'now' ? p.primary : c.state === 'bad' ? p.roseInk : p.text}>
+                {c.value}
+              </T>
+              <T k="sm" size={11} lh={14} color={c.state === 'done' ? p.mintInk : p.sub} numberOfLines={1}>
+                {c.note}
+              </T>
+            </View>
+          ))}
+        </Row>
+
         <Row gap={10} style={{ alignItems: 'stretch' }}>
           <Panel style={{ flex: 2 }}>
             <Bench
@@ -201,6 +236,7 @@ function TitrationRun({ practical: tp, tag, title }: { practical: TitrationPract
           <>
             <Row gap={8}>
               <LabKey label="Open tap +1.00" onPress={() => add(1)} onRepeat={() => add(0.5)} disabled={locked} accessibilityHint="Hold to keep the tap open" />
+              <LabKey label="Slow +0.20" onPress={() => add(0.2)} disabled={locked} />
               <LabKey label="One drop +0.05" primary onPress={() => add(0.05)} disabled={locked} />
               {tp.starch ? <LabKey label={trial.starch ? 'Starch in' : 'Add starch'} onPress={() => update({ starch: true })} disabled={locked || trial.starch} /> : null}
             </Row>
@@ -212,6 +248,8 @@ function TitrationRun({ practical: tp, tag, title }: { practical: TitrationPract
         ) : null}
 
         {feedback && phase < 2 ? <ResultCard tag={feedback.tag} line={feedback.line} bad={feedback.bad} /> : null}
+
+        {trials[0].marked === 'good' ? <TrialBand first={trials[0].added} second={trials[1].marked === 'good' || trials[1].marked === 'over' ? trials[1].added : live === 1 && trials[1].added > 0 ? trials[1].added : null} /> : null}
 
         <Col gap={8}>
           <EngineHeading>Results Table</EngineHeading>
@@ -259,5 +297,49 @@ function TitrationRun({ practical: tp, tag, title }: { practical: TitrationPract
         </View>
       </Col>
     </ToolScreen>
+  );
+}
+
+/**
+ * "How close are your trials?" (board "Titration"): a strip centred on trial 1 with the green band of 0.10 cm³ either side, and
+ * trial 2 placed on it, so concordance is something the student sees.
+ */
+function TrialBand({ first, second }: { first: number; second: number | null }) {
+  const p = kp();
+  // 0.10 cm³ is a sixth of the strip's width either side of trial 1.
+  const at = (v: number) => Math.max(4, Math.min(96, 50 + (v - first) * 150));
+  const close = second !== null && isConcordant(first, second);
+  const gap = second === null ? null : Math.abs(second - first);
+  return (
+    <Col gap={8}>
+      <EngineHeading>How Close Are Your Trials?</EngineHeading>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={second === null ? `Trial 1 at ${first.toFixed(2)}. Trial 2 must land within 0.10 cubic centimetres of it.` : `Trial 2 is ${gap!.toFixed(2)} cubic centimetres from trial 1: ${close ? 'concordant' : 'not concordant'}.`}
+        style={{ height: 64, borderRadius: 16, backgroundColor: p.card, boxShadow: `0 3px 0 0 ${p.line}`, overflow: 'hidden' }}
+      >
+        <View style={{ position: 'absolute', left: '35%', width: '30%', top: 0, bottom: 0, backgroundColor: p.mintBg }} />
+        <View style={{ position: 'absolute', left: '50%', top: 8, bottom: 8, width: 2, marginLeft: -1, backgroundColor: K.mint, opacity: 0.5 }} />
+        <View style={{ position: 'absolute', left: `${at(first)}%`, top: 13, marginLeft: -14, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: K.blue }}>
+          <T k="sm" w="900" color="#ffffff">
+            1
+          </T>
+        </View>
+        {second !== null ? (
+          <View style={{ position: 'absolute', left: `${at(second)}%`, top: 13, marginLeft: -14, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: close ? K.mint : K.rose }}>
+            <T k="sm" w="900" color="#ffffff">
+              2
+            </T>
+          </View>
+        ) : null}
+        <T k="tag" w="900" color={p.mintInk} style={{ position: 'absolute', bottom: 4, alignSelf: 'center', fontSize: 9 }}>
+          WITHIN 0.10 cm³
+        </T>
+      </View>
+      <T k="sm" color={p.sub}>
+        {second === null ? `Trial 2 must land within 0.10 cm³ of ${first.toFixed(2)}.` : close ? `${gap!.toFixed(2)} cm³ apart: concordant.` : `${gap!.toFixed(2)} cm³ apart: more than 0.10, so run trial 2 again.`}
+      </T>
+    </Col>
   );
 }

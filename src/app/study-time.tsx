@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Btn, Col, Field, Grid, Hdr, Hero, IconBtn, K, KCard, KPill, Ms, Note, Ring, Rise, Row, T, kp, tint } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { addDays, dayKey } from '@/lib/progress';
@@ -49,8 +50,11 @@ export default function StudyTimeScreen() {
   const monday = weekStart(today);
   const thisWeek = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const high = Math.max(60, ...thisWeek.map((k) => byDay[k] ?? 0));
-  const todayMinutes = byDay[today] ?? 0;
   const letter = (key: string) => dayName(key, { weekday: 'narrow' });
+  // How much a day reaches the goal by Sunday, counting today.
+  const daysLeft = 7 - thisWeek.indexOf(today);
+  const toGo = Math.max(0, weeklyGoal - week);
+  const pace = toGo === 0 ? t('home.week.goalMet') : t(daysLeft <= 1 ? 'hx.week.paceToday' : 'hx.week.pace', { n: Math.ceil(toGo / Math.max(1, daysLeft)) });
 
   const HEAT: Record<HeatCell['level'], string> = { 0: p.track, 1: '#c9d2ff', 2: '#8a9bff', 3: K.blue, 4: p.hero === '#2f3a85' ? '#1b2163' : K.gold };
 
@@ -93,35 +97,29 @@ export default function StudyTimeScreen() {
                 </T>
               </Col>
             </Row>
-            <Row gap={8}>
-              <KPill lg fill="orange" icon="local_fire_department" label={streak === 0 ? t('studytime.noStreak') : streak === 1 ? t('studytime.streakOne') : t('studytime.streakMany', { n: streak })} />
-            </Row>
-          </Hero>
-        </Rise>
-
-        <Rise delay={60}>
-          <KCard style={{ gap: 12 }}>
-            <T k="h3" accessibilityRole="header">
-              {t('studytime.dayByDay')}
-            </T>
-            <View accessible accessibilityRole="image" accessibilityLabel={t('studytime.weekChart', { list: thisWeek.map((k) => `${dayName(k, { weekday: 'long' })} ${formatDuration(byDay[k] ?? 0)}`).join(', ') })} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 96 }}>
+            <View accessible accessibilityRole="image" accessibilityLabel={t('studytime.weekChart', { list: thisWeek.map((k) => `${dayName(k, { weekday: 'long' })} ${formatDuration(byDay[k] ?? 0)}`).join(', ') })} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 92 }}>
               {thisWeek.map((k) => {
                 const m = byDay[k] ?? 0;
                 const isToday = k === today;
+                const ahead = k > today;
                 return (
-                  <View key={k} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%' }}>
-                    <View style={{ width: '100%', minHeight: 6, height: `${Math.round((m / high) * 76)}%`, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: m === 0 ? p.track : isToday ? K.gold : K.blue }} />
-                    <T k="tag" color={isToday ? p.primary : p.sub}>
+                  <View key={k} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4, height: '100%' }}>
+                    <View style={{ width: '100%', minHeight: 6, height: `${Math.round((m / high) * 72)}%`, borderRadius: 8, backgroundColor: m > 0 ? K.gold : ahead ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.18)', borderWidth: isToday && m === 0 ? 2 : 0, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.5)' }} />
+                    <T k="tag" w={isToday ? '900' : '800'} color={isToday ? '#ffffff' : p.heroSub}>
                       {letter(k)}
                     </T>
                   </View>
                 );
               })}
             </View>
-            <T k="sm" color={p.sub}>
-              {t('studytime.todaySoFar', { time: formatDuration(todayMinutes) })}
-            </T>
-          </KCard>
+            <Row gap={10} style={{ paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.1)' }}>
+              <GameIcon name="local_fire_department" size={26} />
+              <T k="sm" color="#ffffff" style={{ flex: 1 }}>
+                {`${streak === 0 ? t('studytime.noStreak') : streak === 1 ? t('studytime.streakOne') : t('studytime.streakMany', { n: streak })} · ${pace}`}
+              </T>
+            </Row>
+            <Btn tone="gold" icon="timer" label={t('studytime.focus')} onPress={() => router.push({ pathname: '/study-tools/room-live', params: { solo: '1', f: '25', b: '5', r: '1', s: 'general' } })} />
+          </Hero>
         </Rise>
 
         <Rise delay={120}>

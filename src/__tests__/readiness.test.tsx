@@ -143,12 +143,12 @@ describe('the Practice tab with the Exam Centre on', () => {
     expect(text).not.toContain('Open the Exam Centre');
   });
 
-  it('says all is caught up when nothing waits, and offers the quick starts but not the Exam Centre’s', () => {
+  it('starts the day with a drill when nothing waits, and offers the quick starts but not the Exam Centre’s', () => {
     const text = textOf(render().root);
     expect(text).not.toContain('Create an exam');
     expect(text).toContain('Ready for a full paper?');
     expect(text).toContain("Today’s practice");
-    expect(text).toContain('All caught up for today');
+    expect(text).toContain('Start today with a quick drill');
     expect(text).toContain('Quick Power-Ups');
     expect(text).toContain('Practise a topic and it shows up here');
   });
@@ -159,7 +159,7 @@ describe('the Practice tab with the Exam Centre on', () => {
     useTopicPractice.setState({ history: { k: { title: 'Probability', subjectId: 'ol-math', subjectName: 'Mathematics', best: 2, total: 5, last: 1, attempts: 1, at: Date.now() - 2 * DAY } } });
     const r = render();
     const text = textOf(r.root);
-    expect(text).toContain('9 of 30 questions today');
+    expect(text).toContain('21 questions to today’s goal');
     expect(text).toContain('Review 12 cards');
     expect(text).toContain('A quick drill on Probability');
     expect(text).toContain('Needs work');

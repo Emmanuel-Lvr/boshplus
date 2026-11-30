@@ -64,11 +64,11 @@ describe('Study Tools inside Profile', () => {
     expect(mockPush).toHaveBeenLastCalledWith('/settings');
   });
 
-  it('sits in the More list with the academic profile and the community, after the week, mastery and badges', () => {
+  it('sits in the More list with the academic profile and the community, after the numbers, mastery and badges', () => {
     const text = textOf(renderProfile().root);
     const at = (s: string) => text.indexOf(s);
-    expect(at('This Week')).toBeGreaterThan(-1);
-    expect(at('This Week')).toBeLessThan(at('Badges'));
+    expect(at('Day streak')).toBeGreaterThan(-1);
+    expect(at('Day streak')).toBeLessThan(at('Badges'));
     expect(at('Badges')).toBeLessThan(at('More'));
     expect(at('More')).toBeLessThan(at('Academic profile'));
     expect(at('Academic profile')).toBeLessThan(at('Community'));
@@ -118,18 +118,17 @@ describe('the route structure', () => {
   });
 });
 
-describe('the This Week card on Profile', () => {
-  it('shows the streak, the XP and the study time of the week, with one chart, and links to the study time', () => {
+describe('the numbers on Profile', () => {
+  it('shows the streak, the XP and the study time of the week, and the study time opens its page', () => {
     const r = renderProfile();
     const text = textOf(r.root);
-    expect(text).toContain('This Week');
     expect(text).toContain('Day streak');
     expect(text).toContain('XP earned');
     expect(text).toContain('Studied');
     expect(text).not.toContain('Weekly Study Activity');
-    const link = r.root.findAll((n) => n.props.accessibilityLabel === 'Study time' && typeof n.props.onPress === 'function')[0];
+    const tile = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.endsWith('Studied') && typeof n.props.onPress === 'function')[0];
     act(() => {
-      link.props.onPress();
+      tile.props.onPress();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/study-time');
   });

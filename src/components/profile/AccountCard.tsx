@@ -1,37 +1,22 @@
 import { useUser } from '@clerk/expo';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { deleteAccount, logOut } from '@/auth/accountActions';
+import { deleteAccount } from '@/auth/accountActions';
 import { Btn, Col, Grid, Ico, K, KCard, Ms, Note, Rise, Row, T, kp, tint } from '@/components/kit';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { ActionRow, Group, ToggleRow } from '@/components/settings/SettingsParts';
 import { ArtIcon } from '@/components/ui/ArtIcon';
 import { badgeList } from '@/data/profile';
 import { useT } from '@/i18n';
+import { useConfirmLogOut, useNow } from './accountHooks';
 import { haptic } from '@/lib/haptics';
 import { useSettingsStore } from '@/store/settings';
-import { useTutorStore } from '@/store/tutor';
 import { useProgress, useUserStore } from '@/store/user';
 import { syncNow } from '@/sync';
 import { describeBackup } from '@/sync/describe';
 import { useSyncStore } from '@/sync/state';
 
-/** "The time now", refreshed every half minute and whenever a backup finishes, so "backed up 3 min ago" stays true. */
-function useNow(refreshKey: unknown): number {
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    const first = setTimeout(() => setNow(Date.now()), 0);
-    const every = setInterval(() => setNow(Date.now()), 30_000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(every);
-    };
-  }, [refreshKey]);
-  return now;
-}
-
-const hasChats = () => Object.values(useTutorStore.getState().chats).some((list) => (list?.length ?? 0) > 0);
 
 /** The signed-in student's account: how safe their progress is, the chat backup, logging out, and deleting everything. */
 export function AccountCard() {
@@ -47,33 +32,7 @@ export function AccountCard() {
   const working = status === 'syncing';
   const problem = status === 'offline' || status === 'error';
 
-  const runLogOut = async (anyway: boolean) => {
-    setBusy(true);
-    const outcome = await logOut({ anyway });
-    setBusy(false);
-    if (outcome === 'not-saved') {
-      haptic.warning();
-      Alert.alert(t('account.notSavedTitle'), t('account.notSavedBody'), [
-        { text: t('account.stayLoggedIn'), style: 'cancel' },
-        { text: t('account.logOutAnyway'), style: 'destructive', onPress: () => void runLogOut(true) },
-      ]);
-    } else if (outcome === 'failed') {
-      Alert.alert(t('account.logOutFailed'), t('account.tryAgain'));
-    }
-  };
-
-  const confirmLogOut = () => {
-    haptic.warning();
-    const chatsStayHere = hasChats() && !syncChats;
-    Alert.alert(
-      t('account.logOutTitle'),
-      chatsStayHere ? t('account.logOutChats') : t('account.logOutBody'),
-      [
-        { text: t('account.stay'), style: 'cancel' },
-        { text: t('account.logOut'), style: 'destructive', onPress: () => void runLogOut(false) },
-      ],
-    );
-  };
+  const { confirm: confirmLogOut, busy: loggingOut } = useConfirmLogOut();
 
   const runDelete = async () => {
     setBusy(true);
@@ -171,7 +130,7 @@ export function AccountCard() {
         {t('account.devicesNote')}
       </Note>
 
-      <Btn tone="ghost" icon="logout" label={busy ? t('account.wait') : t('account.logOut')} disabled={busy} onPress={confirmLogOut} />
+      <Btn tone="ghost" icon="logout" label={busy || loggingOut ? t('account.wait') : t('account.logOut')} disabled={busy || loggingOut} onPress={confirmLogOut} />
 
       <Group label={t('account.danger')} note={t('account.dangerNote')} index={2}>
         <ActionRow icon="delete_forever" art="icon-delete" title={t('account.delete')} danger disabled={busy} onPress={confirmDelete} />

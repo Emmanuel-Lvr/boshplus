@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { Alert, Pressable, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { subjectArt } from '@/academic/subject-art';
@@ -18,6 +18,7 @@ import { MicButton } from '@/components/tutor/MicButton';
 import { RecordingBar } from '@/components/tutor/RecordingBar';
 import { SubjectMark } from '@/components/tutor/SubjectMark';
 import { TutorHeader } from '@/components/tutor/TutorHeader';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { TutorHome } from '@/components/tutor/TutorHome';
 import { FeedbackSheet, ModeSheet, SubjectSheet } from '@/components/tutor/TutorSheets';
 import { Icon } from '@/components/ui/Icon';
@@ -171,6 +172,7 @@ export default function TutorScreen() {
   const [live, setLive] = useState<{ status: TutorStatus; text: string; seen: TutorStatus[] } | null>(null);
   const busy = live !== null;
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [farFromEnd, setFarFromEnd] = useState(false);
   const [sheet, setSheet] = useState<'subject' | 'mode' | null>(null);
   const [feedbackFor, setFeedbackFor] = useState<string | null>(null);
@@ -515,10 +517,11 @@ export default function TutorScreen() {
               ) : (
                 <>
                   <Pressable accessibilityRole="button" accessibilityLabel="Scan a question" onPress={() => router.push('/scanner')} className="h-11 w-11 items-center justify-center rounded-full">
-                    <Icon name="document_scanner" size={20} color={colors['on-surface-variant']} />
+                    <ArtIcon name="scan-single" size={28} />
                   </Pressable>
                   <MicButton state={voice.state} onPress={voice.toggle} onCancel={voice.cancel} />
                   <TextInput
+                    ref={inputRef}
                     maxFontSizeMultiplier={FONT_SCALE_CAP.input}
                     value={input}
                     onChangeText={setInput}
@@ -570,14 +573,13 @@ export default function TutorScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Teaching style: ${mode === 'direct' ? 'Direct' : 'Guided'}. Change`}
+              accessibilityLabel={`Level: ${level === 'simpler' ? 'Simpler' : level === 'challenge' ? 'Challenge' : 'Normal'}. Change`}
               onPress={() => setSheet('mode')}
               className="h-10 flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
             >
-              <Icon name={mode === 'direct' ? 'bolt' : 'conversion_path'} size={18} color={colors['on-surface-variant']} />
+              <Icon name="tune" size={18} color={colors['on-surface-variant']} />
               <Text variant="label-md" weight="800" className="text-on-surface">
-                {mode === 'direct' ? 'Direct' : 'Guided'}
-                {level === 'simpler' ? ' · Simpler' : level === 'challenge' ? ' · Challenge' : ''}
+                {level === 'simpler' ? 'Simpler' : level === 'challenge' ? 'Challenge' : 'Normal'}
               </Text>
               <Icon name="expand_more" size={18} color={colors['on-surface-variant']} />
             </Pressable>
@@ -587,11 +589,16 @@ export default function TutorScreen() {
         {thread.length === 0 ? (
           <TutorHome
             profile={profile}
-            language={language}
             chats={chats}
             subject={options.subject}
+            mode={mode}
             listening={recording}
+            onMode={(next) => useTutorStore.getState().setOptions(profile.path, { mode: next })}
             onAsk={askFromHome}
+            onPrefill={(text) => {
+              setInput(text);
+              inputRef.current?.focus();
+            }}
             onOpenChat={openChat}
           />
         ) : null}

@@ -85,9 +85,20 @@ describe('the tutor home', () => {
     expect(has(root, '2 out of 5')).toBe(false);
     await press(root, 'Why this?');
     expect(has(root, '2 out of 5')).toBe(true);
-    // One calm home: no second picture of Ollie, no subject tiles (the subject chip changes subject), starters as short chips.
+    // One calm home: no subject tiles (the subject chip changes subject); a teaching switch and starters that fill the box.
     expect(has(root, 'Your subjects')).toBe(false);
     expect(has(root, 'Explain')).toBe(true);
+    expect(has(root, 'Guide me')).toBe(true);
+    await press(root, 'Quiz me. 5 quick questions');
+    expect(root.findAll((n) => n.props.accessibilityLabel === 'Your question' && typeof n.props.value === 'string' && n.props.value.startsWith('Quiz me with 5 quick')).length).toBeGreaterThan(0);
+    await press(root, 'Something else');
+    expect(has(root, "TODAY'S LEARNING MISSION")).toBe(false);
+  });
+
+  it('switches how Ollie teaches from the home', async () => {
+    const root = await render();
+    await press(root, 'Explain. Ollie explains it clearly, start to finish.');
+    expect(useTutorStore.getState().nextOptions.GCE_AL?.mode).toBe('direct');
   });
 });
 
