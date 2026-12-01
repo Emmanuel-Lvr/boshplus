@@ -1,41 +1,49 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, View, type TextInputInstance } from 'react-native';
 
+import { pathInfo } from '@/academic';
+import { accountsEnabled } from '@/auth/config';
+import { EMAIL_TAKEN_ERROR } from '@/auth/errors';
 import { signOutStudent } from '@/auth/signout';
 import { useSignUpController } from '@/auth/useSignUpController';
 import { useSocialSignIn } from '@/auth/useSocialSignIn';
 import { AuthField, DoneBadge } from '@/components/auth/AuthField';
-import { AuthHero, AuthScreen, HeroChip } from '@/components/auth/AuthScreen';
+import { AuthProblem, EmailTakenSheet } from '@/components/auth/AuthMoments';
+import { AuthHero, AuthScreen } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
-import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
+import { PlayerCard } from '@/components/auth/PlayerCard';
 import { SocialButtons } from '@/components/auth/SocialButtons';
 import { AppleMark, GoogleMark } from '@/components/auth/SocialMarks';
 import { ConfettiRain } from '@/components/game/ConfettiRain';
-import { Image } from 'expo-image';
-import { Float } from '@/components/ui/motion';
-import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { LEGAL } from '@/legal/documents';
 import { useAcademicStore } from '@/store/academic';
-import { useDraftPath, useSetupXp } from '@/store/onboarding';
+import { useDraftPath, useOnboardingStore, useSetupXp } from '@/store/onboarding';
+import { useUserStore } from '@/store/user';
 import { colors } from '@/theme';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Account creation is the last step of onboarding. With accounts switched on it makes the real account and confirms the
- * email with a code; the profile, setup XP and sign-in are saved only once that has worked (see useSignUpController).
+ * Account creation, the last stop of the setup quest (canvas row "Sign up: build your player card"). The student's player
+ * card fills in as they type: their name, their exam, the XP waiting. With accounts switched on it makes the real
+ * account and confirms the email with a code; the profile, setup XP and sign-in are saved only once that has worked
+ * (see useSignUpController), then "You’re in!" opens.
  */
 export default function SignUpScreen() {
   const router = useRouter();
   const setupXp = useSetupXp();
   const draftPath = useDraftPath();
-  const hasProfile = useAcademicStore((s) => s.profile !== null);
+  const savedPath = useAcademicStore((s) => s.profile?.path ?? null);
+  // The avatar chosen in setup, else the one this phone already has.
+  const setupAvatar = useOnboardingStore((s) => s.avatar);
+  const savedAvatar = useUserStore((s) => s.avatar);
+  const avatar = setupAvatar ?? savedAvatar;
   const account = useSignUpController();
   // A new Google or Apple account lands on "You’re signed in" (name and terms) below. An account that already existed is
   // sent to log-in, which restores its saved progress instead of replacing it with this setup's answers.
@@ -49,11 +57,15 @@ export default function SignUpScreen() {
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
+  // The "We’ve met before!" sheet, until the student picks another email.
+  const [takenClosed, setTakenClosed] = useState(false);
   const emailInput = useRef<TextInputInstance>(null);
   const passwordInput = useRef<TextInputInstance>(null);
 
   // An account needs an academic path. Someone who lands here without one (and has none saved on this device) starts onboarding.
-  if (!draftPath && !hasProfile) return <Redirect href="/(auth)/journey" />;
+  const path = draftPath ?? savedPath;
+  if (!path) return <Redirect href="/(auth)/journey" />;
+  const exam = pathInfo(path).short;
 
   const finishingSetup = account.signedInEmail !== null;
   const longEnough = password.length >= 8;
@@ -71,36 +83,36 @@ export default function SignUpScreen() {
         : !finishingSetup && !longEnough
           ? 'Use at least 8 characters for your password.'
           : 'Tick the box to agree to the terms.';
-  // The setup quest in the header: name, then email and password, then the terms.
+  // The parts of the player card: name, then email and password, then the terms.
   const questDone = (name.trim() ? 1 : 0) + (emailOk && longEnough ? 1 : 0) + (agreed ? 1 : 0);
-  const missingLine = missing ? (
+  const note = (text: string) => (
     <Text variant="body-sm" className="text-center text-on-surface-variant">
-      {missing}
+      {text}
     </Text>
-  ) : null;
+  );
 
   const create = () => {
-    if (valid && !account.busy) account.submit({ name, email, password });
+    if (!valid || account.busy) return;
+    setTakenClosed(false);
+    account.submit({ name, email, password });
   };
 
-  const xpChip = setupXp > 0 ? <HeroChip tone="reward" icon="bolt" iconColor={colors['on-secondary-container']} label={`+${setupXp} XP WHEN YOU FINISH`} /> : null;
   const terms = <TermsCheckbox agreed={agreed} onToggle={() => setAgreed((v) => !v)} onTerms={() => router.push('/terms')} onPrivacy={() => router.push('/privacy')} />;
 
   if (account.step === 'code') {
     return (
-      <AuthScreen journey quest={2}>
-        <AuthHero pose="mail" title="Check your email">
-          <HeroChip icon="key" iconColor={colors.tertiary} label="SECRET CODE" />
-        </AuthHero>
+      <AuthScreen journey quest="code">
+        <AuthHero pose="mail" title="Check Your Email" />
         <CodeStep
           email={account.codeEmail}
           busy={account.busy}
           error={account.error}
-          submitLabel="Confirm and continue"
+          submitLabel="Unlock my card"
+          submitIcon="key"
           onSubmit={account.verify}
           onResend={account.resend}
           onBack={account.backToForm}
-          reason="We make sure the email is yours before saving your progress to it."
+          reason="It proves the email is yours before your XP is saved to it."
         />
       </AuthScreen>
     );
@@ -108,10 +120,11 @@ export default function SignUpScreen() {
 
   if (finishingSetup) {
     const via = account.signedInVia;
+    const provider = via === 'apple' ? 'Apple' : 'Google';
     return (
       <AuthScreen journey quest="almost">
         <ConfettiRain count={24} bursts={3} />
-        <AuthHero pose="celebrate" title="You’re in!" subtitle="One last thing, then your first lesson." />
+        <AuthHero layout="side" pose="celebrate" title="You’re Signed In!" subtitle="One last thing, then your first lesson." size={100} />
 
         <View
           className="flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest p-3"
@@ -131,29 +144,32 @@ export default function SignUpScreen() {
           <DoneBadge />
         </View>
 
+        <PlayerCard name={name} exam={exam} avatar={avatar} xp={setupXp} />
+
         <View className="mt-4 gap-1.5">
-          <AuthField label="What should Ollie call you?" icon="person" placeholder="Your name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" textContentType="name" />
+          <AuthField label="What should Ollie call you?" hideLabel icon="badge" placeholder="What should Ollie call you?" value={name} valid={name.trim().length > 0} onChangeText={setName} autoCapitalize="words" autoComplete="name" textContentType="name" />
           <Text variant="body-sm" className="px-1 text-on-surface-variant">
-            {account.signedInName && typedName === null ? `Filled in from your ${via === 'apple' ? 'Apple' : 'Google'} account. You can change it.` : 'Ollie will cheer you on by this name.'}
+            {account.signedInName && typedName === null ? `Filled in from your ${provider} account. You can change it.` : 'Ollie will cheer you on by this name.'}
           </Text>
         </View>
 
         <View className="mt-4">{terms}</View>
         <View className="mt-3">
-          <ErrorBanner message={account.error} />
+          <AuthProblem error={account.error} onRetry={create} />
         </View>
 
         <View className="mt-auto gap-3 pt-6">
-          {setupXp > 0 ? <RewardCard xp={setupXp} /> : null}
           <TactileButton
-            label={account.busy ? 'Saving…' : setupXp > 0 ? 'Claim reward and start' : 'Finish setup'}
-            radius={16}
+            label={account.busy ? 'Saving…' : setupXp > 0 ? `Claim +${setupXp} XP and start` : 'Finish setup'}
+            tone={setupXp > 0 ? 'reward' : 'primary'}
+           
             labelWeight="900"
-            trailingIcon={account.busy ? undefined : 'arrow_forward'}
+            leadingIcon={account.busy || setupXp === 0 ? undefined : 'bolt'}
+            trailingIcon={account.busy || setupXp > 0 ? undefined : 'arrow_forward'}
             disabled={!valid || account.busy}
             onPress={create}
           />
-          {missingLine}
+          {missing ? note(missing) : via ? note(`No new password to remember: next time, just tap ${provider}.`) : null}
           <Pressable accessibilityRole="button" onPress={() => void signOutStudent({ wipe: false }).catch(() => undefined)} hitSlop={8} className="items-center py-1">
             <Text variant="label-md" weight="800" className="text-on-surface-variant">
               Not you? Use another account
@@ -166,14 +182,25 @@ export default function SignUpScreen() {
 
   return (
     <AuthScreen journey quest={questDone}>
-      <QuestHeader chip={xpChip} />
+      <PlayerCard name={name} exam={exam} avatar={avatar} xp={setupXp} greet={questDone < 3} />
+
+      <View className="mb-4 mt-4 gap-0.5">
+        <Text variant="headline-lg-mobile" weight="900" accessibilityRole="header">
+          Join the Quest
+        </Text>
+        <Text variant="body-md" className="text-on-surface-variant">
+          {accountsEnabled ? 'Save your card so your XP and streak follow you to any phone.' : 'Save your card and start your first lesson.'}
+        </Text>
+      </View>
+
+      <SocialButtons social={social} disabled={account.busy} />
 
       <View className="gap-3">
         <AuthField
-          label="Full name"
+          label="What should Ollie call you?"
           hideLabel
-          icon="person"
-          placeholder="Full name"
+          icon="badge"
+          placeholder="What should Ollie call you?"
           value={name}
           onChangeText={setName}
           autoCapitalize="words"
@@ -210,7 +237,7 @@ export default function SignUpScreen() {
             inputRef={passwordInput}
             label="Password"
             hideLabel
-            placeholder="Create a password"
+            placeholder="Create a password (8+ characters)"
             value={password}
             onChangeText={setPassword}
             textContentType="newPassword"
@@ -218,18 +245,16 @@ export default function SignUpScreen() {
             returnKeyType="done"
           />
           <PasswordStrength password={password} />
-          <Text variant="body-sm" className="px-1 text-on-surface-variant">
-            Tap the eye to check what you typed. No need to type it twice.
-          </Text>
         </View>
         <View className="mt-1">{terms}</View>
 
-        <ErrorBanner message={account.error} />
+        <AuthProblem error={account.error} onRetry={create} />
 
         <View className="pt-1">
           <TactileButton
-            label={account.busy ? 'Creating account…' : setupXp > 0 ? `Claim +${setupXp} XP and finish` : 'Create account'}
-            radius={16}
+            label={account.busy ? 'Saving your card…' : setupXp > 0 ? `Claim +${setupXp} XP and save my card` : 'Save my card'}
+            tone={setupXp > 0 ? 'reward' : 'primary'}
+           
             labelWeight="900"
             leadingIcon={account.busy || setupXp === 0 ? undefined : 'bolt'}
             trailingIcon={account.busy || setupXp > 0 ? undefined : 'arrow_forward'}
@@ -237,14 +262,12 @@ export default function SignUpScreen() {
             onPress={create}
           />
         </View>
-        {missingLine}
+        {missing ? note(missing) : accountsEnabled ? note('Next: a 6-digit code to your email, so we know it’s yours.') : null}
       </View>
-
-      <SocialButtons social={social} disabled={account.busy} />
 
       <View className="mt-auto flex-row items-center justify-center pt-8">
         <Text variant="body-md" className="text-on-surface-variant">
-          Already playing?
+          Already have an account?
         </Text>
         <Pressable accessibilityRole="link" accessibilityLabel="Log in to your account" onPress={() => router.push('/(auth)/log-in')} hitSlop={8}>
           <Text variant="body-md" weight="900" className="ml-1.5 text-primary">
@@ -252,6 +275,20 @@ export default function SignUpScreen() {
           </Text>
         </Pressable>
       </View>
+
+      <EmailTakenSheet
+        email={email.trim().toLowerCase()}
+        visible={account.error === EMAIL_TAKEN_ERROR && !takenClosed}
+        onLogIn={() => {
+          setTakenClosed(true);
+          router.push('/(auth)/log-in');
+        }}
+        onOther={() => {
+          setTakenClosed(true);
+          setEmail('');
+          emailInput.current?.focus();
+        }}
+      />
     </AuthScreen>
   );
 }
@@ -277,49 +314,5 @@ function TermsCheckbox({ agreed, onToggle, onTerms, onPrivacy }: { agreed: boole
         </Text>
       </Text>
     </Pressable>
-  );
-}
-
-/** The top of Create Account as the last step of the setup quest: a small floating Ollie, the title and the XP chip. */
-function QuestHeader({ chip }: { chip: ReactNode }) {
-  return (
-    <View className="mb-5 mt-2 flex-row items-center gap-3">
-      <View className="items-center justify-end" style={{ width: 88, height: 84 }}>
-        <View className="absolute rounded-full bg-surface-container" style={{ left: 4, right: 4, top: 6, bottom: 0 }} />
-        <Float amplitude={4} tilt={0} duration={3000}>
-          <Image source={images.celebrate} contentFit="contain" style={{ width: 80, height: 80 }} accessibilityLabel="Professor Ollie jumping for joy" />
-        </Float>
-      </View>
-      <View className="min-w-0 flex-1 items-start gap-1.5">
-        <Text variant="headline-md" weight="900" style={{ fontSize: 24, lineHeight: 30 }} accessibilityRole="header">
-          Last step: your account
-        </Text>
-        {chip}
-      </View>
-    </View>
-  );
-}
-
-/** "Your welcome reward": the setup XP as a gold coin, ready to claim with the button under it. */
-function RewardCard({ xp }: { xp: number }) {
-  return (
-    <View className="flex-row items-center gap-3 rounded-2xl px-3.5 py-3" style={{ backgroundColor: 'rgba(255,201,60,0.14)', borderWidth: 1.5, borderColor: 'rgba(221,163,18,0.35)' }}>
-      <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: '#FFC93C', boxShadow: '0 4px 0 0 #DDA312' }}>
-        <Icon name="bolt" size={22} color="#3d2f00" />
-      </View>
-      <View className="min-w-0 flex-1">
-        <Text variant="label-sm" className="text-on-secondary-container" style={{ letterSpacing: 0.8 }}>
-          YOUR WELCOME REWARD
-        </Text>
-        <Text variant="headline-sm" weight="900">
-          +{xp} XP
-        </Text>
-      </View>
-      <View className="rounded-full bg-surface-container-lowest px-2 py-0.5" style={{ borderWidth: 1.5, borderColor: 'rgba(221,163,18,0.35)' }}>
-        <Text variant="label-sm" className="text-on-secondary-container" style={{ letterSpacing: 0.6 }}>
-          READY
-        </Text>
-      </View>
-    </View>
   );
 }

@@ -105,6 +105,8 @@ function RootStack() {
         {/* Not ready (signed out, or no academic profile yet): onboarding, always from its first screen. */}
         <Stack.Protected guard={ready} redirectTo="/welcome">
           <Stack.Screen name="(tabs)" />
+          {/* Right after sign-up: the player card saved and the setup XP paid. No swipe back to the sign-up form. */}
+          <Stack.Screen name="you-are-in" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="quiz" />
           <Stack.Screen name="lesson" />
           <Stack.Screen name="search" options={{ animation: 'fade' }} />

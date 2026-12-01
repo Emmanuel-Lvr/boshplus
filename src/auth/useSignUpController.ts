@@ -31,6 +31,9 @@ export interface SignUpController {
   backToForm: () => void;
 }
 
+/** Signed up: the "You’re in" moment (the player card saved, the setup XP paid), then the app. */
+export const youreIn = (xp: number) => ({ pathname: '/you-are-in' as const, params: { xp: String(xp) } });
+
 /** Without accounts: fill in the form and you are in. */
 export function useDeviceSignUp(): SignUpController {
   const router = useRouter();
@@ -43,9 +46,9 @@ export function useDeviceSignUp(): SignUpController {
     signedInName: null,
     signedInVia: null,
     submit: ({ name, email }) => {
-      finishSignUp({ name, email });
+      const xp = finishSignUp({ name, email });
       useSessionStore.getState().signIn();
-      router.replace('/(tabs)');
+      router.replace(youreIn(xp));
     },
     verify: () => {},
     resend: () => {},
@@ -76,9 +79,9 @@ export function useAccountSignUp(): SignUpController {
 
   // The account exists and is signed in: only the profile is left to save, then in we go.
   const complete = () => {
-    finishSignUp(who.current);
+    const xp = finishSignUp(who.current);
     useSessionStore.getState().signIn();
-    router.replace('/(tabs)');
+    router.replace(youreIn(xp));
   };
 
   const signedInEmail = isSignedIn ? (user?.primaryEmailAddress?.emailAddress ?? '') : null;

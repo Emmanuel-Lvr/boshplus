@@ -8,7 +8,7 @@ import { ErrorBanner } from './ErrorBanner';
 import { AppleMark, GoogleMark } from './SocialMarks';
 
 /**
- * "or continue with", then Apple and Google side by side under the main button: logo-only white cards on the app's
+ * Apple and Google side by side at the top of the form (the quickest way in), then "or with email": logo-only white cards on the app's
  * tactile lip that sink when pressed (a logo-only button is one of the styles Apple's rules allow; screen readers still
  * hear "Continue with Apple"). While one is opening it shows a spinner in a blue ring and the other waits, greyed.
  * Nothing is drawn when social sign-in is not available (no accounts, or the web).
@@ -19,7 +19,6 @@ export function SocialButtons({ social, disabled = false }: { social: SocialSign
   const order: SocialProvider[] = Platform.OS === 'ios' ? ['apple', 'google'] : ['google', 'apple'];
   return (
     <View>
-      <OrDivider label="or continue with" />
       <View className="flex-row gap-3">
         {order.map((provider) => (
           <SocialButton key={provider} provider={provider} busy={social.busy === provider} disabled={disabled || social.busy !== null} onPress={() => social.start(provider)} />
@@ -30,6 +29,7 @@ export function SocialButtons({ social, disabled = false }: { social: SocialSign
           <ErrorBanner message={social.error} />
         </View>
       ) : null}
+      <OrDivider label="or with email" />
     </View>
   );
 }

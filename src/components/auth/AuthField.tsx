@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
 import { useState, type ReactNode, type Ref } from 'react';
 import { TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
+import { gamePicture } from '@/components/ui/GameIcon';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
@@ -45,12 +47,13 @@ export function AuthField({ label, hideLabel = false, icon, right, valid = false
         style={{
           borderRadius: radius,
           borderWidth: 2,
-          borderColor: focused ? colors['primary-container'] : invalid ? colors.error : colors['outline-variant'],
-          boxShadow: focused ? `0 0 0 4px ${colors['primary-fixed']}` : '0 0 0 0 transparent',
+          borderColor: focused ? colors['primary-container'] : invalid ? colors.error : colors['surface-container-highest'],
+          // The app's tactile lip under every box: blue while typing, rose when something is wrong.
+          boxShadow: `0 3px 0 0 ${focused ? colors['primary-fixed-dim'] : invalid ? 'rgba(186,26,26,0.25)' : colors['surface-container-highest']}`,
         }}
       >
         <View className="absolute left-4" pointerEvents="none">
-          <Icon name={icon} size={20} color={colors['on-surface-variant']} />
+          <Icon name={icon} size={22} color={invalid && !focused ? colors.error : focused || valid ? colors['primary-container'] : colors.outline} />
         </View>
         <TextInput
           ref={inputRef}
@@ -72,8 +75,8 @@ export function AuthField({ label, hideLabel = false, icon, right, valid = false
             paddingLeft: 46,
             paddingRight: accessory ? 50 : 16,
             borderRadius: radius,
-            fontFamily: 'NunitoSans_500Medium',
-            fontSize: 15,
+            fontFamily: 'NunitoSans_700Bold',
+            fontSize: 16,
             color: colors['on-surface'],
           }}
         />
@@ -91,13 +94,11 @@ export function AuthField({ label, hideLabel = false, icon, right, valid = false
   );
 }
 
-/** The green "done" tick on a field that is filled in correctly: a small game piece that pops in. */
+/** The green "done" tick on a field that is filled in correctly: the app's tick picture, popping in. */
 export function DoneBadge() {
   return (
     <PopIn>
-      <View accessible accessibilityLabel="Done" className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: '#22C55E', boxShadow: '0 2px 0 0 #16A34A' }}>
-        <Icon name="check" size={16} color="#06331a" />
-      </View>
+      <Image source={gamePicture('check_circle')} contentFit="contain" style={{ width: 26, height: 26 }} accessible accessibilityLabel="Done" />
     </PopIn>
   );
 }

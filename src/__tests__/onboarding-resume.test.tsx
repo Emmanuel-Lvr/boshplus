@@ -209,7 +209,7 @@ describe('one header for the whole journey', () => {
     const text = textOf(r.root);
     expect(text).toContain('SETUP QUEST');
     expect(text).not.toContain('Create Account');
-    expect(text).toContain('Last step: your account');
+    expect(text).toContain('Join the Quest');
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Skip the rest of personalisation')).toHaveLength(0);
     expect(useOnboardingStore.getState().at).toBe('account');
   });

@@ -10,6 +10,12 @@ export const GENERAL_ERROR = 'Something went wrong. Please try again.';
 /** What a failed request says when the phone is offline; screens can spot it to show their "You’re offline" card instead. */
 export const NETWORK_ERROR = "Can’t reach the server. Check your internet connection and try again.";
 
+/** Signing up with an email that already has an account: the screen offers Log in instead. */
+export const EMAIL_TAKEN_ERROR = 'That email already has an account. Try logging in instead.';
+
+/** Too many tries in a row: the screen shows a short break instead of a red error. */
+export const TOO_MANY_ERROR = 'Too many tries. Please wait a minute and try again.';
+
 interface ClerkErrorShape {
   code?: unknown;
   message?: unknown;
@@ -46,7 +52,7 @@ export function friendlyAuthError(error: unknown, context: AuthContext): string 
   const code = errorCode(error);
   switch (code) {
     case 'form_identifier_exists':
-      return 'That email already has an account. Try logging in instead.';
+      return EMAIL_TAKEN_ERROR;
     // Sign-in failures all say the same thing, so nobody can use them to find out which emails have an account.
     case 'form_password_incorrect':
     case 'form_identifier_not_found':
@@ -75,7 +81,7 @@ export function friendlyAuthError(error: unknown, context: AuthContext): string 
       return 'That code has expired. Tap Resend to get a new one.';
     case 'too_many_requests':
     case 'rate_limit_exceeded':
-      return 'Too many tries. Please wait a minute and try again.';
+      return TOO_MANY_ERROR;
     case 'session_exists':
       return "You’re already signed in.";
     case 'network_error':

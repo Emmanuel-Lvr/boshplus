@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { ICON_ART } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { colors, FONT_SCALE_CAP } from '@/theme';
 
+import { InfoCard } from './AuthScreen';
 import { ErrorBanner } from './ErrorBanner';
 
 const RESEND_AFTER_SECONDS = 30;
@@ -64,7 +66,7 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
     <View className="flex-1 gap-4">
       <View className="items-center gap-1.5">
         <Text variant="body-md" className="text-center text-on-surface-variant">
-          {hedge ? 'If there is an account for this address, we sent it a 6-digit code' : 'Enter the 6 digits we sent to'}
+          {hedge ? 'If this email has an account, 6 secret digits are on their way to' : 'I sent 6 secret digits to'}
         </Text>
         <View className="flex-row items-center gap-1.5 rounded-full bg-surface-container-lowest py-1 pl-3 pr-1.5" style={{ borderWidth: 1.5, borderColor: colors['surface-container-highest'] }}>
           <Text variant="label-md" weight="800" numberOfLines={1} className="shrink">
@@ -84,8 +86,8 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
             digit ? (
               // A typed digit becomes a solid blue game tile that pops in.
               <PopIn key={`${i}-${digit}`} style={{ flex: 1 }}>
-                <View className="h-[60px] items-center justify-center rounded-2xl bg-primary-container" style={{ boxShadow: '0 4px 0 0 #2741D9' }}>
-                  <Text variant="headline-md" weight="900" className="text-on-primary">
+                <View className="h-[60px] items-center justify-center rounded-2xl" style={{ backgroundColor: colors['tertiary-fixed'], borderWidth: 2, borderColor: '#7C4DFF', boxShadow: `0 4px 0 0 ${colors['tertiary-fixed-dim']}` }}>
+                  <Text variant="headline-md" weight="900" style={{ fontSize: 26 }}>
                     {digit}
                   </Text>
                 </View>
@@ -93,12 +95,11 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
             ) : (
               <View
                 key={i}
-                className={`h-[60px] flex-1 items-center justify-center rounded-2xl ${i === active ? 'bg-surface-container-lowest' : 'bg-surface-container-low'}`}
+                className="h-[60px] flex-1 items-center justify-center rounded-2xl bg-surface-container-lowest"
                 style={{
-                  borderWidth: 2,
-                  borderStyle: i === active ? 'solid' : 'dashed',
-                  borderColor: i === active ? colors['primary-container'] : colors['outline-variant'],
-                  boxShadow: i === active ? `0 0 0 4px ${colors['primary-fixed']}` : '0 0 0 0 transparent',
+                  borderWidth: i === active ? 3 : 2,
+                  borderColor: i === active ? colors['primary-container'] : colors['surface-container-highest'],
+                  boxShadow: `0 4px 0 0 ${i === active ? colors['primary-fixed-dim'] : colors['surface-container-highest']}`,
                 }}
               >
                 {i === active ? <View className="h-6 w-0.5 rounded-full bg-primary-container" /> : null}
@@ -130,20 +131,15 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: 'transparent' }}
         />
       </Pressable>
-      <View className="flex-row gap-2" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {digits.map((digit, i) => (
-          <View key={i} className="h-1.5 flex-1 rounded-full" style={{ backgroundColor: digit ? '#22C55E' : colors['surface-container-highest'] }} />
-        ))}
-      </View>
       <Text variant="body-sm" className="text-center text-on-surface-variant">
-        {code.length > 0 && code.length < LENGTH ? `${LENGTH - code.length} more digit${LENGTH - code.length === 1 ? '' : 's'}. ` : ''}The code expires in 10 minutes.
+        {code.length > 0 && code.length < LENGTH ? `${LENGTH - code.length} more digit${LENGTH - code.length === 1 ? '' : 's'}. ` : 'Your keyboard can fill it straight from your email. '}It works for 10 minutes.
       </Text>
 
       <ErrorBanner message={error} />
 
       <TactileButton
         label={busy ? 'Checking…' : submitLabel}
-        radius={16}
+       
         labelWeight="900"
         leadingIcon={busy ? undefined : submitIcon}
         trailingIcon={busy || submitIcon ? undefined : 'arrow_forward'}
@@ -151,33 +147,22 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
         onPress={() => onSubmit(code)}
       />
 
-      <View className="flex-row items-center justify-center gap-2">
-        {secondsLeft > 0 ? <CountdownRing fraction={secondsLeft / RESEND_AFTER_SECONDS} /> : null}
-        <Text variant="body-md" className="text-on-surface-variant">
-          Didn’t get it?
-        </Text>
-        <Pressable accessibilityRole="button" disabled={secondsLeft > 0 || busy} onPress={resend} hitSlop={8}>
-          <Text variant="label-lg" className={secondsLeft > 0 || busy ? 'text-on-surface-variant' : 'text-primary'}>
-            {secondsLeft > 0 ? `Resend in ${timer}` : 'Resend code'}
-          </Text>
-        </Pressable>
-      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={secondsLeft > 0 ? `Resend in ${timer}` : 'Send a new code'} accessibilityState={{ disabled: secondsLeft > 0 || busy }} disabled={secondsLeft > 0 || busy} onPress={resend}>
+        {({ pressed }) => (
+          <View
+            className="h-12 flex-row items-center justify-center gap-2 rounded-xl bg-surface-container-lowest"
+            style={{ borderWidth: 1.5, borderColor: colors['surface-container-highest'], transform: [{ translateY: pressed ? 3 : 0 }], boxShadow: pressed || secondsLeft > 0 ? '0 0 0 0 transparent' : `0 4px 0 0 ${colors['surface-container-highest']}` }}
+          >
+            {secondsLeft > 0 ? <CountdownRing fraction={secondsLeft / RESEND_AFTER_SECONDS} /> : <Icon name="refresh" size={20} color={colors.primary} />}
+            <Text variant="label-md" weight="900" style={{ color: secondsLeft > 0 || busy ? colors['on-surface-variant'] : colors.primary }}>
+              {secondsLeft > 0 ? `Resend in ${timer}` : 'Send a new code'}
+            </Text>
+          </View>
+        )}
+      </Pressable>
 
-      <View
-        className="mt-auto flex-row items-start gap-3 rounded-2xl bg-surface-container-lowest p-3.5"
-        style={{ borderWidth: 1.5, borderColor: colors['surface-container-highest'], boxShadow: `0 4px 0 0 ${colors['surface-container-highest']}` }}
-      >
-        <View className="h-9 w-9 items-center justify-center rounded-xl bg-tertiary-fixed">
-          <Icon name="verified_user" size={20} color={colors.tertiary} />
-        </View>
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text variant="label-sm" className="text-tertiary" style={{ letterSpacing: 0.8 }}>
-            WHY A CODE?
-          </Text>
-          <Text variant="body-sm" className="text-on-surface">
-            {reason ?? 'It keeps your account safe.'} Not there? Look in your spam folder.
-          </Text>
-        </View>
+      <View className="mt-auto pt-2">
+        <InfoCard picture={ICON_ART['icon-safe']} title="Why a code?" body={`${reason ?? 'It keeps your account safe.'} Not there? Look in your spam folder.`} />
       </View>
     </View>
   );
@@ -195,7 +180,7 @@ function CountdownRing({ fraction }: { fraction: number }) {
         cy={14}
         r={r}
         fill="none"
-        stroke={colors['primary-container']}
+        stroke="#7C4DFF"
         strokeWidth={3.5}
         strokeLinecap="round"
         strokeDasharray={`${length} ${length}`}

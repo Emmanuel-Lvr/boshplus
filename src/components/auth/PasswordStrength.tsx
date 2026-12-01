@@ -1,4 +1,7 @@
+import { Image } from 'expo-image';
 import { View } from 'react-native';
+
+import { gamePicture } from '@/components/ui/GameIcon';
 
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
@@ -17,24 +20,38 @@ export function passwordScore(password: string): number {
   return score;
 }
 
-const LABELS = ['', 'USE 8+ CHARACTERS', 'OK', 'GOOD', 'STRONG'] as const;
-/** The bar warms up as it fills: orange, gold, blue, then green for a strong password (the app's game colours). */
-const SEGMENT = ['#FF8F1F', '#FFC93C', '#3D5AFE', '#22C55E'] as const;
-
-/** Four segments under the password field, filling in blue as it gets stronger, with a short word on the right. */
-export function PasswordStrength({ password }: { password: string }) {
+/** The lock the meter shows, 0 to 3: under 8 characters none; then okay, good, strong (a score of 3 or 4 is strong). */
+export function lockLevel(password: string): 0 | 1 | 2 | 3 {
+  if (password.length < 8) return 0;
   const score = passwordScore(password);
-  const short = password.length > 0 && password.length < 8;
-  const label = short ? LABELS[1] : LABELS[score];
+  return score >= 3 ? 3 : score === 2 ? 2 : 1;
+}
+
+const LOCK = [
+  { word: 'Use 8+ characters', fill: colors.error, ink: colors.error },
+  { word: 'Okay lock', fill: '#FF8F1F', ink: '#B85A00' },
+  { word: 'Good lock', fill: '#FFC93C', ink: colors['on-secondary-container'] },
+  { word: 'Strong lock', fill: '#22C55E', ink: '#16803C' },
+] as const;
+
+/**
+ * The "lock power" meter under a new password (canvas board "Sign up: card complete"): the lock picture, three parts
+ * that fill as it gets stronger, and one word for how strong it is.
+ */
+export function PasswordStrength({ password }: { password: string }) {
+  const level = lockLevel(password);
+  const look = LOCK[level];
+  const empty = password.length === 0;
   return (
-    <View className="flex-row items-center gap-2.5 px-1" accessible accessibilityLabel={password ? `Password strength: ${label.toLowerCase()}` : 'Use at least 8 characters'}>
-      <View className="flex-1 flex-row gap-1.5">
-        {[1, 2, 3, 4].map((n) => (
-          <View key={n} className="h-2 flex-1 rounded-full" style={{ backgroundColor: n <= score && !short ? SEGMENT[n - 1] : n === 1 && short ? colors.error : colors['surface-container-highest'] }} />
+    <View className="flex-row items-center gap-2.5 px-1" accessible accessibilityLabel={empty ? 'Use at least 8 characters' : `Password strength: ${look.word.toLowerCase()}`}>
+      <Image source={gamePicture('lock')} contentFit="contain" style={{ width: 24, height: 24, opacity: empty ? 0.5 : 1 }} accessible={false} />
+      <View className="flex-1 flex-row gap-1">
+        {[1, 2, 3].map((n) => (
+          <View key={n} className="h-2 flex-1 rounded-full" style={{ backgroundColor: !empty && (n <= level || (level === 0 && n === 1)) ? look.fill : colors['surface-container-highest'] }} />
         ))}
       </View>
-      <Text variant="label-sm" className={short ? 'text-error' : score === 4 ? '' : 'text-primary'} style={score === 4 && !short ? { letterSpacing: 0.6, color: '#16A34A' } : { letterSpacing: 0.6 }}>
-        {password ? label : 'USE 8+ CHARACTERS'}
+      <Text variant="label-md" weight="900" style={{ color: empty ? colors['on-surface-variant'] : look.ink }}>
+        {empty ? 'Use 8+ characters' : look.word}
       </Text>
     </View>
   );

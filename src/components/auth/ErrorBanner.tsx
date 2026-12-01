@@ -28,27 +28,3 @@ export function ErrorBanner({ message, action }: { message: string | null; actio
     </Reveal>
   );
 }
-
-/** "You’re offline": a calm card (not a red error) with a Try again button, since nothing went wrong but the connection. */
-export function OfflineCard({ onRetry }: { onRetry: () => void }) {
-  return (
-    <Reveal>
-      <View accessibilityRole="alert" accessibilityLiveRegion="polite" className="flex-row items-start gap-3 rounded-2xl p-3.5" style={{ backgroundColor: 'rgba(255,143,31,0.12)', borderWidth: 1.5, borderColor: 'rgba(214,108,0,0.3)' }}>
-        <View className="h-9 w-9 items-center justify-center rounded-xl bg-surface-container-lowest">
-          <Icon name="wifi_off" size={20} color="#B85A00" />
-        </View>
-        <View className="min-w-0 flex-1 gap-1">
-          <Text variant="label-lg">You’re offline</Text>
-          <Text variant="body-sm" className="text-on-surface-variant">
-            Connect to Wi-Fi or data to log in. Anything saved on this phone is safe.
-          </Text>
-          <Pressable accessibilityRole="button" onPress={onRetry} className="mt-1 self-start rounded-full bg-surface-container-lowest px-3.5 py-1.5" style={{ borderWidth: 1.5, borderColor: 'rgba(214,108,0,0.3)', boxShadow: '0 3px 0 0 rgba(214,108,0,0.3)' }}>
-            <Text variant="label-md" weight="900" style={{ color: '#B85A00' }}>
-              Try again
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-    </Reveal>
-  );
-}

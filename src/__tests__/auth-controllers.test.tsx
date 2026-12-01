@@ -112,14 +112,14 @@ describe('sign-up with an account', () => {
     await act(async () => h.now().verify('222222'));
     expect(useUserStore.getState()).toMatchObject({ name: 'Amina', email: 'amina@example.com' });
     expect(useSessionStore.getState().signedIn).toBe(true);
-    expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+    expect(mockReplace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/you-are-in' }));
   });
 
   it('finishes straight away when the account needs no email confirmation', async () => {
     mockFlow.startSignUp.mockResolvedValue(ok('done'));
     const h = mount<SignUpController>(useAccountSignUp);
     await act(async () => h.now().submit(input));
-    expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+    expect(mockReplace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/you-are-in' }));
   });
 
   it('lets the student go back to fix the email, without losing the error-free form', async () => {
@@ -150,7 +150,7 @@ describe('sign-up with an account', () => {
     await act(async () => h.now().submit({ name: 'Amina Bello', email: 'someone-else@example.com', password: '' }));
     expect(mockFlow.startSignUp).not.toHaveBeenCalled();
     expect(useUserStore.getState().email).toBe('amina@example.com');
-    expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+    expect(mockReplace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/you-are-in' }));
   });
 });
 
@@ -159,7 +159,7 @@ describe('sign-up without accounts', () => {
     const h = mount<SignUpController>(useDeviceSignUp);
     act(() => h.now().submit({ name: 'Amina Bello', email: 'amina@example.com', password: 'x' }));
     expect(useSessionStore.getState().signedIn).toBe(true);
-    expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+    expect(mockReplace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/you-are-in' }));
   });
 });
 
