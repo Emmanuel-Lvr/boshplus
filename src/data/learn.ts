@@ -333,3 +333,59 @@ export function lessonsByDay(daily: Record<string, { paths?: Partial<Record<stri
     return typeof n === 'number' && n > 0 ? n : 0;
   });
 }
+
+/* ------------------------------------------------------------------ unit finished, short on time, finish by */
+
+/** Whether finishing `lessonId` completes its unit: the unit holds it and every other lesson in it is already done. */
+export function finishesUnit(unit: Pick<Unit, 'lessons'>, lessonsDone: readonly string[], lessonId: string): boolean {
+  if (!unit.lessons.some((l) => l.id === lessonId)) return false;
+  return unit.lessons.every((l) => l.id === lessonId || lessonsDone.includes(l.id));
+}
+
+/** A finished unit in numbers: its lessons, the stars earned out of three a lesson, and the XP its lessons gave. */
+export function unitSummary(unit: Pick<Unit, 'lessons'>, scores: Record<string, Score>): { lessons: number; stars: number; maxStars: number; xp: number } {
+  const stars = unit.lessons.reduce((n, l) => {
+    const s = scores[lessonScoreKey(l.id)];
+    return n + (s ? starsFor(s) : 1);
+  }, 0);
+  return { lessons: unit.lessons.length, stars, maxStars: unit.lessons.length * 3, xp: unit.lessons.reduce((n, l) => n + (l.xp ?? 0), 0) };
+}
+
+/** Minutes for a short session of cards or questions, at about 30 seconds each (never less than a minute). */
+export const quickMinutes = (count: number) => Math.max(1, Math.ceil(count * 0.5));
+
+export interface FinishPlan {
+  /** Whole weeks to finish the lessons left at this pace. */
+  weeks: number;
+  /** The day the course would be finished (`YYYY-MM-DD`). */
+  finish: string;
+  /** Days from today to the exam, and from the finish to the exam (negative when the finish is after it). */
+  daysToExam: number;
+  spareDays: number;
+  /** Too little time left for review before the exam, with the next goal up and when it would finish (null at the top goal). */
+  tight: boolean;
+  faster: { goal: number; finish: string } | null;
+}
+
+/** Less than this between finishing and the exam counts as a tight pace. */
+export const TIGHT_DAYS = 42;
+
+/**
+ * When the student would finish the course at their weekly goal, and how that sits against the exam: a plan, never a
+ * deadline (missing a week just moves the date). Null without a goal, an exam date still ahead, or lessons left.
+ */
+export function finishPlan(lessonsLeft: number, goal: number, today: string, examDate: string | undefined, addDaysFn: (day: string, n: number) => string): FinishPlan | null {
+  if (!goal || lessonsLeft <= 0 || !examDate || !/^\d{4}-\d{2}-\d{2}$/.test(examDate)) return null;
+  const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+  const daysToExam = daysBetween(today, examDate);
+  if (!(daysToExam > 0)) return null;
+  const at = (g: number) => {
+    const weeks = Math.ceil(lessonsLeft / g);
+    return { weeks, finish: addDaysFn(today, weeks * 7) };
+  };
+  const { weeks, finish } = at(goal);
+  const spareDays = daysBetween(finish, examDate);
+  const tight = spareDays < TIGHT_DAYS;
+  const next = WEEKLY_GOALS.find((g) => g > goal);
+  return { weeks, finish, daysToExam, spareDays, tight, faster: tight && next ? { goal: next, finish: at(next).finish } : null };
+}

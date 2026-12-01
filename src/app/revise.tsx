@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
@@ -74,9 +74,11 @@ interface Plan {
   isNew: Set<string>;
 }
 
-const planFor = (cards: Card[], hasCourse: boolean, today: string): Plan => {
+/** `limit` keeps a short session (Learn's "Short on time?" asks for 5 cards): the cards left over stay due for later. */
+const planFor = (cards: Card[], hasCourse: boolean, today: string, limit = 0): Plan => {
   const queue = buildQueue(cards, useRevisionStore.getState().cards, today);
-  return { today, hasCourse, totalCards: cards.length, queue, order: [...queue.due, ...queue.fresh], isNew: new Set(queue.fresh.map((c) => c.id)) };
+  const order = [...queue.due, ...queue.fresh];
+  return { today, hasCourse, totalCards: cards.length, queue, order: limit > 0 ? order.slice(0, limit) : order, isNew: new Set(queue.fresh.map((c) => c.id)) };
 };
 
 /** Gets today's deck ready (writing questions for finished lessons that have none yet) and then hands it to the session. */
@@ -88,6 +90,8 @@ export default function ReviseScreen() {
   useStudyTimer();
   const profile = useAcademicProfile();
   const [plan, setPlan] = useState<Plan | null>(null);
+  const { limit: limitParam } = useLocalSearchParams<{ limit?: string }>();
+  const limit = Math.max(0, Math.min(50, Number(limitParam) || 0));
 
   useEffect(() => {
     let cancelled = false;
@@ -111,7 +115,7 @@ export default function ReviseScreen() {
       clearTimeout(timer);
       // Writing carries on in the background and is kept for next time; this session starts with what is saved.
       const cards = result === 'slow' ? saved() : result.cards;
-      if (!cancelled) setPlan(planFor(cards, true, today));
+      if (!cancelled) setPlan(planFor(cards, true, today, limit));
     })().catch(() => {
       if (!cancelled) setPlan(planFor([], false, dayKey()));
     });

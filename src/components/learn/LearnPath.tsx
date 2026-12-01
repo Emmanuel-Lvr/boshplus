@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Btn, K, Ms, T, kp } from '@/components/kit';
-import { ArtIcon } from '@/components/ui/ArtIcon';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { lessonScoreKey, scorePct, starsFor, type Lesson, type Score } from '@/content';
 import type { LessonSection, QuestStep } from '@/data/learn';
 import { useT } from '@/i18n';
@@ -49,13 +49,42 @@ export interface LearnPathProps {
 }
 
 /** A dotted S-bend from the stop above to the stop below. */
+/** Space kept clear at each end of a link, so no dot sits half under a stop or the card above it. */
+const LINK_INSET = 12;
+/** About this far between the dots of a link. */
+const DOT_GAP = 18;
+
+/** The length of the curve a link draws (the cubic from (x1, 0) to (x2, LINK)), measured along 24 points. */
+function linkLength(x1: number, x2: number): number {
+  let length = 0;
+  let px = x1;
+  let py = 0;
+  for (let i = 1; i <= 24; i++) {
+    const u = i / 24;
+    const a = (1 - u) ** 3;
+    const b = 3 * (1 - u) ** 2 * u;
+    const c = 3 * (1 - u) * u ** 2;
+    const d = u ** 3;
+    const x = (a + b) * x1 + (c + d) * x2;
+    const y = (b + c) * (LINK / 2) + d * LINK;
+    length += Math.hypot(x - px, y - py);
+    px = x;
+    py = y;
+  }
+  return length;
+}
+
 function Link({ width, from, to }: { width: number; from: number; to: number }) {
   const p = kp();
   const x1 = width / 2 + from;
   const x2 = width / 2 + to;
+  // Dots spread evenly between the two ends, with clear space at both, whatever the curve's length.
+  const span = Math.max(0, linkLength(x1, x2) - LINK_INSET * 2);
+  const dots = Math.max(1, Math.round(span / DOT_GAP) + 1);
+  const gap = dots > 1 ? span / (dots - 1) : span + LINK * 4;
   return (
     <Svg width={width} height={LINK} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Path d={`M ${x1} 0 C ${x1} ${LINK / 2}, ${x2} ${LINK / 2}, ${x2} ${LINK}`} fill="none" stroke={p.field} strokeWidth={8} strokeLinecap="round" strokeDasharray="2 16" />
+      <Path d={`M ${x1} 0 C ${x1} ${LINK / 2}, ${x2} ${LINK / 2}, ${x2} ${LINK}`} fill="none" stroke={p.field} strokeWidth={8} strokeLinecap="round" strokeDasharray={`2 ${Math.max(4, gap - 2)}`} strokeDashoffset={-(LINK_INSET - 1)} />
     </Svg>
   );
 }
@@ -120,12 +149,12 @@ function UpNextCard({ info, cx, onStart, onRestart }: { info: UpNextInfo; cx: nu
   const p = kp();
   const { lesson, place } = info;
   const left = place ? Math.max(1, Math.round(lesson.minutes * (1 - place.block / Math.max(1, lesson.blocks.length)))) : 0;
-  const chip = (icon: string, text: string, tone: 'plain' | 'gold' | 'mint' = 'plain') => {
+  const chip = (art: ArtName, text: string, tone: 'plain' | 'gold' | 'mint' = 'plain') => {
     const bg = tone === 'gold' ? p.goldBg : tone === 'mint' ? p.mintBg : p.halo;
     const fg = tone === 'gold' ? p.goldInk : tone === 'mint' ? p.mintInk : p.text;
     return (
-      <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: bg }}>
-        <Ms name={icon} size={16} color={fg} />
+      <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingLeft: 6, paddingRight: 10, borderRadius: 999, backgroundColor: bg }}>
+        <ArtIcon name={art} size={20} />
         <T k="sm" w="800" color={fg}>
           {text}
         </T>
@@ -148,10 +177,10 @@ function UpNextCard({ info, cx, onStart, onRestart }: { info: UpNextInfo; cx: nu
           </T>
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {chip('schedule', t('ln.read', { min: lesson.minutes }))}
-          {lesson.questions.length ? chip('quiz', t('ln.questions', { n: lesson.questions.length })) : null}
-          {lesson.xp ? chip('bolt', t('lp.xpChip', { n: lesson.xp }), 'gold') : null}
-          {info.where === 'online' ? chip('cloud_download', t('ln.needsNet'), 'gold') : chip('offline_pin', info.where === 'saved' ? t('ln.saved') : t('ln.inApp'), 'mint')}
+          {chip('ui-clock', t('ln.read', { min: lesson.minutes }))}
+          {lesson.questions.length ? chip('explore-quiz', t('ln.questions', { n: lesson.questions.length })) : null}
+          {lesson.xp ? chip('icon-xp', t('lp.xpChip', { n: lesson.xp }), 'gold') : null}
+          {info.where === 'online' ? chip('premium-download', t('ln.needsNet'), 'gold') : chip('icon-offline-ready', info.where === 'saved' ? t('ln.saved') : t('ln.inApp'), 'mint')}
         </View>
         {place ? (
           <T k="sm" color={p.sub}>
@@ -358,7 +387,7 @@ export function LearnPath({ steps, width, scores, dueByLesson, freshIds, upNext,
           onPress={() => onStep(boss)}
           style={{ marginTop: 28, flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: 20, backgroundColor: p.card, boxShadow: `0 4px 0 0 ${p.line}`, borderWidth: boss.state === 'open' ? 2 : 0, borderColor: K.blue }}
         >
-          <ArtIcon name="plan-exam" size={56} style={boss.state === 'locked' ? { opacity: 0.7 } : undefined} />
+          <ArtIcon name="level-boss" size={56} style={boss.state === 'locked' ? { opacity: 0.7 } : undefined} />
           <View style={{ flex: 1, gap: 2 }}>
             <T k="tag" color={boss.state === 'open' ? p.primary : p.mute}>
               {t('lx.bossTag')}
@@ -376,7 +405,7 @@ export function LearnPath({ steps, width, scores, dueByLesson, freshIds, upNext,
 
       {nextUnit ? (
         <View style={{ marginTop: 16, flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#c3c7ff' }}>
-          <Ms name="flag" color={p.primary} />
+          <ArtIcon name="ui-flag" size={30} />
           <T k="sm" color={p.sub} style={{ flex: 1 }}>
             {t('lp.nextUnit', { n: nextUnit.number, title: nextUnit.title, count: nextUnit.lessons })}
           </T>

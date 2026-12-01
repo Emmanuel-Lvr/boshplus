@@ -112,11 +112,11 @@ export function LessonPreviewSheet({
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Fact art="ui-clock" value={t('lp.minValue', { n: lesson.minutes })} label={t('lp.reading')} />
-            {lesson.questions.length ? <Fact art="ui-hint" value={String(lesson.questions.length)} label={t('lp.questionsLabel')} /> : null}
-            {lesson.xp ? <Fact gold art="ui-streak" value={t('lp.xpChip', { n: lesson.xp })} label={done ? t('lp.xpClaimed') : t('lp.firstTime')} /> : null}
+            {lesson.questions.length ? <Fact art="explore-quiz" value={String(lesson.questions.length)} label={t('lp.questionsLabel')} /> : null}
+            {lesson.xp ? <Fact gold art="icon-xp" value={t('lp.xpChip', { n: lesson.xp })} label={done ? t('lp.xpClaimed') : t('lp.firstTime')} /> : null}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: where === 'online' ? p.goldBg : p.mintBg }}>
-            {where === 'online' ? <Ms name="cloud_download" color={p.goldInk} /> : <ArtIcon name="icon-saved" size={26} />}
+            {where === 'online' ? <ArtIcon name="premium-download" size={26} /> : <ArtIcon name="icon-offline-ready" size={26} />}
             <T k="sm" w="800" color={where === 'online' ? p.goldInk : p.mintInk} style={{ flex: 1 }}>
               {where === 'online' ? t('lp.needsNetLong') : where === 'saved' ? t('lp.savedLong') : t('lp.inAppLong')}
             </T>
@@ -302,7 +302,7 @@ export function GoalSheet({ visible, goal, byDay, todayIndex, dayLetters, onSave
         })}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={t('lp.reminders')} onPress={onReminders} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: p.card, boxShadow: `0 3px 0 0 ${p.line}` }}>
-        <Ms name="notifications" color={p.primary} />
+        <ArtIcon name="icon-bell" size={32} />
         <View style={{ flex: 1 }}>
           <T k="b" w="900">
             {t('lp.reminders')}
@@ -317,6 +317,69 @@ export function GoalSheet({ visible, goal, byDay, todayIndex, dayLetters, onSave
         {t('lp.goalKind')}
       </T>
       {goal ? <Btn tone="soft" label={t('lp.noGoal')} onPress={() => onSave(0)} /> : null}
+    </Sheet>
+  );
+}
+
+/* ------------------------------------------------------------------ Short on time? */
+
+export interface QuickOption {
+  key: 'lesson' | 'cards' | 'questions';
+  art: Parameters<typeof ArtIcon>[0]['name'];
+  title: string;
+  meta: string;
+  /** "7 min", "About 3 min". */
+  time: string;
+  onPress: () => void;
+}
+
+/** Board "Short on time?": a small step that still counts, the next lesson, a few flashcards or a few quick questions. */
+export function ShortOnTimeSheet({ visible, options, onClose }: { visible: boolean; options: QuickOption[]; onClose: () => void }) {
+  const t = useT();
+  const p = kp();
+  return (
+    <Sheet visible={visible} label={t('lp.close')} onClose={onClose}>
+      <Head art={<ArtIcon name="ui-clock" size={56} />} title={t('lp.shortTitle')} onClose={onClose} />
+      <T k="b" color={p.sub} style={{ marginTop: -8 }}>
+        {t('lp.shortBody')}
+      </T>
+      {options.map((o) => (
+        <Pressable
+          key={o.key}
+          accessibilityRole="button"
+          accessibilityLabel={`${o.title}, ${o.meta}, ${o.time}`}
+          onPress={o.onPress}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 14,
+            minHeight: 76,
+            paddingVertical: 12,
+            paddingHorizontal: 14,
+            borderRadius: 18,
+            backgroundColor: p.card,
+            boxShadow: `0 4px 0 0 ${p.line}`,
+          }}
+        >
+          <ArtIcon name={o.art} size={44} />
+          <View style={{ flex: 1, gap: 1 }}>
+            <T k="b" w="900">
+              {o.title}
+            </T>
+            <T k="sm" color={p.sub} numberOfLines={2}>
+              {o.meta}
+            </T>
+          </View>
+          <View style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: p.halo }}>
+            <T k="tag" color={p.primary}>
+              {o.time.toUpperCase()}
+            </T>
+          </View>
+        </Pressable>
+      ))}
+      <T k="sm" center color={p.sub}>
+        {t('lp.shortNote')}
+      </T>
     </Sheet>
   );
 }

@@ -477,3 +477,45 @@ A white envelope with a red heart seal, slightly open, a small blue paper plane 
 ```
 A red and white lifebuoy ring with a small blue question-mark-shaped speech bubble beside it (shape only, no letters). Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
 ```
+
+## Learn (2026-12-01)
+
+Learn now uses existing pictures for questions (quiz buzzer), the boss stage (shield), past papers, practise, the flag,
+reminders (bell) and "needs internet" (download). These six have no fitting picture yet: today they borrow one that means
+something else (the flame means streak, the alarm clock means a study plan).
+
+### 69. XP (`icon-xp.png`), replaces the flame on "+40 XP"
+
+```
+A chunky glossy golden lightning bolt with a warm orange glow along its edges, two small gold sparkles beside it. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 70. Lesson added to a unit you finished (`icon-lesson-added.png`), replaces the alarm clock
+
+```
+A closed royal-blue book standing slightly open, with a round bright-green badge showing a white plus sign attached to its top right corner, and a couple of small gold sparkles. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 71. New lessons arrived (`icon-new-lessons.png`), replaces the purple sparkles
+
+```
+An open gift box in coral red with a gold ribbon, three small colourful books (blue, green and purple) popping out of it, gold sparkles rising above. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 72. Works offline (`icon-offline-ready.png`), replaces the bookmarked book
+
+```
+A modern smartphone tilted slightly, its screen showing a small open blue book, with a round bright-green badge holding a white tick on the phone's lower right corner. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 73. You're offline (`icon-offline.png`), replaces a plain cloud icon
+
+```
+A soft rounded white-and-sky-blue cloud with a bold coral-red diagonal slash across it, and a small grey unplugged cable plug dangling beneath it. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 74. Couldn't check for new lessons (`icon-sync-failed.png`), replaces a plain sync icon
+
+```
+A soft rounded white-and-sky-blue cloud with two curved circular arrows around it, one arrow broken with a small gap, and a round amber-orange badge with a white exclamation mark on the cloud's lower right. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```

@@ -38,7 +38,8 @@ export default function QuizScreen() {
   // Time spent here counts towards the student's study time.
   useStudyTimer();
   const router = useRouter();
-  const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string }>();
+  const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam, quick: quickParam } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string; quick?: string }>();
+  const quick = Math.max(0, Math.min(10, Number(quickParam) || 0));
   const profile = useAcademicProfile();
   const path = profile.path;
   const reviewMode = mode === 'mistakes';
@@ -55,7 +56,7 @@ export default function QuizScreen() {
 
   // Lesson quiz, unit test or daily practice. The questions are AI-written for this student's lesson or syllabus (saved ones first,
   // new ones written when needed), and fixed when the session starts so they cannot reshuffle mid-quiz.
-  const prepared = useStudySet({ enabled: !reviewMode && !paper && !paperId, lessonParam, unitParam });
+  const prepared = useStudySet({ enabled: !reviewMode && !paper && !paperId, lessonParam, unitParam, quick });
   const study = prepared.study;
 
   const questions: QuizQuestion[] = reviewMode ? reviewItems.map((e) => e.question) : paper ? paper.questions : (study?.questions ?? []);
@@ -143,7 +144,7 @@ export default function QuizScreen() {
   // No questions to ask: a paper that is not part of this academic path (stale link), or a quiz whose questions could not be
   // written (offline, AI not allowed, server busy). Say why and offer a way on, instead of silently dropping the student on Practice.
   if (!reviewMode && questions.length === 0) {
-    const retry = () => router.replace({ pathname: '/quiz', params: { ...(lessonParam ? { lesson: lessonParam } : {}), ...(unitParam ? { unit: unitParam } : {}) } });
+    const retry = () => router.replace({ pathname: '/quiz', params: { ...(lessonParam ? { lesson: lessonParam } : {}), ...(unitParam ? { unit: unitParam } : {}), ...(quick ? { quick: String(quick) } : {}) } });
     return (
       <QuizUnavailable
         title={session.title}

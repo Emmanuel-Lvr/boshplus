@@ -58,7 +58,7 @@ async function withinWait(prepare: (deps?: SessionDeps) => Promise<PreparedSet>)
  * practice. Asks the student's agreement to use AI the first time, then uses saved AI-written questions, writing more when
  * it has to, and the built-in ones only for what is missing. While it works, `loading` is true.
  */
-export function useStudySet(opts: { enabled: boolean; lessonParam?: string; unitParam?: string }): { study: Study | null; loading: boolean } {
+export function useStudySet(opts: { enabled: boolean; lessonParam?: string; unitParam?: string; quick?: number }): { study: Study | null; loading: boolean } {
   const profile = useAcademicProfile();
   const [state, setState] = useState<{ study: Study | null; loading: boolean }>({ study: null, loading: opts.enabled });
 
@@ -81,7 +81,9 @@ export function useStudySet(opts: { enabled: boolean; lessonParam?: string; unit
         study = { ...set, title: 'Lesson Quiz', label: `${lessonRef.course.subject} · ${lessonRef.lesson.title}`, scoreKey: lessonScoreKey(lessonRef.lesson.id), returnTo: '/(tabs)/learn' };
       } else if (unitRef) {
         const set = await withinWait((deps) => prepareUnitTest(profile, unitRef, language, consented, deps));
-        study = { ...set, title: 'Unit Test', label: `${unitRef.course.subject} · ${unitRef.unit.title}`, scoreKey: unitScoreKey(unitRef.unit.id), returnTo: '/(tabs)/learn' };
+        // A few quick questions from the unit (Learn's "Short on time?"): practice only, never the unit test's score.
+        if (opts.quick) study = { ...set, questions: set.questions.slice(0, opts.quick), title: 'Quick Questions', label: `${unitRef.course.subject} · ${unitRef.unit.title}`, returnTo: '/(tabs)/learn' };
+        else study = { ...set, title: 'Unit Test', label: `${unitRef.course.subject} · ${unitRef.unit.title}`, scoreKey: unitScoreKey(unitRef.unit.id), returnTo: '/(tabs)/learn' };
       } else {
         const course = getActiveCourse(path, profile.subjects, profile.specialization);
         const answeredToday = user.daily[dayKey()]?.paths?.[path]?.questions ?? 0;

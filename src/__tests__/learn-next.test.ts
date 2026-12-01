@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from '@jest/globals';
 
 import { currentLesson, getActiveCourse, getCourses, lessonStates, setPreferredCourse, studentCourses, type Course, type Lesson } from '@/content';
 import type { QuizQuestion } from '@/data/quiz';
-import { AWAY_DAYS, daysAway, lessonSections, lessonsByDay, lessonsThisWeek, nextStep, questSteps, reviewSuggestions, unitRows } from '@/data/learn';
+import { AWAY_DAYS, daysAway, finishesUnit, finishPlan, lessonSections, lessonsByDay, lessonsThisWeek, nextStep, questSteps, quickMinutes, reviewSuggestions, TIGHT_DAYS, unitRows, unitSummary } from '@/data/learn';
 import { useLearnStore } from '@/learn/store';
 import { addDays } from '@/lib/progress';
 import { mergeProgress } from '@/sync/merge';
@@ -176,5 +176,46 @@ describe('inside a lesson', () => {
   it('counts this path’s lessons on each day of the week, Monday first', () => {
     const daily = { '2026-11-30': { paths: { GCE_AL: { lessons: 2 } } }, '2026-12-02': { paths: { GCE_OL: { lessons: 1 } } }, '2026-12-03': { paths: { GCE_AL: { lessons: 1 } } } };
     expect(lessonsByDay(daily, 'GCE_AL', '2026-11-30', addDays)).toEqual([2, 0, 0, 1, 0, 0, 0]);
+  });
+});
+
+describe('finishing a unit, short sessions and the finish-by date', () => {
+  const c = course([['1a', '1b', '1c'], ['2a']]);
+  const u1 = c.units[0];
+
+  it('knows when a lesson is the last one left in its unit', () => {
+    expect(finishesUnit(u1, ['1a', '1b'], '1c')).toBe(true);
+    expect(finishesUnit(u1, ['1a'], '1c')).toBe(false);
+    expect(finishesUnit(u1, ['1a', '1b'], '2a')).toBe(false);
+  });
+
+  it('sums a finished unit: lessons, stars (one for finishing without a quiz) and the XP its lessons gave', () => {
+    const scores = { 'lesson:1a': { correct: 6, total: 6 }, 'lesson:1b': { correct: 4, total: 6 } };
+    expect(unitSummary(u1, scores)).toEqual({ lessons: 3, stars: 3 + 2 + 1, maxStars: 9, xp: 120 });
+  });
+
+  it('times a short session at about 30 seconds a card or question, never under a minute', () => {
+    expect(quickMinutes(5)).toBe(3);
+    expect(quickMinutes(3)).toBe(2);
+    expect(quickMinutes(1)).toBe(1);
+  });
+
+  it('works out the finish date from the lessons left and the weekly goal, against the exam', () => {
+    const plan = finishPlan(11, 3, '2026-12-01', '2027-06-01', addDays)!;
+    expect(plan).toMatchObject({ weeks: 4, finish: '2026-12-29', tight: false, faster: null });
+    expect(plan.spareDays).toBeGreaterThan(TIGHT_DAYS);
+  });
+
+  it('calls the pace tight when little time is left before the exam, and offers the next goal up', () => {
+    const plan = finishPlan(11, 1, '2026-12-01', '2027-03-01', addDays)!;
+    expect(plan).toMatchObject({ weeks: 11, finish: '2027-02-16', tight: true, faster: { goal: 3, finish: '2026-12-29' } });
+    expect(finishPlan(11, 5, '2026-12-01', '2027-01-01', addDays)).toMatchObject({ tight: true, faster: null });
+  });
+
+  it('shows no date without a goal, without an exam ahead, or with nothing left', () => {
+    expect(finishPlan(11, 0, '2026-12-01', '2027-06-01', addDays)).toBeNull();
+    expect(finishPlan(11, 3, '2026-12-01', undefined, addDays)).toBeNull();
+    expect(finishPlan(11, 3, '2026-12-01', '2026-11-01', addDays)).toBeNull();
+    expect(finishPlan(0, 3, '2026-12-01', '2027-06-01', addDays)).toBeNull();
   });
 });

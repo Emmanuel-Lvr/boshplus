@@ -31,6 +31,9 @@ interface LearnState {
   weeklyGoal: number;
   chooseCourse: (path: AcademicPath, courseId: string) => void;
   setWeeklyGoal: (lessons: number) => void;
+  /** A unit the student just finished, for Learn's "unit finished" moment (this run only: shown once, then cleared). */
+  celebrate: string | null;
+  setCelebrate: (unitId: string | null) => void;
   reset: () => void;
 }
 
@@ -59,6 +62,8 @@ export const useLearnStore = create<LearnState>()(
           return { places: rest };
         }),
       weeklyGoal: 0,
+      celebrate: null,
+      setCelebrate: (unitId) => set({ celebrate: unitId }),
       chooseCourse: (path, courseId) => {
         setPreferredCourse(path, courseId);
         set((s) => ({ courseByPath: { ...s.courseByPath, [path]: courseId } }));
@@ -66,7 +71,7 @@ export const useLearnStore = create<LearnState>()(
       setWeeklyGoal: (lessons) => set({ weeklyGoal: (WEEKLY_GOALS as readonly number[]).includes(lessons) ? lessons : 0 }),
       reset: () => {
         for (const path of Object.keys(useLearnStore.getState().courseByPath) as AcademicPath[]) setPreferredCourse(path, null);
-        set({ courseByPath: {}, places: {}, weeklyGoal: 0 });
+        set({ courseByPath: {}, places: {}, weeklyGoal: 0, celebrate: null });
       },
     }),
     {

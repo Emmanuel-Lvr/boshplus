@@ -82,9 +82,21 @@ describe('Learn, path first', () => {
     const r = render();
     textHas(r, unit2.title);
     textHas(r, `UNIT 2 OF ${course.units.length}`);
-    textHas(r, `UNIT 2 · ${unit2.title.toUpperCase()}`);
+    textHas(r, 'UNIT 2 · TRIG TOWER');
     textHas(r, `1 of ${unit2.lessons.length}`);
     textHas(r, `Whole course: ${unit1.lessons.length + 1} of ${lessons.length} lessons`);
+  });
+
+  it('gives a unit with its own world its scene, and keeps Ollie reading for a course without one', () => {
+    const r = render();
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Ollie in Trig Tower').length).toBeGreaterThan(0);
+    act(() => {
+      useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-cs'] });
+    });
+    const cs = getActiveCourse('GCE_AL', ['al-cs'])!;
+    const r2 = render();
+    textHas(r2, `UNIT 1 · ${cs.units[0].title.toUpperCase()}`);
+    expect(r2.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Ollie in ')).length).toBe(0);
   });
 
   it('puts the next lesson on the path with its card: time, practice, XP, offline, and one Start', () => {

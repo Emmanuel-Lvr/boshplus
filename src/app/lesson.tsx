@@ -13,7 +13,7 @@ import { VideoCard } from '@/components/lesson/VideoCard';
 import { PopIn } from '@/components/ui/motion';
 import { videosFor } from '@/content/videos';
 import { findLesson } from '@/content';
-import { lessonSections } from '@/data/learn';
+import { finishesUnit, lessonSections } from '@/data/learn';
 import { lessonHelpPrompt } from '@/data/tutor-handoff';
 import { useListen } from '@/hooks/use-listen';
 import { useLearnStore } from '@/learn/store';
@@ -98,6 +98,8 @@ export default function LessonScreen() {
     if (completion !== 'idle') return;
     // The lesson is done: the voice stops rather than talking on over the reward.
     listen.stop();
+    // The last lesson of its unit: Learn shows the "unit finished" moment when the student is back on the path.
+    if (!alreadyDone && finishesUnit(unit, useUserStore.getState().lessonsDone, lesson.id)) useLearnStore.getState().setCelebrate(unit.id);
     completeLesson(lesson.id, lesson.xp, path);
     // Finished: there is no place to come back to.
     useLearnStore.getState().clearPlace(lesson.id);
