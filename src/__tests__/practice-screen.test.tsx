@@ -15,7 +15,7 @@ jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { childr
 // What is due is decided elsewhere (the review schedule and the mistake bank, both tested on their own): set it directly here.
 const mockDue = { cards: 0, due: 0, fresh: 0, mistakes: [] as { subject: { name: string } }[] };
 jest.mock('@/srs/deck', () => ({ revisionDeck: () => Array.from({ length: mockDue.cards }, (_, i) => ({ id: `c${i}` })) }));
-jest.mock('@/srs/schedule', () => ({ buildQueue: () => ({ dueTotal: mockDue.due, fresh: Array.from({ length: mockDue.fresh }) }) }));
+jest.mock('@/srs/schedule', () => ({ buildQueue: () => ({ due: [], dueTotal: mockDue.due, fresh: Array.from({ length: mockDue.fresh }) }) }));
 jest.mock('@/data/mistakes', () => ({ resolveMistakes: () => mockDue.mistakes }));
 
 const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));

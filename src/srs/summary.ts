@@ -19,6 +19,8 @@ export interface RevisionSummary {
   due: number;
   /** Of those, cards never reviewed yet. */
   fresh: number;
+  /** Cards due today, by the lesson they come from (for the review stops on the Learn path). */
+  dueByLesson: Record<string, number>;
 }
 
 /**
@@ -38,6 +40,8 @@ export function useRevisionSummary(): RevisionSummary {
     const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
     const cards = course ? revisionDeck({ course, path: profile.path, language, doneLessonIds: lessonsDone, banks, scheduled: cardStates, saved: savedRevisionCards(savedCards) }) : [];
     const q = buildQueue(cards, cardStates, today);
-    return { total: cards.length, due: q.dueTotal, fresh: q.fresh.length };
+    const dueByLesson: Record<string, number> = {};
+    for (const c of q.due) dueByLesson[c.lessonId] = (dueByLesson[c.lessonId] ?? 0) + 1;
+    return { total: cards.length, due: q.dueTotal, fresh: q.fresh.length, dueByLesson };
   }, [profile.path, profile.subjects, profile.specialization, language, lessonsDone, cardStates, banks, today, savedCards]);
 }

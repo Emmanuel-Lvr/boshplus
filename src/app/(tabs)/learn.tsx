@@ -1,97 +1,46 @@
-import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Pressable, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useCallback, useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 
 import { images } from '@/assets';
-import { Btn, IconBtn, KCard, Ms, T, kp } from '@/components/kit';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
-import { CourseChips, LearnProgress, LessonsStatus, ReviewCard, UpNextCard, WeeklyGoalCard } from '@/components/learn/LearnCards';
+import { LearnPath, type UpNextInfo } from '@/components/learn/LearnPath';
+import { GoalSheet, LessonPreviewSheet, StarsSheet, SubjectsSheet, type SubjectRow } from '@/components/learn/LearnSheets';
+import { LearnChip, LearnHeader, NoLessonsView, StateStrip, UnitBanner } from '@/components/learn/LearnTop';
 import { LockedSheet } from '@/components/learn/LockedSheet';
-import { NewLessonsCard } from '@/components/learn/NewLessonsCard';
-import { layoutQuest, QuestPath } from '@/components/learn/QuestPath';
 import { UnitPickerSheet } from '@/components/learn/UnitPickerSheet';
-import { MascotImage } from '@/components/ollie/MascotImage';
-import { Icon } from '@/components/ui/Icon';
-import { pathInfo } from '@/academic';
+import { getSubject, pathInfo } from '@/academic';
 import { resolveSpecialtyId } from '@/academic/syllabus';
 import { subjectArt } from '@/academic/subject-art';
-import { currentLesson, findLesson, getActiveCourse, studentCourses, unitComplete, unitScoreKey, type Course } from '@/content';
-import { currentUnitId, daysAway, lessonsThisWeek, lockedPrompt, nextStep, questSteps, reviewSuggestions, unitRows, type LockedPrompt, type QuestStep, type ReviewItem } from '@/data/learn';
-import { resolveMistakes } from '@/data/mistakes';
+import type { AcademicPath } from '@/academic/types';
+import { courseLessons, currentLesson, findLesson, getActiveCourse, lessonScoreKey, studentCourses } from '@/content';
+import { currentUnitId, daysAway, lessonSections, lessonsByDay, lessonsThisWeek, lockedPrompt, nextStep, questSteps, unitRows, type LockedPrompt, type QuestStep } from '@/data/learn';
+import { lessonHelpPrompt } from '@/data/tutor-handoff';
 import { useT } from '@/i18n';
-import { haptic } from '@/lib/haptics';
 import { useLearnStore } from '@/learn/store';
 import { availability, newLessonIds, syncLessons, useDownloadsStore } from '@/lessons/downloads';
 import { useOnline } from '@/lessons/online';
-import { dayKey } from '@/lib/progress';
+import { haptic } from '@/lib/haptics';
+import { addDays, dayKey } from '@/lib/progress';
 import { weekStart } from '@/lib/study-time';
+import { openTutorWith } from '@/lib/tutor-handoff';
 import { useRevisionSummary } from '@/srs/summary';
-import { useMistakesStore } from '@/store/mistakes';
 import { useAcademicProfile } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
 import { useProgress, useUserStore } from '@/store/user';
 
-/** The row at the top of Learn: the subject's picture, the unit on screen (tap it to switch units) and Search. It scrolls with the page. */
-function LearnHeader({ course, unit, onOpenUnits }: { course: Course; unit: string; onOpenUnits: () => void }) {
-  const router = useRouter();
-  const t = useT();
-  const p = kp();
-  const art = subjectArt(course.subjectId);
-  const picked = course.units.findIndex((u) => u.id === unit);
-  const where = picked >= 0 ? t('lx.unitOf', { subject: course.subject, n: picked + 1, total: course.units.length }) : t('lx.units', { subject: course.subject, n: course.units.length });
-  const title = picked >= 0 ? course.units[picked].title : t('lx.whole');
-
-  return (
-    <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      {art ? (
-        <Image source={art} contentFit="cover" style={{ width: 52, height: 52, borderRadius: 16 }} accessibilityIgnoresInvertColors />
-      ) : (
-        <View style={{ width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: course.theme.accent }}>
-          <Icon name={course.icon} size={28} color="#ffffff" />
-        </View>
-      )}
-      <Pressable accessibilityRole="button" accessibilityLabel={t('lx.changeUnit', { where, title })} onPress={onOpenUnits} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' }}>
-        <T k="tag" color={p.primary} numberOfLines={1}>
-          {where}
-        </T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-          <T k="h2" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1 }}>
-            {title}
-          </T>
-          <Ms name="expand_more" color={p.text} />
-        </View>
-      </Pressable>
-      <IconBtn solid icon="search" label={t('lx.search')} onPress={() => router.push('/search' as never)} />
-    </View>
-  );
-}
-
-/** Shown for a path whose lessons are not written yet: nothing from another path stands in for them. */
-function NoLessons({ label }: { label: string }) {
-  const router = useRouter();
-  const t = useT();
-  const p = kp();
-  return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
-      <KCard style={{ alignItems: 'center', gap: 8 }}>
-        <MascotImage source={images.thinking} contentFit="contain" style={{ width: 132, height: 143 }} accessibilityLabel="Ollie is thinking" />
-        <T k="h3" center>
-          {t('lx.empty.title', { label })}
-        </T>
-        <T k="b" center color={p.sub}>
-          {t('lx.empty.body', { label })}
-        </T>
-        <Btn label={t('lx.empty.cta')} trailingIcon="arrow_forward" onPress={() => router.push('/past-questions')} style={{ alignSelf: 'stretch', marginTop: 8 }} />
-      </KCard>
-    </View>
-  );
-}
-
 /** The path is drawn on the design's phone width and no wider than a large phone, so it stays a path on a tablet. */
-const MAX_PATH = 448;
+const MAX_PATH = 420;
 
+/** "A Level Chemistry": the level as students say it, before a subject's name. */
+const LEVEL_WORD: Record<AcademicPath, string> = { GCE_AL: 'A Level', GCE_OL: 'O Level', HND: 'HND', BTS: 'BTS' };
+
+/**
+ * Learn (canvas "BoshPlus Learn redesign", board A · Path first): the subject and unit, the unit banner, small chips for the
+ * weekly goal and review, one strip for anything different today, then the quest path with the next lesson's card on it.
+ * Lesson previews, stars, subjects, the weekly goal, units and locked lessons open as sheets over the path.
+ */
 export default function LearnScreen() {
   const router = useRouter();
   const t = useT();
@@ -100,22 +49,22 @@ export default function LearnScreen() {
   const profile = useAcademicProfile();
   const language = useSettingsStore((s) => s.language);
   const online = useOnline();
-  // Lessons approved after this app was built: the list is refreshed when Learn opens (at most every 30 minutes), and
-  // `version` redraws the path when it changes.
+  // Lessons approved after this app was built: `version` redraws the path when they change.
   useDownloadsStore((s) => s.version);
   const downloadIndex = useDownloadsStore((s) => s.index);
   const downloadSeen = useDownloadsStore((s) => s.seen);
   const downloadSaved = useDownloadsStore((s) => s.saved);
   const lastError = useDownloadsStore((s) => s.lastError);
   const markSeen = useDownloadsStore((s) => s.markSeen);
-  // The course the student picked (redraws when it changes), and their weekly goal.
+  // The course the student picked (redraws when it changes), the weekly goal and where they stopped in lessons.
   useLearnStore((s) => s.courseByPath[profile.path]);
   const chooseCourse = useLearnStore((s) => s.chooseCourse);
   const weeklyGoal = useLearnStore((s) => s.weeklyGoal);
   const setWeeklyGoal = useLearnStore((s) => s.setWeeklyGoal);
+  const places = useLearnStore((s) => s.places);
+  const clearPlace = useLearnStore((s) => s.clearPlace);
   const daily = useUserStore((s) => s.daily);
   const lastActive = useUserStore((s) => s.lastActive);
-  const mistakeItems = useMistakesStore((s) => s.items);
   const revision = useRevisionSummary();
   const specialty = resolveSpecialtyId(profile.path, profile.specialization);
   const sync = useCallback(
@@ -123,31 +72,113 @@ export default function LearnScreen() {
     [profile.path, profile.subjects, specialty, language],
   );
   useFocusEffect(useCallback(() => sync(), [sync]));
+
   const courses = studentCourses(profile.path, profile.subjects, profile.specialization);
   const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
   // A unit chosen in Search arrives as a parameter and is shown first.
   const { unit: unitParam } = useLocalSearchParams<{ unit?: string }>();
   const [picked, setPicked] = useState<string | null>(unitParam ?? null);
-  const [unitsOpen, setUnitsOpen] = useState(false);
+  // A subject of the student's with no lessons yet, when they chose it in Your subjects.
+  const [emptySubject, setEmptySubject] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'units' | 'subjects' | 'goal' | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [starsFor, setStarsFor] = useState<string | null>(null);
   const [locked, setLocked] = useState<{ prompt: LockedPrompt; about: string } | null>(null);
-  const scrollRef = useRef<ScrollViewInstance>(null);
 
-  if (!course) {
+  const today = dayKey();
+  const monday = weekStart(today);
+  const subjectRows: SubjectRow[] = [
+    ...courses.map((c): SubjectRow => {
+      const all = courseLessons(c);
+      const next = currentLesson(c, lessonIds);
+      const ui = next ? c.units.findIndex((u) => u.lessons.some((l) => l.id === next.id)) : -1;
+      return {
+        key: c.id,
+        name: c.subject,
+        picture: subjectArt(c.subjectId) ?? null,
+        courseId: c.id,
+        current: !emptySubject && c.id === course?.id,
+        done: all.filter((l) => lessonIds.includes(l.id)).length,
+        total: all.length,
+        where: ui >= 0 ? t('lp.unitN', { n: ui + 1 }) : null,
+      };
+    }),
+    // The student's own subjects that have no lessons yet, so they can see that, and what still works for them.
+    ...profile.subjects
+      .filter((id) => !courses.some((c) => c.subjectId === id) && getSubject(id)?.academicPath === profile.path && !(specialty && id === specialty))
+      .map((id): SubjectRow => ({ key: id, name: getSubject(id)?.name ?? id, picture: subjectArt(id) ?? null, courseId: null, current: emptySubject === id, done: 0, total: 0, where: null })),
+  ];
+  const pickSubject = (row: SubjectRow) => {
+    haptic.select();
+    setSheet(null);
+    if (row.courseId) {
+      setEmptySubject(null);
+      if (row.courseId !== course?.id) chooseCourse(profile.path, row.courseId);
+      setPicked(null);
+    } else setEmptySubject(row.key);
+  };
+  const subjectsSheet = (
+    <SubjectsSheet
+      visible={sheet === 'subjects'}
+      rows={subjectRows}
+      onPick={pickSubject}
+      onChange={() => {
+        setSheet(null);
+        router.push({ pathname: '/change-path', params: { mode: 'subjects' } });
+      }}
+      onClose={() => setSheet(null)}
+    />
+  );
+
+  // A subject with no lessons yet (picked in Your subjects), or a path with no course at all.
+  if (!course || emptySubject) {
+    const subject = emptySubject ? getSubject(emptySubject) : undefined;
+    const label = subject ? `${LEVEL_WORD[profile.path]} ${subject.name}` : pathInfo(profile.path).short;
     return (
-      <Screen header={<AppHeader streak={streak} level={level} />}>
-        <NoLessons label={pathInfo(profile.path).short} />
+      <Screen header={subject ? undefined : <AppHeader streak={streak} level={level} />}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 16 }}>
+          {subject ? (
+            <LearnHeader
+              picture={subjectArt(subject.id) ?? null}
+              icon={subject.icon}
+              accent="#3d5afe"
+              tag={pathInfo(profile.path).short.toUpperCase()}
+              title={subject.name}
+              onSubjects={() => setSheet('subjects')}
+              onUnits={() => setSheet('subjects')}
+              onSearch={() => router.push('/search' as never)}
+              subjectsLabel={t('lp.subjectsA11y', { subject: subject.name })}
+              unitsLabel={t('lp.subjectsA11y', { subject: subject.name })}
+            />
+          ) : null}
+          <NoLessonsView
+            title={subject ? t('lp.noLessonsTitle', { subject: label }) : t('lx.empty.title', { label })}
+            body={subject ? t('lp.noLessonsBody') : t('lx.empty.body', { label })}
+            onPractise={() => router.push(subject ? { pathname: '/practice-topic', params: { subject: subject.id } } : '/(tabs)/practice')}
+            onPapers={() => router.push('/past-questions')}
+            onSwitch={() => setSheet('subjects')}
+            canSwitch={subjectRows.some((r) => r.courseId)}
+          />
+        </View>
+        {subjectsSheet}
       </Screen>
     );
   }
+
   // A unit picked in another course (or one that went away) falls back to where the student is up to.
   const unit = picked && (picked === 'all' || course.units.some((u) => u.id === picked)) ? picked : currentUnitId(course, lessonIds);
-  const today = dayKey();
+  const unitIndex = course.units.findIndex((u) => u.id === unit);
+  const shownUnit = unitIndex >= 0 ? course.units[unitIndex] : null;
+  const allLessons = courseLessons(course);
+  const courseDone = allLessons.filter((l) => lessonIds.includes(l.id)).length;
   const step = nextStep(course, lessonIds, scores, daysAway(lastActive, today));
   const next = currentLesson(course, lessonIds);
   const ref = findLesson(profile.path, next?.id);
   const steps = questSteps(course, unit, lessonIds, scores);
-  // New in the unit on screen: arrived since the student last looked, and not done yet.
-  const unitLessons = course.units.find((u) => u.id === unit)?.lessons ?? course.units.flatMap((u) => u.lessons);
+  const unitLessons = shownUnit?.lessons ?? allLessons;
+  const unitDone = unitLessons.filter((l) => lessonIds.includes(l.id)).length;
+
+  // New lessons in the unit on screen: arrived since the student last looked, and not done yet.
   const fresh = newLessonIds(
     unitLessons.filter((l) => !lessonIds.includes(l.id)).map((l) => l.id),
     { index: downloadIndex, seen: downloadSeen },
@@ -156,112 +187,194 @@ export default function LearnScreen() {
   const freshTitles = unitLessons.filter((l) => freshSet.has(l.id)).map((l) => l.title);
   const freshSaved = fresh.every((id) => !!downloadSaved[id]);
   const needNet = unitLessons.filter((l) => !lessonIds.includes(l.id) && availability(l, { index: downloadIndex }) === 'online').length;
-  const width = Math.min(screen, MAX_PATH);
-  const tests = steps.filter((s): s is Extract<QuestStep, { kind: 'test' }> => s.kind === 'test');
-  // One unit on screen ends in its boss stage; the whole-course path has a test per unit and no single boss.
-  const boss = tests.length === 1 ? tests[0] : null;
-  const layout = layoutQuest(steps, width, !!boss);
-  const shownUnit = course.units.find((u) => u.id === unit);
-  const testLine = shownUnit && unitComplete(shownUnit, lessonIds) ? (scores[unitScoreKey(shownUnit.id)] ? t('lx.testPassedLine') : t('lx.testOpenLine')) : shownUnit ? t('ln.testLocked') : null;
-  const review = reviewSuggestions(course, lessonIds, scores, {
-    dueCards: revision.due,
-    mistakes: resolveMistakes(profile.path, mistakeItems).filter((m) => m.subject.id === course.subjectId).length,
-  });
-  const weekDone = lessonsThisWeek(daily, profile.path, today, weekStart(today));
 
-  const openLesson = (id: string) => router.push({ pathname: '/lesson', params: { id } });
+  const width = Math.min(screen - 32, MAX_PATH);
+  const boss = shownUnit ? (steps.find((s): s is Extract<QuestStep, { kind: 'test' }> => s.kind === 'test') ?? null) : null;
+  const nextUnit = unitIndex >= 0 && unitIndex < course.units.length - 1 ? { number: unitIndex + 2, title: course.units[unitIndex + 1].title, lessons: course.units[unitIndex + 1].lessons.length } : null;
+  const placeOf = (id: string) => {
+    const place = places[id];
+    return place && place.block > 0 ? place : null;
+  };
+  const upNext: UpNextInfo | null =
+    ref && steps.some((s) => s.kind === 'now')
+      ? { lesson: ref.lesson, numberInUnit: ref.numberInUnit, inUnit: ref.unit.lessons.length, sections: lessonSections(ref.lesson), where: availability(ref.lesson, { index: downloadIndex }), place: placeOf(ref.lesson.id) }
+      : null;
+  const weekDone = lessonsThisWeek(daily, profile.path, today, monday);
+
+  const openLesson = (id: string, resume = false) => router.push({ pathname: '/lesson', params: resume ? { id, resume: '1' } : { id } });
   const openTest = (unitId: string) => router.push({ pathname: '/quiz', params: { unit: unitId } });
   const upTo = ref ? { id: ref.lesson.id, number: ref.number, title: ref.lesson.title, minutes: ref.lesson.minutes } : null;
   const onStep = (s: QuestStep) => {
-    if (s.kind === 'done' || s.kind === 'now' || s.kind === 'open') {
+    if (s.kind === 'done') {
       haptic.tap();
-      openLesson(s.lessonId);
+      setStarsFor(s.lessonId);
+    } else if (s.kind === 'now' || s.kind === 'open') {
+      haptic.tap();
+      setPreview(s.lessonId);
     } else if (s.kind === 'test' && s.state !== 'locked') {
       haptic.tap();
       openTest(s.unitId);
     } else {
-      // A locked step explains itself and, instead of leaving the student to scroll and find where they are, offers the lesson they are up to.
+      // A locked step explains itself and offers the lesson the student is up to.
       haptic.warning();
-      if (s.kind === 'chest') setLocked({ prompt: { ...lockedPrompt(t('lx.chestBody', { xp: s.xp, n: s.number }), upTo), title: t('lx.chestTitle') }, about: t('lx.chest') });
-      else if (s.kind === 'locked') setLocked({ prompt: lockedPrompt(s.message, upTo), about: s.title });
+      if (s.kind === 'locked') setLocked({ prompt: lockedPrompt(s.message, upTo), about: s.title });
       else if (s.kind === 'test') setLocked({ prompt: lockedPrompt(s.message, upTo), about: t('lx.unitTest') });
     }
   };
   const pickUnit = (id: string) => {
     haptic.select();
-    setUnitsOpen(false);
+    setSheet(null);
     setPicked(id);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
-  const pickCourse = (id: string) => {
-    if (id === course.id) return;
-    haptic.select();
-    chooseCourse(profile.path, id);
-    setPicked(null);
-  };
-  const openReview = (item: ReviewItem) => {
-    haptic.tap();
-    if (item.kind === 'cards') router.push('/revise');
-    else if (item.kind === 'mistakes') router.push({ pathname: '/quiz', params: { mode: 'mistakes', subject: course.subjectId } });
-    else router.push({ pathname: '/quiz', params: { lesson: item.lessonId } });
-  };
-  const nextLesson = step.kind === 'lesson' || step.kind === 'catchup' ? step.lesson : null;
+
+  // What is different today: the connection first, then at most one other strip, then new lessons.
+  const connection = !online ? (
+    <StateStrip icon="cloud_off" title={t('ln.offlineTitle')} body={needNet ? t('ln.offlineSome', { n: needNet }) : t('ln.offlineAll')} />
+  ) : lastError ? (
+    <StateStrip icon="sync_problem" title={t('ln.checkFailedTitle')} body={t('ln.checkFailed')} action={t('ln.tryAgain')} onAction={() => sync(true)} />
+  ) : null;
+  const first = (name || '').trim().split(/\s+/)[0];
+  const situation =
+    step.kind === 'test' ? (
+      <StateStrip art="plan-exam" tone="gold" title={t('ln.why.test', { n: step.unitNumber })} body={t('ln.testLine', { unit: step.unit.title, q: step.questions })} action={t('lp.takeIt')} onAction={() => openTest(step.unit.id)} />
+    ) : step.kind === 'lesson' && step.why === 'welcome-back' ? (
+      <StateStrip picture={images.wave} title={first && first !== 'Student' ? t('lp.welcomeBackName', { name: first }) : t('ln.why.back')} body={t('lp.welcomeBody', { title: step.lesson.title, min: step.lesson.minutes })} />
+    ) : step.kind === 'catchup' ? (
+      <StateStrip art="plan-catchup" title={t('lp.addedTo', { n: step.unitNumber })} body={t('lp.addedBody')} />
+    ) : step.kind === 'done' ? (
+      <StateStrip picture={images.trophy} tone="mint" title={t('lp.courseDone', { subject: course.subject })} body={t('lp.courseDoneBody')} />
+    ) : null;
+
+  const previewRef = preview ? findLesson(profile.path, preview) : undefined;
+  const starsRef = starsFor ? findLesson(profile.path, starsFor) : undefined;
+  const dayLetters = t('lp.dayLetters').split(',');
+  const unitWord = shownUnit ? t('lp.unitOf', { n: unitIndex + 1, total: course.units.length }) : t('lx.whole');
 
   return (
-    <Screen scrollRef={scrollRef}>
+    <Screen>
       <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 14 }}>
-        <LearnHeader course={course} unit={unit} onOpenUnits={() => setUnitsOpen(true)} />
-        <CourseChips courses={courses} active={course.id} onPick={pickCourse} />
-        <LessonsStatus online={online} lastError={lastError} needNet={needNet} onRetry={() => sync(true)} />
-        <UpNextCard
-          step={step}
-          subject={course.subject}
-          name={name}
-          where={nextLesson ? availability(nextLesson, { index: downloadIndex }) : null}
-          shownUnit={unit}
-          carryOn={step.kind === 'test' && next ? { id: next.id, title: next.title } : null}
-          onStart={(id) => {
+        <LearnHeader
+          picture={subjectArt(course.subjectId) ?? null}
+          icon={course.icon}
+          accent={course.theme.accent}
+          tag={`${course.subject} · ${unitWord}`.toUpperCase()}
+          title={shownUnit?.title ?? t('lx.whole')}
+          onSubjects={() => setSheet('subjects')}
+          onUnits={() => setSheet('units')}
+          onSearch={() => router.push('/search' as never)}
+          subjectsLabel={t('lp.subjectsA11y', { subject: course.subject })}
+          unitsLabel={t('lx.changeUnit', { where: unitWord, title: shownUnit?.title ?? t('lx.whole') })}
+        />
+        <UnitBanner
+          tag={(shownUnit ? `${t('lp.unitN', { n: unitIndex + 1 })} · ${shownUnit.title}` : t('lx.whole')).toUpperCase()}
+          blurb={shownUnit?.blurb ?? t('lx.units', { subject: course.subject, n: course.units.length })}
+          done={unitDone}
+          total={unitLessons.length}
+          courseLine={t('lp.courseLine', { done: courseDone, total: allLessons.length })}
+        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <LearnChip art="study-plan" label={weeklyGoal ? t('lp.goalChip', { done: Math.min(weekDone, weeklyGoal), goal: weeklyGoal }) : t('lp.goalSet')} onPress={() => setSheet('goal')} />
+          {revision.due > 0 ? <LearnChip art="review-cards" label={t('lp.cardsChip', { n: revision.due })} onPress={() => router.push('/revise')} /> : null}
+        </View>
+        {connection}
+        {situation}
+        {freshTitles.length ? (
+          <StateStrip
+            art="ui-sparkles"
+            tone="gold"
+            title={freshTitles.length === 1 ? t('dl.newTitleOne') : t('dl.newTitle', { n: freshTitles.length })}
+            body={freshSaved ? t('lp.newSaved') : t('lp.newNotSaved')}
+            onClose={() => markSeen(fresh)}
+            closeLabel={t('dl.dismiss')}
+          />
+        ) : null}
+      </View>
+
+      <View style={{ paddingHorizontal: 16, paddingTop: 22, paddingBottom: 32 }}>
+        <LearnPath
+          steps={steps}
+          width={width}
+          scores={scores}
+          dueByLesson={revision.dueByLesson}
+          freshIds={freshSet}
+          upNext={upNext}
+          boss={boss}
+          bossUnitTitle={shownUnit?.title ?? null}
+          nextUnit={nextUnit}
+          onStep={onStep}
+          onStart={(id, resume) => {
             haptic.tap();
+            openLesson(id, resume);
+          }}
+          onRestart={(id) => {
+            haptic.tap();
+            clearPlace(id);
             openLesson(id);
           }}
-          onTest={(id) => {
-            haptic.tap();
-            openTest(id);
-          }}
-          onShowUnit={pickUnit}
+          onReview={() => router.push('/revise')}
         />
-        <NewLessonsCard titles={freshTitles} saved={freshSaved} onClose={() => markSeen(fresh)} />
-        <LearnProgress course={course} unit={unit} doneIds={lessonIds} testLine={testLine} />
-        <WeeklyGoalCard
-          goal={weeklyGoal}
-          done={weekDone}
-          onPick={(n) => {
-            haptic.select();
-            setWeeklyGoal(n);
-          }}
-          onReminders={() => router.push('/settings/alerts')}
-        />
-        <T k="h3" accessibilityRole="header" style={{ marginTop: 4 }}>
-          {shownUnit ? t('ln.pathTitle', { n: course.units.indexOf(shownUnit) + 1 }) : t('ln.pathAll')}
-        </T>
       </View>
 
-      <View style={{ marginTop: 4 }}>
-        <QuestPath layout={layout} width={width} onStep={onStep} boss={boss} newIds={freshSet} />
-      </View>
-
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 }}>
-        <ReviewCard items={review} onOpen={openReview} />
-      </View>
-
-      <UnitPickerSheet visible={unitsOpen} subject={course.subject} rows={unitRows(course, lessonIds)} selected={unit} onPick={pickUnit} onClose={() => setUnitsOpen(false)} />
+      <UnitPickerSheet visible={sheet === 'units'} subject={course.subject} rows={unitRows(course, lessonIds)} selected={unit} onPick={pickUnit} onClose={() => setSheet(null)} />
+      {subjectsSheet}
+      <GoalSheet
+        visible={sheet === 'goal'}
+        goal={weeklyGoal}
+        byDay={lessonsByDay(daily, profile.path, monday, addDays)}
+        todayIndex={Math.max(0, Math.min(6, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${monday}T00:00:00Z`)) / 86_400_000)))}
+        dayLetters={dayLetters.length === 7 ? dayLetters : ['M', 'T', 'W', 'T', 'F', 'S', 'S']}
+        onSave={(n) => {
+          haptic.select();
+          setWeeklyGoal(n);
+          setSheet(null);
+        }}
+        onReminders={() => {
+          setSheet(null);
+          router.push('/settings/alerts');
+        }}
+        onClose={() => setSheet(null)}
+      />
+      <LessonPreviewSheet
+        lesson={previewRef?.lesson ?? null}
+        tag={previewRef ? t('lp.previewTag', { u: course.units.indexOf(previewRef.unit) + 1, i: previewRef.numberInUnit, n: previewRef.unit.lessons.length }).toUpperCase() : ''}
+        sections={previewRef ? lessonSections(previewRef.lesson) : []}
+        where={previewRef ? availability(previewRef.lesson, { index: downloadIndex }) : 'app'}
+        done={!!previewRef && lessonIds.includes(previewRef.lesson.id)}
+        onClose={() => setPreview(null)}
+        onStart={() => {
+          if (!previewRef) return;
+          setPreview(null);
+          openLesson(previewRef.lesson.id, !!placeOf(previewRef.lesson.id));
+        }}
+        onAsk={() => {
+          if (!previewRef) return;
+          setPreview(null);
+          openTutorWith(lessonHelpPrompt(previewRef.lesson.title, course.subject, language), previewRef.lesson.id);
+        }}
+      />
+      <StarsSheet
+        lesson={starsRef?.lesson ?? null}
+        tag={starsRef ? t('lp.finishedTag', { u: course.units.indexOf(starsRef.unit) + 1, i: starsRef.numberInUnit }).toUpperCase() : ''}
+        score={starsRef ? scores[lessonScoreKey(starsRef.lesson.id)] : undefined}
+        onClose={() => setStarsFor(null)}
+        onQuiz={() => {
+          if (!starsRef) return;
+          setStarsFor(null);
+          router.push({ pathname: '/quiz', params: { lesson: starsRef.lesson.id } });
+        }}
+        onRead={() => {
+          if (!starsRef) return;
+          setStarsFor(null);
+          openLesson(starsRef.lesson.id);
+        }}
+      />
       <LockedSheet
         prompt={locked?.prompt ?? null}
         about={locked?.about}
         progress={ref ? { done: ref.unit.lessons.filter((l) => lessonIds.includes(l.id)).length, total: ref.unit.lessons.length } : null}
         onGo={(id) => {
           setLocked(null);
-          openLesson(id);
+          setPreview(id);
         }}
         onClose={() => setLocked(null)}
       />

@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from '@jest/globals';
 
 import { currentLesson, getActiveCourse, getCourses, lessonStates, setPreferredCourse, studentCourses, type Course, type Lesson } from '@/content';
 import type { QuizQuestion } from '@/data/quiz';
-import { AWAY_DAYS, daysAway, lessonsThisWeek, nextStep, questSteps, reviewSuggestions, unitRows } from '@/data/learn';
+import { AWAY_DAYS, daysAway, lessonSections, lessonsByDay, lessonsThisWeek, nextStep, questSteps, reviewSuggestions, unitRows } from '@/data/learn';
+import { useLearnStore } from '@/learn/store';
+import { addDays } from '@/lib/progress';
 import { mergeProgress } from '@/sync/merge';
 
 const q = (i: number): QuizQuestion => ({ prompt: `Q${i}?`, options: ['a', 'b', 'c', 'd'], correct: 0, xp: 5 }) as QuizQuestion;
@@ -141,5 +143,38 @@ describe('progress from two phones', () => {
     expect(merged.scores['lesson:1a'].correct).toBe(5);
     expect(merged.scores['unit:u1'].correct).toBe(4);
     expect(merged.totalXp).toBe(200);
+  });
+});
+
+describe('inside a lesson', () => {
+  it('names the parts a lesson teaches, leaving out worked examples and repeats', () => {
+    const blocks = [
+      { type: 'text', text: 'Intro' },
+      { type: 'formula', title: 'Laws of indices', lines: ['a^m × a^n = a^(m+n)'] },
+      { type: 'example', title: 'Worked example', question: 'q', steps: [], answer: 'a' },
+      { type: 'heading', text: 'Rationalising the denominator' },
+      { type: 'list', title: 'Laws of indices', items: [] },
+      { type: 'table', title: 'Worked example 2', columns: [], rows: [] },
+    ] as unknown as Lesson['blocks'];
+    expect(lessonSections({ blocks })).toEqual([
+      { block: 1, title: 'Laws of indices' },
+      { block: 3, title: 'Rationalising the denominator' },
+    ]);
+  });
+
+  it('remembers where the student stopped, keeps only recent places, and forgets one on request', () => {
+    const store = useLearnStore.getState();
+    store.reset();
+    store.setPlace('a', 3, 'The formula');
+    expect(useLearnStore.getState().places.a).toMatchObject({ block: 3, title: 'The formula' });
+    for (let i = 0; i < 60; i++) useLearnStore.getState().setPlace(`l${i}`, 1, 'x');
+    expect(Object.keys(useLearnStore.getState().places)).toHaveLength(50);
+    useLearnStore.getState().clearPlace('l59');
+    expect(useLearnStore.getState().places.l59).toBeUndefined();
+  });
+
+  it('counts this path’s lessons on each day of the week, Monday first', () => {
+    const daily = { '2026-11-30': { paths: { GCE_AL: { lessons: 2 } } }, '2026-12-02': { paths: { GCE_OL: { lessons: 1 } } }, '2026-12-03': { paths: { GCE_AL: { lessons: 1 } } } };
+    expect(lessonsByDay(daily, 'GCE_AL', '2026-11-30', addDays)).toEqual([2, 0, 0, 1, 0, 0, 0]);
   });
 });

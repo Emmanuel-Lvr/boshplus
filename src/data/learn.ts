@@ -297,3 +297,39 @@ export function unitRows(course: Course, doneIds: string[]): UnitRow[] {
     return { id: unit.id, number: i + 1, title: unit.title, state, done, total, note };
   });
 }
+
+/* ------------------------------------------------------------------ inside a lesson */
+
+/** A part of a lesson with a name: where "what you will learn" comes from, and where "pick up where you stopped" points. */
+export interface LessonSection {
+  /** Index of the block that starts it. */
+  block: number;
+  title: string;
+}
+
+/**
+ * The named parts of a lesson, in order: its headings, and the titles of its formula boxes, lists and tables. Worked
+ * examples and repeated names are left out, so the list reads as what the lesson teaches.
+ */
+export function lessonSections(lesson: Pick<Lesson, 'blocks'>): LessonSection[] {
+  const out: LessonSection[] = [];
+  const seen = new Set<string>();
+  lesson.blocks.forEach((b, block) => {
+    const title = b.type === 'heading' ? b.text : b.type === 'formula' || b.type === 'list' || b.type === 'table' ? b.title : null;
+    const name = title?.trim();
+    if (!name || /example/i.test(name)) return;
+    const key = name.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ block, title: name });
+  });
+  return out;
+}
+
+/** Lessons finished on this path on each day from Monday (7 numbers, Monday first), from the daily log. */
+export function lessonsByDay(daily: Record<string, { paths?: Partial<Record<string, { lessons?: number }>> }>, path: string, monday: string, addDaysFn: (day: string, n: number) => string): number[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const n = daily[addDaysFn(monday, i)]?.paths?.[path]?.lessons;
+    return typeof n === 'number' && n > 0 ? n : 0;
+  });
+}

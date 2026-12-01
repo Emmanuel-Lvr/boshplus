@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import LearnScreen from '@/app/(tabs)/learn';
-import { courseLessons, getActiveCourse } from '@/content';
+import { getActiveCourse } from '@/content';
 import { useAcademicStore } from '@/store/academic';
 import { useUserStore } from '@/store/user';
 import { wipeLocalAccountData } from '@/sync/documents';
@@ -48,7 +48,6 @@ const press = (r: ReactTestRenderer, match: (n: ReactTestInstance) => boolean) =
 const label = (text: string) => (n: ReactTestInstance) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(text);
 
 const course = getActiveCourse('GCE_AL', ['al-math'])!;
-const lessons = courseLessons(course);
 const [unit1, unit2] = course.units;
 
 beforeEach(() => {
@@ -66,66 +65,22 @@ afterEach(() => {
   );
 });
 
-describe('the next step on Learn', () => {
-  const current = unit2.lessons[1];
-
-  it('makes the lesson the student is up to the main action, with its unit, time, practice and XP', () => {
-    const r = render();
-    const text = textOf(r.root);
-    expect(text).toContain('CONTINUE UNIT 2');
-    expect(text).toContain(current.title);
-    expect(text).toContain(`Lesson 2 of ${unit2.lessons.length} in ${unit2.title}`);
-    expect(text).toContain(`${current.minutes} min read`);
-    expect(text).toContain('Works offline');
-    press(r, label(`Start lesson: ${current.title}`));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });
-  });
-
+describe('strips for what is different today', () => {
   it('welcomes a student back after a few days away, without counting missed days', () => {
     useUserStore.setState({ lastActive: addDays(dayKey(), -9) });
     const text = textOf(render().root);
-    expect(text).toContain('WELCOME BACK');
-    expect(text).toContain('One short lesson is a great way back in.');
+    expect(text).toContain('Welcome back');
+    expect(text).toContain('One short lesson is a great way back in');
     expect(text).not.toMatch(/missed|lost your streak/i);
   });
 
-  it('offers the unit test right after a unit is finished, with the next lesson as the other choice', () => {
+  it('offers the unit test right after a unit is finished, while the next lesson stays on the path', () => {
     useUserStore.setState({ lessonsDone: unit1.lessons.map((l) => l.id) });
     const r = render();
-    expect(textOf(r.root)).toContain('UNIT 1 FINISHED');
-    press(r, label('Take the unit test'));
+    expect(textOf(r.root)).toContain('Unit 1 finished');
+    press(r, label('Take it'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/quiz', params: { unit: unit1.id } });
-    press(r, label(`Or carry on with ${unit2.lessons[0].title}`));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: unit2.lessons[0].id } });
-  });
-});
-
-describe('the weekly goal', () => {
-  it('starts unset, offers small goals, and counts this week without judging', () => {
-    const r = render();
-    expect(textOf(r.root)).toContain('How many lessons a week suits you?');
-    press(r, label('3 a week'));
-    expect(useLearnStore.getState().weeklyGoal).toBe(3);
-    expect(textOf(r.root)).toContain('0 of 3 lessons this week');
-    expect(textOf(r.root)).toContain('A new week, a fresh start.');
-  });
-
-  it('says a met goal is met, and that more is a bonus', () => {
-    act(() => {
-      useLearnStore.getState().setWeeklyGoal(1);
-    });
-    useUserStore.setState({ daily: { [dayKey()]: { xp: 40, questions: 0, lessons: 1, paths: { GCE_AL: { questions: 0, lessons: 1 } } } } });
-    expect(textOf(render().root)).toContain('Goal met this week. Anything more is a bonus.');
-  });
-});
-
-describe('optional review and the lesson list', () => {
-  it('offers another go at a finished lesson whose quiz went badly, apart from the course', () => {
-    useUserStore.setState({ scores: { [`lesson:${unit1.lessons[0].id}`]: { correct: 1, total: 6 } } });
-    const r = render();
-    expect(textOf(r.root)).toContain('Review (optional)');
-    press(r, label(`Try the quiz again: ${unit1.lessons[0].title}`));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/quiz', params: { lesson: unit1.lessons[0].id } });
+    expect(textOf(r.root)).toContain(unit2.lessons[0].title);
   });
 
   it('says when it could not check for new lessons, that the lessons here still work, and can try again', () => {
@@ -137,5 +92,46 @@ describe('optional review and the lesson list', () => {
     act(() => {
       useDownloadsStore.setState({ lastError: null });
     });
+  });
+});
+
+describe('the weekly goal', () => {
+  it('starts unset, opens a sheet with small goals, and counts this week without judging', () => {
+    const r = render();
+    press(r, label('Set a weekly goal'));
+    expect(textOf(r.root)).toContain('Each Monday starts fresh. A quiet week is never counted against you.');
+    press(r, label('3 a week'));
+    expect(useLearnStore.getState().weeklyGoal).toBe(3);
+    expect(textOf(r.root)).toContain('0 of 3 this week');
+  });
+
+  it('counts the lessons of this week on the chip', () => {
+    act(() => {
+      useLearnStore.getState().setWeeklyGoal(1);
+    });
+    useUserStore.setState({ daily: { [dayKey()]: { xp: 40, questions: 0, lessons: 1, paths: { GCE_AL: { questions: 0, lessons: 1 } } } } });
+    expect(textOf(render().root)).toContain('1 of 1 this week');
+  });
+});
+
+describe('your subjects', () => {
+  it('lists the subjects with their progress, and a subject with no lessons says what still works', () => {
+    useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math', 'al-chem'] });
+    const r = render();
+    press(r, label(`${course.subject}. Your subjects`));
+    expect(textOf(r.root)).toContain('Your Subjects');
+    expect(textOf(r.root)).toContain('Studying now');
+    expect(textOf(r.root)).toContain('No lessons yet');
+    press(r, label('Chemistry. No lessons yet'));
+    expect(textOf(r.root)).toContain('No A Level Chemistry Lessons Yet');
+    press(r, label('Practise questions'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/practice-topic', params: { subject: 'al-chem' } });
+  });
+
+  it('opens the academic profile to change subjects', () => {
+    const r = render();
+    press(r, label(`${course.subject}. Your subjects`));
+    press(r, (n) => n.props.accessibilityLabel === 'Change my subjects');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/change-path', params: { mode: 'subjects' } });
   });
 });

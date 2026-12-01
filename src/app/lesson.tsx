@@ -1,7 +1,8 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
 import { Btn, Chip, Col, Foot, Hdr, KCard, KPill, Ms, Row, Rise, Segs, T, kp, type SegState } from '@/components/kit';
@@ -12,8 +13,10 @@ import { VideoCard } from '@/components/lesson/VideoCard';
 import { PopIn } from '@/components/ui/motion';
 import { videosFor } from '@/content/videos';
 import { findLesson } from '@/content';
+import { lessonSections } from '@/data/learn';
 import { lessonHelpPrompt } from '@/data/tutor-handoff';
 import { useListen } from '@/hooks/use-listen';
+import { useLearnStore } from '@/learn/store';
 import { useDownloadsStore } from '@/lessons/downloads';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -33,7 +36,7 @@ export default function LessonScreen() {
   const router = useRouter();
   const t = useT();
   const language = useSettingsStore((st) => st.language);
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, resume } = useLocalSearchParams<{ id?: string; resume?: string }>();
   const path = useAcademicPath();
   // A lesson approved after the app was built redraws this screen when its text arrives; opening it clears its NEW tag.
   useDownloadsStore((st) => st.version);
@@ -53,6 +56,35 @@ export default function LessonScreen() {
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
+  // Where the student is in the lesson (board "Pick up where you stopped"): the named section on screen is remembered as they
+  // read, Learn offers to continue from it, and opening with `resume` scrolls back to it once that section has been laid out.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const bodyY = useRef(0);
+  const blockY = useRef<Record<number, number>>({});
+  const resumed = useRef(false);
+  // The page scrolls under the status bar, so a resumed section is placed below it with room for its title.
+  const topInset = useSafeAreaInsets().top;
+  const sections = useMemo(() => (ref && !ref.lesson.remote ? lessonSections(ref.lesson) : []), [ref]);
+  const saved = useLearnStore((st) => (id ? st.places[id] : undefined));
+  const [startPlace] = useState(() => (resume === '1' && id ? useLearnStore.getState().places[id] ?? null : null));
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!id || !sections.length || completion !== 'idle') return;
+    const seen = e.nativeEvent.contentOffset.y + 160;
+    let here: (typeof sections)[number] | null = null;
+    for (const sec of sections) {
+      const y = blockY.current[sec.block];
+      if (y !== undefined && bodyY.current + y <= seen) here = sec;
+    }
+    if (here && here.block > 0 && saved?.block !== here.block) useLearnStore.getState().setPlace(id, here.block, here.title);
+  };
+  const onBlockLayout = (index: number, y: number) => {
+    blockY.current[index] = y;
+    if (startPlace && !resumed.current && index === startPlace.block) {
+      resumed.current = true;
+      scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + y - topInset - 16), animated: false });
+    }
+  };
+
   // Opened without a valid lesson (for example a stale link): go to the path.
   if (!ref) return <Redirect href="/(tabs)/learn" />;
   // Its text is not on the phone yet: fetch it (or explain that one connection is needed).
@@ -67,6 +99,8 @@ export default function LessonScreen() {
     // The lesson is done: the voice stops rather than talking on over the reward.
     listen.stop();
     completeLesson(lesson.id, lesson.xp, path);
+    // Finished: there is no place to come back to.
+    useLearnStore.getState().clearPlace(lesson.id);
     haptic.success();
     playSound('complete');
     setCompletion('completing');
@@ -84,6 +118,8 @@ export default function LessonScreen() {
 
   return (
     <Screen
+      scrollRef={scrollRef}
+      onScroll={onScroll}
       tabBar={false}
       footer={
         <Foot>
@@ -125,7 +161,7 @@ export default function LessonScreen() {
           </Row>
         }
       />
-      <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 24 }}>
+      <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 24 }} onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}>
         <Segs items={segs} accessibilityLabel={`${t('ls.lessonOf', { n: numberInUnit, total: inUnit })}. ${t('ls.unitDone', { pct: Math.round((doneInUnit / inUnit) * 100) })}`} />
 
         <Row gap={12} top>
@@ -146,9 +182,11 @@ export default function LessonScreen() {
         ))}
 
         {lesson.blocks.map((block, i) => (
-          <Rise key={i} delay={Math.min(i, 6) * 50}>
-            <Block block={block} />
-          </Rise>
+          <View key={i} onLayout={(e) => onBlockLayout(i, e.nativeEvent.layout.y)}>
+            <Rise delay={Math.min(i, 6) * 50}>
+              <Block block={block} />
+            </Rise>
+          </View>
         ))}
 
         <KCard borderColor="#7C4DFF" lipColor="#7C4DFF" style={{ gap: 12 }}>

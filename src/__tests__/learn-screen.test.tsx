@@ -5,12 +5,21 @@ import LearnScreen from '@/app/(tabs)/learn';
 import { courseLessons, getActiveCourse } from '@/content';
 import { useAcademicStore } from '@/store/academic';
 import { useUserStore } from '@/store/user';
+import { useLearnStore } from '@/learn/store';
 import { wipeLocalAccountData } from '@/sync/documents';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: jest.fn() }), useLocalSearchParams: () => ({}), useFocusEffect: () => undefined }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
+// Review cards due today, by lesson (the real summary needs a scheduled deck; the path only reads this).
+let mockDueByLesson: Record<string, number> = {};
+jest.mock('@/srs/summary', () => ({
+  useRevisionSummary: () => {
+    const due = Object.values(mockDueByLesson).reduce((a, b) => a + b, 0);
+    return { total: due, due, fresh: 0, dueByLesson: mockDueByLesson };
+  },
+}));
 jest.mock('@/components/layout/Screen', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
@@ -50,6 +59,7 @@ const [unit1, unit2] = course.units;
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockDueByLesson = {};
   wipeLocalAccountData();
   useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'] });
   // Unit 1 finished and the first lesson of unit 2 too: the student is on unit 2's second lesson.
@@ -63,45 +73,49 @@ afterEach(() => {
   );
 });
 
-describe('Learn', () => {
+describe('Learn, path first', () => {
   const current = unit2.lessons[1];
   const number = lessons.findIndex((l) => l.id === current.id) + 1;
+  const textHas = (r: ReactTestRenderer, s: string) => expect(textOf(r.root)).toContain(s);
 
-  it('shows the unit being worked on, with its own progress, in one header', () => {
-    const text = textOf(render().root);
-    expect(text).toContain(unit2.title);
-    expect(text).toContain(`Unit 2 of ${course.units.length}`);
-    expect(text).toContain(`1 of ${unit2.lessons.length} lessons`);
+  it('shows the subject and unit, and a banner with the unit and the whole course apart', () => {
+    const r = render();
+    textHas(r, unit2.title);
+    textHas(r, `UNIT 2 OF ${course.units.length}`);
+    textHas(r, `UNIT 2 · ${unit2.title.toUpperCase()}`);
+    textHas(r, `1 of ${unit2.lessons.length}`);
+    textHas(r, `Whole course: ${unit1.lessons.length + 1} of ${lessons.length} lessons`);
   });
 
-  it('has one Start pill, on the current lesson, and the lesson opens from its circle', () => {
+  it('puts the next lesson on the path with its card: time, practice, XP, offline, and one Start', () => {
     const r = render();
-    const text = textOf(r.root);
-    expect(text).toContain(current.title);
-    expect(text.match(/START · \+/g)).toHaveLength(1);
-    expect(text).toContain(`START · +${current.xp} XP`);
-    expect(text).toContain(`${current.minutes} min · ${current.questions.length} Qs`);
-    press(r, label(`Lesson ${number}, ${current.title}. Start`));
+    textHas(r, `UP NEXT · LESSON 2 OF ${unit2.lessons.length}`);
+    textHas(r, current.title);
+    textHas(r, `${current.minutes} min read`);
+    textHas(r, 'Works offline');
+    expect(textOf(r.root)).not.toContain('reward chest');
+    press(r, label(`Start lesson: ${current.title}`));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });
   });
 
-  it('shows the unit and the whole course apart, says when the unit test opens, and keeps the chest after the current lesson', () => {
-    const text = textOf(render().root);
-    expect(text).toContain('This unit');
-    expect(text).toContain(`1 of ${unit2.lessons.length} lessons`);
-    expect(text).toContain('Whole course');
-    expect(text).toContain(`${unit1.lessons.length + 1} of ${lessons.length} lessons`);
-    expect(text).toContain('The unit test opens when every lesson here is done.');
-    expect(text).not.toContain('to open the reward chest');
-    expect(text).toContain(`Opens after Lesson ${number}`);
-    expect(text).toContain('Boss stage');
-    expect(text).toContain(`Opens when all ${unit2.lessons.length} lessons are done.`);
+  it('opens a preview from the lesson on the path, with what it covers and a way to ask Ollie', () => {
+    const r = render();
+    press(r, label(`Lesson ${number}, ${current.title}`));
+    textHas(r, 'Ask Ollie about this lesson');
+    press(r, (n) => n.props.accessibilityLabel === 'Start lesson');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });
   });
 
-  it('says what the chest holds, and invents no extra reward', () => {
+  it('shows stars on a finished lesson, and its sheet offers the quiz for more', () => {
+    const done = unit2.lessons[0];
+    const doneNumber = lessons.findIndex((l) => l.id === done.id) + 1;
+    useUserStore.setState({ scores: { [`lesson:${done.id}`]: { correct: 4, total: 6 } } });
     const r = render();
-    press(r, label('Reward chest'));
-    expect(textOf(r.root)).toContain(`This chest holds the ${current.xp} XP of Lesson ${number}.`);
+    textHas(r, 'GET THE 3RD STAR');
+    press(r, label(`Lesson ${doneNumber}, ${done.title}`));
+    textHas(r, 'Your best quiz: 4 of 6 right (67%). Score 90% or more for the next star.');
+    press(r, label('Go for star 3'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/quiz', params: { lesson: done.id } });
   });
 
   it('switches units from a sheet that names every unit', () => {
@@ -110,22 +124,48 @@ describe('Learn', () => {
     const text = textOf(r.root);
     expect(text).toContain('Choose a Unit');
     course.units.forEach((u) => expect(text).toContain(u.title));
-    expect(text).toContain("You’re here");
     press(r, label(`Unit 1, ${unit1.title}`));
-    expect(textOf(r.root)).toContain(`Unit 1 of ${course.units.length}`);
-    // Away from the current lesson, the Up next card brings the student back to its unit.
-    press(r, label('Show unit 2'));
-    expect(textOf(r.root)).toContain(`Unit 2 of ${course.units.length}`);
+    textHas(r, `UNIT 1 OF ${course.units.length}`);
   });
 
-  it('explains a locked step in a sheet and offers the lesson the student is up to', () => {
+  it('explains a locked lesson and opens the preview of the lesson the student is up to', () => {
     const r = render();
     press(r, label(`${unit2.lessons[2].title}, locked`));
-    const text = textOf(r.root);
-    expect(text).toContain('Not unlocked yet');
-    expect(text).toContain(`Lessons open one at a time. Finish "${current.title}" first to unlock this one.`);
-    expect(text).toContain(`1 of ${unit2.lessons.length} done`);
+    textHas(r, 'Not unlocked yet');
+    textHas(r, `Lessons open one at a time. Finish "${current.title}" first to unlock this one.`);
     press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes(`Go to Lesson ${number}`));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id } });
+    textHas(r, 'Ask Ollie about this lesson');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('ends the unit with its boss stage and names the next unit', () => {
+    const r = render();
+    textHas(r, `${unit2.title} unit test`);
+    textHas(r, `Opens when all ${unit2.lessons.length} lessons are done.`);
+    textHas(r, `Next: unit 3 · ${course.units[2].title}`);
+  });
+
+  it('offers to continue a lesson from where the student stopped, or start it again', () => {
+    act(() => {
+      useLearnStore.getState().setPlace(current.id, 3, 'The key identities');
+    });
+    const r = render();
+    textHas(r, `CONTINUE · LESSON 2 OF ${unit2.lessons.length}`);
+    textHas(r, 'You stopped at The key identities');
+    press(r, label(`Continue from here: ${current.title}`));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lesson', params: { id: current.id, resume: '1' } });
+    press(r, label('Start from the beginning'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/lesson', params: { id: current.id } });
+    expect(useLearnStore.getState().places[current.id]).toBeUndefined();
+  });
+
+  it('puts an optional Refresh stop beside a finished lesson with flashcards due, and none where nothing is due', () => {
+    const finished = unit2.lessons[0];
+    mockDueByLesson = { [finished.id]: 4 };
+    const r = render();
+    press(r, label(`Refresh ${finished.title}: 4 flashcards, about 2 minutes. Optional.`));
+    expect(mockPush).toHaveBeenCalledWith('/revise');
+    textHas(r, '4 cards · 2 min');
+    expect(r.root.findAll(label('Refresh ')).filter((n) => typeof n.props.onPress === 'function')).toHaveLength(1);
   });
 });
