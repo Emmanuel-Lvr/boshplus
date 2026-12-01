@@ -22,6 +22,7 @@ import { useAcademicPath } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
 import { useSettingsStore } from '@/store/settings';
 import { useUserStore } from '@/store/user';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 
 /** A score at or above this earns the trophy pose. */
 const TROPHY_PCT = 80;
@@ -165,7 +166,7 @@ export default function PaperResultsScreen() {
           {mistakes.length === 0 ? (
             <KCard flat>
               <Row gap={12}>
-                <Ms name="verified" size={28} color={p.mintInk} fill />
+                <ArtIcon name="quest-done" size={36} />
                 <T k="b" color={p.sub} style={{ flex: 1 }}>
                   {t('pr.perfectBody')}
                 </T>

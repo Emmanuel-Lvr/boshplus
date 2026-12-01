@@ -15,6 +15,7 @@ import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { useUnreadCount } from '@/notifications/unread';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { CommunityBar, type CommunityTab } from './CommunitySwitch';
 import { Avatar, ForumProblem, LikeButton, PostSkeleton, SignInInvite, StatusBadge, useReauth } from './parts';
 
@@ -168,7 +169,7 @@ export function ForumView({ onSwitch }: { onSwitch: (v: CommunityTab) => void })
 
         {feed.status === 'ready' && feed.posts.length === 0 ? (
           <KCard flat style={{ alignItems: 'center', gap: 8 }}>
-            <Ms name="groups" size={40} color={p.primary} />
+            <ArtIcon name="alert-reply" size={56} />
             <T k="h3" center>
               {filtered ? t('forum.emptyTitleFiltered') : t('forum.emptyTitle')}
             </T>

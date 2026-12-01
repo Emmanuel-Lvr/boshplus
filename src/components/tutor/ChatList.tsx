@@ -3,9 +3,11 @@ import { Alert, Modal, Platform, Pressable, ScrollView, View } from 'react-nativ
 
 import { getSubject } from '@/academic/subjects';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
-import { Btn, Chip, Field, IconBtn, K, KCard, Ms, Row, SearchBox, T, kp } from '@/components/kit';
+import { Btn, Chip, Field, IconBtn, K, KCard, Row, SearchBox, T, kp } from '@/components/kit';
 import { SubjectMark } from '@/components/tutor/SubjectMark';
 import type { Chat } from '@/store/tutor';
+import { images } from '@/assets';
+import { MascotImage } from '@/components/ollie/MascotImage';
 
 const GROUPS = ['Today', 'Yesterday', 'Previous 7 days', 'Previous 30 days', 'Older'] as const;
 
@@ -114,7 +116,7 @@ export function ChatList({
           </View>
         ) : !shown.length ? (
           <KCard flat style={{ alignItems: 'center', gap: 8 }}>
-            <Ms name="search_off" size={36} color={p.mute} />
+            <MascotImage source={images.thinking} contentFit="contain" style={{ width: 84, height: 90 }} accessible={false} />
             <T k="h3" center>
               {query ? `Nothing about "${query}" yet` : 'No chats here'}
             </T>

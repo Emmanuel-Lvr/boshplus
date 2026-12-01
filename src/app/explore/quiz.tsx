@@ -1,13 +1,19 @@
+import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { ChipRow, Empty, ExploreScreen, ListSkeleton, Problem, SourceLine } from '@/components/edu/parts';
 import { Ans, Bar, Btn, Col, Grid, KCard, KPill, Ms, Note, Ring, Row, Sect, Seg, Segs, T, Toggle, K, kp, type SegState } from '@/components/kit';
+import { SUBJECT_ART } from '@/academic/subject-art';
+import { ICON_ART } from '@/components/ui/ArtIcon';
 import { EduClientError, isAbort } from '@/edu/client';
 import { QUIZ_SOURCES, markQuiz, type QuizRequest } from '@/edu/quizSource';
 import { quizSummary, useEduStore, type QuizRecord } from '@/edu/store';
 import type { SourceCredit, TriviaQuestion } from '@/edu/types';
 import type { EduProblem } from '@/edu/useEdu';
+
+/** Each trivia topic's picture (a topic without one keeps its icon). */
+const TOPIC_ART: Record<string, number | undefined> = { general: ICON_ART['ui-hint'], science: ICON_ART['explore-science'], maths: ICON_ART['explore-maths'], history: SUBJECT_ART.history, geography: SUBJECT_ART.geography, computers: SUBJECT_ART.computing };
 
 /** Seconds allowed for each question when the timer is on. */
 const SECONDS_PER_QUESTION = 20;
@@ -295,7 +301,7 @@ export default function QuizScreen() {
           {source.topics.map((item) => (
             <KCard key={item.id} tight sel={item.id === topic} onPress={() => setTopic(item.id)} accessibilityRole="radio" accessibilityState={{ selected: item.id === topic }} accessibilityLabel={item.label}>
               <Row gap={8}>
-                <Ms name={item.icon} size={22} color={item.id === topic ? p.primary : p.sub} />
+                {TOPIC_ART[item.id] ? <Image source={TOPIC_ART[item.id]} contentFit="contain" style={{ width: 32, height: 32 }} accessibilityIgnoresInvertColors /> : <Ms name={item.icon} size={22} color={item.id === topic ? p.primary : p.sub} />}
                 <T k="b" w="800" style={{ flex: 1 }}>
                   {item.label}
                 </T>

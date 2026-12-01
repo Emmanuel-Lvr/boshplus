@@ -8,9 +8,9 @@ const PATHS = ['GCE_OL', 'GCE_AL', 'HND', 'BTS'] as const;
 const everySubject = () => PATHS.flatMap((p) => getSubjectsForAcademicPath(p));
 
 describe('subject art', () => {
-  it('has a picture on disk for each of the thirty-eight kinds', () => {
+  it('has a picture on disk for each of the thirty-nine kinds (History added for the Quiz Centre and Study Rooms)', () => {
     const keys = Object.keys(SUBJECT_ART);
-    expect(keys).toHaveLength(38);
+    expect(keys).toHaveLength(39);
     for (const key of keys) expect(existsSync(`assets/images/subjects/subject-${key}.webp`)).toBe(true);
   });
 

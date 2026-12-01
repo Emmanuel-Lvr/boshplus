@@ -1,5 +1,5 @@
 import { Image, type ImageSource } from 'expo-image';
-import { type ReactNode, useState } from 'react';
+import { Children, type ReactNode, useState } from 'react';
 import { Pressable, Text as RNText, TextInput, View, type StyleProp, type TextInputProps, type TextProps as RNTextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -195,7 +195,7 @@ export function Note({ icon, iconColor, children, style }: { icon?: string; icon
   return (
     <View style={[{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: p.halo }, style]}>
       {icon ? <Icon name={icon} size={18} color={iconColor ?? p.mute} /> : null}
-      {typeof children === 'string' ? (
+      {isPlainText(children) ? (
         <T k="sm" color={p.sub} style={{ flex: 1 }}>
           {children}
         </T>
@@ -204,6 +204,12 @@ export function Note({ icon, iconColor, children, style }: { icon?: string; icon
       )}
     </View>
   );
+}
+
+/** Text only: a string or number, or several (as `{a} more words {b}` gives), which must sit inside one Text, never a View. */
+function isPlainText(children: ReactNode): boolean {
+  const parts = Children.toArray(children);
+  return parts.length > 0 && parts.every((c) => typeof c === 'string' || typeof c === 'number');
 }
 
 export const Divider = ({ style }: { style?: StyleProp<ViewStyle> }) => <View style={[{ height: 1.5, backgroundColor: kp().line }, style]} />;

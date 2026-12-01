@@ -4,8 +4,11 @@ import * as WebBrowser from 'expo-web-browser';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { images } from '@/assets';
 import { Btn, Chip, Col, Hdr, Ico, KCard, Ms, Row, T, kp, type Tone } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
+import { ICON_ART } from '@/components/ui/ArtIcon';
+import { gamePicture } from '@/components/ui/GameIcon';
 import { Pulse } from '@/components/ui/motion';
 import type { SourceCredit } from '@/edu/types';
 import type { EduProblem } from '@/edu/useEdu';
@@ -74,25 +77,50 @@ export function BlockSkeleton({ lines = 5 }: { lines?: number }) {
   );
 }
 
-const PROBLEMS: Record<string, { icon: string; title: string }> = {
-  offline: { icon: 'wifi_off', title: 'No connection' },
-  slow: { icon: 'hourglass_top', title: 'This source is slow today' },
-  timeout: { icon: 'hourglass_top', title: 'This took too long' },
-  rate_limited: { icon: 'speed', title: 'Too many requests' },
-  disabled: { icon: 'block', title: 'Switched off for now' },
-  not_configured: { icon: 'build', title: 'Not set up yet' },
-  not_found: { icon: 'search_off', title: 'Nothing found' },
+const PROBLEMS: Record<string, { icon: string; title: string; art?: number }> = {
+  offline: { icon: 'wifi_off', title: 'No connection', art: ICON_ART['icon-offline'] },
+  slow: { icon: 'hourglass_top', title: 'This source is slow today', art: gamePicture('timer') },
+  timeout: { icon: 'hourglass_top', title: 'This took too long', art: gamePicture('timer') },
+  rate_limited: { icon: 'speed', title: 'Too many requests', art: gamePicture('timer') },
+  disabled: { icon: 'block', title: 'Switched off for now', art: ICON_ART['ui-lock'] },
+  not_configured: { icon: 'build', title: 'Not set up yet', art: ICON_ART['icon-maintenance'] },
+  not_found: { icon: 'search_off', title: 'Nothing found', art: images.thinking },
 };
+
+/** Pictures for the empty states, by the icon each one was given (an icon with no picture is drawn as it is). */
+const EMPTY_ART: Record<string, number | undefined> = {
+  search_off: images.thinking,
+  bookmarks: ICON_ART['icon-saved'],
+  history: ICON_ART['explore-quiz'],
+  cloud_off: ICON_ART['icon-offline'],
+  block: ICON_ART['ui-lock'],
+  task_alt: ICON_ART['quest-done'],
+  spellcheck: ICON_ART['explore-dictionary'],
+  menu_book: ICON_ART['explore-library'],
+  description: ICON_ART['plan-paper'],
+  public: ICON_ART['explore-world'],
+  show_chart: ICON_ART['icon-stats'],
+  vital_signs: ICON_ART['explore-science'],
+  eco: ICON_ART['explore-science'],
+  event_busy: ICON_ART['exam-countdown'],
+};
+
+/** A picture (or, without one, the icon) at the top of an empty or problem card. */
+function StateArt({ art, icon, color }: { art?: number; icon: string; color: string }) {
+  if (!art) return <Ms name={icon} size={36} color={color} />;
+  const ollie = art === images.thinking;
+  return <Image source={art} contentFit="contain" style={ollie ? { width: 84, height: 90 } : { width: 52, height: 52 }} accessible={false} accessibilityIgnoresInvertColors />;
+}
 
 /** A source could not be reached, is switched off, or is slow: say which, and offer to try again. */
 export function Problem({ error, onRetry }: { error: EduProblem; onRetry?: () => void }) {
   const p = kp();
-  const look = PROBLEMS[error.code] ?? { icon: 'cloud_off', title: 'This could not be loaded' };
+  const look = PROBLEMS[error.code] ?? { icon: 'cloud_off', title: 'This could not be loaded', art: ICON_ART['icon-sync-failed'] };
   const canRetry = onRetry && error.code !== 'disabled' && error.code !== 'not_configured' && error.code !== 'not_found';
   return (
     <KCard flat style={{ alignItems: 'center', gap: 8 }}>
       <View accessible accessibilityRole="alert" style={{ alignItems: 'center', gap: 8 }}>
-        <Ms name={look.icon} size={36} color={p.mute} />
+        <StateArt art={look.art} icon={look.icon} color={p.mute} />
         <T k="h3" center>
           {look.title}
         </T>
@@ -110,7 +138,7 @@ export function Empty({ icon, title, body, children }: { icon: string; title: st
   const p = kp();
   return (
     <KCard flat style={{ alignItems: 'center', gap: 8 }}>
-      <Ms name={icon} size={36} color={p.primary} />
+      <StateArt art={EMPTY_ART[icon]} icon={icon} color={p.primary} />
       <T k="h3" center>
         {title}
       </T>

@@ -50,6 +50,7 @@ export const ICON_ART = {
   'icon-offline-ready': require('../../../assets/images/icons/icon-offline-ready.webp'),
   'icon-offline': require('../../../assets/images/icons/icon-offline.webp'),
   'icon-sync-failed': require('../../../assets/images/icons/icon-sync-failed.webp'),
+  'icon-maintenance': require('../../../assets/images/icons/icon-maintenance.webp'),
   'icon-cloud-sync': require('../../../assets/images/icons/icon-cloud-sync.webp'),
   'icon-bell': require('../../../assets/images/icons/icon-bell.webp'),
   'icon-widget': require('../../../assets/images/icons/icon-widget.webp'),

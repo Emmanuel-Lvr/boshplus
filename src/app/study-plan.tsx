@@ -48,7 +48,7 @@ export default function StudyPlanScreen() {
         <Hdr inset={false} title={t('plan.title')} onBack={back} />
         <View style={{ paddingHorizontal: 16 }}>
           <KCard flat style={{ alignItems: 'center', gap: 10 }}>
-            <Ms name="event" size={36} color={p.primary} />
+            <ArtIcon name="exam-countdown" size={56} />
             <T k="h3" center>
               {t('plan.noExamTitle')}
             </T>

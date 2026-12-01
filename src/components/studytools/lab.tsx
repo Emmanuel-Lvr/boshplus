@@ -1,9 +1,12 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 
+import { images } from '@/assets';
+import { ICON_ART, type ArtName } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import { DropIn, PopIn } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
@@ -12,6 +15,8 @@ import { dayKey, liveStreak } from '@/lib/progress';
 import { playEvent } from '@/lib/sounds';
 import { useUserStore } from '@/store/user';
 import { dayFor, discoveries, questsFinished, questsFor, rankFor, type Celebration } from '@/studytools/game/lab';
+import { labBadgeArt } from '@/studytools/game/badge-art';
+import { labRankArt } from '@/studytools/game/rank-art';
 import { labStateOf, useLabStore } from '@/studytools/game/store';
 import { colors, game } from '@/theme';
 
@@ -42,6 +47,26 @@ const TOAST_TONE: Record<Celebration['kind'], { bg: string; fg: string }> = {
   level: { bg: 'rgba(255,143,31,0.2)', fg: game['orange-edge'] },
 };
 
+/** The app's own picture for what a Lab cheer is about (a tool, an element, a badge, a rank…), or undefined to keep its icon. */
+export function celebrationPicture(c: Pick<Celebration, 'kind' | 'about'>): number | undefined {
+  const about = c.about ?? '';
+  if (about.startsWith('tool:')) {
+    const id = about.slice(5);
+    return id === 'practical' ? PRACTICAL_ART : ICON_ART[id as ArtName];
+  }
+  if (about.startsWith('badge:')) return labBadgeArt(about.slice(6));
+  if (about.startsWith('rank:')) return labRankArt(about.slice(5));
+  if (about === 'element') return ICON_ART['periodic-table'];
+  if (about === 'formula') return ICON_ART.formulas;
+  if (about === 'unit') return ICON_ART['unit-converter'];
+  if (c.kind === 'quest') return ICON_ART['quest-done'];
+  if (c.kind === 'chest' || c.kind === 'chest-ready') return images.chest;
+  if (c.kind === 'level') return images.levelBadge;
+  return undefined;
+}
+
+const PRACTICAL_ART: number = require('../../../assets/images/lab-tiles/lab-tile-practical.webp');
+
 /**
  * Shows what the Lab just noticed (a new element, a finished quest, a badge) as a small card that drops in at the top of
  * whichever tool is open, one at a time. Mounted once in the Study Tools layout.
@@ -70,6 +95,7 @@ export function LabToastHost() {
 
   if (!current) return null;
   const tone = TOAST_TONE[current.kind];
+  const picture = celebrationPicture(current);
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 12, right: 12, zIndex: 50 }}>
       <DropIn key={current.id}>
@@ -83,9 +109,13 @@ export function LabToastHost() {
           className="flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-2.5 pr-4"
           style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}, 0 10px 24px rgba(20,20,43,0.16)`, borderWidth: 1, borderColor: colors['outline-variant'] }}
         >
-          <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: tone.bg }}>
-            <Icon name={current.icon} size={26} color={tone.fg} />
-          </View>
+          {picture ? (
+            <Image source={picture} contentFit="contain" style={{ width: 44, height: 44 }} accessible={false} accessibilityIgnoresInvertColors />
+          ) : (
+            <View className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: tone.bg }}>
+              <Icon name={current.icon} size={26} color={tone.fg} />
+            </View>
+          )}
           <View className="min-w-0 flex-1">
             <Text variant="label-md" weight="900" numberOfLines={2}>
               {current.title}

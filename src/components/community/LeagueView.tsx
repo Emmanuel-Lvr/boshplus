@@ -18,6 +18,7 @@ import { syncNow, waitForSync } from '@/sync';
 import { useAcademicPath } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
 import { useProgress } from '@/store/user';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { CommunityBar, type CommunityTab } from './CommunitySwitch';
 import { Avatar, ForumProblem, PostSkeleton, SignInInvite, useReauth } from './parts';
 
@@ -222,7 +223,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }
 
         {status === 'ready' && board && rows.length === 0 ? (
           <KCard flat style={{ alignItems: 'center', gap: 8 }}>
-            <Ms name="trophy" size={40} color={p.primary} />
+            <ArtIcon name="alert-league" size={56} />
             <T k="h3" center>
               {t('league.emptyTitle')}
             </T>

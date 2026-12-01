@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
-import { Icon } from '@/components/ui/Icon';
 import { GameIcon } from '@/components/ui/GameIcon';
 import { Float, PressScale } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
@@ -112,7 +111,7 @@ export function StatsStrip({ streak, activeToday, totalXp, xpToday, level, xp, x
                     }
                   >
                     {d.state === 'done' ? <GameIcon name="local_fire_department" size={20} /> : null}
-                    {d.state === 'frozen' ? <Icon name="ac_unit" size={18} color={colors.tertiary} /> : null}
+                    {d.state === 'frozen' ? <GameIcon name="ac_unit" size={18} /> : null}
                   </View>
                   <Text variant="label-sm" weight="800" style={{ color: d.state === 'today' ? colors.primary : colors['on-surface-variant'] }}>
                     {letters[i]}

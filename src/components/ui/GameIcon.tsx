@@ -27,6 +27,8 @@ const PICTURES: Record<string, number> = {
   play_circle: require('../../../assets/images/ui/ui-play.webp'),
   volume_up: require('../../../assets/images/ui/ui-listen.webp'),
   do_not_disturb_on: require('../../../assets/images/ui/ui-blank.webp'),
+  /** The streak freeze: a flame safe inside an ice cube. */
+  ac_unit: require('../../../assets/images/ui/ui-freeze.webp'),
 };
 
 /** The picture for a Material Symbols name, or undefined when that icon stays a font icon. */

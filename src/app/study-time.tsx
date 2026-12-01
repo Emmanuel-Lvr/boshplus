@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
-import { Btn, Col, Field, Grid, Hdr, Hero, IconBtn, K, KCard, KPill, Ms, Note, Ring, Rise, Row, T, kp, tint } from '@/components/kit';
+import { Btn, Col, Field, Grid, Hdr, Hero, IconBtn, K, KCard, KPill, Ms, Note, Ring, Rise, Row, T, kp } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { Screen } from '@/components/layout/Screen';
 import { GameIcon } from '@/components/ui/GameIcon';
 import { useT } from '@/i18n';
@@ -156,9 +157,9 @@ export default function StudyTimeScreen() {
                 <KPill tone={report.goalMet ? 'mint' : 'grey'} icon={report.goalMet ? 'check_circle' : 'flag'} label={report.goalMet ? t('studytime.goalMet') : t('studytime.goalMissed')} />
               </Row>
               <Grid cols={3} gap={8}>
-                <StatTile tone="blue" icon="schedule" value={formatDuration(report.total)} label={t('studytime.studiedTag')} />
-                <StatTile tone="mint" icon="event_available" value={String(report.activeDays)} label={t('studytime.daysTag')} />
-                <StatTile tone="gold" icon="star" value={report.best ? formatDuration(report.best.minutes) : '–'} label={t('studytime.bestDay')} />
+                <StatTile art="ui-clock" value={formatDuration(report.total)} label={t('studytime.studiedTag')} />
+                <StatTile art="study-plan" value={String(report.activeDays)} label={t('studytime.daysTag')} />
+                <StatTile art="ui-star" value={report.best ? formatDuration(report.best.minutes) : '–'} label={t('studytime.bestDay')} />
               </Grid>
               <T k="sm" color={p.sub}>
                 {report.changePercent === null ? t('studytime.noWeekBefore') : report.changePercent === 0 ? t('studytime.sameAsBefore') : t(report.changePercent > 0 ? 'studytime.upBy' : 'studytime.downBy', { n: Math.abs(report.changePercent) })}
@@ -325,15 +326,16 @@ export default function StudyTimeScreen() {
   );
 }
 
-function StatTile({ tone, icon, value, label }: { tone: 'blue' | 'mint' | 'gold'; icon: string; value: string; label: string }) {
-  const look = tint(tone);
+/** A number from last week with its picture, on a plain tile like Profile's (no colour behind the picture). */
+function StatTile({ art, value, label }: { art: ArtName; value: string; label: string }) {
+  const p = kp();
   return (
-    <View style={{ alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 16, backgroundColor: look.bg }}>
-      <Ms name={icon} fill color={look.fg} />
-      <T k="num" color={look.fg}>
+    <View accessible accessibilityLabel={`${value} ${label}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 16, backgroundColor: p.card, boxShadow: `0 3px 0 0 ${p.line}`, borderWidth: 1.5, borderColor: p.line }}>
+      <ArtIcon name={art} size={30} />
+      <T k="num" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
       </T>
-      <T k="tag" color={look.fg}>
+      <T k="tag" center color={p.sub}>
         {label}
       </T>
     </View>

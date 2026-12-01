@@ -9,13 +9,17 @@ import { PicPill } from '@/components/lab/parts';
 import { LAB_TILES } from '@/components/lab/pictures';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { gamePicture } from '@/components/ui/GameIcon';
+import { subjectArt } from '@/academic/subject-art';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
-import { CATALOGUE, ENGINE_ORDER, ENGINES, findPractical, LAB_SUBJECTS, LEVELS, practicalsFor, type CataloguePractical, type LabLevel } from '@/lab/catalogue';
+import { CATALOGUE, ENGINE_ORDER, ENGINES, findPractical, LAB_SUBJECTS, LEVELS, practicalsFor, type CataloguePractical, type LabEngine, type LabLevel } from '@/lab/catalogue';
 import { CHALLENGE_XP, DAILY_XP_CAP, skillPercent, usePracticalStore, type LabSubject, type PracticalSkill } from '@/lab/store';
 
 /** The older trainers: skills practised on their own (and the full acid–base titration), kept beside the practicals. */
+/** Each lab engine's picture, for its heading in the list. */
+const ENGINE_ART: Record<LabEngine, number> = { titration: LAB_TILES.titration, tube: LAB_TILES.qualitative, plot: LAB_TILES.measurePlot, scope: LAB_TILES.microscope, steps: LAB_TILES.practical };
+
 const TRAINERS: { title: string; line: string; art: number; href: Href }[] = [
   { title: 'End-point trainer', line: 'Titrate drop by drop', art: LAB_TILES.endpoint, href: '/study-tools/practical/endpoint' },
   { title: 'Qualitative analysis', line: 'Find the hidden ion', art: LAB_TILES.qualitative, href: '/study-tools/practical/qualitative' },
@@ -174,6 +178,8 @@ export default function PracticalLab() {
             const on = s.id === subject;
             const look = SUBJECT_LOOK[s.id];
             const n = practicalsFor(level, s.id).length;
+            // The subject's own picture at this level (A Level or O Level).
+            const art = subjectArt(`${level === 'a' ? 'al' : 'ol'}-${s.id === 'physics' ? 'physics' : s.id === 'chemistry' ? 'chem' : 'bio'}`);
             return (
               <Pressable
                 key={s.id}
@@ -186,9 +192,13 @@ export default function PracticalLab() {
                 }}
                 style={{ flex: 1, gap: 6, padding: 12, borderRadius: 18, backgroundColor: p.card, borderWidth: 2, borderColor: on ? look.fill : 'transparent', boxShadow: `0 4px 0 0 ${on ? look.edge : p.line}` }}
               >
-                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: look.tint }}>
-                  <Ms name={s.icon} size={22} color={look.edge} />
-                </View>
+                {art ? (
+                  <Image source={art} contentFit="contain" style={{ width: 40, height: 40 }} accessibilityIgnoresInvertColors />
+                ) : (
+                  <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: look.tint }}>
+                    <Ms name={s.icon} size={22} color={look.edge} />
+                  </View>
+                )}
                 <T k="b" w="800" size={14} lh={18} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                   {s.name}
                 </T>
@@ -210,9 +220,7 @@ export default function PracticalLab() {
         {groups.map((g) => (
           <Col key={g.engine} gap={10}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: p.tint }}>
-                <Ms name={ENGINES[g.engine].icon} size={20} color={p.primary} />
-              </View>
+              <Image source={ENGINE_ART[g.engine]} contentFit="contain" style={{ width: 36, height: 36 }} accessibilityIgnoresInvertColors />
               <T k="h3" accessibilityRole="header" style={{ flex: 1 }}>
                 {ENGINES[g.engine].name}
               </T>

@@ -7,6 +7,7 @@ import { images } from '@/assets';
 import { subjectArt } from '@/academic/subject-art';
 import { getSubject } from '@/academic/subjects';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { Icon } from '@/components/ui/Icon';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Text } from '@/components/ui/Text';
@@ -102,7 +103,7 @@ export function ThisWeekCard() {
         </View>
         {freezes > 0 ? (
           <View accessible accessibilityLabel={t('hx.week.freezesA11y', { n: freezes })} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 6, paddingLeft: 7, paddingRight: 10, borderRadius: 999, backgroundColor: p.tertBg }}>
-            <Icon name="ac_unit" size={16} color={p.tertiary} />
+            <GameIcon name="ac_unit" size={16} />
             <Text variant="label-md" weight="900" style={{ fontSize: 13, lineHeight: 16, color: p.tertiary }}>
               {freezes === 1 ? t('hx.week.freeze') : t('hx.week.freezes', { n: freezes })}
             </Text>
@@ -130,7 +131,7 @@ export function ThisWeekCard() {
                   </View>
                 </Pop>
               ) : (
-                <View style={circle}>{state === 'frozen' ? <Icon name="ac_unit" size={20} color={p.tertiary} /> : null}</View>
+                <View style={circle}>{state === 'frozen' ? <GameIcon name="ac_unit" size={20} /> : null}</View>
               )}
               <Text variant="label-sm" weight={isToday ? '900' : '800'} style={{ fontSize: 11, lineHeight: 14, color: ink, letterSpacing: 0, textTransform: 'none' }}>
                 {minutes}

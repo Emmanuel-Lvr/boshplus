@@ -64,7 +64,7 @@ export function roomSubjectLook(subject: string): { icon: string; tone: Tone; ar
   if (has('commerce')) return { icon: 'trending_up', tone: 'teal', art: SUBJECT_ART.commerce };
   if (has('geo')) return { icon: 'public', tone: 'mint', art: SUBJECT_ART.geography };
   if (has('citizen')) return { icon: 'history_edu', tone: 'gold', art: SUBJECT_ART.citizenship };
-  if (has('history')) return { icon: 'history_edu', tone: 'gold' };
+  if (has('history')) return { icon: 'history_edu', tone: 'gold', art: SUBJECT_ART.history };
   return { icon: 'quiz', tone: 'blue' };
 }
 

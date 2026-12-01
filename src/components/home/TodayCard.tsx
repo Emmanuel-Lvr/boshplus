@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -171,7 +172,7 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
 
       {savedYesterday ? (
         <View className="flex-row items-center gap-2 rounded-lg bg-tertiary-fixed px-3 py-2">
-          <Icon name="ac_unit" size={18} color={colors.tertiary} />
+          <GameIcon name="ac_unit" size={18} />
           <Text variant="label-md" weight="700" className="flex-1" style={{ color: colors.tertiary }}>
             {t('freeze.saved')}
           </Text>
@@ -190,7 +191,7 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
           ) : null}
           {freezes > 0 ? (
             <View accessible accessibilityLabel={`${freezes === 1 ? t('freeze.held', { n: freezes }) : t('freeze.heldMany', { n: freezes })}. ${t('freeze.how')}`} className="flex-row items-center gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1">
-              <Icon name="ac_unit" size={14} color={colors.tertiary} />
+              <GameIcon name="ac_unit" size={14} />
               <Text variant="label-sm" weight="700" style={{ color: colors.tertiary }}>
                 {freezes === 1 ? t('freeze.held', { n: freezes }) : t('freeze.heldMany', { n: freezes })}
               </Text>

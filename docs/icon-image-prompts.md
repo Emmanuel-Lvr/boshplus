@@ -519,3 +519,32 @@ A soft rounded white-and-sky-blue cloud with a bold coral-red diagonal slash acr
 ```
 A soft rounded white-and-sky-blue cloud with two curved circular arrows around it, one arrow broken with a small gap, and a round amber-orange badge with a white exclamation mark on the cloud's lower right. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
 ```
+
+## Whole-app check (2026-12-01)
+
+Every screen was checked. Pictures that meant something else were swapped for ones the app already has, and empty or error
+cards now show pictures. These four have no fitting picture anywhere in the app yet.
+
+### 75. History (`subject-history.png`), Quiz Centre topic and Study Room subject
+
+```
+An old rolled parchment scroll, half open, tied with a red ribbon and a gold wax seal, next to a small bronze hourglass and a short white quill pen. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 76. Streak freeze (`ui-freeze.png`), the frozen day on Home's week and the freezes you hold
+
+```
+A chunky glossy ice cube with a bright orange flame safely frozen inside it, a few small light-blue snowflake sparkles around the cube. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 77. Chest Champion badge (`chest-champion.png`), Study Lab badge for opening 3 quest chests
+
+```
+A round gold medal badge with a blue ribbon at the top, and on its face a small open wooden treasure chest with gold coins and sparkles spilling out. Same style as a game achievement medal. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 78. Not set up yet (`icon-maintenance.png`), an Explore source that is not switched on
+
+```
+A friendly crossed spanner and screwdriver in front of a small rounded grey gear, the spanner in bright orange and the screwdriver handle in blue. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```

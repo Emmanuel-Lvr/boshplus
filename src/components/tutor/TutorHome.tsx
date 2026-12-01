@@ -22,7 +22,7 @@ const MODES: { id: TutorMode; name: string; art: ArtName; note: string }[] = [
 /** Ways to start, each filling the message box so the student finishes the sentence. */
 const STARTS: { title: string; note: string; art: ArtName; text: (subject?: string) => string }[] = [
   { title: 'Explain a topic', note: 'Any topic, your level', art: 'icon-explain', text: (s) => (s ? `Explain this ${s} topic: ` : 'Explain ') },
-  { title: 'Quiz me', note: '5 quick questions', art: 'quest-questions', text: (s) => `Quiz me with 5 quick ${s ? `${s} ` : ''}questions on ` },
+  { title: 'Quiz me', note: '5 quick questions', art: 'explore-quiz', text: (s) => `Quiz me with 5 quick ${s ? `${s} ` : ''}questions on ` },
   { title: 'Check my working', note: 'Type your steps', art: 'ask-solve', text: () => 'Check my working. The question: ' },
   { title: 'Plan my week', note: 'Fit study around school', art: 'study-plan', text: () => 'Plan my study week around school. I am free ' },
 ];
@@ -186,7 +186,7 @@ export function TutorHome({
           </T>
           <KCard tight onPress={() => onOpenChat(resume.id)} accessibilityLabel={`Continue: ${resume.title}`}>
             <Row gap={12}>
-              <ArtIcon name="plan-catchup" size={36} />
+              <ArtIcon name="alert-reply" size={36} />
               <Col f1>
                 <T w="800" numberOfLines={1}>
                   {resume.title || 'Your last chat'}

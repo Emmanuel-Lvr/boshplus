@@ -40,6 +40,8 @@ export const SUBJECT_ART = {
   'computer-technology': require('../../assets/images/subjects/subject-computer-technology.webp'),
   'practice-computer': require('../../assets/images/subjects/subject-practice-computer.webp'),
   ict: require('../../assets/images/subjects/subject-ict.webp'),
+  /** History (the Quiz Centre's trivia topic and Study Room subjects): a scroll, an hourglass and a quill. */
+  history: require('../../assets/images/subjects/subject-history.webp'),
 } as const;
 
 export type SubjectArtKey = keyof typeof SUBJECT_ART;

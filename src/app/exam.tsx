@@ -122,7 +122,7 @@ function ModeCard({ on, icon, fill, tag, title, body, onPress }: { on: boolean; 
   return (
     <KCard sel={on} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${body}`} style={{ gap: 10 }}>
       <Row gap={12}>
-        <ArtIcon name={fill === 'orange' ? 'plan-exam' : 'plan-lesson'} size={48} />
+        <ArtIcon name={fill === 'orange' ? 'exam-practice' : 'plan-lesson'} size={48} />
         <Col f1>
           <T k="h3">{title}</T>
           <T k="tag" color={fill === 'orange' ? p.orangeInk : p.mintInk}>
