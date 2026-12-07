@@ -3,7 +3,7 @@ import { Directory, File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Dimensions, PixelRatio } from 'react-native';
 
-import { widgetScenes } from '@/assets';
+import { images, widgetScenes } from '@/assets';
 
 import type { WidgetScene } from './snapshot';
 
@@ -98,6 +98,35 @@ export async function prepareSceneImage(size: CardSize, scene: WidgetScene, dire
     }
   } catch (error) {
     if (__DEV__ && process.env.NODE_ENV !== 'test') console.warn('[widgets] could not copy a scene for the widget:', error);
+    return undefined;
+  }
+}
+
+/** Ollie's poses on the Revision, Exam countdown and question widgets. */
+export type WidgetMascot = 'reading' | 'exam' | 'thinking';
+
+/** Bump when a pose picture changes. */
+const MASCOT_VERSION = 1;
+/** Drawn at most about 136 points tall: 3x that is all the widget ever shows. */
+const MASCOT_PIXELS = 408;
+
+/**
+ * Puts one of Ollie's poses (a transparent PNG, shrunk to what the widget draws) in the folder the widget can read, once, and gives
+ * its file URL. Undefined when it could not: the widget then simply leaves Ollie out.
+ */
+export async function prepareMascotImage(pose: WidgetMascot, directory: string): Promise<string | undefined> {
+  try {
+    const target = new File(directory, `mascot-v${MASCOT_VERSION}-${pose}.png`);
+    if (target.exists) return target.uri;
+    const asset = Asset.fromModule(images[pose]);
+    await asset.downloadAsync();
+    if (!asset.localUri) return undefined;
+    const rendered = await ImageManipulator.manipulate(asset.localUri).resize({ height: MASCOT_PIXELS }).renderAsync();
+    const saved = await rendered.saveAsync({ format: SaveFormat.PNG });
+    await new File(saved.uri).move(target, { overwrite: true });
+    return target.uri;
+  } catch (error) {
+    if (__DEV__ && process.env.NODE_ENV !== 'test') console.warn('[widgets] could not copy Ollie for a widget:', error);
     return undefined;
   }
 }

@@ -2,13 +2,33 @@ import { requireOptionalNativeModule } from 'expo';
 import { AppState, Platform } from 'react-native';
 
 import { dailyGoalFor, pathInfo } from '@/academic';
-import { currentLesson, findLesson, getActiveCourse } from '@/content';
+import { courseLessons, currentLesson, findLesson, getActiveCourse, getCourses, type Course } from '@/content';
 import { resumeFor, resumeFromPapers } from '@/data/home';
+import { bankKey } from '@/questions/bank';
+import { revisionDeck } from '@/srs/deck';
 import { useAcademicStore } from '@/store/academic';
 import { usePapersStore } from '@/store/papers';
+import { useQuestionBank } from '@/store/question-bank';
+import { useRevisionStore } from '@/store/revision';
+import { savedRevisionCards, useSavedCards } from '@/store/savedCards';
 import { useSessionStore } from '@/store/session';
+import { useSettingsStore } from '@/store/settings';
 import { useUserStore } from '@/store/user';
 
+import {
+  dailyTimeline,
+  examPropsAt,
+  questionPropsAt,
+  revisionPropsAt,
+  type ExamInput,
+  type ExamWidgetProps,
+  type QuestionCandidate,
+  type QuestionInput,
+  type QuestionWidgetProps,
+  type RevisionInput,
+  type RevisionWidgetProps,
+} from './extras';
+import type { WidgetMascot } from './images';
 import { widgetTimeline, type OllieWidgetProps, type TimelineEntry, type WidgetInput, type WidgetScene } from './snapshot';
 
 /**
@@ -28,7 +48,104 @@ export interface WidgetDeps {
   /** Puts a scene picture (a card size and a scene) where the widget can read it and gives its file URL; undefined when it could not. */
   prepareScene: (size: 'small' | 'medium', scene: WidgetScene, directory: string) => Promise<string | undefined>;
   now: () => Date;
+  /** The Revision, Exam countdown and question widgets (absent in tests that only look at the streak widget). */
+  extras?: ExtraWidgetDeps;
 }
+
+type Schedule<P> = { date: Date; props: P }[];
+
+export interface ExtraWidgetDeps {
+  revision: (entries: Schedule<RevisionWidgetProps>) => void;
+  exam: (entries: Schedule<ExamWidgetProps>) => void;
+  question: (entries: Schedule<QuestionWidgetProps>) => void;
+  /** Puts one of Ollie's poses where the widgets can read it and gives its file URL. */
+  prepareMascot: (pose: WidgetMascot, directory: string) => Promise<string | undefined>;
+}
+
+/** The student's courses on their path: the ones for their subjects, or else the path's main course. */
+function studentCourses(): Course[] {
+  const profile = useAcademicStore.getState().profile;
+  if (!profile) return [];
+  const mine = getCourses(profile.path).filter((c) => profile.subjects.includes(c.subjectId));
+  if (mine.length > 0) return mine;
+  const active = getActiveCourse(profile.path, profile.subjects);
+  return active ? [active] : [];
+}
+
+/** The Revision widget's input: the same deck and schedule Revise uses (see useRevisionSummary). */
+export function readRevisionInput(): RevisionInput {
+  const signedIn = useSessionStore.getState().signedIn;
+  const profile = useAcademicStore.getState().profile;
+  if (!signedIn || !profile) return { signedIn: signedIn && !!profile, cards: [], states: {} };
+  const course = getActiveCourse(profile.path, profile.subjects);
+  const states = useRevisionStore.getState().cards;
+  const cards = course
+    ? revisionDeck({
+        course,
+        path: profile.path,
+        language: useSettingsStore.getState().language,
+        doneLessonIds: useUserStore.getState().lessonsDone,
+        banks: useQuestionBank.getState().banks,
+        scheduled: states,
+        saved: savedRevisionCards(useSavedCards.getState().cards[profile.path]),
+      })
+    : [];
+  return { signedIn: true, cards, states };
+}
+
+/** The Exam countdown widget's input: the exam date on the profile and the lessons finished in each of the student's courses. */
+export function readExamInput(): ExamInput {
+  const signedIn = useSessionStore.getState().signedIn;
+  const profile = useAcademicStore.getState().profile;
+  if (!signedIn || !profile) return { signedIn: false, exam: '', courses: [] };
+  const done = new Set(useUserStore.getState().lessonsDone);
+  const courses = studentCourses().map((c) => {
+    const lessons = courseLessons(c);
+    return { name: c.subject, color: c.theme.light, done: lessons.filter((l) => done.has(l.id)).length, total: lessons.length };
+  });
+  return { signedIn: true, exam: pathInfo(profile.path).short, examDate: profile.examDate, courses };
+}
+
+/** The question widget's input: the questions already saved for the lessons the student finished. */
+export function readQuestionInput(): QuestionInput {
+  const signedIn = useSessionStore.getState().signedIn;
+  const profile = useAcademicStore.getState().profile;
+  if (!signedIn || !profile) return { signedIn: false, candidates: [] };
+  const done = new Set(useUserStore.getState().lessonsDone);
+  const banks = useQuestionBank.getState().banks;
+  const language = useSettingsStore.getState().language;
+  const candidates: QuestionCandidate[] = [];
+  for (const course of studentCourses()) {
+    for (const lesson of courseLessons(course)) {
+      if (!done.has(lesson.id)) continue;
+      for (const question of banks[bankKey(profile.path, language, { kind: 'lesson', id: lesson.id })]?.questions ?? []) {
+        if (question.options.length >= 2) candidates.push({ question, subject: course.subject });
+      }
+    }
+  }
+  return { signedIn: true, candidates };
+}
+
+/** Sends the three smaller widgets their schedules, each only when it changed. */
+async function syncExtras(deps: WidgetDeps, extras: ExtraWidgetDeps, now: Date) {
+  const mascot = (pose: WidgetMascot) => (deps.directory ? extras.prepareMascot(pose, deps.directory) : Promise.resolve(undefined));
+  const [reading, exam, thinking] = await Promise.all([mascot('reading'), mascot('exam'), mascot('thinking')]);
+  const revision = readRevisionInput();
+  const examInput = readExamInput();
+  const question = readQuestionInput();
+  const send = <P>(name: string, schedule: Schedule<P>, update: (s: Schedule<P>) => void) => {
+    const key = JSON.stringify(schedule.map(({ date, props }, i) => [i === 0 ? 0 : date.getTime(), props]));
+    const sent = lastSentExtras.get(deps) ?? {};
+    if (sent[name] === key) return;
+    update(schedule);
+    lastSentExtras.set(deps, { ...sent, [name]: key });
+  };
+  send('revision', dailyTimeline((at) => ({ ...revisionPropsAt(revision, at), mascot: reading }), now), extras.revision);
+  send('exam', dailyTimeline((at) => ({ ...examPropsAt(examInput, at), mascot: exam }), now), extras.exam);
+  send('question', dailyTimeline((at) => ({ ...questionPropsAt(question, at), mascot: thinking }), now), extras.question);
+}
+
+const lastSentExtras = new WeakMap<WidgetDeps, Record<string, string>>();
 
 /** Read straight from the stores: the same fields, and the same helpers, that the Home screen uses. */
 export function readWidgetInput(): WidgetInput {
@@ -79,9 +196,11 @@ export function syncWidget(deps: WidgetDeps): Promise<void> {
       const schedule = entries.map(({ date, props }) => ({ date, props: { ...props, sceneSmall: scenes.get(props.scene)?.small, sceneMedium: scenes.get(props.scene)?.medium } }));
       // The first entry is "now", so its time moves on every pass even when what it shows does not.
       const key = JSON.stringify(schedule.map(({ date, props }, i) => [i === 0 ? 0 : date.getTime(), props]));
-      if (lastSent.get(deps) === key) return;
-      deps.update(schedule);
-      lastSent.set(deps, key);
+      if (lastSent.get(deps) !== key) {
+        deps.update(schedule);
+        lastSent.set(deps, key);
+      }
+      if (deps.extras) await syncExtras(deps, deps.extras, now);
     } catch (error) {
       if (__DEV__ && process.env.NODE_ENV !== 'test') console.warn('[widgets] could not update the widget:', error);
     }
@@ -108,8 +227,25 @@ export function nativeWidgetDeps(): WidgetDeps | null {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { widgetsDirectory } = require('expo-widgets') as { widgetsDirectory?: string | null };
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { prepareSceneImage } = require('./images') as typeof import('./images');
-    return { update: (entries) => widget.updateTimeline(entries), directory: widgetsDirectory ?? '', prepareScene: prepareSceneImage, now: () => new Date() };
+    const { prepareSceneImage, prepareMascotImage } = require('./images') as typeof import('./images');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const revision = require('./RevisionWidget').default as { updateTimeline: ExtraWidgetDeps['revision'] };
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const exam = require('./ExamWidget').default as { updateTimeline: ExtraWidgetDeps['exam'] };
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const question = require('./QuestionWidget').default as { updateTimeline: ExtraWidgetDeps['question'] };
+    return {
+      update: (entries) => widget.updateTimeline(entries),
+      directory: widgetsDirectory ?? '',
+      prepareScene: prepareSceneImage,
+      now: () => new Date(),
+      extras: {
+        revision: (entries) => revision.updateTimeline(entries),
+        exam: (entries) => exam.updateTimeline(entries),
+        question: (entries) => question.updateTimeline(entries),
+        prepareMascot: prepareMascotImage,
+      },
+    };
   } catch (error) {
     if (__DEV__ && process.env.NODE_ENV !== 'test') console.log('[widgets] no widget in this build (a development build is needed):', error instanceof Error ? error.message : error);
     return null;
@@ -136,6 +272,19 @@ export function startWidgets(deps: WidgetDeps | null = nativeWidgetDeps()): () =
     }),
     useAcademicStore.subscribe((s, p) => {
       if (s.profile !== p.profile) soon();
+    }),
+    // The Revision and question widgets read the revision schedule, the saved questions and the language.
+    useRevisionStore.subscribe((s, p) => {
+      if (s.cards !== p.cards) soon();
+    }),
+    useQuestionBank.subscribe((s, p) => {
+      if (s.banks !== p.banks) soon();
+    }),
+    useSavedCards.subscribe((s, p) => {
+      if (s.cards !== p.cards) soon();
+    }),
+    useSettingsStore.subscribe((s, p) => {
+      if (s.language !== p.language) soon();
     }),
     usePapersStore.subscribe((s, p) => {
       if (s.sessions !== p.sessions || s.best !== p.best) soon();

@@ -29,6 +29,20 @@
       "port": 8081
     },
     {
+      "name": "expo-dev-client-8085",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--dev-client",
+        "--lan",
+        "--port",
+        "8085"
+      ],
+      "cwd": "/Users/hugo/learning app",
+      "port": 8085
+    },
+    {
       "name": "expo-ios",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
@@ -73,6 +87,38 @@
       ],
       "cwd": "/Users/hugo/learning app/website",
       "port": 3100
+    },
+    {
+      "name": "website-exam",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/hugo/learning app-exam/website",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3101"
+      ],
+      "port": 3101
+    },
+    {
+      "name": "expo-go-exam",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd '/Users/hugo/learning app-exam' && export NODE_OPTIONS=--max-old-space-size=8192 && exec npx expo start --go --lan --port 8081"
+      ],
+      "port": 8081
+    },
+    {
+      "name": "exam-api-local-stack",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd '/Users/hugo/learning app-exam' && export SUPABASE_URL=http://127.0.0.1:8792 SUPABASE_SECRET_KEY=sb_secret_local_only EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_Y2xlcmsuZXhhbXBsZS5jb20k ADMIN_USER_IDS=user_kb_owner CLERK_JWT_KEY=\"$(node -e \"process.stdout.write(JSON.parse(require('fs').readFileSync(require('os').tmpdir()+'/boshplus-local-stack-keys.json','utf8')).publicPem)\")\" && exec npx expo start --port 8090"
+      ],
+      "port": 8090
     },
     {
       "name": "website-lan",

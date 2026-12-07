@@ -131,6 +131,7 @@ function RootStack() {
           <Stack.Screen name="study-library" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="revise" />
+          <Stack.Screen name="daily-question" />
           <Stack.Screen name="practice-topic" />
           <Stack.Screen name="premium" />
           <Stack.Screen name="academic-profile" />
