@@ -7,6 +7,7 @@ import {
   NunitoSans_800ExtraBold,
   NunitoSans_900Black,
 } from '@expo-google-fonts/nunito-sans';
+import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
 
 export type FontWeight = '400' | '500' | '600' | '700' | '800' | '900';
 
@@ -21,6 +22,8 @@ export const FONT_ASSETS = {
   NunitoSans_700Bold,
   NunitoSans_800ExtraBold,
   NunitoSans_900Black,
+  /** A chunky, rounded game font for big fun numbers (the streak count). SIL Open Font License. */
+  LilitaOne_400Regular,
 };
 
 const FAMILY_BY_WEIGHT: Record<FontWeight, keyof typeof FONT_ASSETS> = {
@@ -33,3 +36,6 @@ const FAMILY_BY_WEIGHT: Record<FontWeight, keyof typeof FONT_ASSETS> = {
 };
 
 export const fontFamilyForWeight = (weight: FontWeight) => FAMILY_BY_WEIGHT[weight];
+
+/** The fun display font, for big playful numbers. It has one weight: do not set fontWeight with it. */
+export const FUN_FONT = 'LilitaOne_400Regular';

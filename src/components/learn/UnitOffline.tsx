@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { K, Ms, T, Toggle, kp } from '@/components/kit';
+import { showMoment } from '@/components/moments/host';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { newLessonIds, saveLessons, sizeLabel, unitDownloads, useDownloadsStore } from '@/lessons/downloads';
@@ -47,7 +48,10 @@ export function UnitOffline({ unitId, unitTitle }: { unitId: string; unitTitle: 
         onPress={() => {
           haptic.tap();
           // Asked for by the student, so it saves on any connection.
-          void saveLessons(info.ids, unitId);
+          void saveLessons(info.ids, unitId).then((n) => {
+            // Saved: the page flies into the phone (canvas "BoshPlus more app moments", board 7).
+            if (n > 0) showMoment({ kind: 'offline', props: { title: unitTitle, meta: t('mo.offline.lessons', { n, size: sizeLabel(info.bytes) }), art: 'quest-lesson' } });
+          });
         }}
         style={{ minHeight: 44, paddingHorizontal: 10, borderRadius: 12, borderWidth: 2, borderColor: p.line, backgroundColor: p.card, flexDirection: 'row', alignItems: 'center', gap: 4 }}
       >

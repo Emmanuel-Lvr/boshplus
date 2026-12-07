@@ -1,17 +1,21 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
 import { ConfettiRain } from '@/components/game/ConfettiRain';
 import { Btn, K, LinkBtn, Ms, Ring, Row, SheetBody, T, kp } from '@/components/kit';
+import { useMayPlay } from '@/components/moments/kit';
+import { TimeGoalMoment } from '@/components/moments/PracticeMoments';
 import { PopIn } from '@/components/ui/motion';
 import { weekActivity } from '@/data/profile';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
-import { formatDuration } from '@/lib/study-time';
+import { addDays, dayKey } from '@/lib/progress';
+import { formatDuration, heatLevel } from '@/lib/study-time';
+import { minutesByDay, useStudyLog } from '@/store/studyLog';
 import { useProgress } from '@/store/user';
 
 /** How long it stays by itself: long enough to read it and reach for "Set a bigger goal". */
@@ -34,6 +38,20 @@ export default function GoalCelebrationScreen() {
   const goal = Math.round(Number(goalParam));
   const valid = kind === 'goal' && Number.isFinite(minutes) && minutes > 0 && minutes <= 16 * 60 * 7;
   const [locked, setLocked] = useState(true);
+  // The ring closes on the goal first (canvas "BoshPlus more app moments", board 6), then the sheet rises.
+  const mayPlay = useMayPlay();
+  const [intro, setIntro] = useState(mayPlay && valid);
+  const days = useStudyLog((s) => s.days);
+  const ring = useMemo(() => {
+    const today = dayKey();
+    const byDay = minutesByDay(days);
+    const cells = Array.from({ length: 14 }, (_, i) => heatLevel(byDay[addDays(today, i - 13)] ?? 0));
+    const safeGoal = Number.isFinite(goal) && goal > 0 ? goal : minutes;
+    // The last few minutes before the goal, counting up to where the week now stands.
+    const from = Math.max(0, Math.min(minutes, Math.round(safeGoal * 0.84)));
+    const steps = Array.from({ length: 8 }, (_, i) => formatDuration(Math.round(from + ((minutes - from) * i) / 7)));
+    return { cells, todayLevel: cells[13], steps, goal: formatDuration(safeGoal) };
+  }, [days, goal, minutes]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -42,6 +60,7 @@ export default function GoalCelebrationScreen() {
   const weekXp = weekActivity(progress.daily).days.reduce((sum, d) => sum + (d.future ? 0 : d.xp), 0);
 
   useEffect(() => {
+    if (intro) return;
     if (!valid) {
       close();
       return;
@@ -51,10 +70,11 @@ export default function GoalCelebrationScreen() {
     AccessibilityInfo.announceForAccessibility(`${title} ${body}`);
     const timers = [setTimeout(() => setLocked(false), LOCK_MS), setTimeout(close, STAYS_MS)];
     return () => timers.forEach(clearTimeout);
-    // Once, on arrival.
+    // Once, on arrival (after the ring moment, when there is one).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [intro]);
   if (!valid) return null;
+  if (intro) return <TimeGoalMoment steps={ring.steps} goal={ring.goal} cells={ring.cells} todayLevel={ring.todayLevel} onDone={() => setIntro(false)} />;
 
   const tile = (icon: string, color: string, bg: string, value: string, label: string) => (
     <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 16, backgroundColor: bg }}>

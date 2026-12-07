@@ -9,6 +9,7 @@ import { images } from '@/assets';
 import { Btn, Col, Hero, IconBtn, K, KCard, KPill, List, Ms, Note, Ring, Row, RowI, Sect, Segs, T, kp, type SegState } from '@/components/kit';
 import { MascotImage } from '@/components/ollie/MascotImage';
 import { EmptyState } from '@/components/studytools/parts';
+import { RoomDoneMoment } from '@/components/moments/RoomDone';
 import { ArtIcon } from '@/components/ui/ArtIcon';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
@@ -18,6 +19,9 @@ import { cancelRoomAlerts, useRoomAlerts } from '@/rooms/useRoomAlerts';
 import { useRemoteRoom, useSoloRoom, type RoomView } from '@/rooms/useRoom';
 import { BREAK_MINUTES, FOCUS_MINUTES, MAX_ROUNDS } from '@/rooms/constants';
 import { useStudyTimer } from '@/lib/useStudyTimer';
+import { dayKey } from '@/lib/progress';
+import { minutesOf, weekStart } from '@/lib/study-time';
+import { secOf, useStudyLog } from '@/store/studyLog';
 
 
 const pick = <T extends number>(list: readonly T[], v: string | undefined, fallback: T): T => {
@@ -114,6 +118,20 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
     const t = setTimeout(() => setCopied(false), 1800);
     return () => clearTimeout(t);
   }, [copied]);
+
+  // The "timer finished" moment (canvas "BoshPlus app animations", board 10) plays when the last round ends while the room is
+  // open here; a room that was already finished when opened does not play it.
+  const [seenPhase, setSeenPhase] = useState(timer.phase);
+  const [doneMoment, setDoneMoment] = useState(false);
+  if (seenPhase !== timer.phase) {
+    setSeenPhase(timer.phase);
+    if (timer.phase === 'done') setDoneMoment(true);
+  }
+  const studyDays = useStudyLog((st) => st.days);
+  const weekMinutes = useMemo(() => {
+    const from = weekStart(dayKey());
+    return Object.entries(studyDays).reduce((n, [key, day]) => (key >= from ? n + minutesOf(secOf(day)) : n), 0);
+  }, [studyDays]);
 
   const alerts = useRoomAlerts({ focusSec: room.focusSec, breakSec: room.breakSec, rounds: room.rounds }, room.startedAt ? Date.parse(room.startedAt) : null, view.nowMs, timer.phase === 'done');
 
@@ -366,6 +384,15 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
 
         <Btn tone="ghost" label={solo ? 'Stop the session' : 'Leave the room'} onPress={leave} />
       </ScrollView>
+      {doneMoment ? (
+        <RoomDoneMoment
+          faces={room.members.filter((m) => m.here).map((m) => ({ name: m.name, you: m.you }))}
+          minutes={Math.round((room.focusSec * room.rounds) / 60)}
+          weekBefore={Math.max(0, weekMinutes - Math.round((room.focusSec * room.rounds) / 60))}
+          weekAfter={weekMinutes}
+          onDone={() => setDoneMoment(false)}
+        />
+      ) : null}
     </View>
   );
 }

@@ -3,6 +3,8 @@ import { useRouter } from "expo-router";
 import { Alert, Pressable, View } from "react-native";
 
 import { isLoginExpired } from "@/auth/reauth";
+import { showMoment } from "@/components/moments/host";
+import { useMayPlay } from "@/components/moments/kit";
 import { images } from "@/assets";
 import {
   ForumProblem,
@@ -88,6 +90,19 @@ export default function NotificationsScreen() {
     ]);
 
   const fresh = inbox.items.filter((n) => !n.read);
+  // Reading them all: the alerts fold into the bell (canvas "BoshPlus more app moments", board 10).
+  const mayPlay = useMayPlay();
+  const markAll = () => {
+    if (mayPlay && fresh.length > 0) {
+      const items = fresh.slice(0, 3).map((n) => {
+        const { title, detail } = notificationText(n, (key: StringKey, vars?: Record<string, string | number>) => t(key, vars));
+        const art = n.kind === "badge" && hasArt(n.subject) ? n.subject : (ALERT_ART[n.kind] ?? null);
+        return { art, title, detail };
+      });
+      showMoment({ kind: "inbox", props: { items, count: inbox.unreadHere } });
+    }
+    inbox.markAllRead();
+  };
   const earlier = inbox.items.filter((n) => n.read);
   return (
     <Screen tabBar={false} bottomPad={32}>
@@ -102,7 +117,7 @@ export default function NotificationsScreen() {
             <LinkBtn
               label={t("notifications.markAll")}
               color={inbox.unreadHere === 0 ? p.mute : p.primary}
-              onPress={inbox.unreadHere === 0 ? undefined : inbox.markAllRead}
+              onPress={inbox.unreadHere === 0 ? undefined : markAll}
             />
           ) : undefined
         }

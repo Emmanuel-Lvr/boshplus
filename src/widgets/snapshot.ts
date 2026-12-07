@@ -53,6 +53,22 @@ export interface MissionDot {
   fraction: number;
 }
 
+/** The status pill's colour: frosted glass (nothing to report yet), green (safe), orange (at risk), yellow (a milestone). */
+export type PillTone = 'glass' | 'green' | 'orange' | 'yellow';
+
+/** The large card's button colour: blue (the next step), orange (save the streak), yellow (bonus practice). */
+export type CtaTone = 'blue' | 'orange' | 'yellow';
+
+/** One of today's missions as a row on the large card: "Lesson: Quadratic equations · START". */
+export interface MissionRow {
+  id: MissionDot['id'];
+  icon: SFSymbol;
+  label: string;
+  /** Short and upper case: DONE, START, TO DO, AT RISK, or the questions answered ("3/10"). */
+  state: string;
+  done: boolean;
+}
+
 export interface OllieWidgetProps {
   mood: WidgetMood;
   tone: WidgetTone;
@@ -111,6 +127,18 @@ export interface OllieWidgetProps {
   /** File URLs of the scene's pictures for each card size, filled in when the snapshot is sent to the widget. */
   sceneSmall?: string;
   sceneMedium?: string;
+  /** The pill at the top of the card: where the streak stands ("SAFE TODAY", "6 HOURS LEFT", "MILESTONE"...). */
+  pill: string;
+  pillIcon: SFSymbol;
+  pillTone: PillTone;
+  /** The small card's line under the number ("DAY STREAK", "SAFE TODAY"...), and the round badge beside the number, if any. */
+  caption: string;
+  badgeIcon?: SFSymbol;
+  /** The large card: today's missions as rows, and its one button (the widget opens `url`, which is where this button leads). */
+  missionRows: MissionRow[];
+  largeCta: string;
+  largeCtaIcon: SFSymbol;
+  largeCtaTone: CtaTone;
 }
 
 /** The streak at which Ollie starts to celebrate consistency. */
@@ -226,6 +254,14 @@ const SIGNED_OUT: OllieWidgetProps = {
   week: [],
   accessoryTitle: 'BoshPlus',
   accessoryLine: 'Open to start learning',
+  pill: 'HI THERE',
+  pillIcon: 'hand.wave.fill',
+  pillTone: 'glass',
+  caption: 'OPEN BOSHPLUS',
+  missionRows: [],
+  largeCta: 'Open BoshPlus',
+  largeCtaIcon: 'arrow.right',
+  largeCtaTone: 'blue',
 };
 
 /** What the widget shows when nobody is signed in: nothing about any student. */
@@ -254,29 +290,52 @@ export function widgetPropsAt(input: WidgetInput, at: Date): OllieWidgetProps {
   return { ...props, ...sceneFor(input, at, props) };
 }
 
+/** The words sceneFor adds to the card. */
+type SceneWords = Pick<OllieWidgetProps, 'scene' | 'headline' | 'headlineShort' | 'message' | 'note' | 'pill' | 'pillIcon' | 'pillTone' | 'caption' | 'badgeIcon' | 'largeCta' | 'largeCtaIcon' | 'largeCtaTone'>;
+
 /**
- * The scene and the few words on the home-screen card: the streak in days, and one short, friendly line from Ollie. Never a
- * scolding word: an evening without study is "Miss you already!", a lost streak is a welcome back.
+ * The scene and the few words on the home-screen card: the streak in days, a pill that says where it stands, and one short, friendly
+ * line from Ollie. Never a scolding word: an evening without study is "Miss you already!", a lost streak is a welcome back. A student
+ * with no streak is never shown "Day 1" or a zero.
  */
-export function sceneFor(input: WidgetInput, at: Date, props: CardProps): Pick<OllieWidgetProps, 'scene' | 'headline' | 'headlineShort' | 'message' | 'note'> {
+export function sceneFor(input: WidgetInput, at: Date, props: CardProps): SceneWords {
   const streak = props.streak;
   const days = `${streak} ${streak === 1 ? 'day' : 'days'}`;
   const activeToday = input.lastActive === dayKey(at);
+  // The large card's button names what the widget opens (`props.url`), so the two always agree.
+  const next = props.missions.some((m) => m.id === 'lesson' && !m.done)
+    ? { largeCta: 'Start lesson', largeCtaIcon: 'arrow.right' as const }
+    : props.missions.some((m) => m.id === 'questions' && !m.done)
+      ? { largeCta: 'Answer questions', largeCtaIcon: 'bolt.fill' as const }
+      : { largeCta: 'Next lesson', largeCtaIcon: 'arrow.right' as const };
+  const blue = { ...next, largeCtaTone: 'blue' as const };
   if (streak === 0) {
     const best = input.longestStreak;
     // The headline is always the student's own streak, even at 0: the line under it says what to do about it.
+    const bestWords = `${best} ${best === 1 ? 'DAY' : 'DAYS'}`;
     return best > 0
-      ? { scene: 'back', headline: days, headlineShort: '0', message: `Your best was ${best} ${best === 1 ? 'day' : 'days'}. Beat it!` }
-      : { scene: 'new', headline: days, headlineShort: '0', message: 'One quick lesson starts your streak.' };
+      ? { scene: 'back', headline: days, headlineShort: '0', message: `Your best was ${best} ${best === 1 ? 'day' : 'days'}. Beat it!`, pill: `BEST ${bestWords}`, pillIcon: 'trophy.fill', pillTone: 'glass', caption: `BEST ${bestWords}`, ...blue }
+      : { scene: 'new', headline: days, headlineShort: '0', message: 'One quick lesson starts your streak.', pill: 'FIRST STREAK', pillIcon: 'sparkles', pillTone: 'glass', caption: 'YOUR FIRST STREAK', ...blue };
   }
-  if (activeToday && isStreakMilestone(streak)) return { scene: 'milestone', headline: days, headlineShort: String(streak), message: `${streak} days in a row. Amazing!` };
-  if (activeToday) return { scene: 'done', headline: days, headlineShort: String(streak), message: props.doneToday ? 'All done for today. Rest easy!' : 'Streak safe today. Keep going?' };
-  if (props.mood === 'atRisk') return { scene: 'miss', headline: days, headlineShort: String(streak), message: 'Miss you already!', note: props.cardNote || undefined };
-  return { scene: 'ready', headline: days, headlineShort: String(streak), message: at.getHours() < 12 ? "Ready for today’s lesson?" : 'One quick lesson keeps it going.' };
+  const bonus = { largeCta: 'Bonus practice', largeCtaIcon: 'sparkles' as const, largeCtaTone: 'yellow' as const };
+  if (activeToday && isStreakMilestone(streak)) {
+    return { scene: 'milestone', headline: days, headlineShort: String(streak), message: `${streak} days in a row. Amazing!`, pill: 'MILESTONE', pillIcon: 'medal.fill', pillTone: 'yellow', caption: 'NEW MILESTONE', badgeIcon: 'medal.fill', ...(props.doneToday ? bonus : blue) };
+  }
+  if (activeToday) {
+    return props.doneToday
+      ? { scene: 'done', headline: days, headlineShort: String(streak), message: 'All done for today. Rest easy!', pill: 'GOAL DONE', pillIcon: 'checkmark.circle.fill', pillTone: 'green', caption: 'GOAL DONE', badgeIcon: 'checkmark', ...bonus }
+      : { scene: 'done', headline: days, headlineShort: String(streak), message: 'Streak safe today. Keep going?', pill: 'SAFE TODAY', pillIcon: 'checkmark.circle.fill', pillTone: 'green', caption: 'SAFE TODAY', badgeIcon: 'checkmark', ...blue };
+  }
+  if (props.mood === 'atRisk') {
+    const h = hoursLeftToday(at);
+    const left = h <= 1 ? 'UNDER 1 HOUR' : `${h} HOURS LEFT`;
+    return { scene: 'miss', headline: days, headlineShort: String(streak), message: 'Miss you already! One quick set saves it.', note: props.cardNote || undefined, pill: left, pillIcon: 'hourglass', pillTone: 'orange', caption: left, badgeIcon: 'hourglass', largeCta: 'Save my streak', largeCtaIcon: 'bolt.fill', largeCtaTone: 'orange' };
+  }
+  return { scene: 'ready', headline: days, headlineShort: String(streak), message: at.getHours() < 12 ? 'Ready for today’s lesson?' : 'One quick lesson keeps it going.', pill: 'NOT YET TODAY', pillIcon: 'clock.fill', pillTone: 'glass', caption: 'DAY STREAK', ...blue };
 }
 
 /** The card without its scene words (`sceneFor` adds them). */
-type CardProps = Omit<OllieWidgetProps, 'scene' | 'headline' | 'headlineShort' | 'message'> & Partial<Pick<OllieWidgetProps, 'scene' | 'headline' | 'headlineShort' | 'message'>>;
+type CardProps = Omit<OllieWidgetProps, keyof SceneWords> & Partial<SceneWords>;
 
 function cardPropsAt(input: WidgetInput, at: Date): CardProps {
   if (!input.signedIn || !input.path) return signedOutProps();
@@ -321,7 +380,20 @@ function cardPropsAt(input: WidgetInput, at: Date): CardProps {
     done: t.status.kind === 'done',
     fraction: t.status.kind === 'done' ? 1 : t.status.kind === 'progress' && t.status.total > 0 ? Math.min(1, t.status.current / t.status.total) : 0,
   }));
-  const base = { streak, doneToday: goalDone, week, missionsDone, missionsTotal: tasks.length, missions };
+  // The large card's rows: the same three missions, in words.
+  const atRiskNow = streak > 0 && !activeToday && at.getHours() >= EVENING_HOUR;
+  const missionRows: MissionRow[] = tasks.map((t) => {
+    const done = t.status.kind === 'done';
+    // Once today's lesson is done, `resume` already points at the NEXT lesson, so the row does not name it.
+    if (t.id === 'lesson') return { id: t.id, icon: 'book.fill', label: !done && lessonTitle ? `Lesson: ${lessonTitle}` : 'Today’s lesson', state: done ? 'DONE' : 'START', done };
+    if (t.id === 'questions') {
+      const total = t.status.kind === 'progress' ? t.status.total : input.goal;
+      const current = t.status.kind === 'progress' ? t.status.current : 0;
+      return { id: t.id, icon: 'bolt.fill', label: `Answer ${total} ${total === 1 ? 'question' : 'questions'}`, state: done ? 'DONE' : `${current}/${total}`, done };
+    }
+    return { id: t.id, icon: 'flame.fill', label: streak > 0 ? 'Keep your streak' : 'Start your streak', state: done ? 'DONE' : atRiskNow ? 'AT RISK' : 'TO DO', done };
+  });
+  const base = { streak, doneToday: goalDone, week, missionsDone, missionsTotal: tasks.length, missions, missionRows };
 
   // Done: the green victory card. A streak length worth a cheer gets the celebrating Ollie, and a nearby one is named.
   if (goalDone) {
@@ -395,6 +467,7 @@ function cardPropsAt(input: WidgetInput, at: Date): CardProps {
   if (streak === 0) {
     const best = input.longestStreak;
     const lapsed = best > 0;
+    // The headline is always the student's own streak, even at 0: the line under it says what to do about it.
     const bestWords = `${best} ${best === 1 ? 'day' : 'days'}`;
     return {
       ...base,

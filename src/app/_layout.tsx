@@ -9,6 +9,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountsRoot, useAccountsStatus } from '@/auth/AccountsRoot';
 import { SystemStatusBar } from '@/components/layout/SystemStatusBar';
+import { AppMomentHost } from '@/components/moments/host';
+import { PremiumMomentHost } from '@/components/moments/PremiumUnlock';
 import { SplashHandoff } from '@/components/ui/SplashHandoff';
 import { markTouch } from '@/lib/activity';
 import { warmSounds } from '@/lib/sounds';
@@ -133,6 +135,7 @@ function RootStack() {
           <Stack.Screen name="study-library" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="revise" />
+          <Stack.Screen name="daily-question" />
           <Stack.Screen name="practice-topic" />
           <Stack.Screen name="premium" />
           <Stack.Screen name="academic-profile" />
@@ -144,6 +147,7 @@ function RootStack() {
           <Stack.Screen name="study-time" />
           <Stack.Screen name="study-plan" />
           <Stack.Screen name="discussion" />
+          <Stack.Screen name="my-questions" />
           <Stack.Screen name="moderation" />
           <Stack.Screen name="explore" />
           <Stack.Screen name="api-management" />
@@ -161,6 +165,9 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      {/* The Premium unlock moment, once the server turns Premium on while the app is open. */}
+      {ready ? <PremiumMomentHost /> : null}
+      <AppMomentHost />
       <SplashHandoff />
       </View>
     </SafeAreaProvider>

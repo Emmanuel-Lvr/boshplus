@@ -1,5 +1,7 @@
 import { Image } from 'expo-image';
-import { Pressable, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
 import { images } from '@/assets';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
@@ -11,7 +13,8 @@ import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 
 import { FillIcon } from './FillIcon';
-import { Bob, Confetti, GrowBar, Shine, Twinkles } from './HomeFx';
+import { Bob, Confetti, GrowBar, Pop, Shine, Twinkles } from './HomeFx';
+import { Fly, useArrived } from './Moments';
 import { HOME, hp } from './palette';
 
 /** A win keeps the trophy Ollie; every other mood opens with the same welcome: he peeks in, flies in with his books, then waves. */
@@ -126,17 +129,58 @@ const CONFETTI = [
   { color: HOME.orange, w: 6, h: 6, round: true, style: { right: 70, top: 10 }, d: 0.7, dd: 2 },
 ];
 
+/** Confetti that rains down the card once it has turned over: where each piece starts (% across), drifts and spins. */
+const RAIN = [
+  { x: 8, dx: -10, spin: 300, color: HOME.yellow, w: 8, h: 14, d: 0 },
+  { x: 21, dx: 14, spin: -260, color: HOME.mint, w: 7, h: 12, d: 120 },
+  { x: 33, dx: -18, spin: 220, color: HOME.rose, w: 8, h: 8, d: 300 },
+  { x: 46, dx: 8, spin: 340, color: HOME.heroTag, w: 8, h: 14, d: 50 },
+  { x: 58, dx: -12, spin: -300, color: HOME.yellow, w: 7, h: 12, d: 220 },
+  { x: 70, dx: 16, spin: 280, color: HOME.mint, w: 8, h: 8, d: 360 },
+  { x: 82, dx: -6, spin: -240, color: HOME.rose, w: 8, h: 14, d: 160 },
+  { x: 93, dx: 10, spin: 200, color: HOME.yellow, w: 7, h: 12, d: 420 },
+];
+
+/** Trophy Ollie springs up from below with a squash when the card has turned over. */
+function SpringUp({ at, children }: { at: number | null | undefined; children: ReactNode }) {
+  const calm = useReducedMotion();
+  const playing = at !== null && at !== undefined && !calm;
+  const v = useSharedValue(playing ? 0 : 1);
+  useEffect(() => {
+    if (!playing) return;
+    v.value = 0;
+    v.value = withDelay(at, withSequence(withTiming(1.14, { duration: 300, easing: Easing.out(Easing.quad) }), withTiming(0.95, { duration: 140 }), withTiming(1, { duration: 160 })));
+  }, [playing, at, v]);
+  const anim = useAnimatedStyle(() => ({ opacity: Math.min(1, v.value * 1.5), transform: [{ translateY: 50 * (1 - Math.min(1, v.value)) }, { scaleX: v.value }, { scaleY: 2 - Math.max(1, v.value) }] }));
+  return <Animated.View style={anim}>{children}</Animated.View>;
+}
+
 /**
  * The same navy card once every quest of the day is done: a win to enjoy, what the day added up to, and a quiet way to keep
- * going (no yellow button: there is nothing the student has to do).
+ * going (no yellow button: there is nothing the student has to do). `celebrate` (ms from now): the moment the card has
+ * turned over, when confetti rains, trophy Ollie springs up and the stats pop in one by one.
  */
-export function DayDoneCard({ name, streak, xpToday, minutes, lessons, more, onMore }: { name: string; streak: number; xpToday: number; minutes: number; lessons: number; more: string; onMore: () => void }) {
+export function DayDoneCard({ name, streak, xpToday, minutes, lessons, more, onMore, celebrate }: { name: string; streak: number; xpToday: number; minutes: number; lessons: number; more: string; onMore: () => void; celebrate?: number | null }) {
   const t = useT();
+  const calm = useReducedMotion();
+  const party = celebrate !== null && celebrate !== undefined && !calm;
+  const pill = (i: number, node: ReactNode) => (party ? <Pop delay={celebrate + 300 + i * 120}>{node}</Pop> : node);
   return (
     <View style={[card(), { gap: 12 }]}>
       {CONFETTI.map((c, i) => (
         <Confetti key={i} color={c.color} width={c.w} height={c.h} round={c.round} style={c.style} delay={c.d * 1000} driftDelay={c.dd * 1000} />
       ))}
+      {party ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+          {RAIN.map((c, i) => (
+            <View key={i} style={{ position: 'absolute', left: `${c.x}%`, top: 0, width: 0, height: 0 }}>
+              <Fly at={celebrate + c.d} dx={c.dx} dy={300} spin={c.spin} duration={1500}>
+                <View style={{ width: c.w, height: c.h, borderRadius: c.w === c.h ? 999 : 3, backgroundColor: c.color }} />
+              </Fly>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ minWidth: 0, flex: 1, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -153,15 +197,17 @@ export function DayDoneCard({ name, streak, xpToday, minutes, lessons, more, onM
           </Text>
         </View>
         <View style={{ width: 104, marginRight: -6, alignItems: 'flex-end', justifyContent: 'flex-end' }}>
-          <Bob>
-            <Image source={images.trophy} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityLabel={t('hero.pose.trophy')} />
-          </Bob>
+          <SpringUp at={party ? celebrate : null}>
+            <Bob>
+              <Image source={images.trophy} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityLabel={t('hero.pose.trophy')} />
+            </Bob>
+          </SpringUp>
         </View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <StatPill icon="bolt" filled label={`+${xpToday} XP`} />
-        <StatPill icon="schedule" label={`${minutes} min`} />
-        <StatPill icon="menu_book" label={lessons === 1 ? t('hx.done.lesson') : t('hx.done.lessons', { n: lessons })} />
+        {pill(0, <StatPill icon="bolt" filled label={`+${xpToday} XP`} />)}
+        {pill(1, <StatPill icon="schedule" label={`${minutes} min`} />)}
+        {pill(2, <StatPill icon="menu_book" label={lessons === 1 ? t('hx.done.lesson') : t('hx.done.lessons', { n: lessons })} />)}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={more} onPressIn={() => haptic.tap()} onPress={onMore}>
         {({ pressed }) => (
@@ -174,5 +220,37 @@ export function DayDoneCard({ name, streak, xpToday, minutes, lessons, more, onM
         )}
       </Pressable>
     </View>
+  );
+}
+
+/**
+ * The moment the day is done: the Up next card (`front`) lifts, turns over like a playing card and lands with a squash,
+ * showing the Day done card (`back`) underneath. `at` is when it starts (ms from now). Under Reduce Motion only `back` shows.
+ */
+export function DayFlip({ at, front, back }: { at: number; front: ReactNode; back: ReactNode }) {
+  const calm = useReducedMotion();
+  const over = useArrived(at + 1300);
+  const r = useSharedValue(0);
+  const lift = useSharedValue(0);
+  useEffect(() => {
+    if (calm) return;
+    r.value = 0;
+    lift.value = 0;
+    r.value = withDelay(at + 220, withSequence(withTiming(196, { duration: 520, easing: Easing.inOut(Easing.cubic) }), withTiming(174, { duration: 140 }), withTiming(180, { duration: 140 })));
+    lift.value = withDelay(at, withSequence(withTiming(1, { duration: 220, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 520 }), withTiming(-0.35, { duration: 140 }), withTiming(0, { duration: 200 })));
+  }, [at, calm, r, lift]);
+  const wrap = useAnimatedStyle(() => ({ transform: [{ translateY: -14 * Math.max(0, lift.value) }, { scaleX: 1 + 0.03 * lift.value }, { scaleY: 1 + 0.03 * Math.abs(lift.value) * (lift.value < 0 ? -1.3 : 1) }] }));
+  const frontFace = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${r.value}deg` }] }));
+  const backFace = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${r.value + 180}deg` }] }));
+  const showFront = !calm && !over;
+  return (
+    <Animated.View style={showFront ? wrap : null}>
+      <Animated.View style={[{ backfaceVisibility: 'hidden' }, showFront ? backFace : null]}>{back}</Animated.View>
+      {showFront ? (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backfaceVisibility: 'hidden', borderRadius: 22, overflow: 'hidden', backgroundColor: hp().hero }, frontFace]}>
+          {front}
+        </Animated.View>
+      ) : null}
+    </Animated.View>
   );
 }

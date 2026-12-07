@@ -11,6 +11,7 @@ import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { images } from '@/assets';
 import { Btn, Chip, Hdr } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
+import { Bump, FoundFrame, LockOn, OlliePeek, ScanFlash } from '@/components/moments/ScanMoments';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { scanModes } from '@/data/scanner';
@@ -127,6 +128,8 @@ export default function ScannerScreen() {
   const [text, setText] = useState('');
   const [topic, setTopic] = useState('');
   const [hasResult, setHasResult] = useState(false);
+  /** Counts the photos read here: each new one flashes and locks on (canvas "BoshPlus app animations", board 9). */
+  const [shot, setShot] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
   const history = useScanStore((st) => st.history);
 
@@ -138,6 +141,7 @@ export default function ScannerScreen() {
 
   /** Reads one photo with the server's AI and shows the recognised text for the student to check. */
   const readAsset = async (asset: ImagePicker.ImagePickerAsset) => {
+    setShot((n) => n + 1);
     setImage(asset.uri);
     setHasResult(false);
     setBusy(true);
@@ -250,11 +254,14 @@ export default function ScannerScreen() {
           onLayout={(e: LayoutChangeEvent) => setFrameHeight(e.nativeEvent.layout.height)}
           style={{ width: '86%', height: '68%', justifyContent: 'center' }}
         >
-          <Bracket corner="tl" />
-          <Bracket corner="tr" />
-          <Bracket corner="bl" />
-          <Bracket corner="br" />
+          <LockOn key={`lock${shot}`}>
+            <Bracket corner="tl" />
+            <Bracket corner="tr" />
+            <Bracket corner="bl" />
+            <Bracket corner="br" />
+          </LockOn>
           {busy ? <Laser travel={frameHeight} /> : null}
+          {hasResult && image ? <FoundFrame key={`found${shot}`} /> : null}
           {!image ? (
             <View className="w-full items-center gap-1.5 rounded-xl p-space-md" style={{ backgroundColor: glass(0.9), boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
               <Image source={images.scan} contentFit="contain" style={{ width: 118, height: 110 }} accessibilityLabel="Ollie scanning a page" />
@@ -268,7 +275,10 @@ export default function ScannerScreen() {
           ) : null}
         </View>
 
+        {hasResult && image ? <OlliePeek key={`peek${shot}`} /> : null}
+        {shot > 0 ? <ScanFlash key={`flash${shot}`} /> : null}
         <View pointerEvents="none" className="absolute bottom-4 left-4 right-4 items-center">
+          <Bump key={`bump${shot}`} on={hasResult && !!image}>
           <View className="flex-row items-center gap-space-xs rounded-full px-space-md py-space-xs" style={{ backgroundColor: 'rgba(46,46,70,0.9)', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
             {busy ? (
               <ActivityIndicator size="small" color="#ffffff" />
@@ -281,6 +291,7 @@ export default function ScannerScreen() {
               {busy ? t('scan.reading') : hasResult ? topic || t('scan.recognised') : t('scan.hint')}
             </Text>
           </View>
+          </Bump>
         </View>
       </View>
 

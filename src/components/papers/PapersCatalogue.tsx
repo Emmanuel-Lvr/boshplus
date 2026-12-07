@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 
 import { pathInfo } from '@/academic';
+import { showMoment } from '@/components/moments/host';
 import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { artForSubjectName } from '@/components/hnd/HndUi';
@@ -110,6 +111,8 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
       await new Promise((r) => setTimeout(r, 450));
       usePapersStore.getState().addDownload(paper.id, bytes);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // The page folds into a paper plane and flies into the phone (canvas "BoshPlus more app moments", board 7).
+      showMoment({ kind: 'offline', props: { title: `${paper.subject} · ${paper.label}`, meta: sizeText(bytes), art: 'premium-papers' } });
     } catch {
       Alert.alert(t('papers.downloadFailed'), t('papers.downloadFailedBody'));
     } finally {
@@ -407,4 +410,9 @@ function EmptyState({ shortLabel, searching, query, chip, onClear }: { shortLabe
       </View>
     </KCard>
   );
+}
+
+/** A file size for people: "2.4 MB", "820 KB". */
+function sizeText(bytes: number): string {
+  return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
 }

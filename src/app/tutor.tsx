@@ -2,13 +2,14 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputInstance } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 
 import { subjectArt } from '@/academic/subject-art';
 import { getSubject } from '@/academic/subjects';
 import { pathInfo } from '@/academic/types';
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
+import { OllieWriting } from '@/components/moments/OllieWriting';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { AnswerCard, type AnswerAction } from '@/components/tutor/AnswerCard';
 import { AnswerView } from '@/components/tutor/AnswerView';
@@ -146,12 +147,14 @@ function Stages({ status, seen }: { status: TutorStatus; seen: TutorStatus[] }) 
 function Streaming({ status, seen, text }: { status: TutorStatus; seen: TutorStatus[]; text: string }) {
   return (
     <Animated.View entering={FadeIn.duration(200)} className="min-w-0 shrink gap-2.5 self-start" style={{ maxWidth: '96%' }}>
+      {/* Before the first words: Ollie scribbling on his notepad (canvas "BoshPlus app animations", board 8). */}
+      {text ? null : <OllieWriting label={STATUS_LABEL[status]} />}
       <Stages status={status} seen={seen} />
       {text ? (
-        <View style={{ minWidth: 0, flexShrink: 1, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: '#7C4DFF', backgroundColor: kp().card, boxShadow: '0 4px 0 0 #7C4DFF' }}>
+        <Animated.View entering={ZoomIn.duration(260)} style={{ minWidth: 0, flexShrink: 1, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: '#7C4DFF', backgroundColor: kp().card, boxShadow: '0 4px 0 0 #7C4DFF', transformOrigin: '0% 0%' }}>
           <AnswerView text={text} final={false} />
           <View className="mt-1.5 h-4 w-0.5 rounded-sm bg-on-surface" accessibilityElementsHidden />
-        </View>
+        </Animated.View>
       ) : null}
     </Animated.View>
   );

@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View, type ViewStyle } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { images } from '@/assets';
 import { subjectArt } from '@/academic/subject-art';
@@ -33,6 +34,7 @@ import { subjects as subjectColors } from '@/theme';
 
 import { FillIcon } from './FillIcon';
 import { Bob, Pop } from './HomeFx';
+import { RingBurst, useAnchor } from './Moments';
 import { useTimeLeft } from './QuestsCard';
 import { HOME, hp, shade } from './palette';
 
@@ -69,11 +71,70 @@ function SectionTitle({ title, action }: { title: string; action?: { label: stri
   );
 }
 
-/** This week: minutes against the weekly goal, a flame for each day studied (with its minutes), freezes held, and the pace to the goal. */
-export function ThisWeekCard() {
+/** The gap between one day's flame lighting and the next. */
+const DAY_GAP = 170;
+
+/** A day's flame catching light: a grey flame, then the orange one pops in over it as the circle warms. */
+function LightingFlame({ at, today }: { at: number | null; today: boolean }) {
+  const p = hp();
+  const v = useSharedValue(0);
+  const flick = useSharedValue(0);
+  useEffect(() => {
+    v.value = 0;
+    if (at === null) return;
+    v.value = withDelay(at, withSequence(withTiming(today ? 1.55 : 1.35, { duration: 200, easing: Easing.out(Easing.quad) }), withTiming(0.92, { duration: 120 }), withTiming(1, { duration: 140 })));
+    if (today) flick.value = withDelay(at + 460, withRepeat(withTiming(1, { duration: 440, easing: Easing.inOut(Easing.sin) }), 12, true));
+  }, [at, today, v, flick]);
+  const warm = useAnimatedStyle(() => ({ opacity: Math.min(1, v.value) }));
+  const fire = useAnimatedStyle(() => ({ opacity: Math.min(1, v.value), transform: [{ scale: Math.max(0.7, v.value) }, { scaleY: 1 + 0.07 * flick.value }, { skewX: `${-3 * flick.value}deg` }] }));
+  const grey = useAnimatedStyle(() => ({ opacity: 0.45 * (1 - Math.min(1, v.value)) }));
+  return (
+    <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: p.track, borderWidth: today ? 2 : 0, borderColor: p.primary }}>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: p.flameBg }, warm]} />
+      <Animated.View style={[{ position: 'absolute' }, grey]}>
+        <FillIcon name="local_fire_department" size={22} color={p.sub} />
+      </Animated.View>
+      <Animated.View style={fire}>
+        <FillIcon name="local_fire_department" size={22} color={HOME.orange} />
+      </Animated.View>
+      {today && at !== null ? <RingBurst at={at} size={44} color={HOME.orange} /> : null}
+    </View>
+  );
+}
+
+/** A frozen day: the ice cube drops in with a squash and a ring of frost spreads round it. */
+function DroppingIce({ at }: { at: number | null }) {
+  const p = hp();
+  const v = useSharedValue(0);
+  useEffect(() => {
+    v.value = 0;
+    if (at === null) return;
+    v.value = withDelay(at, withSequence(withTiming(1, { duration: 220, easing: Easing.in(Easing.quad) }), withTiming(1.15, { duration: 90 }), withTiming(1, { duration: 140 })));
+  }, [at, v]);
+  const ice = useAnimatedStyle(() => ({ opacity: Math.min(1, v.value * 2), transform: [{ translateY: -34 * (1 - Math.min(1, v.value)) }, { rotate: `${-30 * (1 - Math.min(1, v.value))}deg` }, { scaleX: Math.max(1, v.value) }, { scaleY: 2 - Math.max(1, v.value) }] }));
+  return (
+    <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: p.tertBg }}>
+      <Animated.View style={ice}>
+        <GameIcon name="ac_unit" size={20} />
+      </Animated.View>
+      {at !== null ? <RingBurst at={at + 220} size={40} color="#8fd3ff" /> : null}
+    </View>
+  );
+}
+
+/**
+ * This week: minutes against the weekly goal, a flame for each day studied (with its minutes), freezes held, and the pace to
+ * the goal. Once a day, when the card first comes on screen (`light`, ms from now), the flames light from Monday like a fuse,
+ * a frozen day's ice drops in, and the bar steps up with each day. Until then (`waiting`) the flames stand unlit.
+ */
+export function ThisWeekCard({ light, waiting }: { light?: number | null; waiting?: boolean } = {}) {
   const router = useRouter();
   const t = useT();
   const p = hp();
+  const calm = useReducedMotion();
+  const anchor = useAnchor('week');
+  const playing = light !== null && light !== undefined && !calm;
+  const unlit = !!waiting && !calm && !playing;
   const days = useStudyLog((s) => s.days);
   const goal = useStudyLog((s) => s.weeklyGoal);
   const daily = useUserStore((s) => s.daily);
@@ -90,8 +151,22 @@ export function ThisWeekCard() {
   const daysLeft = 7 - todayIndex;
   const pace = left === 0 ? t('home.week.goalMet') : t(daysLeft <= 1 ? 'hx.week.paceToday' : 'hx.week.pace', { n: Math.ceil(left / daysLeft) });
   const letters = language === 'fr' ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  // While the flames light, the bar steps up by each day's minutes as that day lights.
+  const [lightedDays, setLightedDays] = useState(0);
+  const [forLight, setForLight] = useState(light);
+  if (forLight !== light) {
+    setForLight(light);
+    setLightedDays(0);
+  }
+  useEffect(() => {
+    if (!playing) return;
+    const ids = Array.from({ length: 7 }, (_, i) => setTimeout(() => setLightedDays(i + 1), (light ?? 0) + i * DAY_GAP));
+    return () => ids.forEach(clearTimeout);
+  }, [playing, light]);
+  const barMinutes = playing && lightedDays < 7 ? bars.slice(0, lightedDays).reduce((sum, b) => sum + (b.future ? 0 : b.minutes), 0) : done;
+  const barValue = unlit ? 0 : goalPercent(Math.min(barMinutes, done), goal);
   return (
-    <View style={[cardStyle(24), { padding: 16, gap: 12 }]}>
+    <View ref={anchor} style={[cardStyle(24), { padding: 16, gap: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <View style={{ minWidth: 0, flexShrink: 1, gap: 2 }}>
           <Text variant="headline-sm" weight="800" accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24, color: p.text }}>
@@ -110,7 +185,7 @@ export function ThisWeekCard() {
           </View>
         ) : null}
       </View>
-      <ProgressBar value={goalPercent(done, goal)} height={10} trackColor={p.track} color={HOME.blue} gradient={[HOME.blue, '#5c53fe', HOME.purple]} />
+      <ProgressBar value={barValue} height={10} trackColor={p.track} color={HOME.blue} gradient={[HOME.blue, '#5c53fe', HOME.purple]} />
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {bars.map((b, i) => {
           const state = flames[i]?.state ?? 'future';
@@ -124,7 +199,11 @@ export function ThisWeekCard() {
               <Text variant="label-sm" weight={isToday ? '900' : '800'} style={{ fontSize: 11, lineHeight: 14, color: ink, letterSpacing: 0 }}>
                 {letters[i]}
               </Text>
-              {lit ? (
+              {lit && (playing || unlit) ? (
+                <LightingFlame at={playing ? (light ?? 0) + i * DAY_GAP : null} today={isToday} />
+              ) : state === 'frozen' && (playing || unlit) ? (
+                <DroppingIce at={playing ? (light ?? 0) + i * DAY_GAP : null} />
+              ) : lit ? (
                 <Pop delay={200 + i * 80}>
                   <View style={circle}>
                     <FillIcon name="local_fire_department" size={22} color={HOME.orange} />

@@ -22,8 +22,8 @@ export const learningPaths: { id: ExamFamily; icon: string; title: string; blurb
     blurb: 'Cameroon GCE Board Ordinary and Advanced Level: lessons, practice and past papers for your syllabus.',
     tag: 'Popular',
     chips: [
-      { icon: 'verified', label: 'O-Levels' },
-      { icon: 'verified', label: 'A-Levels' },
+      { icon: 'check_circle', label: 'O-Levels' },
+      { icon: 'check_circle', label: 'A-Levels' },
     ],
   },
   { id: 'hnd', icon: 'engineering', title: 'HND Diploma', blurb: 'Vocational & technical diploma practice questions, practical drills, and revision.' },

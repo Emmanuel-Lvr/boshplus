@@ -10,6 +10,7 @@ import { GoalSheet, LessonPreviewSheet, ShortOnTimeSheet, StarsSheet, SubjectsSh
 import { FinishByCard, LearnChip, LearnHeader, NoLessonsView, StateStrip, UnitBanner, type BannerOffline } from '@/components/learn/LearnTop';
 import { UnitCompleteModal, type UnitCompleteInfo } from '@/components/learn/UnitComplete';
 import { LockedSheet } from '@/components/learn/LockedSheet';
+import { showMoment } from '@/components/moments/host';
 import { UnitPickerSheet } from '@/components/learn/UnitPickerSheet';
 import { getSubject, pathInfo } from '@/academic';
 import { resolveSpecialtyId } from '@/academic/syllabus';
@@ -225,7 +226,12 @@ export default function LearnScreen() {
             onSave: () => {
               haptic.tap();
               // Asked for by the student, so it saves on any connection.
-              void saveLessons(unitOffline.ids, shownUnit.id);
+              const title = shownUnit.title;
+              const size = sizeLabel(unitOffline.bytes);
+              void saveLessons(unitOffline.ids, shownUnit.id).then((n) => {
+                // Saved: the page flies into the phone (canvas "BoshPlus more app moments", board 7).
+                if (n > 0) showMoment({ kind: 'offline', props: { title, meta: t('mo.offline.lessons', { n, size }), art: 'quest-lesson' } });
+              });
             },
           };
 
@@ -385,6 +391,7 @@ export default function LearnScreen() {
 
       <View style={{ paddingHorizontal: 16, paddingTop: 22, paddingBottom: 32 }}>
         <LearnPath
+          pathKey={course.id}
           steps={steps}
           width={width}
           scores={scores}

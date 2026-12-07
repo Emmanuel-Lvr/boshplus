@@ -1,8 +1,12 @@
 import { useRouter } from 'expo-router';
+import { useRef } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AVATARS, DEFAULT_AVATAR, isAvatarId } from '@/avatars';
-import { Col, K, KCard, KPill, Ms, Pop, T, kp } from '@/components/kit';
+import { Col, K, KCard, KPill, Pop, T, kp } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
+import { showMoment } from '@/components/moments/host';
+import { useMayPlay } from '@/components/moments/kit';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { StudentAvatar } from '@/components/profile/StudentAvatar';
 import { ACCOUNT_ROUTE } from '@/data/onboarding';
@@ -19,14 +23,29 @@ export default function AvatarScreen() {
   const setAvatar = useOnboardingStore((s) => s.setAvatar);
   const current = isAvatarId(saved) ? saved : DEFAULT_AVATAR;
 
+  const mayPlay = useMayPlay();
   const next = () => {
     // Moving on without touching the grid keeps Ollie, and that is remembered too.
     setAvatar(current);
     router.push(ACCOUNT_ROUTE as never);
   };
+  // Continue with a picture chosen: it drops into the player card first (canvas "BoshPlus more app moments", board 9).
+  const going = useRef(false);
+  const confirm = () => {
+    if (going.current) return;
+    if (!mayPlay || !isAvatarId(saved)) return next();
+    going.current = true;
+    const at = AVATARS.findIndex((a) => a.id === current);
+    const others = [AVATARS[(at + 1) % AVATARS.length], AVATARS[(at + 2) % AVATARS.length]].map((a) => ({ id: a.id, label: t(`avatar.${a.id}`) }));
+    setAvatar(current);
+    showMoment({ kind: 'avatar', props: { chosen: { id: current, label: t(`avatar.${current}`) }, others, meta: t('mo.avatar.level', { n: 1 }) } }, () => {
+      going.current = false;
+      router.push(ACCOUNT_ROUTE as never);
+    });
+  };
 
   return (
-    <OnboardingScreen step="avatar" onContinue={next} onSkip={next}>
+    <OnboardingScreen step="avatar" onContinue={confirm} onSkip={next}>
       <Col gap={14}>
         <Col gap={6}>
           <T k="h1" accessibilityRole="header">
@@ -73,7 +92,7 @@ export default function AvatarScreen() {
                 {on ? (
                   <Pop style={{ position: 'absolute', top: 4, right: 10 }}>
                     <View style={{ borderRadius: 999, backgroundColor: p.card }}>
-                      <Ms name="check_circle" fill size={22} color={p.primary} />
+                      <GameIcon name="check_circle" size={22} />
                     </View>
                   </Pop>
                 ) : null}

@@ -5,6 +5,7 @@ import { Alert, AppState, Keyboard, LayoutAnimation, Pressable, ScrollView, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SUBJECT_ART } from '@/academic/subject-art';
+import { showMoment } from '@/components/moments/host';
 import { images } from '@/assets';
 import { CodeEditor, MONO, type CodeEditorHandle } from '@/components/code/CodeEditor';
 import { SymbolBar } from '@/components/code/parts';
@@ -186,17 +187,21 @@ function ChallengeScreen({ challenge }: { challenge: Challenge }) {
         haptic.success();
         playSound('complete');
         const store = useChallengeStore.getState();
+        let earned = 0;
         if (store.recordSolved(challenge.id)) {
           // The first time only: it pays the Lab, which applies its daily cap.
           const before = useLabStore.getState().lastGain?.id;
           recordLab('solve', challenge.id);
           const after = useLabStore.getState().lastGain;
-          setGain(after && after.id !== before ? after.xp : 0);
+          earned = after && after.id !== before ? after.xp : 0;
+          setGain(earned);
         } else {
           // Solved before, so no XP, but it still counts as a challenge solved today (for the daily quest).
           recordLab('redo', challenge.id);
           setGain(0);
         }
+        // The checks light up and PASSED stamps across the code (canvas "BoshPlus more app moments", board 3).
+        showMoment({ kind: 'code', props: { title: challenge.title, language: languageName, code: text.split('\n').slice(0, 5), checks: result.outcomes.map((o) => o.label), xp: earned } });
       } else {
         haptic.error();
         playSound('wrong');

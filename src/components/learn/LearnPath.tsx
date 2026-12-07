@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Btn, K, Ms, T, kp } from '@/components/kit';
+import { UnlockBounce, UnlockCover, UnlockPlay, UnlockTag, usePathUnlock } from '@/components/moments/PathUnlock';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { lessonScoreKey, scorePct, starsFor, type Lesson, type Score } from '@/content';
 import type { LessonSection, QuestStep } from '@/data/learn';
@@ -31,6 +32,8 @@ export interface UpNextInfo {
 }
 
 export interface LearnPathProps {
+  /** Which course this path is (remembers which stop was last "now", for the unlock moment). */
+  pathKey?: string;
   steps: QuestStep[];
   width: number;
   scores: Record<string, Score>;
@@ -200,12 +203,15 @@ function UpNextCard({ info, cx, onStart, onRestart }: { info: UpNextInfo; cx: nu
   );
 }
 
-export function LearnPath({ steps, width, scores, dueByLesson, freshIds, upNext, boss, bossUnitTitle, nextUnit, onStep, onStart, onRestart, onReview }: LearnPathProps) {
+export function LearnPath({ pathKey, steps, width, scores, dueByLesson, freshIds, upNext, boss, bossUnitTitle, nextUnit, onStep, onStart, onRestart, onReview }: LearnPathProps) {
   const t = useT();
   const p = kp();
   // The chest stands for the current lesson's own XP; on this path the card under the lesson says that instead.
   const shown = steps.filter((s) => s.kind !== 'chest' && !(boss && s.kind === 'test'));
   const nowAt = shown.findIndex((s) => s.kind === 'now');
+  // The stop that has just unlocked plays its moment (canvas "BoshPlus app animations", board 2).
+  const nowStep = nowAt >= 0 ? shown[nowAt] : null;
+  const unlock = usePathUnlock(pathKey, nowStep && 'lessonId' in nowStep ? nowStep.lessonId : null, shown.flatMap((s) => (s.kind === 'done' ? [s.lessonId] : [])));
   // The lesson the student is up to always takes the left-of-middle place, so its card's pointer lines up with it.
   const phase = nowAt >= 0 ? (((1 - nowAt) % OFFSETS.length) + OFFSETS.length) % OFFSETS.length : 0;
   const offsetOf = (i: number) => OFFSETS[(phase + i) % OFFSETS.length];
@@ -282,11 +288,25 @@ export function LearnPath({ steps, width, scores, dueByLesson, freshIds, upNext,
                 offset={offset}
                 size={NOW}
                 node={
-                  <Node size={NOW} bg={K.blue} lip={K.blueEdge} halo label={t('lx.a11yNow', { n: step.number, title: step.title, min: step.minutes, q: step.questions })} onPress={press}>
-                    <Ms name="play_arrow" size={44} color="#ffffff" fill />
-                  </Node>
+                  <UnlockBounce play={unlock}>
+                    <Node size={NOW} bg={K.blue} lip={K.blueEdge} halo label={t('lx.a11yNow', { n: step.number, title: step.title, min: step.minutes, q: step.questions })} onPress={press}>
+                      <UnlockCover play={unlock} size={NOW} />
+                      <UnlockPlay play={unlock}>
+                        <Ms name="play_arrow" size={44} color="#ffffff" fill />
+                      </UnlockPlay>
+                    </Node>
+                  </UnlockBounce>
                 }
-                side={fresh(step.lessonId)}
+                side={
+                  unlock !== null ? (
+                    <>
+                      <UnlockTag play={unlock} />
+                      {fresh(step.lessonId)}
+                    </>
+                  ) : (
+                    fresh(step.lessonId)
+                  )
+                }
               >
                 {upNext ? <UpNextCard info={upNext} cx={cx} onStart={onStart} onRestart={onRestart} /> : null}
               </Row>

@@ -7,7 +7,7 @@ import { useSessionStore } from '@/store/session';
 import { notificationsApi, type NotificationsApi } from './api';
 
 /** How many notifications the student has not opened, for the badge on the bell. Kept in memory: the server is the truth. */
-export const useUnreadStore = create<{ unread: number; set: (n: number) => void }>((set) => ({ unread: 0, set: (unread) => set({ unread }) }));
+export const useUnreadStore = create<{ unread: number; loaded: boolean; set: (n: number) => void }>((set) => ({ unread: 0, loaded: false, set: (unread) => set({ unread, loaded: true }) }));
 
 /**
  * Keeps the bell's number fresh: it asks the server when the bell first appears, when the app comes back to the front and

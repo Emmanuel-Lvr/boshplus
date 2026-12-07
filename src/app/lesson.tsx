@@ -10,6 +10,8 @@ import { Screen } from '@/components/layout/Screen';
 import { LessonDownload } from '@/components/lesson/LessonDownload';
 import { Block } from '@/components/lesson/LessonBlocks';
 import { VideoCard } from '@/components/lesson/VideoCard';
+import { LessonDoneMoment } from '@/components/moments/LessonDone';
+import { useMayPlay } from '@/components/moments/kit';
 import { PopIn } from '@/components/ui/motion';
 import { videosFor } from '@/content/videos';
 import { findLesson } from '@/content';
@@ -53,6 +55,9 @@ export default function LessonScreen() {
   // Read once on entry: a lesson pays out the first time only.
   const [alreadyDone] = useState(() => useUserStore.getState().lessonsDone.includes(id ?? ''));
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // The "lesson finished" moment (canvas "BoshPlus app animations", board 1) plays over the lesson, then the quiz opens.
+  const mayPlay = useMayPlay();
+  const [moment, setMoment] = useState(false);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -106,6 +111,11 @@ export default function LessonScreen() {
     haptic.success();
     playSound('complete');
     setCompletion('completing');
+    if (mayPlay) {
+      setMoment(true);
+      timers.current.push(setTimeout(() => setCompletion('done'), 600));
+      return;
+    }
     timers.current.push(
       setTimeout(() => {
         setCompletion('done');
@@ -118,7 +128,10 @@ export default function LessonScreen() {
   const segs: SegState[] = Array.from({ length: inUnit }, (_, i) => (i < doneInUnit ? 'ok' : i === doneInUnit ? 'now' : 'off'));
   const listening = listen.state !== 'idle';
 
+  const toQuiz = () => router.replace({ pathname: '/quiz', params: { lesson: lesson.id } });
+
   return (
+    <>
     <Screen
       scrollRef={scrollRef}
       onScroll={onScroll}
@@ -207,5 +220,7 @@ export default function LessonScreen() {
         </KCard>
       </View>
     </Screen>
+    {moment ? <LessonDoneMoment title={lesson.title} xp={alreadyDone ? null : lesson.xp} onDone={toQuiz} /> : null}
+    </>
   );
 }

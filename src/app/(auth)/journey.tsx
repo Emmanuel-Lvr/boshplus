@@ -72,7 +72,7 @@ export default function JourneyIntroScreen() {
           <Bob>
             <Image source={images.celebrate} contentFit="contain" style={{ width: compact ? 124 : 156, height: compact ? 124 : 156 }} accessibilityLabel="Professor Ollie" />
           </Bob>
-          <KPill lg tone="gold" icon="waving_hand" label="Hi, I’m Ollie" style={{ alignSelf: 'center' }} />
+          <KPill lg tone="gold" art={images.wave} label="Hi, I’m Ollie" style={{ alignSelf: 'center' }} />
           <T k="h1" center accessibilityRole="header">
             {resume.length > 0 ? 'Welcome back! Let’s finish your plan.' : 'Let’s set up your study plan.'}
           </T>

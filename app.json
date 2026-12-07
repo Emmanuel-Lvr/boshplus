@@ -87,6 +87,7 @@
           }
         }
       ],
+      "./plugins/withWidgetFonts",
       [
         "expo-widgets",
         {
@@ -99,10 +100,38 @@
                 "supportedFamilies": [
                   "systemSmall",
                   "systemMedium",
+                  "systemLarge",
                   "accessoryCircular",
                   "accessoryRectangular",
                   "accessoryInline"
                 ],
+                "contentMarginsDisabled": true
+              }
+            },
+            {
+              "name": "RevisionWidget",
+              "displayName": "Revision",
+              "description": "The flashcards due today and the next one to revise.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "accessoryCircular", "accessoryRectangular"],
+                "contentMarginsDisabled": true
+              }
+            },
+            {
+              "name": "ExamWidget",
+              "displayName": "Exam countdown",
+              "description": "Days to your exam and how far through each course you are.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "accessoryCircular", "accessoryRectangular"],
+                "contentMarginsDisabled": true
+              }
+            },
+            {
+              "name": "QuestionWidget",
+              "displayName": "Ollie's question",
+              "description": "One question a day from the lessons you have finished.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
                 "contentMarginsDisabled": true
               }
             }

@@ -11,6 +11,7 @@ import type { SignUpController } from '@/auth/useSignUpController';
 import { AuthProblem } from '@/components/auth/AuthMoments';
 import { PlayerCard } from '@/components/auth/PlayerCard';
 import { lockLevel } from '@/components/auth/PasswordStrength';
+import { dayKey } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 import { useOnboardingStore } from '@/store/onboarding';
 import { useUserStore } from '@/store/user';
@@ -164,7 +165,8 @@ describe('sign-up', () => {
 describe('log-in', () => {
   it('welcomes the student back, with the streak waiting only when this phone knows it', () => {
     expect(textOf(render(<LogInScreen />).root)).not.toContain('streak is waiting');
-    useUserStore.setState({ streak: 12, lastActive: '2026-11-30' });
+    // Studied yesterday: the streak is still alive today (a fixed date would break the test as the calendar moves on).
+    useUserStore.setState({ streak: 12, lastActive: dayKey(new Date(Date.now() - 86_400_000)) });
     const text = textOf(render(<LogInScreen />).root);
     expect(text).toContain('Welcome Back');
     expect(text).toContain('Your 12-day streak is waiting.');

@@ -446,7 +446,7 @@ describe('the scene behind the home-screen card', () => {
 
   it('shows "miss" in the evening with Ollie missing the student, never a scolding word', () => {
     const p = sceneAt({ streak: 12, lastActive: '2026-10-08' }, 20);
-    expect(p).toMatchObject({ scene: 'miss', headline: '12 days', message: 'Miss you already!' });
+    expect(p).toMatchObject({ scene: 'miss', headline: '12 days', message: 'Miss you already! One quick set saves it.' });
     expect(p.note).toMatch(/left/);
   });
 

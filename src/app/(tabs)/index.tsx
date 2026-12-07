@@ -1,12 +1,15 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { HomeHeader, LevelExamChips } from '@/components/home/HomeHeader';
+import { ExamTearMoment, EXAM_ROLLS, LEVEL_LANDS, LevelUpMoment } from '@/components/home/HomeOverlays';
 import { AskOllieFab, PowerUps, QuickWins, SubjectCards, ThisWeekCard } from '@/components/home/HomeSections';
-import { BonusRow, QuestsCard, type Quest } from '@/components/home/QuestsCard';
+import { FlightLayer, MomentStage } from '@/components/home/Moments';
+import { BonusRow, openChipLabel, QuestsCard, type Quest } from '@/components/home/QuestsCard';
 import { RateCard } from '@/components/home/RateCard';
-import { DayDoneCard, UpNextCard } from '@/components/home/UpNextCard';
+import { DayDoneCard, DayFlip, UpNextCard } from '@/components/home/UpNextCard';
+import { useHomeMomentsRun } from '@/components/home/useHomeMomentsRun';
 import { Reveal } from '@/components/ui/motion';
 import { Screen } from '@/components/layout/Screen';
 import { MR_OLI_CLEARANCE } from '@/components/tutor/FloatingMrOli';
@@ -45,6 +48,15 @@ import { secOf, useStudyLog } from '@/store/studyLog';
 import { useProgress } from '@/store/user';
 
 export default function HomeScreen() {
+  // Home's big moments (the streak lighting, quests finishing, level up...) fly sparks and coins between its parts.
+  return (
+    <MomentStage>
+      <HomeBody />
+    </MomentStage>
+  );
+}
+
+function HomeBody() {
   const router = useRouter();
   const t = useT();
   useGoalCelebration();
@@ -133,23 +145,53 @@ export default function HomeScreen() {
   const rewardLabel = step.reward && /^\+\d+ XP$/.test(step.reward) ? step.reward : null;
   const moreLabel = step.kind === 'lesson' && rewardLabel ? t('hx.done.more', { reward: rewardLabel }) : rewardLabel ? `${step.cta} (${rewardLabel})` : step.cta;
 
+  // What is new since Home last showed it, played one moment after another (canvas "BoshPlus Home animations").
+  const startLabel = t('hx.quest.start');
+  const { run, weekLight, weekWaiting, onScroll } = useHomeMomentsRun({
+    today: todayKey,
+    safe: progress.activeToday,
+    streak,
+    quests: quests.map((q) => ({ id: q.id, done: q.done, label: openChipLabel(q, startLabel) })),
+    xp: xpToday,
+    dayDone: dayComplete,
+    level,
+    examDays,
+  });
+  const [closed, setClosed] = useState<{ level?: number; exam?: number }>({});
+  const m = run?.moments;
+  const at = run?.plan;
+  // One object per run: the quests card counts the coins in against it.
+  const questsMoment = useMemo(
+    () => (run && run.plan.quests !== null ? { at: run.plan.quests, ids: run.moments.quests.map((q) => q.id), labels: Object.fromEntries(run.moments.quests.map((q) => [q.id, q.from])), xpFrom: run.moments.xpFrom } : null),
+    [run],
+  );
+  const levelMoment = m?.level && at?.level != null ? { at: at.level + LEVEL_LANDS, from: m.level.from } : null;
+  const examMoment = m?.exam && at?.exam != null ? { at: at.exam + EXAM_ROLLS, from: m.exam.from } : null;
+  const dayDoneCard = (celebrate: number | null) => (
+    <DayDoneCard name={name} streak={streak} xpToday={xpToday} minutes={plan.done} lessons={today?.lessons ?? 0} more={moreLabel} onMore={() => router.push(step.href as never)} celebrate={celebrate} />
+  );
+  const upNextCard = <UpNextCard hero={hero} step={step} onPress={() => router.push(step.href as never)} />;
+
   return (
-    <Screen bottomPad={MR_OLI_CLEARANCE} overlay={<AskOllieFab />}>
+    <View style={{ flex: 1 }}>
+    <Screen bottomPad={MR_OLI_CLEARANCE} overlay={<AskOllieFab />} onScroll={onScroll}>
       <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
         <View style={{ gap: 14 }}>
-          <HomeHeader name={name} streak={streak} safeToday={progress.activeToday} />
+          <HomeHeader name={name} streak={streak} safeToday={progress.activeToday} ignite={at?.streak} />
           <Reveal index={0} step={80}>
-            <LevelExamChips level={level} xp={xp} xpForNextLevel={xpForNextLevel} examDays={examDays} examShort={info.short} />
+            <LevelExamChips level={level} xp={xp} xpForNextLevel={xpForNextLevel} examDays={examDays} examShort={info.short} levelMoment={levelMoment} examMoment={examMoment} />
           </Reveal>
           <Reveal index={1} step={80}>
-            {dayComplete ? (
-              <DayDoneCard name={name} streak={streak} xpToday={xpToday} minutes={plan.done} lessons={today?.lessons ?? 0} more={moreLabel} onMore={() => router.push(step.href as never)} />
+            {dayComplete && at?.dayDone != null ? (
+              <DayFlip at={at.dayDone} front={upNextCard} back={dayDoneCard(at.dayDone + 600)} />
+            ) : dayComplete ? (
+              dayDoneCard(null)
             ) : (
-              <UpNextCard hero={hero} step={step} onPress={() => router.push(step.href as never)} />
+              upNextCard
             )}
           </Reveal>
           <Reveal index={2} step={80}>
-            <QuestsCard quests={quests} xpToday={xpToday} onQuest={startQuest} />
+            <QuestsCard quests={quests} xpToday={xpToday} onQuest={startQuest} moment={questsMoment} />
           </Reveal>
           {dayComplete ? (
             <Reveal index={3} step={80}>
@@ -165,7 +207,7 @@ export default function HomeScreen() {
 
         <View style={{ marginTop: 20, gap: 20 }}>
           <Reveal index={4} step={80}>
-            <ThisWeekCard />
+            <ThisWeekCard light={weekLight} waiting={weekWaiting} />
           </Reveal>
           <Reveal index={5} step={80}>
             <QuickWins due={revision.due} mistakes={mistakeCount} bossXp={challenge.xp} showBoss={!dayComplete} />
@@ -178,6 +220,14 @@ export default function HomeScreen() {
           </Reveal>
         </View>
       </View>
+      <FlightLayer />
     </Screen>
+      {run && m?.exam && at?.exam != null && closed.exam !== run.id ? (
+        <ExamTearMoment at={at.exam} from={m.exam.from} to={m.exam.to} short={info.short} onDone={() => setClosed((c) => ({ ...c, exam: run.id }))} />
+      ) : null}
+      {run && m?.level && at?.level != null && closed.level !== run.id ? (
+        <LevelUpMoment at={at.level} from={m.level.from} to={m.level.to} onDone={() => setClosed((c) => ({ ...c, level: run.id }))} />
+      ) : null}
+    </View>
   );
 }

@@ -216,7 +216,13 @@ export default function QuizScreen() {
       if (reviewMode) {
         const fixed = nextAnswers.filter((a, i) => a === questions[i].correct).length;
         completeSession({ academicPath: path, xp: fixed * 10, answered: questions.length, correct: fixed, source: 'review' });
-        setLastReview({ fixed, total: questions.length });
+        const fixedAt = nextAnswers.findIndex((a, i) => a === questions[i].correct);
+        const fixedEntry = fixedAt >= 0 ? reviewItems[fixedAt] : undefined;
+        setLastReview({
+          fixed,
+          total: questions.length,
+          ...(fixedEntry ? { example: { subject: fixedEntry.subject.name, question: fixedEntry.question.prompt, was: fixedEntry.question.options[fixedEntry.mistake.lastPicked] ?? '', now: fixedEntry.question.options[fixedEntry.question.correct] ?? '' } } : {}),
+        });
         router.replace('/mistakes');
       } else if (paper) {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;

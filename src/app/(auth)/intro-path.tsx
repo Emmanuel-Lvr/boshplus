@@ -6,6 +6,8 @@ import { images } from '@/assets';
 import { MascotImage } from '@/components/ollie/MascotImage';
 import { IntroHeader, IntroShell, IntroTitle } from '@/components/onboarding/IntroShell';
 import { Col, K, KCard, KPill, Ms, Pop, Pulse, Row, T, kp } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
+import { ICON_ART } from '@/components/ui/ArtIcon';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
@@ -15,7 +17,7 @@ const Node = ({ state, children }: { state: 'done' | 'lock'; children?: never })
   const done = state === 'done';
   return (
     <View style={{ width: 64, height: 64, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? K.mint : p.track, boxShadow: `0 5px 0 0 ${done ? '#15803d' : p.line}` }}>
-      <Ms name={done ? 'check' : 'lock'} fill size={28} color={done ? '#ffffff' : p.mute} />
+      {done ? <Ms name="check" fill size={28} color="#ffffff" /> : <GameIcon name="lock" size={30} />}
     </View>
   );
 };
@@ -119,7 +121,7 @@ export default function IntroPathScreen() {
       <Row gap={12} style={{ minHeight: 64 }}>
         <MascotImage source={images.reading} contentFit="contain" style={{ width: 72, height: 72 }} accessibilityLabel={t('intro.pathArt')} />
         <Col gap={2} f1>
-          <KPill tone="rose" icon="swords" label={t('intro.boss')} style={{ alignSelf: 'flex-start' }} />
+          <KPill tone="rose" art={ICON_ART['level-boss']} label={t('intro.boss')} style={{ alignSelf: 'flex-start' }} />
           <T k="sm" color={p.sub}>
             {t('intro.bossBody')}
           </T>

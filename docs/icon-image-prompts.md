@@ -548,3 +548,25 @@ A round gold medal badge with a blue ribbon at the top, and on its face a small 
 ```
 A friendly crossed spanner and screwdriver in front of a small rounded grey gear, the spanner in bright orange and the screwdriver handle in blue. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
 ```
+
+## Community (2026-12-02)
+
+One picture (the blue reply bubble, `alert-reply`) is used for seven different things in Community. These give the main ones their own.
+
+### 79. Study Square (`icon-study-square.png`), the Study Square tab and the forum's own picture
+
+```
+Three overlapping rounded speech bubbles in blue, purple and yellow, the front one with a small white question mark and the one behind with a small green tick, as if students are chatting and helping each other. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 80. Your questions (`icon-my-questions.png`), the button at the top of the Study Square and the Your Questions screen
+
+```
+A small blue notebook with a large glossy orange question-mark bubble popping out of its top edge, and a tiny red notification dot on the bubble's corner. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```
+
+### 81. General topic (`topic-general.png`), the "General" topic on questions, chips and the Ask screen
+
+```
+A friendly school backpack in bright blue with a yellow pencil and a small green book sticking out of the top pocket, and a tiny glowing lightbulb floating above it. Glossy 3D icon illustration, soft studio lighting, vibrant saturated colours, smooth rounded friendly shapes, slight three-quarter perspective. Centred, isolated on a fully transparent background, no ground shadow, no background scene, no text, no letters, no numbers. Square image.
+```

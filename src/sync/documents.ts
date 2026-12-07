@@ -21,6 +21,10 @@ import { useCodeStore } from '@/studytools/code/store';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
 import { useSeenStore } from '@/community/activity';
+import { useAppMoments } from '@/store/appMoments';
+import { useCommunityMoments } from '@/store/communityMoments';
+import { useDailyQuestion } from '@/store/dailyQuestion';
+import { useHomeMoments } from '@/store/homeMoments';
 import { usePremiumStore } from '@/premium/store';
 import { wipeLibrary } from '@/library/runtime';
 import { isAvatarId } from '@/avatars';
@@ -372,6 +376,12 @@ export function wipeLocalAccountData(): void {
   useSavedCards.setState({ cards: {} });
   // Which tips Ollie already gave: the next student should get his welcome too.
   useOllieStore.setState({ lastShown: {}, snoozedUntil: {}, lastAnyAt: 0, day: '', count: 0 });
+  // What Home already celebrated: left over, the next student's first look at Home could fake a level up.
+  useHomeMoments.getState().reset();
+  useCommunityMoments.getState().reset();
+  useAppMoments.getState().reset();
+  // And the days they answered Ollie's question of the day.
+  useDailyQuestion.getState().reset();
   // Which badges were already sent to the inbox: left over, the next student's badges would never reach theirs. Loaded only here,
   // because that module also holds a screen hook.
   // eslint-disable-next-line @typescript-eslint/no-require-imports

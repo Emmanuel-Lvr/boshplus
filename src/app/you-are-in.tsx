@@ -1,18 +1,21 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { pathInfo } from '@/academic';
+import { getSubject, pathInfo } from '@/academic';
 import { images } from '@/assets';
 import { accountsEnabled } from '@/auth/config';
 import { InfoCard } from '@/components/auth/AuthScreen';
 import { PlayerCard } from '@/components/auth/PlayerCard';
+import { SetupDoneMoment } from '@/components/moments/SetupDone';
 import { ConfettiRain } from '@/components/game/ConfettiRain';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { Float, PopIn } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { useAcademicProfile } from '@/store/academic';
 import { useStreak, useUserStore } from '@/store/user';
 import { colors } from '@/theme';
@@ -31,10 +34,25 @@ export default function YouAreInScreen() {
   const streak = useStreak();
   const profile = useAcademicProfile();
   const first = name && name !== 'Student' ? name : '';
+  const t = useT();
+  // The setup answers seal into a plan card first (canvas "BoshPlus app animations", board 11), then this screen shows.
+  const [moment, setMoment] = useState(true);
+  const [now] = useState(() => Date.now());
+  const plan = useMemo(() => {
+    const short = pathInfo(profile.path).short;
+    const names = profile.subjects.map((id) => getSubject(id)?.name ?? id);
+    const subjectsLine = names.length > 3 ? `${names.slice(0, 3).join(' · ')} +${names.length - 3}` : names.join(' · ');
+    const days = profile.examDate ? Math.ceil((Date.parse(profile.examDate) - now) / 86_400_000) : NaN;
+    const third = days > 0 ? t('mo.setup.exam', { n: days }) : profile.studyGoal ? t('mo.setup.goal', { n: profile.studyGoal }) : null;
+    const answers = [short, subjectsLine, third].filter((a): a is string => !!a);
+    const subjectsRow = names.length === 0 ? null : names.length === 1 ? t('mo.setup.subject') : t('mo.setup.subjects', { n: names.length });
+    const rows = [short, subjectsRow, third].filter((a): a is string => !!a);
+    return { answers, rows };
+  }, [profile, t, now]);
 
   return (
     <View className="flex-1 bg-surface">
-      <ConfettiRain count={28} bursts={3} />
+      {moment ? null : <ConfettiRain count={28} bursts={3} />}
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 16, paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
         <View className="w-full max-w-md flex-1 gap-3.5 self-center">
           <View className="items-center gap-1">
@@ -82,6 +100,7 @@ export default function YouAreInScreen() {
           </View>
         </View>
       </ScrollView>
+      {moment ? <SetupDoneMoment answers={plan.answers} rows={plan.rows} onDone={() => setMoment(false)} /> : null}
     </View>
   );
 }

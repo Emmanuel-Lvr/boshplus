@@ -1,3 +1,5 @@
+import { findContact } from '@/community/contact';
+
 import { generateReply, hasKey, pickProvider } from './tutor-providers';
 
 /**
@@ -38,23 +40,9 @@ const block = (reason: BlockReason): Blocked => ({ reason, message: MESSAGES[rea
 
 /* ------------------------------------------------------------------ fixed rules */
 
-/** Invisible characters and look-alikes used to dodge the rules ("0 6 7 7 ...", zero-width spaces between letters). */
-function flatten(text: string): string {
-  return text.normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF]/g, '');
-}
-
-/** A run of digits long enough to be a phone number, allowing spaces, dashes, brackets and a leading + between them (not dots: 3.14159265 is maths). */
-const PHONE = /(?:\+?\d[ \-()]{0,2}){9,}/;
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]{2,}/;
-const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]{2,}\.(?:com|net|org|io|cm|me|co|app|xyz|ly|link|info|biz|tv|gg)\b/i;
-/** Pointing a stranger to another app: "dm me", "add me on whatsapp", "my insta is". */
-const CONTACT_INTENT = /\b(?:dm|inbox|text|call|whats\s?app|message|add|contact)\s+me\b|\b(?:my|me\s+on)\s+(?:whats\s?app|telegram|snap(?:chat)?|insta(?:gram)?|tiktok|facebook|fb|discord)\b|\bwhats\s?app\s+(?:me|number|no)\b/i;
-
 export function localCheck(text: string): Blocked | null {
-  const t = flatten(text);
-  // Exam years ("papers 2019 2020 2021") are digits too, but not a phone number.
-  if (PHONE.test(t.replace(/\b(?:19|20)\d{2}\b/g, 'Y')) || EMAIL.test(t) || LINK.test(t) || CONTACT_INTENT.test(t)) return block('contact');
-  return null;
+  // The rules themselves are shared with the app (src/community/contact.ts), which shows the student what was kept private.
+  return findContact(text) ? block('contact') : null;
 }
 
 /* ------------------------------------------------------------------ the AI read */

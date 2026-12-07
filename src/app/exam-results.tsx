@@ -10,6 +10,7 @@ import { StateCard } from '@/components/hnd/HndUi';
 import { Bar, Btn, Col, Foot, Hdr, Hero, Ico, K, KCard, KPill, LinkBtn, Ms, Note, Ring, Rise, Row, Sect, Seg, T, kp } from '@/components/kit';
 import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
 import { Screen } from '@/components/layout/Screen';
+import { ExamMarkedMoment, type ExamRow } from '@/components/moments/PracticeMoments';
 import { getPaper } from '@/data/past-questions';
 import { resultSound } from '@/data/quiz-progress';
 import { explainMistakePrompt } from '@/data/tutor-handoff';
@@ -21,6 +22,7 @@ import { useT } from '@/i18n';
 import { playSound } from '@/lib/sounds';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { useAcademicProfile } from '@/store/academic';
+import { useOnceMoment } from '@/store/appMoments';
 import { useSettingsStore } from '@/store/settings';
 
 /**
@@ -41,6 +43,8 @@ export default function ExamResultsScreen() {
   const paper = getPaper(path, attempt?.paperRef);
   const [mistakesOnly, setMistakesOnly] = useState(false);
   const [report, setReport] = useState<ReportTarget | null>(null);
+  // The red pen marks the paper once, the first time this result is shown (canvas "BoshPlus more app moments", board 1).
+  const [marking, doneMarking] = useOnceMoment(clientId && useExams.getState().attempts[clientId]?.result ? `exam:${clientId}` : null);
   const home = () => router.navigate('/past-questions');
 
   // XP, the best score and the mistake bank, once; then the server's result, asked for until it arrives.
@@ -86,7 +90,12 @@ export default function ExamResultsScreen() {
   const toFix = r.answers.filter((m) => !m.right).length;
   const shown = r.answers.filter((m) => !mistakesOnly || !m.right);
 
+  // Each past-paper question is worth one mark (as markLocal counts them).
+  const rows: ExamRow[] = r.answers.slice(0, 4).map((m) => ({ right: m.right, got: m.right ? 1 : 0, max: 1 }));
+  const verdict = pct >= TROPHY_PCT ? t('mo.examVerdict.great') : pct >= OOPS_PCT ? t('mo.examVerdict.good') : t('mo.examVerdict.keep');
+
   return (
+    <>
     <Screen
       tabBar={false}
       bottomPad={24}
@@ -240,6 +249,8 @@ export default function ExamResultsScreen() {
       </View>
       <ReportSheet target={report} onClose={() => setReport(null)} />
     </Screen>
+    {marking ? <ExamMarkedMoment paper={`${paper.subject} · ${paper.label}`} rows={rows} more={Math.max(0, r.answers.length - rows.length)} score={r.score} max={r.max} pct={pct} verdict={verdict} onDone={doneMarking} /> : null}
+    </>
   );
 }
 

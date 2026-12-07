@@ -6,6 +6,8 @@ import { View } from 'react-native';
 import { images } from '@/assets';
 import { IntroHeader, IntroShell, IntroTitle } from '@/components/onboarding/IntroShell';
 import { Bob, Bubble, Chip, Col, K, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
+import { SUBJECT_ART } from '@/academic/subject-art';
 import { SwapIn } from '@/components/ui/motion';
 import type { StringKey } from '@/i18n';
 import { useT } from '@/i18n';
@@ -16,12 +18,13 @@ import { colors, subjects } from '@/theme';
  * Three sample chats the student can flip between. The French one stays in French whatever the app language, because
  * it shows that Ollie answers in French.
  */
-const TALKS: { label: StringKey | null; fixedLabel?: string; icon: string; iconColor: string; q: StringKey | string; a: StringKey | string; tip: StringKey | string }[] = [
-  { label: 'intro.tutorMaths', icon: 'calculate', iconColor: subjects.math.color, q: 'intro.tutorMathsQ', a: 'intro.tutorMathsA', tip: 'intro.tutorMathsTip' },
-  { label: 'intro.tutorBio', icon: 'eco', iconColor: subjects.biology.edge, q: 'intro.tutorBioQ', a: 'intro.tutorBioA', tip: 'intro.tutorBioTip' },
+const TALKS: { label: StringKey | null; fixedLabel?: string; art: number; icon: string; iconColor: string; q: StringKey | string; a: StringKey | string; tip: StringKey | string }[] = [
+  { label: 'intro.tutorMaths', art: SUBJECT_ART.mathematics, icon: 'calculate', iconColor: subjects.math.color, q: 'intro.tutorMathsQ', a: 'intro.tutorMathsA', tip: 'intro.tutorMathsTip' },
+  { label: 'intro.tutorBio', art: SUBJECT_ART.biology, icon: 'eco', iconColor: subjects.biology.edge, q: 'intro.tutorBioQ', a: 'intro.tutorBioA', tip: 'intro.tutorBioTip' },
   {
     label: null,
     fixedLabel: 'En français',
+    art: SUBJECT_ART.french,
     icon: 'translate',
     iconColor: colors.tertiary,
     q: 'Explique-moi la loi d’Ohm.',
@@ -62,7 +65,7 @@ export default function IntroTutorScreen() {
           <Col gap={6}>
             <T>{say(talk.a)}</T>
             <Row gap={6}>
-              <Ms name="lightbulb" fill size={16} color={p.violetInk} />
+              <GameIcon name="lightbulb" size={16} />
               <T k="lbl" color={p.violetInk} style={{ flexShrink: 1 }}>
                 {say(talk.tip)}
               </T>
@@ -80,7 +83,7 @@ export default function IntroTutorScreen() {
           {TALKS.map((c, i) => (
             <Chip
               key={c.icon}
-              icon={c.icon}
+              art={c.art}
               label={c.label ? t(c.label) : (c.fixedLabel ?? '')}
               on={i === pick}
               onPress={() => {

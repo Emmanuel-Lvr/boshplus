@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { pathInfo } from '@/academic';
 import { images } from '@/assets';
 import { Btn, Col, Confetti, Hdr, Hero, K, KCard, KPill, LinkBtn, Ms, Ring, Rise, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
+import { PaperEnvelopeMoment } from '@/components/moments/PaperEnvelope';
 import { PaperShareCard, paperVerdict } from '@/components/share/ShareCard';
 import { ShareCardButton } from '@/components/share/ShareCardButton';
 import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
@@ -50,6 +51,8 @@ export default function PaperResultsScreen() {
   const paper = getPaper(path, last?.paperId);
 
   const finished = !!last && !!paper;
+  // The envelope (canvas "BoshPlus app animations", board 4) plays once as the results arrive.
+  const [envelope, setEnvelope] = useState(true);
   const scorePct = last ? Math.round((last.correct / last.total) * 100) : 0;
   const correct = last?.correct ?? 0;
   const total = last?.total ?? 0;
@@ -105,6 +108,7 @@ export default function PaperResultsScreen() {
   );
 
   return (
+    <>
     <Screen tabBar={false} bottomPad={32}>
       <Hdr inset={false} title={t('pr.title')} onBack={() => router.replace('/past-questions')} backIcon="close" backLabel={t('pr.close')} />
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
@@ -207,5 +211,18 @@ export default function PaperResultsScreen() {
         </Col>
       </View>
     </Screen>
+    {envelope ? (
+      <PaperEnvelopeMoment
+        paper={`${subject.name} · ${paper.label}`}
+        pct={pct}
+        correct={last.correct}
+        total={last.total}
+        verdict={t(v.title)}
+        strong={pct >= TROPHY_PCT}
+        tone={pct >= TROPHY_PCT ? 'good' : pct >= OOPS_PCT ? 'fair' : 'low'}
+        onDone={() => setEnvelope(false)}
+      />
+    ) : null}
+    </>
   );
 }

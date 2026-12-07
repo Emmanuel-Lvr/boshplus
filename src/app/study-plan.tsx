@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Image } from 'expo-image';
 import { images } from '@/assets';
+import { PlanTicketMoment } from '@/components/moments/PracticeMoments';
 import { Bar, Btn, Col, Hdr, Hero, Ico, IconBtn, K, KCard, KPill, Ms, Rise, Row, Segs, T, kp } from '@/components/kit';
 import { pathInfo } from '@/academic';
 import { subjectArt } from '@/academic/subject-art';
@@ -14,6 +15,7 @@ import { useT } from '@/i18n';
 import { itemsWithProgress, nextItem, type PlanDay, type PlanItem } from '@/lib/exam-plan';
 import { haptic } from '@/lib/haptics';
 import { planItemLabel } from '@/lib/plan-labels';
+import { useOnceMoment } from '@/store/appMoments';
 import { planItemHref, useExamPlan } from '@/lib/useExamPlan';
 import { useSettingsStore } from '@/store/settings';
 
@@ -42,6 +44,10 @@ export default function StudyPlanScreen() {
   };
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // Today's plan done: the ticket punch (canvas "BoshPlus more app moments", board 5) plays the first time this screen is
+  // opened after it, once a day.
+  const todayDone = !!plan?.today && plan.today.state !== 'exam' && plan.today.items.length > 0 && nextItem(plan.today) === null;
+  const [punch, donePunch] = useOnceMoment(todayDone && plan?.today ? `plan:${plan.today.date}` : null);
   if (!plan) {
     return (
       <Screen tabBar={false} bottomPad={32}>
@@ -96,7 +102,30 @@ export default function StudyPlanScreen() {
     { id: 'sprint' as const, days: Math.min(60, plan.daysLeft) },
   ].filter((ph) => ph.days > 0);
   const BAR_TONES = ['rose', 'violet', 'blue', 'mint', 'orange'] as const;
+  // What the ticket moment shows: this week's days, today's step, the two days before it and the next day with a plan.
+  const planWeek = plan.weeks.find((w) => w.days.some((d) => d.date === today?.date));
+  const ticket = (() => {
+    if (!punch || !today || !planWeek) return null;
+    const label = (key: string) => dayName(key, { weekday: 'short' }).replace('.', '');
+    const what = (d: { items: Parameters<typeof planItemLabel>[0][] }) => d.items.map((i) => planItemLabel(i, t)).join(' + ');
+    const counted = planWeek.days.filter((d) => d.target > 0 && d.state !== 'before');
+    const doneDays = counted.filter((d) => d.state === 'done' || d.date === today.date).length;
+    const idx = planWeek.days.findIndex((d) => d.date === today.date);
+    const past = planWeek.days.slice(0, idx).filter((d) => d.state === 'done' && d.items.length > 0);
+    const after = planWeek.days.slice(idx + 1).find((d) => d.items.length > 0);
+    return {
+      week: planWeek.days.map((d) => ({ label: label(d.date).toUpperCase().slice(0, 3), state: d.date === today.date ? ('today' as const) : d.state === 'done' ? ('done' as const) : ('todo' as const) })),
+      before: Math.max(0, doneDays - 1),
+      after: doneDays,
+      total: counted.length,
+      past: past.map((d) => ({ day: dayName(d.date, { weekday: 'long' }), what: what(d) })),
+      today: { day: dayName(today.date, { weekday: 'long' }), short: label(today.date), what: what(today), minutes: t('plan.minutes', { n: today.items.reduce((n, i) => n + i.minutes, 0) }) },
+      next: after ? { day: dayName(after.date, { weekday: 'long' }), what: what(after) } : null,
+    };
+  })();
+
   return (
+    <>
     <Screen tabBar={false} bottomPad={32}>
       <Hdr inset={false} title={t('plan.title')} onBack={back} right={<IconBtn icon="edit_calendar" label={t('plan.noExamCta')} onPress={() => router.push('/academic-profile')} />} />
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
@@ -261,6 +290,8 @@ export default function StudyPlanScreen() {
         </View>
       </View>
     </Screen>
+    {ticket ? <PlanTicketMoment {...ticket} onDone={donePunch} /> : null}
+    </>
   );
 }
 

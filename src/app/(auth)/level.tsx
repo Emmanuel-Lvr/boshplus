@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { images } from '@/assets';
 import { Bubble, Col, Ms, Row, T, kp } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 
 import { ChoiceCard } from '@/components/onboarding/ChoiceCard';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
@@ -55,7 +56,7 @@ export default function GceLevelScreen() {
                 <Col gap={6} style={{ paddingTop: 10, borderTopWidth: 1.5, borderTopColor: selected ? p.tintEdge : p.line }}>
                   {l.points.map((point) => (
                     <Row key={point} gap={8} top>
-                      {selected ? <Ms name="verified" fill size={18} color={p.primary} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: p.mute, marginTop: 6, marginHorizontal: 6 }} />}
+                      {selected ? <GameIcon name="check_circle" size={18} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: p.mute, marginTop: 6, marginHorizontal: 6 }} />}
                       <T k="sm" w={selected ? '700' : '400'} color={selected ? p.text : p.sub} style={{ flex: 1 }}>
                         {point}
                       </T>

@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { images } from '@/assets';
+import { BadgeMoment, ChestMoment, type MomentBadge } from '@/components/moments/LabMoments';
+import { useMayPlay } from '@/components/moments/kit';
 import { ICON_ART, type ArtName } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import { DropIn, PopIn } from '@/components/ui/motion';
@@ -14,8 +16,8 @@ import { haptic } from '@/lib/haptics';
 import { dayKey, liveStreak } from '@/lib/progress';
 import { playEvent } from '@/lib/sounds';
 import { useUserStore } from '@/store/user';
-import { dayFor, discoveries, questsFinished, questsFor, rankFor, type Celebration } from '@/studytools/game/lab';
-import { labBadgeArt } from '@/studytools/game/badge-art';
+import { BADGE_ART, labBadgeArt } from '@/studytools/game/badge-art';
+import { BADGES, CHEST_XP, dayFor, discoveries, getBadge, questsFinished, questsFor, rankFor, type Celebration } from '@/studytools/game/lab';
 import { labRankArt } from '@/studytools/game/rank-art';
 import { labStateOf, useLabStore } from '@/studytools/game/store';
 import { colors, game } from '@/theme';
@@ -75,9 +77,13 @@ export function LabToastHost() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const current = useLabStore((s) => s.celebrations[0]);
+  const following = useLabStore((s) => s.celebrations[1]);
   const dismiss = useLabStore((s) => s.dismissCelebration);
   const id = current?.id;
   const kind = current?.kind;
+  // A chest or a badge gets its full-screen moment (canvas "BoshPlus app animations", boards 5 and 6) instead of a toast;
+  // under Reduce Motion it stays a toast.
+  const big = useMayPlay() && (kind === 'chest' || kind === 'badge');
 
   useEffect(() => {
     if (!id || !kind) return;
@@ -89,11 +95,13 @@ export function LabToastHost() {
     else if (kind === 'chest-ready') playEvent('xp.reward');
     else if (kind === 'rank') playEvent('achievement.unlocked');
     else if (kind === 'level') playEvent('level.up');
+    if (big) return;
     const timer = setTimeout(dismiss, kind === 'discovery' ? 2200 : 3200);
     return () => clearTimeout(timer);
-  }, [id, kind, dismiss]);
+  }, [id, kind, dismiss, big]);
 
   if (!current) return null;
+  if (big) return <LabBigMoment key={current.id} current={current} following={following} dismiss={dismiss} />;
   const tone = TOAST_TONE[current.kind];
   const picture = celebrationPicture(current);
   return (
@@ -128,6 +136,32 @@ export function LabToastHost() {
       </DropIn>
     </View>
   );
+}
+
+/** A Lab badge as the moments draw it. */
+function momentBadge(id: string | undefined): MomentBadge | null {
+  const def = id ? getBadge(id) : undefined;
+  return def ? { title: def.title, art: labBadgeArt(def.id) } : null;
+}
+
+/** The chest or badge moment for the cheer at the front of the queue. A badge right behind a chest rides in the chest. */
+function LabBigMoment({ current, following, dismiss }: { current: Celebration; following: Celebration | undefined; dismiss: () => void }) {
+  const badges = useLabStore((s) => s.badges);
+  const badgeId = (c: Celebration | undefined) => (c?.kind === 'badge' && c.about?.startsWith('badge:') ? c.about.slice(6) : undefined);
+  const riding = current.kind === 'chest' ? badgeId(following) : undefined;
+  const newId = current.kind === 'badge' ? badgeId(current) : riding;
+  // The badge earned just before this one, and the next one still to earn (in the order the Lab lists them).
+  const earlier = Object.entries(badges)
+    .filter(([b]) => b !== newId)
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  const nextDef = BADGES.find((b) => badges[b.id] === undefined && b.id !== newId);
+  const done = () => {
+    dismiss();
+    if (riding) dismiss();
+  };
+  if (current.kind === 'chest') return <ChestMoment xp={CHEST_XP} badge={momentBadge(riding)} previous={momentBadge(earlier)} onDone={done} />;
+  const badge = momentBadge(newId) ?? { title: current.title, art: undefined };
+  return <BadgeMoment badge={badge} previous={momentBadge(earlier)} next={nextDef ? { title: nextDef.title, art: BADGE_ART[nextDef.id]?.off } : null} onDone={done} />;
 }
 
 /* ------------------------------------------------------------------ pieces */

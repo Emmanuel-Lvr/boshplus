@@ -15,6 +15,7 @@ import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { xpAtLevel, xpToNext } from '@/lib/progress';
 import { playSound } from '@/lib/sounds';
+import { QuizRewardMoment } from '@/components/moments/QuizReward';
 import { rankArt } from '@/ranks';
 import { useAcademicProfile } from '@/store/academic';
 import { useProgress, useUserStore, type Reward } from '@/store/user';
@@ -163,6 +164,9 @@ export default function FeedbackScreen() {
   }, [profile, to, lessonIds]);
 
   const leveledUp = !!reward && reward.toLevel > reward.fromLevel;
+  // The XP jar (canvas "BoshPlus app animations", board 3) plays over the reward once, when XP was earned. A streak milestone
+  // has its own celebration instead.
+  const [jar, setJar] = useState(() => !!reward && reward.xp > 0 && !reward.milestone);
 
   // A reward arrives with a success tick and a chime (a fanfare for a new level), once.
   const streakKept = !!reward && reward.streakExtended;
@@ -208,6 +212,7 @@ export default function FeedbackScreen() {
   };
 
   return (
+    <>
     <Screen tabBar={false} bottomPad={24}>
       <View style={{ paddingHorizontal: 16, paddingTop: 28, gap: 16 }}>
         {leveledUp || reward.xp > 0 ? PIECES.map((c, i) => <Confetti key={i} color={c.c} width={8} height={12} style={c.style} delay={i * 90} driftDelay={i * 200} />) : null}
@@ -226,5 +231,7 @@ export default function FeedbackScreen() {
         <Btn tone="ghost" label={t('fb.continue')} onPress={done} />
       </View>
     </Screen>
+    {jar ? <QuizRewardMoment reward={reward} onDone={() => setJar(false)} /> : null}
+    </>
   );
 }

@@ -3,13 +3,14 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { streakPoses } from '@/assets';
+import { images } from '@/assets';
 import { IntroHeader, IntroShell, IntroTitle } from '@/components/onboarding/IntroShell';
 import { Bar, Bob, Col, K, KCard, KPill, Ms, Note, Pop, Pulse, Row, T, kp, tint } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
-import { game } from '@/theme';
+import { FUN_FONT, game } from '@/theme';
 
 /** The sample week: the first four days done, today (Friday) waiting for a tap, the weekend still to come. */
 const TODAY = 4;
@@ -20,7 +21,6 @@ export default function IntroStreakScreen() {
   const t = useT();
   const [done, setDone] = useState(false);
   const letters = t('intro.streakWeek').split('');
-  const flame = streakPoses[2];
 
   const markToday = () => {
     haptic.success();
@@ -35,12 +35,12 @@ export default function IntroStreakScreen() {
       <KCard bg={p.orangeBg} borderColor={K.orange} lipColor={K.orange} style={{ gap: 14 }}>
         <Row gap={12}>
           <Bob>
-            <Image source={flame.source} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityLabel={t('intro.streakArt')} />
+            <Image source={images.streak} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityLabel={t('intro.streakArt')} />
           </Bob>
           <Col gap={2} f1>
             <Row gap={4} accessible accessibilityLabel={`${count} ${t('intro.streakDays')}`}>
-              <Ms name="local_fire_department" fill size={40} color={K.orange} />
-              <T size={64} lh={64} w="900" color={p.orangeInk}>
+              <GameIcon name="local_fire_department" size={40} />
+              <T size={72} lh={76} color={p.orangeInk} style={{ fontFamily: FUN_FONT, textShadowColor: '#ffffff', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 }}>
                 {count}
               </T>
             </Row>
@@ -75,7 +75,7 @@ export default function IntroStreakScreen() {
                     <View>
                       <Pulse size={36} color="rgba(255,143,31,0.4)" spread={6} />
                       <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderStyle: 'dashed', borderColor: K.orange, backgroundColor: p.card }}>
-                        <Ms name="local_fire_department" fill size={18} color={p.orangeInk} />
+                        <GameIcon name="local_fire_department" size={18} />
                       </View>
                     </View>
                   </Pressable>
@@ -106,7 +106,9 @@ export default function IntroStreakScreen() {
           const look = tint(d <= count + 1 && d === 5 ? 'gold' : 'grey');
           return (
             <View key={d} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 16, backgroundColor: look.bg }}>
-              <Ms name="celebration" fill color={look.fg} />
+              <View style={{ opacity: d <= count + 1 && d === 5 ? 1 : 0.55 }}>
+                <GameIcon name="trophy" size={24} />
+              </View>
               <T k="lbl" color={look.fg}>
                 {t('intro.streakDayN', { n: d })}
               </T>
@@ -115,7 +117,7 @@ export default function IntroStreakScreen() {
         })}
       </Row>
 
-      <Note icon="ac_unit" iconColor="#0EA5E9">
+      <Note picture icon="ac_unit" iconColor="#0EA5E9">
         {t('intro.streakFreeze')}
       </Note>
     </View>

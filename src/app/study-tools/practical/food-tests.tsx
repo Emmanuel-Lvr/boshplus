@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Btn, Col, K, Row, T, kp } from '@/components/kit';
 import { APPARATUS_BG, TestTube } from '@/components/lab/Apparatus';
 import { ApparatusStrip, Choice, Label, OllieCard, Tip } from '@/components/lab/parts';
+import { showMoment } from '@/components/moments/host';
 import { LAB_PICTURES } from '@/components/lab/pictures';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { gamePicture } from '@/components/ui/GameIcon';
@@ -50,6 +51,9 @@ export default function FoodTests() {
   };
 
   const addReagent = () => {
+    // The drops fall and the colour swirls down the tube (canvas "BoshPlus more app moments", board 8). It shows the change,
+    // never what it means: recording and concluding are the student's marks.
+    showMoment({ kind: 'lab', props: { title: `${test.nutrient} test`, reagent: test.reagent, from: test.start, to: sample[open] ? test.positiveColour : test.negativeColour } });
     setAdded((a) => ({ ...a, [open]: true }));
     setChoices((c) => ({ ...c, [open]: foodChoices(open) }));
     playEvent('answer.pick');

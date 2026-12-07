@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
 import { images } from '@/assets';
+import { showMoment } from '@/components/moments/host';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
 import { GradeButton } from '@/components/game/GradeButton';
 import { QuizPreparing } from '@/components/game/QuizPreparing';
@@ -84,6 +85,9 @@ const planFor = (cards: Card[], hasCourse: boolean, today: string, limit = 0): P
 /** Gets today's deck ready (writing questions for finished lessons that have none yet) and then hands it to the session. */
 /** The picture for each kind of card (a definition, a formula, a key idea, a worked example, a question). */
 const KIND_ART: Record<Card['kind'], ArtName> = { definition: 'explore-dictionary', formula: 'formulas', idea: 'ui-hint', example: 'icon-explain', question: 'explore-quiz' };
+
+/** A card whose next review is this many days away or more counts as mastered. */
+const MASTERED_DAYS = 60;
 
 export default function ReviseScreen() {
   // Time spent here counts towards the student's study time.
@@ -178,7 +182,13 @@ function ReviseSession({ plan }: { plan: Plan }) {
 
   const onGrade = (grade: Grade) => {
     if (!card) return;
-    useRevisionStore.getState().grade(card.id, grade, today);
+    const before = useRevisionStore.getState().cards[card.id]?.interval ?? 0;
+    const after = useRevisionStore.getState().grade(card.id, grade, today);
+    // Its next review is now two months or more away: mastered (canvas "BoshPlus more app moments", board 11).
+    if (!calm && before < MASTERED_DAYS && after.interval >= MASTERED_DAYS) {
+      const mastered = Object.values(useRevisionStore.getState().cards).filter((c) => c.interval >= MASTERED_DAYS).length;
+      showMoment({ kind: 'card', props: { tag: `${KIND_LABEL[card.kind]} · ${card.lessonTitle}`, front: card.front.replace(/\*\*/g, ''), back: card.back.replace(/\*\*/g, '').split('\n')[0] ?? '', grade: t(GRADE_LOOK[grade].label), before: mastered - 1, after: mastered } });
+    }
     const ok = grade !== 'again';
     if (ok) {
       haptic.success();

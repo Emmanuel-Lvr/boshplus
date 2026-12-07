@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
@@ -13,6 +13,8 @@ import { Pulse, usePop } from '@/components/ui/motion';
 import { avatarFor, initialsOf } from '@/community/format';
 import { topicLook } from '@/community/topics';
 import { ArtIcon } from '@/components/ui/ArtIcon';
+import { Roll } from '@/components/home/Moments';
+import { freshAt, HeartsUp } from './CommunityMoments';
 import { useT } from '@/i18n';
 import { playEvent } from '@/lib/sounds';
 
@@ -45,28 +47,52 @@ export function StatusBadge({ solved }: { solved: boolean }) {
   return solved ? <KPill tone="mint" icon="check_circle" label={t('forum.solved')} upper /> : <KPill label={t('forum.open')} upper />;
 }
 
-/** The like button: a heart and a count, 44 px high. The heart swells each time it is tapped. */
-export function LikeButton({ liked, count, onPress, label }: { liked: boolean; count: number; onPress: () => void; label: string }) {
+/**
+ * The like button: the heart picture and a count. A like (not an unlike) makes the heart swell, sends little hearts floating
+ * up and rolls the count on like a counter (board B). `pill`: the question's own button, which says "You like this".
+ */
+export function LikeButton({ liked, count, onPress, label, pill }: { liked: boolean; count: number; onPress: () => void; label: string; pill?: boolean }) {
   const t = useT();
   const p = kp();
+  const calm = useReducedMotion();
   const pop = usePop(liked);
+  const [burst, setBurst] = useState<number | null>(null);
+  const ink = liked ? '#b3203c' : p.sub;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: liked }}
       accessibilityLabel={`${label}: ${t(count === 1 ? 'forum.likes.one' : 'forum.likes.other', { n: count })}`}
-      onPress={onPress}
+      onPress={() => {
+        if (!liked && !calm) setBurst(freshAt(0));
+        onPress();
+      }}
       hitSlop={4}
-      style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}
+      style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
     >
-      <Animated.View style={pop}>
-        <Row gap={4}>
-          <Ms name="favorite" size={20} color={liked ? '#FF4D6D' : p.sub} fill={liked} />
-          <T k="sm" w="700" color={liked ? '#FF4D6D' : p.sub}>
-            {count}
-          </T>
-        </Row>
-      </Animated.View>
+      {burst !== null && liked ? <HeartsUp at={burst + 60} /> : null}
+      <View
+        style={
+          pill
+            ? { height: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 8, paddingRight: 12, borderRadius: 999, borderWidth: 2, borderColor: liked ? '#ff8fa3' : p.line, backgroundColor: liked ? '#fff0f3' : p.card }
+            : { flexDirection: 'row', alignItems: 'center', gap: 4 }
+        }
+      >
+        <Animated.View style={[pop, { opacity: liked ? 1 : 0.5 }]}>
+          <ArtIcon name="alert-like" size={22} />
+        </Animated.View>
+        <Roll
+          from={String(Math.max(0, count - 1))}
+          to={String(count)}
+          at={burst !== null && liked ? burst + 80 : null}
+          height={20}
+          render={(v) => (
+            <T w={pill ? '900' : '800'} size={13} lh={20} color={pill ? ink : liked ? '#b3203c' : p.sub}>
+              {pill && liked ? t('sq.youLike', { n: v }) : v}
+            </T>
+          )}
+        />
+      </View>
     </Pressable>
   );
 }

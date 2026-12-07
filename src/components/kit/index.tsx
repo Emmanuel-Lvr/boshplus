@@ -190,11 +190,11 @@ export function Hero({ children, style }: { children?: ReactNode; style?: StyleP
 }
 
 /** A quiet note: an icon and a line or two on the halo colour. */
-export function Note({ icon, iconColor, children, style }: { icon?: string; iconColor?: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Note({ icon, iconColor, picture, children, style }: { icon?: string; iconColor?: string; /** Draw the icon as the app's own picture when it has one (`gamePicture`). */ picture?: boolean; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const p = kp();
   return (
     <View style={[{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: p.halo }, style]}>
-      {icon ? <Icon name={icon} size={18} color={iconColor ?? p.mute} /> : null}
+      {icon ? picture && gamePicture(icon) ? <GameIcon name={icon} size={18} /> : <Icon name={icon} size={18} color={iconColor ?? p.mute} /> : null}
       {isPlainText(children) ? (
         <T k="sm" color={p.sub} style={{ flex: 1 }}>
           {children}

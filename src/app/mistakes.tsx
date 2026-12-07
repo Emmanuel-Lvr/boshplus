@@ -1,12 +1,14 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { images } from '@/assets';
 import { MistakeCard } from '@/components/game/MistakeCard';
 import { Btn, Chip, Col, Foot, Hdr, IconBtn, K, KCard, KPill, Ms, Note, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
+import { showMoment } from '@/components/moments/host';
+import { useMayPlay } from '@/components/moments/kit';
 import { PopIn } from '@/components/ui/motion';
 import { prioritise, resolveMistakes, REVIEW_BATCH } from '@/data/mistakes';
 import { weakSpotsPrompt } from '@/data/tutor-handoff';
@@ -41,6 +43,20 @@ export default function MistakesScreen() {
   const activeFilter = filter && bySubject.some(([id]) => id === filter) ? filter : null;
   const visible = activeFilter ? all.filter((e) => e.subject.id === activeFilter) : all;
   const batch = Math.min(REVIEW_BATCH, visible.length);
+
+  // Back from a review that fixed something: the "mistake fixed" moment (canvas "BoshPlus more app moments", board 2) plays
+  // once over this screen.
+  const mayPlay = useMayPlay();
+  useEffect(() => {
+    const review = useMistakesStore.getState().lastReview;
+    if (!review?.example || review.played || review.fixed === 0) return;
+    useMistakesStore.getState().setLastReview({ ...review, played: true });
+    if (!mayPlay) return;
+    const rest = all.slice(0, 2).map((e) => ({ subject: e.subject.name, question: e.question.prompt, was: e.question.options[e.mistake.lastPicked] ?? '' }));
+    showMoment({ kind: 'mistake', props: { fixed: { subject: review.example.subject, question: review.example.question, was: review.example.was }, now: review.example.now, rest, before: all.length + review.fixed, after: all.length } });
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const startReview = () => {
     setLastReview(null);

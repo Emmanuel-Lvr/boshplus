@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { images } from '@/assets';
-import { Bob, K, KPill, LinkBtn, Ms, Row, Seg, T, kp, type Tone } from '@/components/kit';
+import { Bob, K, KPill, LinkBtn, Row, Seg, T, kp, type Tone } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { IntroShell, IntroTitle } from '@/components/onboarding/IntroShell';
 import { Float } from '@/components/ui/motion';
 import { resumeRoutes } from '@/data/onboarding';
@@ -82,7 +83,7 @@ export default function WelcomeScreen() {
       {FLOATS.map((f) => (
         <Float key={f.key} style={{ position: 'absolute', ...f.pos }} delay={f.delay} duration={3000} amplitude={5} tilt={f.key === 'ollie' ? -3 : 3}>
           <View style={{ height: 38, paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: f.bg, boxShadow: `0 3px 0 0 ${f.edge}` }}>
-            <Ms name={f.icon} fill size={18} color={f.fg} />
+            <GameIcon name={f.icon} size={18} />
             <T k="lbl" size={14} lh={18} color={f.fg} maxFontSizeMultiplier={1}>
               {f.key === 'right' ? t('intro.welcomeRight') : f.label}
             </T>

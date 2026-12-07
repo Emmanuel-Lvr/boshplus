@@ -7,7 +7,8 @@ import { Pressable, View } from 'react-native';
 import { pathInfo, sanitizeSubjects, subjectTheme, type Subject } from '@/academic';
 import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
-import { Col, Ico, K, KPill, Ms, Pop, Row, T, kp } from '@/components/kit';
+import { Col, Ico, K, KPill, Pop, Row, T, kp } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import { describeSubjectContent } from '@/content/availability';
 import { AVATAR_ROUTE, SETUP_STEP_XP, subjectsForDraft } from '@/data/onboarding';
@@ -55,7 +56,7 @@ function SubjectTile({ subject, selected, onToggle }: { subject: Subject; select
           ) : null}
           {selected ? (
             <Pop style={{ position: 'absolute', top: 6, right: 6 }}>
-              <Ms name="check_circle" fill size={20} color={p.primary} />
+              <GameIcon name="check_circle" size={20} />
             </Pop>
           ) : null}
         </View>
