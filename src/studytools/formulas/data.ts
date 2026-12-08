@@ -544,7 +544,7 @@ export const FORMULAS: readonly Formula[] = [
   },
   {
     id: 'newton-second',
-    name: "Newton's second law",
+    name: "Newton’s second law",
     subject: 'physics',
     topic: 'Forces',
     equation: 'F = ma',
@@ -586,7 +586,7 @@ export const FORMULAS: readonly Formula[] = [
   },
   {
     id: 'hookes-law',
-    name: "Hooke's law",
+    name: "Hooke’s law",
     subject: 'physics',
     topic: 'Forces',
     equation: 'F = kx',
@@ -796,7 +796,7 @@ export const FORMULAS: readonly Formula[] = [
   },
   {
     id: 'gravitation',
-    name: "Newton's law of gravitation",
+    name: "Newton’s law of gravitation",
     subject: 'physics',
     topic: 'Forces',
     equation: 'F = {G m₁ m₂}/{r²}',
@@ -852,7 +852,7 @@ export const FORMULAS: readonly Formula[] = [
   },
   {
     id: 'phys-ohm',
-    name: "Ohm's law",
+    name: "Ohm’s law",
     subject: 'physics',
     topic: 'Electricity & magnetism',
     equation: 'V = IR',
@@ -1036,7 +1036,7 @@ export const FORMULAS: readonly Formula[] = [
   },
   {
     id: 'boyle-charles',
-    name: "Boyle's and Charles's laws",
+    name: "Boyle’s and Charles’s laws",
     subject: 'chemistry',
     topic: 'Gases',
     equation: 'P₁V₁ = P₂V₂     {V₁}/{T₁} = {V₂}/{T₂}     {P₁V₁}/{T₁} = {P₂V₂}/{T₂}',
@@ -1121,7 +1121,7 @@ export const FORMULAS: readonly Formula[] = [
   /* ------------------------------------------------------------------ Electrical engineering */
   {
     id: 'ohms-law',
-    name: "Ohm's law",
+    name: "Ohm’s law",
     subject: 'electrical',
     topic: 'DC circuits',
     equation: 'V = IR',
@@ -1204,7 +1204,7 @@ export const FORMULAS: readonly Formula[] = [
   },
   {
     id: 'kirchhoff',
-    name: "Kirchhoff's laws",
+    name: "Kirchhoff’s laws",
     subject: 'electrical',
     topic: 'DC circuits',
     equation: 'ΣI_{in} = ΣI_{out}     ΣV = 0 (around a closed loop)',
@@ -1375,7 +1375,7 @@ export const FORMULAS: readonly Formula[] = [
       { symbol: 'ε', meaning: 'strain (no unit)' },
       { symbol: 'ΔL', meaning: 'extension', unit: 'm' },
       { symbol: 'L', meaning: 'original length', unit: 'm' },
-      { symbol: 'E', meaning: "Young's modulus", unit: 'Pa' },
+      { symbol: 'E', meaning: "Young’s modulus", unit: 'Pa' },
     ],
     explanation: 'Stress is force per unit area; strain is the fractional change in length; the ratio of the two is a constant of the material.',
     conditions: 'Within the elastic limit (proportional region).',

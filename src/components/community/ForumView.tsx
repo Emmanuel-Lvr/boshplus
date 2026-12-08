@@ -2,80 +2,131 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 
+import { images } from '@/assets';
 import { isLoginExpired } from '@/auth/reauth';
-import { haptic } from '@/lib/haptics';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { pathInfo } from '@/academic';
+import { Btn, K, Ms, Rise, T, kp } from '@/components/kit';
+import { FlightLayer, MomentStage } from '@/components/home/Moments';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { PopIn, PressScale, Reveal } from '@/components/ui/motion';
-import { Surface } from '@/components/ui/Surface';
-import { Text } from '@/components/ui/Text';
+import { MascotImage } from '@/components/ollie/MascotImage';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useActivity } from '@/community/activity';
 import { communityApi, messageOf, type ForumPost } from '@/community/api';
 import { timeAgo } from '@/community/format';
 import { feedFilters } from '@/community/topics';
 import { useDebounced, useFeed } from '@/community/useFeed';
 import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { useAcademicPath, useAcademicStore } from '@/store/academic';
-import { useProgress } from '@/store/user';
-import { colors, FONT_SCALE_CAP, shadowMd, shadowSm } from '@/theme';
-import { CommunityBar, type CommunityTab } from './CommunitySwitch';
-import { Avatar, ForumProblem, LevelBadge, LikeButton, PostSkeleton, StatusBadge, TopicTag, useReauth } from './parts';
+import { fontFamilyForWeight } from '@/theme';
 
-const SHADOW_XL = '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)';
+import { BellMoment } from './CommunityMoments';
+import { type CommunityTab } from './CommunitySwitch';
+import { LikeButton, PostSkeleton, useReauth } from './parts';
+import { Face, LevelTag, SquareHeader, SquareTabs, TopicChip, TopicPill } from './Square';
+import { EmptyTopicPanel, OfflinePanel, SignedOutPanel } from './SquareStates';
 
-function PostCard({ post, onOpen, onLike }: { post: ForumPost; onOpen: () => void; onLike: () => void }) {
+/** One question in the Study Square (board 1): who asked it and when, its topic, the title, likes, answers and its state. */
+function PostCard({ post, fresh, onOpen, onLike }: { post: ForumPost; fresh: number; onOpen: () => void; onLike: () => void }) {
   const t = useT();
+  const p = kp();
   return (
-    <PressScale accessibilityRole="button" accessibilityLabel={`${post.title}, by ${post.authorName}`} onPress={onOpen} scaleTo={0.98}>
-      <Surface className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md">
-        <View className="flex-row items-start justify-between gap-2">
-          <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-            <Avatar name={post.authorName} />
-            <View className="min-w-0 flex-1 gap-0.5">
-              <View className="flex-row flex-wrap items-center gap-1.5">
-                <Text variant="label-md">{post.authorName}</Text>
-                <LevelBadge level={post.authorLevel} />
-                <Text variant="label-sm" weight="500" className="text-on-surface-variant" style={{ fontSize: 11, letterSpacing: 0 }}>
-                  • {timeAgo(post.createdAt)}
-                </Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${post.title}, ${post.authorName}`} onPress={onOpen}>
+      {({ pressed }) => (
+        <View style={{ gap: 8, padding: 14, borderRadius: 20, backgroundColor: p.card, boxShadow: pressed ? 'none' : `0 4px 0 0 ${p.line}`, transform: [{ translateY: pressed ? 4 : 0 }] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Face name={post.authorName} avatar={post.authorAvatar} size={36} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <T w="900" size={14} lh={19} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {post.authorName}
+                </T>
+                <LevelTag level={post.authorLevel} />
               </View>
-              <TopicTag topic={post.topic} />
+              <T size={12} lh={16} color={p.sub}>
+                {timeAgo(post.createdAt)}
+              </T>
+            </View>
+            <View style={{ maxWidth: '45%' }}>
+              <TopicPill topic={post.topic} />
             </View>
           </View>
-          <StatusBadge solved={post.solved} />
-        </View>
-
-        <View className="gap-1">
-          <Text variant="headline-sm" style={{ lineHeight: 23 }}>
+          <T w="900" size={16} lh={21}>
             {post.title}
-          </Text>
-          {post.body ? (
-            <Text variant="body-md" numberOfLines={3} className="text-on-surface-variant">
-              {post.body}
-            </Text>
-          ) : null}
-        </View>
-
-        <View className="flex-row items-center justify-between pt-1">
-          <LikeButton liked={post.liked} count={post.likes} onPress={onLike} label={t('forum.likeQuestion')} />
-          <View className="flex-row items-center gap-1.5 px-3">
-            <Icon name="chat_bubble_outline" size={18} color={colors['on-surface-variant']} />
-            <Text variant="label-md" className="text-on-surface-variant">
-              {t(post.replies === 1 ? 'forum.replies.one' : 'forum.replies.other', { n: post.replies })}
-            </Text>
+          </T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <LikeButton liked={post.liked} count={post.likes} onPress={onLike} label={t('forum.likeQuestion')} />
+            {post.replies > 0 ? (
+              <View accessible accessibilityLabel={t(post.replies === 1 ? 'forum.replies.one' : 'forum.replies.other', { n: post.replies })} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <ArtIcon name="alert-reply" size={22} />
+                <T w="800" size={13} lh={18} color={p.sub}>
+                  {post.replies === 1 ? t('sq.answer') : t('sq.answers', { n: post.replies })}
+                </T>
+              </View>
+            ) : null}
+            <View style={{ flex: 1 }} />
+            {post.solved ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3, paddingLeft: 4, paddingRight: 8, borderRadius: 999, backgroundColor: p.mintBg }}>
+                <ArtIcon name="ui-done" size={18} />
+                <T w="900" size={11} lh={15} color={p.mintInk} style={{ letterSpacing: 0.4, textTransform: 'uppercase' }}>
+                  {t('sq.answered')}
+                </T>
+              </View>
+            ) : fresh > 0 ? (
+              <View style={{ paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: K.rose }}>
+                <T w="900" size={11} lh={15} color="#ffffff" style={{ letterSpacing: 0.4, textTransform: 'uppercase' }}>
+                  {t('sq.newOnPost', { n: fresh })}
+                </T>
+              </View>
+            ) : post.replies === 0 ? (
+              <View style={{ flexShrink: 1, paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999, backgroundColor: p.goldBg }}>
+                <T w="900" size={11} lh={15} color={p.goldInk} numberOfLines={1} style={{ letterSpacing: 0.4, textTransform: 'uppercase' }}>
+                  {t('sq.noAnswer')}
+                </T>
+              </View>
+            ) : null}
           </View>
         </View>
-      </Surface>
-    </PressScale>
+      )}
+    </Pressable>
+  );
+}
+
+/** The navy card at the top: the course's Study Square, one line, the Ask button and Ollie with his friends. */
+function AskHero({ short, onAsk }: { short: string; onAsk: () => void }) {
+  const t = useT();
+  const p = kp();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 14, paddingLeft: 16, paddingRight: 12, borderRadius: 22, backgroundColor: p.hero, boxShadow: `0 5px 0 0 ${p.heroEdge}`, overflow: 'hidden' }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+        <T w="800" size={11} lh={14} color={K.gold} style={{ letterSpacing: 0.8, textTransform: 'uppercase' }}>
+          {t('sq.heroTag', { short })}
+        </T>
+        <T w="900" size={19} lh={24} color="#ffffff">
+          {t('sq.heroTitle')}
+        </T>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('sq.askBtn')} onPressIn={() => haptic.tap()} onPress={onAsk} style={{ alignSelf: 'flex-start' }}>
+          {({ pressed }) => (
+            <View style={{ height: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 12, backgroundColor: K.gold, boxShadow: pressed ? 'none' : `0 4px 0 0 ${K.goldEdge}`, transform: [{ translateY: pressed ? 4 : 0 }] }}>
+              <Ms name="edit_square" size={20} color={K.ink} />
+              <T w="900" size={14} lh={18} color={K.ink}>
+                {t('sq.askBtn')}
+              </T>
+            </View>
+          )}
+        </Pressable>
+      </View>
+      <MascotImage source={images.friends} contentFit="contain" style={{ width: 118, height: 104 }} accessibilityLabel="Professor Ollie with two study friends" />
+    </View>
   );
 }
 
 export function ForumView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }) {
   const router = useRouter();
   const t = useT();
-  const { streak, level } = useProgress();
+  const p = kp();
   const path = useAcademicPath();
+  const short = pathInfo(path).short;
   const mine = useAcademicStore((s) => s.profile?.subjects);
   const [topic, setTopic] = useState('all');
   const [query, setQuery] = useState('');
@@ -83,8 +134,12 @@ export function ForumView({ onSwitch }: { onSwitch: (v: CommunityTab) => void })
   const filters = useMemo(() => feedFilters(path, mine), [path, mine]);
   const feed = useFeed(path, topic, searchText);
   const news = useActivity();
-  const filtered = topic !== 'all' || searchText !== '';
   const reauth = useReauth();
+  const freshOf = (id: string) => news.items.find((n) => n.id === id)?.unread ?? 0;
+  const ask = (preset?: string) => router.push(preset && preset !== 'all' ? { pathname: '/ask', params: { topic: preset } } : '/ask');
+  const signedOut = feed.status === 'error' && !!feed.error && isLoginExpired(feed.error);
+  // Board 10: a subject with no questions yet shows just the topics and the empty card.
+  const emptyTopic = feed.status === 'ready' && feed.posts.length === 0 && !searchText && topic !== 'all';
 
   async function like(post: ForumPost) {
     haptic.select();
@@ -100,154 +155,113 @@ export function ForumView({ onSwitch }: { onSwitch: (v: CommunityTab) => void })
   }
 
   return (
-    <Screen
-      header={<AppHeader streak={streak} level={level} />}
-      bottomPad={96}
-      belowHeader={
-        <CommunityBar active="forum" onChange={onSwitch}>
-
-          <View className="justify-center">
-            <View pointerEvents="none" className="absolute left-3.5 z-10">
-              <Icon name="search" size={20} color={colors['on-surface-variant']} />
-            </View>
-            <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('forum.searchPlaceholder')}
-              placeholderTextColor={colors['on-surface-variant']}
-              returnKeyType="search"
-              autoCorrect={false}
-              maxLength={80}
-              className="h-11 rounded-full bg-surface-container-low pl-10 pr-10 text-on-surface"
-              style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 13 }}
+    <MomentStage>
+      <View style={{ flex: 1 }}>
+        <Screen tabBar={false} bottomPad={40}>
+          <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 12 }}>
+            <SquareHeader
+              title={t('fo.title')}
+              onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
+              right={
+                signedOut ? undefined : (
+                  <BellMoment unread={news.total} loaded={news.loaded} label={news.total > 0 ? t('sq.yourQuestionsA11y', { n: news.total }) : t('sq.yourQuestions')} onPress={() => router.push('/my-questions' as never)} />
+                )
+              }
             />
-            {query ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('forum.clearSearch')} onPress={() => setQuery('')} className="absolute right-2.5 h-7 w-7 items-center justify-center rounded-full">
-                <Icon name="close" size={18} color={colors['on-surface-variant']} />
-              </Pressable>
-            ) : null}
-          </View>
+            {signedOut ? null : <SquareTabs active="forum" onChange={onSwitch} />}
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 2, gap: 8 }}>
-            {filters.map((f) => {
-              const on = topic === f.id;
-              return (
-                <Pressable
-                  key={f.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    haptic.select();
-                    setTopic(f.id);
-                  }}
-                  className="h-9 flex-row items-center gap-1.5 rounded-full"
-                  style={{
-                    paddingHorizontal: f.id === 'all' ? 16 : 14,
-                    backgroundColor: on ? colors['primary-container'] : colors['surface-container-low'],
-                    boxShadow: on ? shadowSm : undefined,
-                  }}
-                >
-                  {f.id === 'all' ? <Icon name="stars" size={16} color={on ? colors['on-primary-container'] : colors['on-surface']} /> : null}
-                  <Text variant="label-md" style={{ color: on ? colors['on-primary-container'] : colors['on-surface'] }}>
-                    {f.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </CommunityBar>
-      }
-      overlay={
-        // Asking needs the forum: while it cannot load, the error card's own actions are the way forward.
-        feed.status === 'error' ? undefined : (
-        <PopIn delay={350} pointerEvents="box-none" style={{ alignItems: 'flex-end', paddingHorizontal: 16, paddingBottom: 16 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('forum.askA11y')}
-            onPress={() => router.push('/ask')}
-            className="h-14 flex-row items-center gap-2.5 rounded-full bg-primary-container px-5"
-            style={{ boxShadow: SHADOW_XL }}
-          >
-            <Icon name="edit_square" size={26} color={colors['on-primary']} />
-            <Text variant="label-lg" className="tracking-wide text-on-primary">
-              {t('forum.ask')}
-            </Text>
-          </Pressable>
-        </PopIn>
-        )
-      }
-    >
-      <View className="gap-space-md px-gutter pb-space-xl pt-space-sm">
-        {news.total > 0 ? (
-          <Reveal className="gap-1 rounded-xl bg-primary-fixed p-space-sm" style={{ boxShadow: shadowSm }}>
-            <View className="flex-row items-center gap-1.5">
-              <Icon name="notifications_active" size={18} color={colors.primary} />
-              <Text variant="label-lg" className="text-primary">
-                {news.total === 1 ? t('forum.newOne') : t('forum.newMany', { n: news.total })}
-              </Text>
-            </View>
-            {news.items.slice(0, 3).map((n) => (
-              <Pressable key={n.id} accessibilityRole="button" accessibilityLabel={`${n.title}: ${t('forum.newBadge', { n: n.unread })}`} onPress={() => router.push({ pathname: '/discussion', params: { id: n.id } })} className="min-h-[36px] flex-row items-center gap-2">
-                <Text variant="body-sm" numberOfLines={1} className="flex-1 text-on-surface">
-                  {n.title}
-                </Text>
-                <View className="rounded-full bg-primary px-2 py-0.5">
-                  <Text variant="label-sm" className="text-on-primary">
-                    +{n.unread}
-                  </Text>
+            {signedOut ? <SignedOutPanel onSignIn={reauth} /> : null}
+
+            {feed.status === 'error' && feed.error && !signedOut ? <OfflinePanel offline={feed.error.status === 0} message={feed.error.message} onRetry={feed.reload} /> : null}
+
+            {feed.status !== 'error' ? (
+              <>
+                {emptyTopic ? null : (
+                  <Rise>
+                    <AskHero short={short} onAsk={() => ask(topic)} />
+                  </Rise>
+                )}
+
+                {news.total > 0 && !emptyTopic ? (
+                  <Pressable accessibilityRole="link" onPress={() => router.push('/my-questions' as never)}>
+                    {({ pressed }) => (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16, backgroundColor: p.mintBg, opacity: pressed ? 0.7 : 1 }}>
+                        <ArtIcon name="icon-my-questions" size={30} />
+                        <T w="800" size={14} lh={19} color={p.mintInk} style={{ flex: 1 }}>
+                          {news.total === 1 ? t('sq.newReply') : t('sq.newReplies', { n: news.total })}
+                        </T>
+                        <Ms name="chevron_right" size={22} color={p.mintInk} />
+                      </View>
+                    )}
+                  </Pressable>
+                ) : null}
+
+                {emptyTopic ? null : (
+                <View style={{ height: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line }}>
+                  <Ms name="search" size={22} color={p.mute} />
+                  <TextInput
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder={t('sq.search')}
+                    placeholderTextColor={p.mute}
+                    accessibilityLabel={t('sq.searchA11y')}
+                    returnKeyType="search"
+                    autoCorrect={false}
+                    maxLength={80}
+                    style={{ flex: 1, minWidth: 0, fontFamily: fontFamilyForWeight('600'), fontSize: 15, color: p.text, paddingVertical: 0 }}
+                  />
+                  {query ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('forum.clearSearch')} onPress={() => setQuery('')} hitSlop={10}>
+                      <Ms name="close" size={20} color={p.sub} />
+                    </Pressable>
+                  ) : null}
                 </View>
-              </Pressable>
-            ))}
-          </Reveal>
-        ) : null}
+                )}
 
-        {feed.status === 'loading' ? (
-          <>
-            <PostSkeleton />
-            <PostSkeleton />
-            <PostSkeleton />
-          </>
-        ) : null}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+                  {filters.map((f) => (
+                    <TopicChip key={f.id} topic={f.id === 'all' ? null : f.id} label={f.id === 'all' ? t('sq.all') : f.label} on={topic === f.id} onPress={() => setTopic(f.id)} />
+                  ))}
+                </ScrollView>
+              </>
+            ) : null}
 
-        {feed.status === 'error' && feed.error ? (
-          <ForumProblem offline={feed.error.status === 0} message={feed.error.message} onRetry={feed.reload} onSignIn={isLoginExpired(feed.error) ? reauth : undefined} />
-        ) : null}
+            {feed.status === 'loading' ? (
+              <>
+                <PostSkeleton />
+                <PostSkeleton />
+              </>
+            ) : null}
 
-        {feed.status === 'ready'
-          ? feed.posts.map((p, i) => (
-              <Reveal key={p.id} index={i}>
-                <PostCard post={p} onOpen={() => router.push({ pathname: '/discussion', params: { id: p.id } })} onLike={() => void like(p)} />
-              </Reveal>
-            ))
-          : null}
+            {feed.status === 'ready'
+              ? feed.posts.map((post, i) => (
+                  <Rise key={post.id} delay={Math.min(i, 5) * 50}>
+                    <PostCard post={post} fresh={freshOf(post.id)} onOpen={() => router.push({ pathname: '/discussion', params: { id: post.id } })} onLike={() => void like(post)} />
+                  </Rise>
+                ))
+              : null}
 
-        {feed.status === 'ready' && feed.posts.length === 0 ? (
-          <Reveal className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">
-            <View className="mb-1 h-12 w-12 items-center justify-center rounded-full bg-surface-container">
-              <Icon name="groups" size={28} color={colors.primary} />
-            </View>
-            <Text variant="headline-sm" className="text-center">
-              {filtered ? t('forum.emptyTitleFiltered') : t('forum.emptyTitle')}
-            </Text>
-            <Text variant="body-sm" className="max-w-xs text-center text-on-surface-variant">
-              {filtered ? t('forum.emptyBodyFiltered') : t('forum.emptyBody')}
-            </Text>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/ask')} className="mt-2 h-10 items-center justify-center rounded-full bg-primary px-5" style={{ boxShadow: shadowMd }}>
-              <Text variant="label-md" className="text-on-primary">
-                {t('forum.askCta')}
-              </Text>
-            </Pressable>
-          </Reveal>
-        ) : null}
+            {feed.status === 'ready' && feed.posts.length === 0 ? (
+              searchText ? (
+                <View style={{ alignItems: 'center', gap: 6, paddingVertical: 18 }}>
+                  <ArtIcon name="icon-study-square" size={56} />
+                  <T w="900" size={18} lh={24} center>
+                    {t('forum.emptyTitleFiltered')}
+                  </T>
+                  <T size={14} lh={20} color={p.sub} center>
+                    {t('forum.emptyBodyFiltered')}
+                  </T>
+                </View>
+              ) : (
+                <EmptyTopicPanel topic={topic === 'all' ? null : topic} onAsk={() => ask(topic)} onTutor={() => router.push('/tutor')} />
+              )
+            ) : null}
 
-        {feed.status === 'ready' && feed.hasMore ? (
-          <Pressable accessibilityRole="button" disabled={feed.loadingMore} onPress={() => void feed.loadMore()} className="h-11 items-center justify-center self-center rounded-full bg-surface-container px-6">
-            <Text variant="label-md" className="text-primary">
-              {feed.loadingMore ? t('forum.loading') : feed.moreFailed ? t('forum.moreFailed') : t('forum.showMore')}
-            </Text>
-          </Pressable>
-        ) : null}
+            {feed.status === 'ready' && feed.hasMore ? <Btn tone="soft" disabled={feed.loadingMore} label={feed.loadingMore ? t('forum.loading') : feed.moreFailed ? t('forum.moreFailed') : t('forum.showMore')} onPress={() => void feed.loadMore()} /> : null}
+          </View>
+          <FlightLayer />
+        </Screen>
       </View>
-    </Screen>
+    </MomentStage>
   );
 }

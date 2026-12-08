@@ -121,7 +121,7 @@ async function answerNeed(raw: string, target: Window | null, read: ReadRuntime 
       // A copy is sent (and handed over), so the one kept here stays whole.
       files[name] = bytes.slice(0);
     }
-    say('Starting...');
+    say('Starting…');
     target.postMessage({ boshPack: { engine, files } }, '*', Object.values(files));
   } catch {
     // The page goes on to the network by itself.

@@ -67,6 +67,19 @@ export function lessonMaterial(lesson: Lesson, max = 6000): string {
       case 'takeaway':
         lines.push(`Key idea: ${plain(block.text)}`);
         break;
+      case 'heading':
+        lines.push(`## ${plain(block.text)}`);
+        break;
+      case 'list':
+        lines.push(`${plain(block.title)}: ${block.items.map(plain).join('; ')}`);
+        break;
+      case 'table':
+        lines.push(`${plain(block.title)}: ${block.columns.join(' | ')}; ${block.rows.map((r) => r.join(' | ')).join('; ')}`);
+        break;
+      case 'diagram':
+      case 'figure':
+        lines.push(`(${block.type === 'diagram' ? 'Diagram' : 'Picture'}: ${plain(block.type === 'diagram' ? block.title : block.caption)})`);
+        break;
       // The lesson's own check questions are not material: they are questions.
     }
   }

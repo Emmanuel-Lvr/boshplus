@@ -45,7 +45,7 @@ describe('a Group', () => {
     const text = textOf(r.root);
     expect(text).toContain('Things');
     expect(text).not.toContain('Hidden');
-    const lines = r.root.findAll((n) => typeof n.type === 'string' && (n.props.style as { height?: number } | undefined)?.height === 1);
+    const lines = r.root.findAll((n) => typeof n.type === 'string' && (n.props.style as { borderTopWidth?: number } | undefined)?.borderTopWidth === 1.5);
     expect(lines).toHaveLength(2);
   });
   it('shows its note under the card', () => {
@@ -111,7 +111,7 @@ describe('Academic Profile', () => {
     useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'] });
     const r = render(<AcademicProfileScreen />);
     const text = textOf(r.root);
-    for (const part of ['Academic Profile', 'Current academic path', 'Not set', 'Study plan', 'Your subjects', 'Change academic path']) expect(text).toContain(part);
+    for (const part of ['Academic Profile', 'Current academic path', 'No date set yet', 'Study plan', 'Your Subjects', 'Change academic path']) expect(text).toContain(part);
     const plan = r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).includes('Study plan'))[0];
     act(() => {
       plan.props.onPress();

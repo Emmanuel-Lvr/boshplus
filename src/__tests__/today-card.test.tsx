@@ -12,7 +12,7 @@ import { useStudyLog } from '@/store/studyLog';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
-// Which cards are in the student's deck is decided by the deck builder (tested on its own): set it directly here. The schedule is real.
+// Which cards are in the student’s deck is decided by the deck builder (tested on its own): set it directly here. The schedule is real.
 const mockDeck: string[] = [];
 jest.mock('@/srs/deck', () => ({ revisionDeck: () => mockDeck.map((id) => ({ id })) }));
 
@@ -63,7 +63,7 @@ describe('the Today card', () => {
     expect(mockPush).toHaveBeenCalledWith('/study-time');
   });
 
-  it('has no big button of its own: what to do next is the Up next card\'s job', () => {
+  it('has no big button of its own: what to do next is the Up next card’s job', () => {
     const r = render();
     expect(r.root.findAll((n) => n.props.accessibilityRole === 'button')).toHaveLength(0);
     expect(textOf(r.root)).not.toContain('Keep studying');
@@ -85,7 +85,7 @@ describe('the Today card', () => {
 
   it('celebrates a met target', () => {
     useStudyLog.getState().setMinutes(dayKey(), 40);
-    expect(textOf(render().root)).toContain("Today's goal met");
+    expect(textOf(render().root)).toContain("Today’s goal met");
   });
 
   it('leaves the exam countdown to the greeting above it', () => {
@@ -95,7 +95,7 @@ describe('the Today card', () => {
     expect(textOf(render().root)).not.toContain('Exam in 30 days');
   });
 
-  it('lists the day\'s quests with how many are done; an open quest starts, a finished one does not', () => {
+  it('lists the day’s quests with how many are done; an open quest starts, a finished one does not', () => {
     const onTask = jest.fn();
     const tasks = missionTasks({ xp: 50, questions: 4, lessons: 1 }, true, true, { streak: 3, goal: 10 });
     let r!: ReactTestRenderer;
@@ -104,8 +104,10 @@ describe('the Today card', () => {
     });
     mounted.push(r);
     const text = textOf(r.root);
-    expect(text).toContain('2 of 3 quests');
+    expect(text).toContain('1 of 2 quests');
     expect(text).toContain('+50 XP');
+    // The streak quest is not repeated here: the streak has its own place at the top of Home.
+    expect(text).not.toContain('Keep your streak');
     expect(text).toContain('4 / 10');
     press(r, (n) => n.props.accessibilityLabel?.startsWith('Answer 10 practice questions'));
     expect(onTask).toHaveBeenCalledWith('questions');
@@ -125,7 +127,7 @@ describe('the Today card', () => {
   it('is written in French', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(render().root);
-    expect(text).toContain("Aujourd'hui");
+    expect(text).toContain("Aujourd’hui");
     expect(text).toContain('sur 25 min');
   });
 });

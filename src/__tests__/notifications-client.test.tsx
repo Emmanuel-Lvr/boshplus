@@ -29,6 +29,9 @@ jest.mock('@/notifications/api', () => {
     markRead: (ids) => mockApi.markRead(ids),
     remove: (id) => mockApi.remove(id),
     clear: () => mockApi.clear(),
+    badge: (id) => mockApi.badge(id),
+    goal: (week, minutes, goal) => mockApi.goal(week, minutes, goal),
+    league: (path) => mockApi.league(path),
   };
   return { ...actual, notificationsApi: forward };
 });
@@ -69,6 +72,9 @@ beforeEach(() => {
     markRead: jest.fn<NotificationsApi['markRead']>().mockResolvedValue(0),
     remove: jest.fn<NotificationsApi['remove']>().mockResolvedValue(0),
     clear: jest.fn<NotificationsApi['clear']>().mockResolvedValue(undefined),
+    badge: jest.fn<NotificationsApi['badge']>().mockResolvedValue(1),
+    goal: jest.fn<NotificationsApi['goal']>().mockResolvedValue(1),
+    league: jest.fn<NotificationsApi['league']>().mockResolvedValue(1),
   };
 });
 afterEach(() => {
@@ -89,6 +95,13 @@ describe('the words of a notification', () => {
   });
   it('shows an announcement as it was written', () => {
     expect(notificationText(item({ kind: 'announcement', actor: null, subject: 'Mocks are live', body: 'Open Practice.', postId: null, replyId: null }), t)).toEqual({ title: 'Mocks are live', detail: 'Open Practice.' });
+  });
+  it('words badges, weekly goals and league results from their codes', () => {
+    const own = { actor: null, postId: null, replyId: null };
+    expect(notificationText(item({ ...own, kind: 'badge', subject: 'streak7', body: '' }), t).title).toBe('You earned the 7-Day Streak badge');
+    expect(notificationText(item({ ...own, kind: 'goal', subject: '2026-11-09', body: '185/180' }), t)).toEqual({ title: 'You reached your weekly goal', detail: '3 h 5 min studied of your 3 h goal.' });
+    expect(notificationText(item({ ...own, kind: 'league', subject: '45', body: '3/12' }), t)).toEqual({ title: "You finished #3 in Week 45's league", detail: 'Rank 3 of 12 on your course. A new week has started.' });
+    expect(notificationText(item({ ...own, kind: 'league', subject: '45', body: '1/12' }), t).title).toBe("You won Week 45's league!");
   });
   it('is written in French too', () => {
     expect(notificationText(item(), (k, v) => translate('fr', k, v)).title).toBe('Ben a répondu à ta question');
@@ -173,7 +186,7 @@ describe('the notifications screen', () => {
   it('asks before clearing everything, and clears when confirmed', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const r = await render();
-    press(r, (n) => textOf(n) === 'Clear all');
+    press(r, (n) => n.props.accessibilityLabel === 'Clear all');
     expect(mockApi.clear).not.toHaveBeenCalled();
     const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
     await act(async () => buttons.find((b) => b.text === 'Clear all')!.onPress!());
@@ -208,15 +221,14 @@ describe('the notifications screen', () => {
     expect(textOf(r.root)).toContain('Ben replied to your question');
   });
 
-  it('offers to turn on reminders while both are off, and not otherwise', async () => {
+  it('shows the same reminder switches as Settings, so the two never disagree', async () => {
     useSettingsStore.setState({ reminders: false, streakAlert: false });
     const r = await render();
-    expect(textOf(r.root)).toContain('Get study reminders');
-    press(r, (n) => /Get study reminders/.test(textOf(n)) && n.props.accessibilityRole === 'button');
-    expect(mockPush).toHaveBeenCalledWith('/settings/alerts');
-    act(() => r.unmount());
-    useSettingsStore.setState({ reminders: true });
-    expect(textOf((await render()).root)).not.toContain('Get study reminders');
+    const text = textOf(r.root);
+    expect(text).toContain('Study reminder');
+    expect(text).toContain('Streak alert');
+    expect(text).toContain('Alerts about your questions');
+    expect(text).not.toContain('Get study reminders');
   });
 
   it('shows more when there is another page', async () => {

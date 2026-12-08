@@ -132,11 +132,11 @@ describe('platform split', () => {
 
 describe('the floating pill navigation', () => {
   const items = [
-    { key: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-    { key: 'learn', label: 'Learn', icon: 'school-outline', activeIcon: 'school' },
-    { key: 'practice', label: 'Practice', icon: 'flash-outline', activeIcon: 'flash' },
-    { key: 'papers', label: 'Papers', icon: 'documents-outline', activeIcon: 'documents' },
-    { key: 'profile', label: 'Profile', icon: 'person-circle-outline', activeIcon: 'person-circle' },
+    { key: 'home', label: 'Home', icon: 'home' },
+    { key: 'learn', label: 'Learn', icon: 'school' },
+    { key: 'practice', label: 'Practice', icon: 'quiz' },
+    { key: 'papers', label: 'Papers', icon: 'description' },
+    { key: 'profile', label: 'Profile', icon: 'person' },
   ] as const;
 
   it('floats on real Liquid Glass and still selects tabs, with the selected one marked for screen readers', async () => {

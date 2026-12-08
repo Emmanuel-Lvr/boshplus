@@ -29,7 +29,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { children?: unknown }) => <>{children as never}</> }));
-// The catalogue's servers and downloads are covered in exam-catalogue.test.tsx: here they answer with nothing.
+// The catalogue’s servers and downloads are covered in exam-catalogue.test.tsx: here they answer with nothing.
 jest.mock('@/library/api', () => ({ ...jest.requireActual<typeof import('@/library/api')>('@/library/api'), libraryApi: { facets: async () => null, papers: async () => ({ items: [], next: null }) } }));
 jest.mock('@/hnd/api', () => ({ ...jest.requireActual<typeof import('@/hnd/api')>('@/hnd/api'), hndApi: { papers: async () => ({ items: [], next: null }) } }));
 jest.mock('@/library/runtime', () => ({
@@ -108,7 +108,7 @@ const press = (r: ReactTestRenderer, match: (n: ReactTestInstance) => boolean) =
     found.props.onPress();
   });
 };
-const tab = (name: string) => (n: ReactTestInstance) => n.props.accessibilityRole === 'tab' && textOf(n) === name;
+const tab = (name: string) => (n: ReactTestInstance) => n.props.accessibilityRole === 'tab' && (n.props.accessibilityLabel ?? textOf(n)) === name;
 const labelled = (start: string) => (n: ReactTestInstance) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(start);
 
 beforeEach(() => {
@@ -149,7 +149,7 @@ describe('the Papers tab', () => {
     expect(text).toContain('Exam Centre');
     for (const name of ['Home', 'Exams', 'Progress']) expect(r.root.findAll(tab(name)).length).toBeGreaterThan(0);
     expect(r.root.findAll(tab('Revise'))).toHaveLength(0);
-    expect(r.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityState?.selected).map(textOf)).toContain('Home');
+    expect(r.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityState?.selected).map((n) => n.props.accessibilityLabel)).toContain('Home');
     press(r, tab('Progress'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'progress' });
   });
@@ -159,7 +159,7 @@ describe('the Papers tab', () => {
     expect(textOf(r.root)).not.toContain('HND past papers');
     press(r, labelled('Original past papers'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'exams', source: 'official' });
-    press(r, labelled("Ollie's practice papers"));
+    press(r, labelled("Ollie’s practice papers"));
     expect(mockSetParams).toHaveBeenLastCalledWith({ section: 'exams', source: 'ai' });
   });
 
@@ -199,9 +199,9 @@ describe('the Papers tab', () => {
     }
     mockParams.section = 'progress';
     const text = textOf(render(<PapersTab />).root);
-    expect(text).toContain('Readiness by subject');
+    expect(text).toContain('Readiness by Subject');
     expect(text).toContain('3 exams and drills');
-    expect(text).toContain('Recent exams');
+    expect(text).toContain('Recent Exams');
     expect(text).toContain('Mathematics · Practice Paper 1');
     expect(text).not.toContain('Not enough data yet');
   });

@@ -3,11 +3,11 @@ import type { Metadata } from 'next';
 import { SiteFrame } from '@/components/layout/SiteFrame';
 import { ToolHeader } from '@/components/tools/ToolHeader';
 import { Button } from '@/components/ui/Button';
-import { IconCircle } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { currentLang, dict } from '@/lib/dict';
 import { localize } from '@/lib/i18n';
 import { alternatesFor } from '@/lib/seo';
+import { FeatureIcon } from '@/components/ui/FeatureIcon';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = await dict();
@@ -35,9 +35,7 @@ export default async function HelpPage() {
         {p.topics.map((t) => (
           <section key={t.id} id={t.id} aria-labelledby={`${t.id}-title`} className="flex scroll-mt-28 flex-col gap-4">
             <h2 id={`${t.id}-title`} className="flex items-center gap-3 text-[24px] leading-8 font-black text-ink">
-              <IconCircle tone="ai" size={44}>
-                <Icon name={t.icon} fill size={22} />
-              </IconCircle>
+              <FeatureIcon icon={t.icon} title={t.title} tone="ai" size={44} iconSize={22} />
               {t.title}
             </h2>
             <div className="flex flex-col gap-2.5">

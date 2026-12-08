@@ -14,7 +14,7 @@ export async function recogniseImage(base64: string, mimeType: string, mode: Sca
   try {
     response = await postJson('/api/ocr', { image: base64, mimeType, mode });
   } catch {
-    throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }
   let data: { text?: string; topic?: string; error?: string; message?: string } = {};
   try {

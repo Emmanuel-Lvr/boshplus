@@ -1,3 +1,5 @@
+import { isAcademicPath, type AcademicPath } from '@/academic';
+import { weekWindow } from './league';
 import { rpc, type DbConfig } from './supabase';
 
 /**
@@ -6,7 +8,10 @@ import { rpc, type DbConfig } from './supabase';
  * something happens in the forum; who is asking is decided in the route, from the session token.
  */
 
-export const NOTIFICATION_KINDS = ['reply', 'answer', 'like', 'announcement'] as const;
+export const NOTIFICATION_KINDS = ['reply', 'answer', 'like', 'announcement', 'badge', 'goal', 'league'] as const;
+/** The Profile badges a "badge" notification may name (src/data/profile.ts). */
+export const BADGE_IDS = ['streak7', 'solved100', 'lesson1', 'quizmaster'] as const;
+export type BadgeId = (typeof BADGE_IDS)[number];
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export const PAGE_SIZE = 20;
@@ -50,7 +55,16 @@ export function parseInboxQuery(params: URLSearchParams): InboxQuery | { error: 
   return { before };
 }
 
-export type Change = { action: 'read'; ids: string[] | null } | { action: 'delete'; id: string } | { action: 'clear' };
+export type Change =
+  | { action: 'read'; ids: string[] | null }
+  | { action: 'delete'; id: string }
+  | { action: 'clear' }
+  | { action: 'badge'; id: BadgeId }
+  | { action: 'goal'; week: string; minutes: number; goal: number }
+  | { action: 'league'; path: AcademicPath };
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const wholeUpTo = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
 
 /** `{action: 'read', ids}` marks some read, `{action: 'read'}` or `{action: 'read', all: true}` marks all of them. */
 export function parseChange(input: unknown): Change | { error: string } {
@@ -65,6 +79,16 @@ export function parseChange(input: unknown): Change | { error: string } {
       return isId(b.id) ? { action: 'delete', id: b.id } : { error: 'That notification could not be found.' };
     case 'clear':
       return { action: 'clear' };
+    // The student's own milestones, for their own inbox only. Badges and goals are what their phone shows them; the league
+    // result is never sent by the phone, only asked for: the database works it out from the league's ranking.
+    case 'badge':
+      return BADGE_IDS.includes(b.id as BadgeId) ? { action: 'badge', id: b.id as BadgeId } : { error: 'Invalid request.' };
+    case 'goal':
+      return typeof b.week === 'string' && DAY_KEY.test(b.week) && !Number.isNaN(Date.parse(b.week)) && wholeUpTo(b.minutes, 99_999) && wholeUpTo(b.goal, 99_999) && b.goal > 0 && b.minutes >= b.goal
+        ? { action: 'goal', week: b.week, minutes: b.minutes, goal: b.goal }
+        : { error: 'Invalid request.' };
+    case 'league':
+      return isAcademicPath(b.path) ? { action: 'league', path: b.path } : { error: 'Choose your course first.' };
     default:
       return { error: 'Invalid request.' };
   }
@@ -104,8 +128,20 @@ export async function unreadCount(userId: string, config?: DbConfig | null): Pro
 }
 
 /** Applies a change and returns how many are still unread. */
-export async function applyChange(userId: string, change: Change, config?: DbConfig | null): Promise<{ ok: true; unread: number } | { ok: false; error: 'not_found' }> {
+export async function applyChange(userId: string, change: Change, config?: DbConfig | null, now: number = Date.now()): Promise<{ ok: true; unread: number } | { ok: false; error: 'not_found' }> {
   switch (change.action) {
+    case 'badge':
+      await rpc<boolean>('notif_milestone', { p_user: userId, p_kind: 'badge', p_subject: change.id, p_body: '' }, config);
+      return { ok: true, unread: await unreadCount(userId, config) };
+    case 'goal':
+      await rpc<boolean>('notif_milestone', { p_user: userId, p_kind: 'goal', p_subject: change.week, p_body: `${change.minutes}/${change.goal}` }, config);
+      return { ok: true, unread: await unreadCount(userId, config) };
+    case 'league': {
+      // Last week: the league week that ended most recently.
+      const week = weekWindow(now - 7 * 86400_000);
+      await rpc<boolean>('notif_league_week', { p_user: userId, p_path: change.path, p_from: week.from, p_to: week.to, p_week: week.number }, config);
+      return { ok: true, unread: await unreadCount(userId, config) };
+    }
     case 'read':
       return { ok: true, unread: count(await rpc<unknown>('notif_mark_read', { p_user: userId, p_ids: change.ids }, config)) };
     case 'delete': {

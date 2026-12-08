@@ -13,7 +13,7 @@ import { pickOne, seeded, shuffled, type Random } from './random';
 /**
  * The Daily Trial: five questions made from the tools' own data, so every answer is computed, never typed in by hand. The
  * element, formula and balancing answers come from the same engines the tools use, and a test checks every generator across many
- * seeds. The same seed gives the same questions: that is what makes it "today's" trial.
+ * seeds. The same seed gives the same questions: that is what makes it "today’s" trial.
  */
 
 export type TrialKind = 'symbol' | 'element-number' | 'atomic-number' | 'molar-mass' | 'units' | 'formula' | 'balance';

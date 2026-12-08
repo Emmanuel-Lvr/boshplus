@@ -1,19 +1,23 @@
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import { View } from 'react-native';
+
+import { images } from '@/assets';
+import { Bubble, Col, Ms, Row, T, kp } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 
 import { ChoiceCard } from '@/components/onboarding/ChoiceCard';
 import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
 import { gceLevels, nextJourneyRoute } from '@/data/onboarding';
 import { useOnboardingStore } from '@/store/onboarding';
-import { colors } from '@/theme';
 
 export default function GceLevelScreen() {
   const router = useRouter();
   const level = useOnboardingStore((s) => s.level);
   const setLevel = useOnboardingStore((s) => s.setLevel);
   const earn = useOnboardingStore((s) => s.earn);
+  const p = kp();
+  const chosen = gceLevels.find((l) => l.id === level);
 
   return (
     <OnboardingScreen
@@ -21,66 +25,65 @@ export default function GceLevelScreen() {
       canContinue={level !== null}
       onContinue={() => router.push(nextJourneyRoute('level', { family: 'gce', level, status: null }) as never)}
     >
-      <View className="mb-space-md gap-1">
-        <Text variant="headline-md">Which level are you on?</Text>
-        <Text variant="body-md" className="text-on-surface-variant">
-          We will tailor questions, mock exams, and Ollie&apos;s explanations to your syllabus.
-        </Text>
-      </View>
+      <Col gap={14}>
+        <Col gap={6}>
+          <T k="h1" accessibilityRole="header">
+            Which level are you on?
+          </T>
+          <T k="b" color={p.sub}>
+            We will tailor questions, mock exams, and Ollie’s explanations to your syllabus.
+          </T>
+        </Col>
 
-      <View accessibilityRole="radiogroup" className="gap-space-md">
-        {gceLevels.map((l, n) => {
-          const selected = level === l.id;
-          return (
-            <ChoiceCard
-              key={l.id}
-              index={n}
-              selected={selected}
-              onPress={() => {
-                setLevel(l.id);
-                earn('level');
-              }}
-              icon={l.icon}
-              title={l.title}
-              subtitle={l.subtitle}
-              tile={{ bg: colors['primary-fixed'], color: colors.primary }}
-              xp="inline"
-            >
-              <View className="my-space-sm h-px w-full" style={{ backgroundColor: selected ? colors['primary-fixed'] : colors['surface-container'] }} />
-              <View className="gap-1.5 pl-1">
-                {l.points.map((point) => (
-                  <View key={point} className="flex-row items-center gap-2">
-                    {selected ? <Icon name="verified" size={14} color={colors.primary} /> : <View className="h-1.5 w-1.5 rounded-full bg-outline" />}
-                    <Text variant="body-sm" weight={selected ? '600' : '500'} className={selected ? 'flex-1 text-on-surface' : 'flex-1 text-on-surface-variant'}>
-                      {point}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-              {selected && l.note ? (
-                <View className="mt-space-sm flex-row items-center gap-space-sm rounded-lg bg-surface-container-lowest p-2" style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-                  <View className="h-6 w-6 items-center justify-center rounded-full bg-tertiary-container">
-                    <Icon name="psychology" size={14} color={colors['on-tertiary']} />
-                  </View>
-                  <Text variant="body-sm" className="flex-1 text-on-surface-variant" style={{ fontSize: 12, lineHeight: 16 }}>
-                    <Text variant="body-sm" weight="800" className="text-on-surface" style={{ fontSize: 12 }}>
-                      Ollie&apos;s Note:{' '}
-                    </Text>
-                    {l.note}
-                  </Text>
-                </View>
-              ) : null}
-            </ChoiceCard>
-          );
-        })}
-      </View>
+        <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
+          {gceLevels.map((l, n) => {
+            const selected = level === l.id;
+            return (
+              <ChoiceCard
+                key={l.id}
+                index={n}
+                selected={selected}
+                onPress={() => {
+                  setLevel(l.id);
+                  earn('level');
+                }}
+                icon={l.icon}
+                tone={n === 0 ? 'blue' : 'violet'}
+                title={l.title}
+                subtitle={l.subtitle}
+                xp="inline"
+              >
+                <Col gap={6} style={{ paddingTop: 10, borderTopWidth: 1.5, borderTopColor: selected ? p.tintEdge : p.line }}>
+                  {l.points.map((point) => (
+                    <Row key={point} gap={8} top>
+                      {selected ? <GameIcon name="check_circle" size={18} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: p.mute, marginTop: 6, marginHorizontal: 6 }} />}
+                      <T k="sm" w={selected ? '700' : '400'} color={selected ? p.text : p.sub} style={{ flex: 1 }}>
+                        {point}
+                      </T>
+                    </Row>
+                  ))}
+                </Col>
+              </ChoiceCard>
+            );
+          })}
+        </View>
 
-      <View className="mt-space-lg flex-row items-center justify-center gap-1.5 px-space-sm">
-        <Icon name="tune" size={18} color={colors.outline} />
-        <Text variant="body-sm" className="flex-shrink text-center text-on-surface-variant">
-          You can switch level anytime from your Profile.
-        </Text>
-      </View>
+        {chosen?.note ? (
+          <Row gap={10} top>
+            <Image source={images.mascotAvatar} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 22 }} accessibilityLabel="Professor Ollie" />
+            <Bubble style={{ flex: 1 }}>
+              <T k="b">{chosen.note}</T>
+            </Bubble>
+          </Row>
+        ) : null}
+
+        <Row gap={6} center>
+          <Ms name="tune" size={18} color={p.mute} />
+          <T k="sm" color={p.sub}>
+            You can switch level anytime from your Profile.
+          </T>
+        </Row>
+      </Col>
     </OnboardingScreen>
   );
 }

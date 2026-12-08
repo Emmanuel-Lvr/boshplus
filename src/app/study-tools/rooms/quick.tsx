@@ -1,17 +1,13 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { images } from '@/assets';
+import { Btn, Col, Foot, Hdr, K, KCard, KPill, Note, Pop, Row, Seg, T, kp } from '@/components/kit';
+import { StudentAvatar } from '@/components/profile/StudentAvatar';
+import { OllieLine, difficultyLabel, languageLabel, levelLabel, roomSubjectLook, RoomSubjectTile, topicLabel } from '@/components/rooms/RoomUi';
 import { Chips, ToolScreen } from '@/components/studytools/parts';
-import { OllieLine, SectionTitle, difficultyLabel, languageLabel, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
-import { Icon } from '@/components/ui/Icon';
-import { PopIn } from '@/components/ui/motion';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { roomSubjects, roomTopics, subjectName } from '@/rooms/quiz/bank';
@@ -20,7 +16,7 @@ import { DIFFICULTIES, LEVELS, ROOM_LANGUAGES, type Difficulty, type RoomLanguag
 import { sharedCountry, useQuizRoomPrefs } from '@/rooms/quiz/store';
 import { useAcademicStore } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
-import { colors, game } from '@/theme';
+import { useUserStore } from '@/store/user';
 
 type Stage = { kind: 'setup' } | { kind: 'finding' } | { kind: 'found'; answer: StateAnswer } | { kind: 'error'; message: string };
 
@@ -36,6 +32,7 @@ export default function QuickMatch() {
   const profile = useAcademicStore((s) => s.profile);
   const appLanguage = useSettingsStore((s) => s.language);
   const insets = useSafeAreaInsets();
+  const avatar = useUserStore((u) => u.avatar);
 
   const [level, setLevel] = useState<RoomLevel>(last?.level ?? (profile?.path as RoomLevel | undefined) ?? 'GCE_OL');
   const subjects = useMemo(() => roomSubjects(level).filter((s) => s.official), [level]);
@@ -92,120 +89,147 @@ export default function QuickMatch() {
     setStage({ kind: 'setup' });
   };
 
+  const p = kp();
   if (stage.kind === 'finding' || stage.kind === 'found') {
     const found = stage.kind === 'found' ? stage.answer : null;
     const tier = found?.match?.tier ?? null;
     const created = found?.match?.created === true;
     const room = found?.state.room;
+    const others = found ? found.state.players.filter((x) => x.role !== 'spectator' && !x.you) : [];
+    const look = roomSubjectLook(subjectOk);
+    const leaveFound = () => {
+      if (found) void quizRoomApi.leave(found.state.room.id).catch(() => {});
+      router.back();
+    };
     return (
-      <View className="flex-1 px-gutter" style={{ backgroundColor: colors.hero, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }}>
-        <Text variant="label-md" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.85)' }}>
-          {t('qr.quick')}
-        </Text>
-        <Radar busy={!found} />
-        <View className="items-center gap-1" accessibilityLiveRegion="polite">
-          <Text variant="headline-md" weight="900" className="text-center" style={{ color: colors['on-primary'] }} accessibilityRole="header">
-            {found ? (created ? t('qr.roomMadeTitle') : t('qr.matchFound')) : t('qr.finding')}
-          </Text>
-          <Text variant="body-md" className="text-center" style={{ color: 'rgba(255,255,255,0.88)' }}>
-            {found ? (created ? t('qr.roomMadeBody') : tier && tier > 1 ? t(`qr.broadened${Math.min(tier, 4)}` as 'qr.broadened2') : t('qr.exactMatch')) : elapsed >= 6 ? t('qr.stillLooking') : t('qr.findingBody')}
-          </Text>
-        </View>
-        <View className="mt-space-md flex-row flex-wrap justify-center gap-2">
-          <Pill icon="school" text={levelLabel(level)} />
-          <Pill icon="menu_book" text={subjectName(subjectOk)} />
-          <Pill icon="translate" text={languageLabel(t, language)} />
-        </View>
-        <View className="flex-1" />
-        {found && room ? (
-          <PopIn>
-            <View className="gap-space-sm rounded-3xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 5px 0 0 ${colors['hero-edge']}` }}>
-              <Text variant="headline-sm" weight="900">
-                {room.name}
-              </Text>
-              <Text variant="label-md" className="text-on-surface-variant">
-                {[topicLabel(t, room.topic), difficultyLabel(t, room.difficulty), t('qr.playersOf', { n: found.state.players.filter((p) => p.role !== 'spectator').length, max: room.maxPlayers })].join(' · ')}
-              </Text>
-              <TactileButton label={t('qr.goToLobby')} trailingIcon="arrow_forward" onPress={() => router.replace(`/study-tools/rooms/${room.id}` as never)} />
-            </View>
-          </PopIn>
-        ) : null}
-        <View className="mt-space-sm">
-          <TactileButton label={t('qr.cancel')} tone="outline" size="md" onPress={found ? () => { void quizRoomApi.leave(found.state.room.id).catch(() => {}); router.back(); } : cancel} />
-        </View>
+      <View style={{ flex: 1, backgroundColor: p.bg }}>
+        <Hdr title={t('qr.quick')} onBack={found ? leaveFound : cancel} backLabel={t('qr.cancel')} />
+        <Col gap={20} f1 style={{ alignItems: 'center', paddingHorizontal: 16, paddingTop: 12 }}>
+          <Radar busy={!found} me={avatar} others={others.slice(0, 3).map((x) => x.avatar)} label={t('qr.searchingA11y')} />
+          <Col gap={6} style={{ alignItems: 'center' }} accessibilityLiveRegion="polite">
+            {found && !created && others.length > 0 ? (
+              <T k="tag" color={p.mintInk}>
+                {t('qr.studentsReady', { n: others.length })}
+              </T>
+            ) : null}
+            <T k="h1" center accessibilityRole="header">
+              {found ? (created ? t('qr.roomMadeTitle') : t('qr.matchFound')) : t('qr.finding')}
+            </T>
+            <T k="b" center color={p.sub}>
+              {found ? (created ? t('qr.roomMadeBody') : tier && tier > 1 ? t(`qr.broadened${Math.min(tier, 4)}` as 'qr.broadened2') : t('qr.exactMatch')) : elapsed >= 6 ? t('qr.stillLooking') : t('qr.findingBody')}
+            </T>
+          </Col>
+          <Row gap={6} wrap center>
+            <KPill lg tone="blue" icon="school" iconFill={false} label={levelLabel(level)} />
+            <KPill lg tone="blue" icon={look.icon} iconFill={false} label={subjectName(subjectOk)} />
+            <KPill lg tone="blue" icon="translate" iconFill={false} label={languageLabel(t, language)} />
+          </Row>
+          {found && room ? (
+            <Pop style={{ alignSelf: 'stretch' }}>
+              <KCard tight borderColor={K.mint} lipColor={K.mint}>
+                <Row gap={12}>
+                  <RoomSubjectTile subject={subjectOk} />
+                  <Col f1>
+                    <T k="b" w="800" numberOfLines={1}>
+                      {subjectName(room.subject)} · {topicLabel(t, room.topic)}
+                    </T>
+                    <T k="sm" color={p.sub} numberOfLines={1}>
+                      {[t('qr.nQuestions', { n: room.questionCount }), t('qr.secondsEach', { s: room.timePerQuestion }), difficultyLabel(t, room.difficulty)].join(' · ')}
+                    </T>
+                  </Col>
+                </Row>
+              </KCard>
+            </Pop>
+          ) : (
+            <Note icon="lightbulb" style={{ alignSelf: 'stretch' }}>
+              {t('qr.noMatchYet')}
+            </Note>
+          )}
+        </Col>
+        <Foot style={{ paddingBottom: insets.bottom + 8 }}>{found && room ? <Btn tone="mint" label={t('qr.goToLobby')} onPress={() => router.replace(`/study-tools/rooms/${room.id}` as never)} /> : <Btn tone="ghost" label={t('qr.cancel')} onPress={cancel} />}</Foot>
       </View>
     );
   }
 
   return (
-    <ToolScreen title={t('qr.quick')} tool="room" fallback="/study-tools/rooms">
-      <View className="gap-space-md px-gutter pb-space-xl">
+    <ToolScreen
+      title={t('qr.quick')}
+      tool="room"
+      fallback="/study-tools/rooms"
+      footer={
+        <Foot>
+          <Btn icon="bolt" label={t('qr.findMatch')} tone={subjectOk ? 'primary' : 'off'} disabled={!subjectOk} onPress={find} />
+        </Foot>
+      }
+    >
+      <Col gap={10} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
         <OllieLine text={t('qr.quickIntro')} />
-        <SectionTitle>{t('qr.level')}</SectionTitle>
+        <T k="lbl">{t('qr.level')}</T>
         <Chips options={LEVELS.map((l) => ({ id: l, label: levelLabel(l) }))} value={level} onChange={setLevel} label={t('qr.level')} />
-        <SectionTitle>{t('qr.subject')}</SectionTitle>
+        <T k="lbl">{t('qr.subject')}</T>
         {subjects.length ? (
-          <Chips options={subjects.map((s) => ({ id: s.id, label: s.name }))} value={subjectOk} onChange={setSubject} label={t('qr.subject')} />
+          <Chips options={subjects.map((x) => ({ id: x.id, label: x.name }))} value={subjectOk} onChange={setSubject} label={t('qr.subject')} />
         ) : (
-          <Text variant="body-sm" className="text-on-surface-variant">
+          <T k="sm" color={p.sub}>
             {t('qr.noOfficialLevel')}
-          </Text>
+          </T>
         )}
         {topics.length ? (
           <>
-            <SectionTitle>{t('qr.topic')}</SectionTitle>
+            <T k="lbl">{t('qr.topic')}</T>
             <Chips options={[{ id: '', label: t('qr.anyTopic') }, ...topics.map((x) => ({ id: x, label: x }))]} value={topicOk} onChange={setTopic} label={t('qr.topic')} />
           </>
         ) : null}
-        <SectionTitle>{t('qr.difficulty')}</SectionTitle>
-        <Chips options={DIFFICULTIES.map((d) => ({ id: d, label: difficultyLabel(t, d) }))} value={difficulty} onChange={setDifficulty} label={t('qr.difficulty')} />
-        <SectionTitle>{t('qr.language')}</SectionTitle>
-        <Chips options={ROOM_LANGUAGES.map((l) => ({ id: l, label: languageLabel(t, l) }))} value={language} onChange={setLanguage} label={t('qr.language')} />
+        <T k="lbl">{t('qr.difficulty')}</T>
+        <Seg items={DIFFICULTIES.map((d) => ({ key: d, label: difficultyLabel(t, d) }))} value={difficulty} onChange={setDifficulty} accessibilityLabel={t('qr.difficulty')} />
+        <T k="lbl">{t('qr.language')}</T>
+        <Seg items={ROOM_LANGUAGES.map((l) => ({ key: l, label: languageLabel(t, l) }))} value={language} onChange={setLanguage} accessibilityLabel={t('qr.language')} />
         {stage.kind === 'error' ? (
-          <View accessibilityRole="alert" className="rounded-2xl p-space-sm" style={{ backgroundColor: colors['error-container'] }}>
-            <Text variant="body-sm" weight="700" style={{ color: colors['on-error-container'] }}>
+          <View accessibilityRole="alert" style={{ borderRadius: 16, padding: 12, backgroundColor: p.roseBg }}>
+            <T k="sm" w="700" color={p.roseInk}>
               {stage.message}
-            </Text>
+            </T>
           </View>
         ) : null}
-        <TactileButton label={t('qr.findMatch')} leadingIcon="bolt" disabled={!subjectOk} onPress={find} />
-      </View>
+      </Col>
     </ToolScreen>
   );
 }
 
-function Pill({ icon, text }: { icon: string; text: string }) {
-  return (
-    <View className="flex-row items-center gap-1 rounded-full px-2.5 py-1.5" style={{ backgroundColor: 'rgba(255,255,255,0.14)' }}>
-      <Icon name={icon} size={16} color={colors['on-primary']} />
-      <Text variant="label-md" weight="800" style={{ color: colors['on-primary'] }}>
-        {text}
-      </Text>
-    </View>
-  );
-}
+const SPOTS = [
+  { left: 44, top: 58 },
+  { left: 212, top: 86 },
+  { left: 150, top: 222 },
+];
 
-/** Ollie in the middle of rings that pulse outwards while searching (still with Reduce Motion). */
-function Radar({ busy }: { busy: boolean }) {
+/** The radar: the student in the middle, a beam sweeping round while searching (still with Reduce Motion), and the students found. */
+function Radar({ busy, me, others, label }: { busy: boolean; me: string | null; others: (string | null)[]; label: string }) {
+  const p = kp();
   const calm = useReducedMotion();
-  const pulse = useSharedValue(0);
+  const turn = useSharedValue(0);
   useEffect(() => {
-    if (!calm && busy) pulse.value = withRepeat(withTiming(1, { duration: 1600 }), -1, false);
-    else pulse.value = 0;
-  }, [calm, busy, pulse]);
-  const ring = useAnimatedStyle(() => ({ transform: [{ scale: 0.6 + pulse.value * 0.6 }], opacity: 0.5 - pulse.value * 0.45 }));
+    if (!calm && busy) turn.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.linear }), -1, false);
+    else turn.value = 0;
+  }, [calm, busy, turn]);
+  const sweep = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 360}deg` }] }));
+  const ring = (d: number) => <View style={{ position: 'absolute', left: (284 - d) / 2, top: (284 - d) / 2, width: d, height: d, borderRadius: d / 2, borderWidth: 2, borderColor: p.tintEdge }} />;
   return (
-    <View className="my-space-lg h-56 items-center justify-center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[{ position: 'absolute', width: 220, height: 220, borderRadius: 110, borderWidth: 3, borderColor: 'rgba(255,255,255,0.6)' }, ring]} />
-      <View style={{ position: 'absolute', width: 150, height: 150, borderRadius: 75, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' }} />
-      <View className="h-24 w-24 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.12)' }}>
-        <Image source={images.tutorAvatar} style={{ width: 72, height: 72, borderRadius: 36 }} />
-      </View>
-      {!busy ? (
-        <View className="absolute right-20 top-6 h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: game.mint }}>
-          <Icon name="check" size={26} color={colors['on-primary']} />
-        </View>
+    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: 288, height: 288, borderRadius: 144, backgroundColor: p.tint, borderWidth: 2, borderColor: p.tintEdge, overflow: 'hidden' }}>
+      {ring(200)}
+      {ring(112)}
+      {busy ? (
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: 284, height: 284 }, sweep]}>
+          <View style={{ position: 'absolute', left: 142, top: 0, width: 142, height: 142, borderTopRightRadius: 142, backgroundColor: 'rgba(61,90,254,0.2)' }} />
+        </Animated.View>
       ) : null}
+      {others.map((id, i) => (
+        <Pop key={i} delay={80 * (i + 1)} style={{ position: 'absolute', ...SPOTS[i], borderWidth: 3, borderColor: '#fff', borderRadius: 999 }}>
+          <StudentAvatar id={id} size={32} />
+        </Pop>
+      ))}
+      <View style={{ position: 'absolute', left: 106, top: 106, borderWidth: 4, borderColor: K.blue, borderRadius: 999 }}>
+        <StudentAvatar id={me} size={64} />
+      </View>
     </View>
   );
 }

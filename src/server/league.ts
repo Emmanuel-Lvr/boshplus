@@ -41,14 +41,19 @@ export function weekWindow(now: number = Date.now()): Week {
   return { number, from: key(new Date(monday)), to: key(new Date(sunday)), endsAt: new Date(monday + 7 * 86400_000 - WAT_OFFSET_MS).toISOString() };
 }
 
-export function parseLeagueQuery(params: URLSearchParams): { path: AcademicPath } | { error: string } {
+export function parseLeagueQuery(params: URLSearchParams): { path: AcademicPath; last: boolean } | { error: string } {
   const path = params.get('path');
-  return isAcademicPath(path) ? { path } : { error: 'Choose your course first.' };
+  // `week=last`: the week that just ended, for the Monday result. Its XP is still in each student's daily log (kept 30 days).
+  const week = params.get('week');
+  if (week !== null && week !== 'this' && week !== 'last') return { error: 'Unknown week.' };
+  return isAcademicPath(path) ? { path, last: week === 'last' } : { error: 'Choose your course first.' };
 }
 
 export interface LeagueRow {
   rank: number;
   name: string;
+  /** The avatar the student chose in the app (an id from its fixed set of drawings), or null. Needs migration 0030. */
+  avatar?: string | null;
   level: number;
   xp: number;
   mine: boolean;
@@ -56,12 +61,13 @@ export interface LeagueRow {
 
 export interface LeagueYou {
   name: string;
+  avatar?: string | null;
   level: number;
   xp: number;
   /** Null until the student has earned XP this week. */
   rank: number | null;
   /** The nearest student ahead, for "only N XP to pass ...". */
-  above: { rank: number; name: string; xp: number } | null;
+  above: { rank: number; name: string; avatar?: string | null; xp: number } | null;
 }
 
 export interface LeagueBoard {
@@ -81,6 +87,9 @@ export function boardName(raw: unknown): string {
   return localCheck(name) ? 'Student' : name;
 }
 
+/** An avatar id as the database gave it: only the shape the app's ids have, anything else is dropped. */
+export const avatarId = (v: unknown): string | null => (typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : null);
+
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
 const levelOf = (totalXp: unknown): number => levelFor(Math.min(count(totalXp), 10_000_000));
 
@@ -89,14 +98,15 @@ export function shapeBoard(raw: any, week: Week): LeagueBoard {
   const rows: LeagueRow[] = (Array.isArray(raw?.rows) ? raw.rows : []).map((r: any) => ({
     rank: count(r?.rank),
     name: boardName(r?.name),
+    avatar: avatarId(r?.avatar),
     level: levelOf(r?.totalXp),
     xp: count(r?.xp),
     mine: r?.mine === true,
   }));
   const y = raw?.you;
-  const above = y?.above ? { rank: count(y.above.rank), name: boardName(y.above.name), xp: count(y.above.xp) } : null;
+  const above = y?.above ? { rank: count(y.above.rank), name: boardName(y.above.name), avatar: avatarId(y.above.avatar), xp: count(y.above.xp) } : null;
   const you: LeagueYou | null = y
-    ? { name: boardName(y.name), level: levelOf(y.totalXp), xp: count(y.xp), rank: y.rank == null ? null : count(y.rank), above }
+    ? { name: boardName(y.name), avatar: avatarId(y.avatar), level: levelOf(y.totalXp), xp: count(y.xp), rank: y.rank == null ? null : count(y.rank), above }
     : null;
   return { week, total: count(raw?.total), rows, you };
 }

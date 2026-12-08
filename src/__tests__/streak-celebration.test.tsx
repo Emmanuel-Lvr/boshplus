@@ -11,7 +11,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 
 const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
@@ -49,7 +49,7 @@ describe('the streak celebration screen', () => {
     const r = render('5');
     const text = textOf(r.root);
     expect(text).toContain('Amazing!');
-    expect(text).toContain("You've reached a 5-day streak!");
+    expect(text).toContain("You’ve reached a 5-day streak!");
     expect(r.root.findAll((n) => n.props.accessibilityLabel === '5 day streak. Ollie cheering with his wings up.').length).toBeGreaterThan(0);
     expect(playSound).toHaveBeenCalledWith('streak');
   });

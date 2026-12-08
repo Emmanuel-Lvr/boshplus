@@ -25,7 +25,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('@/lib/pdf', () => ({ ...jest.requireActual<typeof import('@/lib/pdf')>('@/lib/pdf'), pdfExists: () => true, openPdf: jest.fn(async () => true), deletePdf: jest.fn() }));
 const mockCheck = jest.fn<(path: string, ids: string[]) => Promise<unknown>>();
 jest.mock('@/library/api', () => ({ ...jest.requireActual<typeof import('@/library/api')>('@/library/api'), libraryApi: { check: (...a: [string, string[]]) => mockCheck(...a) } }));
@@ -63,7 +63,7 @@ describe('what the library lists', () => {
     expect(list.find((e) => e.paper.id === 'pp_gone')!.gone).toBe(true);
   });
 
-  it('lists Ollie\'s PDFs newest first, and adds up the space', () => {
+  it('lists Ollie’s PDFs newest first, and adds up the space', () => {
     const pdfs = pdfEntries({ a1: { bytes: 100_000, at: 1 }, a2: { bytes: 200_000, at: 5 }, missing: { bytes: 9, at: 9 } }, [ai('a1'), ai('a2')]);
     expect(pdfs.map((p) => p.paper.id)).toEqual(['a2', 'a1']);
     expect(bytesUsed([local(paper('pp_1'))], pdfs)).toBe(2_300_000);
@@ -126,7 +126,7 @@ describe('My Study Library', () => {
     expect(text).toContain('25%');
     expect(text).toContain('SYNTHETIC pp_done');
     expect(text).toContain('Official past paper');
-    expect(text).toContain("Ollie's papers as PDF");
+    expect(text).toContain("Ollie’s papers as PDF");
     expect(text).toContain('AI practice · not an official paper');
     expect(mockCheck).toHaveBeenCalledWith('GCE_OL', ['pp_done']);
     expect(text).toMatch(/update|newer|corrected/i);

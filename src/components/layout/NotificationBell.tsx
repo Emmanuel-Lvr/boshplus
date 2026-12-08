@@ -1,13 +1,16 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
-import { Icon } from '@/components/ui/Icon';
 import { usePop } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
 import { useUnreadCount } from '@/notifications/unread';
 import { colors } from '@/theme';
+
+const BELL_NEW = require('../../../assets/images/ui/ui-bell.webp') as number;
+const BELL_QUIET = require('../../../assets/images/ui/ui-bell-quiet.webp') as number;
 
 /** What the badge says: the number, or "99+" so it never outgrows the button. */
 export const badgeLabel = (n: number) => (n > 99 ? '99+' : String(n));
@@ -32,7 +35,8 @@ export function NotificationBell() {
       hitSlop={6}
       className={`h-10 w-10 items-center justify-center rounded-full ${has ? 'bg-primary-fixed' : 'bg-surface-container'}`}
     >
-      <Icon name={has ? 'notifications_active' : 'notifications'} size={22} color={has ? colors.primary : colors['on-surface']} />
+      {/* The golden bell: with its red dot when something is new, without when nothing is. */}
+      <Image source={has ? BELL_NEW : BELL_QUIET} contentFit="contain" style={{ width: 28, height: 28 }} accessible={false} accessibilityIgnoresInvertColors />
       {has ? (
         // Only the red pill swells; the digits stay at full size, so they never blur (iOS scales a view as a picture while it animates).
         <Animated.View entering={calm ? undefined : FadeIn.duration(160)} pointerEvents="none" style={{ position: 'absolute', top: -5, right: -5, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: unread > 9 ? 5 : 0 }}>

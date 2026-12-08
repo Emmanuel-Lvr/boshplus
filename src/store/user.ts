@@ -100,7 +100,10 @@ interface UserState {
   claimStreakMilestone: (due: DueMilestone) => boolean;
   /** Covers yesterday with a freeze when that saves the streak. Returns the day covered, or null. Safe to call whenever the app comes to the front. */
   applyStreakFreeze: (today?: string) => string | null;
-  /** Adds XP outside a study session (for example onboarding): no streak, no daily log. */
+  /**
+   * Adds XP earned outside a quiz or lesson (the Practical Lab, Study Tools badges, quiz-battle rewards, onboarding). It counts
+   * towards today's XP (the weekly chart and the league) but does not move the streak, which is for studying.
+   */
   grantXp: (xp: number) => void;
   setName: (name: string) => void;
   setAvatar: (id: string | null) => void;
@@ -110,6 +113,16 @@ interface UserState {
 }
 
 const KEEP_DAYS = 30;
+
+/** Today's log with `xp` more for this device (and in the day's total), older days trimmed. */
+export function withDayXp(daily: Record<string, DayLog>, deviceId: string, today: string, xp: number): Record<string, DayLog> {
+  const cutoff = addDays(today, -KEEP_DAYS);
+  const kept = Object.fromEntries(Object.entries(daily).filter(([k]) => k >= cutoff));
+  const prev = kept[today] ?? { xp: 0, questions: 0, lessons: 0 };
+  const mine = prev.by?.[deviceId] ?? { xp: 0, questions: 0, lessons: 0 };
+  kept[today] = { ...prev, xp: prev.xp + xp, by: { ...prev.by, [deviceId]: { ...mine, xp: mine.xp + xp } } };
+  return kept;
+}
 
 const newDeviceId = () => `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const LESSON_QUIZ_WINDOW_MS = 30 * 60 * 1000;
@@ -172,7 +185,8 @@ function apply(state: UserState, input: SessionInput, extra: { lessonId?: string
       xpLedger: earnedLedger(state.xpLedger, state.deviceId, input.xp),
       streak,
       longestStreak: Math.max(state.longestStreak, streak),
-      lastActive: today,
+      // Never move the last active day backwards (a later day may have come from another phone through sync).
+      lastActive: state.lastActive && state.lastActive > today ? state.lastActive : today,
       freezesEarned: earnedAfter(state.freezesEarned, state.frozenDays, state.streak, streak),
       pathStats: { ...state.pathStats, [input.academicPath]: { answered: prevStats.answered + input.answered, correct: prevStats.correct + input.correct } },
       lessonsDone: extra.lessonId && !state.lessonsDone.includes(extra.lessonId) ? [...state.lessonsDone, extra.lessonId] : state.lessonsDone,
@@ -228,14 +242,21 @@ export const useUserStore = create<UserState>()(
         set({ frozenDays: withFrozenDay(s.frozenDays, day) });
         return day;
       },
-      grantXp: (xp) => set((s) => ({ totalXp: s.totalXp + xp, xpLedger: earnedLedger(s.xpLedger, s.deviceId, xp) })),
+      grantXp: (xp) =>
+        set((s) => {
+          if (!(xp > 0) || !Number.isFinite(xp)) return s;
+          return { totalXp: s.totalXp + xp, xpLedger: earnedLedger(s.xpLedger, s.deviceId, xp), daily: withDayXp(s.daily, s.deviceId, dayKey(), xp) };
+        }),
       setName: (name) => set({ name }),
       setAvatar: (avatar) => set({ avatar }),
       setEmail: (email) => set({ email }),
       recordScore: (key, correct, total) =>
         set((s) => {
+          // An empty quiz says nothing about the student; recording it (0 of 0) would block every later result.
+          if (!(total > 0) || correct < 0 || correct > total) return s;
           const prev = s.scores[key];
-          const better = !prev || correct / total > prev.correct / prev.total;
+          const prevRate = prev && prev.total > 0 ? prev.correct / prev.total : -1;
+          const better = correct / total > prevRate;
           return better ? { scores: { ...s.scores, [key]: { correct, total } } } : s;
         }),
     }),

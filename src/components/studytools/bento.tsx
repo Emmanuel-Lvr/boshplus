@@ -119,7 +119,7 @@ export function LabCard() {
 
       <View className="gap-2">
         <Text variant="label-sm" style={{ color: ON_HERO_MUTED }}>
-          Today&apos;s quests · {finished}/{quests.length}
+          Today’s quests · {finished}/{quests.length}
         </Text>
         <View className="flex-row items-center gap-1.5">
           {quests.map((q) => {

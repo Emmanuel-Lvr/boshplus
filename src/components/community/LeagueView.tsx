@@ -1,244 +1,387 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Polygon, Stop } from 'react-native-svg';
 
-import { AppHeader } from '@/components/layout/AppHeader';
-import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { Bounce, PopIn, Reveal, useCountUp } from '@/components/ui/motion';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { pathInfo } from '@/academic';
 import { isLoginExpired } from '@/auth/reauth';
-import type { LeagueBoard, LeagueRow } from '@/league/api';
-import { nudgeFor, timeLeft, xpText } from '@/league/format';
+import { images } from '@/assets';
+import { Btn, K, Rise, T, Toggle, kp } from '@/components/kit';
+import { Pop } from '@/components/home/HomeFx';
+import { Fly, Roll } from '@/components/home/Moments';
+import { Screen } from '@/components/layout/Screen';
+import { MascotImage } from '@/components/ollie/MascotImage';
+import { ArtIcon } from '@/components/ui/ArtIcon';
+import { GameIcon } from '@/components/ui/GameIcon';
+import { leagueApi, type LeagueBoard, type LeagueRow } from '@/league/api';
+import { xpText } from '@/league/format';
 import { useBoard } from '@/league/useBoard';
 import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
+import { leagueResultKey } from '@/lib/new-moments';
+import { addDays, dayKey } from '@/lib/progress';
+import { showMoment } from '@/components/moments/host';
+import { useAppMoments } from '@/store/appMoments';
 import { syncNow, waitForSync } from '@/sync';
 import { useAcademicPath } from '@/store/academic';
+import { useCommunityMoments } from '@/store/communityMoments';
 import { useSettingsStore } from '@/store/settings';
-import { useProgress } from '@/store/user';
-import { colors } from '@/theme';
-import { CommunityBar, type CommunityTab } from './CommunitySwitch';
-import { Avatar, ForumProblem, PostSkeleton, useReauth } from './parts';
+
+import { freshAt } from './CommunityMoments';
+import { type CommunityTab } from './CommunitySwitch';
+import { PostSkeleton, useReauth } from './parts';
+import { Face, SquareHeader, SquareTabs } from './Square';
+import { OfflinePanel, SignedOutPanel } from './SquareStates';
 
 const ordinal = (n: number) => {
   if (useSettingsStore.getState().language === 'fr') return n === 1 ? '1er' : `${n}e`;
   return `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
 };
 
-function PodiumColumn({ row, place, school }: { row: LeagueRow | undefined; place: 2 | 3; school: string }) {
+/** "1–7 Dec" or "29 Nov–5 Dec" for the board's week (its first and last day keys). */
+export function weekDates(from: string, to: string, language: string): string {
+  const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
+  const a = new Date(`${from}T12:00:00`);
+  const b = new Date(`${to}T12:00:00`);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return '';
+  const month = (d: Date) => d.toLocaleDateString(locale, { month: 'short' }).replace('.', '');
+  return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${month(b)}` : `${a.getDate()} ${month(a)}–${b.getDate()} ${month(b)}`;
+}
+
+/** The small caps line above a board: the course and the week's dates. */
+function WeekTag({ cohort, board, color }: { cohort: string; board: LeagueBoard; color: string }) {
   const t = useT();
-  const second = place === 2;
-  // The podium builds up from third place to first.
+  const language = useSettingsStore((s) => s.language);
   return (
-    <Reveal index={second ? 3 : 1} step={110} className="min-w-0 flex-1 items-center" style={{ opacity: row ? 1 : 0.45 }}>
-      <View className="mb-2 items-center">
-        <View
-          className="z-10 h-7 w-7 items-center justify-center rounded-full"
-          style={{ marginBottom: -8, backgroundColor: second ? colors['surface-container-highest'] : colors['surface-container-high'], boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
-        >
-          <Text variant="label-sm" weight="900">
-            {row ? `#${row.rank}` : '–'}
-          </Text>
-        </View>
-        <LinearGradient
-          colors={second ? [colors['surface-variant'], colors['outline-variant']] : [colors.primary, colors['primary-container']]}
-          style={{ width: 56, height: 56, borderRadius: 16, padding: 2, boxShadow: '0 4px 6px rgba(0,0,0,0.1)', alignItems: 'center', justifyContent: 'center' }}
-        >
-          {row ? (
-            <Avatar name={row.name} size={52} />
-          ) : (
-            <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-surface-container-lowest">
-              <Icon name="person" size={24} color={colors.outline} />
-            </View>
-          )}
-        </LinearGradient>
-      </View>
-      <Text variant="label-lg" numberOfLines={1} className="w-full px-1 text-center" style={row?.mine ? { color: colors.primary } : undefined}>
-        {row ? row.name : t('league.openSpot')}
-      </Text>
-      <Text variant="stats-counter" className="mb-1 text-secondary" style={{ fontSize: 14, lineHeight: 20 }}>
-        {row ? xpText(row.xp) : ' '}
-      </Text>
-      <View className="mb-2 max-w-full rounded bg-surface-container px-1.5 py-0.5">
-        <Text variant="label-sm" numberOfLines={1} className="text-on-surface-variant">
-          {school}
-        </Text>
-      </View>
-      <View
-        className="w-full items-center justify-center rounded-t-2xl p-2"
-        style={{
-          height: second ? 96 : 80,
-          backgroundColor: second ? colors['surface-container'] : colors['surface-container-low'],
-          boxShadow: `0 4px 0 0 ${colors['surface-dim']}`,
-        }}
-      >
-        <Icon name={second ? 'workspace_premium' : 'military_tech'} size={second ? 28 : 26} color={second ? colors.outline : colors['on-surface-variant']} />
-        <Text variant="stats-counter" style={{ color: second ? colors.outline : colors['on-surface-variant'] }}>
-          {row ? ordinal(row.rank) : second ? '2nd' : '3rd'}
-        </Text>
-      </View>
-    </Reveal>
+    <T w="800" size={11} lh={14} color={color} style={{ letterSpacing: 0.8, textTransform: 'uppercase' }}>
+      {t('sq.leagueTag', { course: cohort, dates: weekDates(board.week.from, board.week.to, language) })}
+    </T>
   );
 }
 
-function Podium({ rows, school }: { rows: LeagueRow[]; school: string }) {
-  const t = useT();
-  const first = rows[0];
-  return (
-    <View className="mb-5 px-1 pb-4 pt-6">
-      <View className="flex-row items-end justify-center" style={{ gap: 10 }}>
-        <PodiumColumn row={rows[1]} place={2} school={school} />
+/* ------------------------------------------------------------------ board F: the podium's moment */
 
-        <Reveal index={5} step={110} className="min-w-0 flex-1 items-center" style={{ marginTop: -20, opacity: first ? 1 : 0.45 }}>
-          <View className="mb-2 items-center">
-            <Bounce>
-              <View style={{ marginBottom: -4 }}>
-                <Icon name="crown" size={26} color={colors.secondary} />
-              </View>
-            </Bounce>
-            <LinearGradient
-              colors={[colors['secondary-container'], colors['secondary-fixed'], colors['secondary-container']]}
-              start={{ x: 0, y: 1 }}
-              end={{ x: 1, y: 0 }}
-              style={{ width: 64, height: 64, borderRadius: 16, padding: 4, boxShadow: '0 10px 15px rgba(0,0,0,0.1)', alignItems: 'center', justifyContent: 'center' }}
-            >
-              {first ? (
-                <Avatar name={first.name} size={56} />
-              ) : (
-                <View className="h-14 w-14 items-center justify-center rounded-full bg-surface-container-lowest">
-                  <Icon name="person" size={28} color={colors.outline} />
-                </View>
-              )}
-            </LinearGradient>
-            <View className="z-10 h-7 w-7 items-center justify-center rounded-full bg-secondary-container" style={{ marginTop: -14, boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-              <Text variant="label-sm" weight="900" className="text-on-secondary-container">
-                {first ? `#${first.rank}` : '–'}
-              </Text>
-            </View>
-          </View>
-          <Text variant="headline-sm" numberOfLines={1} className="w-full px-1 text-center" style={first?.mine ? { color: colors.primary } : undefined}>
-            {first ? first.name : t('league.openSpot')}
-          </Text>
-          <Text variant="stats-counter" className="mb-1 text-secondary">
-            {first ? xpText(first.xp) : ' '}
-          </Text>
-          <View className="mb-2 max-w-full rounded bg-primary-fixed px-1.5 py-0.5">
-            <Text variant="label-sm" weight="700" numberOfLines={1} className="text-primary">
-              {school}
-            </Text>
-          </View>
-          <LinearGradient
-            colors={[colors['secondary-fixed'], 'rgba(253,199,58,0.3)']}
-            style={{ width: '100%', height: 128, borderTopLeftRadius: 16, borderTopRightRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 8, boxShadow: '0 4px 0 0 #f4bf32' }}
-          >
-            <Icon name="trophy" size={32} color={colors.secondary} />
-            <Text variant="stats-counter" className="text-secondary">
-              {first ? ordinal(first.rank) : '1st'}
-            </Text>
+/** Board F's timings, in ms after the moment starts: each block rises, then its student drops on, then the crown. */
+const RISE_AT: Record<1 | 2 | 3, number> = { 3: 0, 2: 150, 1: 300 };
+const CROWN_AT = 1300;
+
+/** A block that rises from the floor with an overshoot (`at` ms from now), or just stands there. `drop`: falls in from above. */
+function Rising({ at, children, drop }: { at: number | null; children: ReactNode; drop?: boolean }) {
+  const v = useSharedValue(at === null ? 1 : 0);
+  useEffect(() => {
+    if (at === null) return;
+    v.value = 0;
+    v.value = withDelay(at, withSequence(withTiming(1.1, { duration: 300, easing: Easing.out(Easing.quad) }), withTiming(0.96, { duration: 110 }), withTiming(1, { duration: 120 })));
+  }, [at, v]);
+  const anim = useAnimatedStyle(() =>
+    drop
+      ? { opacity: Math.min(1, v.value * 2), transform: [{ translateY: -60 * (1 - Math.min(1, v.value)) }, { scaleX: Math.max(1, v.value) }, { scaleY: 2 - Math.max(1, v.value) }] }
+      : { transform: [{ scaleY: Math.max(0.001, v.value) }] },
+  );
+  return <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'center', transformOrigin: 'bottom' }, anim]}>{children}</Animated.View>;
+}
+
+const CONFETTI = [0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => ({ a, d: [90, 80, 96, 70, 60, 76, 96, 82][i], color: [K.gold, K.blue, K.mint, '#ff5c9e', K.gold, K.violet, K.mint, '#ff5c9e'][i] }));
+
+/** The crown drops on to first place from above and lands with a squash, with a burst of confetti. */
+function CrownDrop({ at }: { at: number | null }) {
+  const v = useSharedValue(at === null ? 1 : 0);
+  useEffect(() => {
+    if (at === null) return;
+    v.value = 0;
+    v.value = withDelay(at, withSequence(withTiming(1, { duration: 320, easing: Easing.in(Easing.quad) }), withTiming(1.22, { duration: 90 }), withTiming(0.94, { duration: 110 }), withTiming(1, { duration: 120 })));
+  }, [at, v]);
+  const anim = useAnimatedStyle(() => {
+    const x = v.value;
+    if (x <= 1) return { opacity: x === 0 ? 0 : 1, transform: [{ translateY: -200 * (1 - x) }, { rotate: `${-22 * (1 - x)}deg` }] };
+    return { opacity: 1, transform: [{ scaleX: x }, { scaleY: 2 - x }] };
+  });
+  return (
+    <View style={{ height: 24, marginBottom: -6, alignItems: 'center', zIndex: 1 }}>
+      <Animated.View style={[{ transformOrigin: 'bottom' }, anim]}>
+        <ArtIcon name="ui-crown" size={30} />
+      </Animated.View>
+      {at !== null ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: 22, width: 0, height: 0 }}>
+          {CONFETTI.map((c, i) => (
+            <Fly key={i} at={at + 380} dx={Math.sin((c.a * Math.PI) / 180) * c.d} dy={-Math.cos((c.a * Math.PI) / 180) * c.d} spin={200} duration={700}>
+              <View style={{ width: 8, height: 14, borderRadius: 3, backgroundColor: c.color }} />
+            </Fly>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** A shine that runs once across the gold block. */
+function Glint({ at }: { at: number }) {
+  const v = useSharedValue(0);
+  useEffect(() => {
+    v.value = 0;
+    v.value = withDelay(at, withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }));
+  }, [at, v]);
+  const anim = useAnimatedStyle(() => ({ opacity: v.value > 0 && v.value < 1 ? 1 : 0, transform: [{ translateX: -40 + 200 * v.value }, { skewX: '-20deg' }] }));
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 24, backgroundColor: 'rgba(255,255,255,0.55)' }, anim]} />;
+}
+
+/** A spotlight from above that swings across the podium and settles on first place. */
+function Spotlight({ at }: { at: number }) {
+  const r = useSharedValue(-38);
+  const o = useSharedValue(0);
+  useEffect(() => {
+    r.value = -38;
+    r.value = withDelay(at, withSequence(withTiming(30, { duration: 380, easing: Easing.inOut(Easing.quad) }), withTiming(0, { duration: 380, easing: Easing.out(Easing.quad) })));
+    o.value = 0;
+    o.value = withDelay(at, withSequence(withTiming(1, { duration: 200 }), withTiming(1, { duration: 2000 }), withTiming(0, { duration: 600 })));
+  }, [at, r, o]);
+  const anim = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ rotate: `${r.value}deg` }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: '50%', top: -40, width: 240, height: 320, marginLeft: -120, transformOrigin: 'top' }, anim]}>
+      <Svg width={240} height={320}>
+        <Defs>
+          <LinearGradient id="spot" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFC93C" stopOpacity={0.55} />
+            <Stop offset="1" stopColor="#FFC93C" stopOpacity={0.04} />
           </LinearGradient>
-        </Reveal>
-
-        <PodiumColumn row={rows[2]} place={3} school={school} />
-      </View>
-    </View>
+        </Defs>
+        <Polygon points="110,0 130,0 240,320 0,320" fill="url(#spot)" />
+      </Svg>
+    </Animated.View>
   );
 }
 
-function Row({ row }: { row: LeagueRow }) {
+/* ------------------------------------------------------------------ board 5: the podium */
+
+/** One of the top three: picture, name, then a block as high as the place with the rank and XP on it. First wears the crown. */
+function PodiumColumn({ row, place, at }: { row: LeagueRow | undefined; place: 1 | 2 | 3; at: number | null }) {
   const t = useT();
+  const p = kp();
+  const first = place === 1;
+  const height = first ? 80 : place === 2 ? 58 : 44;
   return (
-    <View
-      className="flex-row items-center justify-between rounded-2xl p-3"
-      style={{
-        backgroundColor: row.mine ? colors['primary-fixed'] : colors['surface-container-lowest'],
-        boxShadow: `0 3px 0 0 ${row.mine ? colors['primary-fixed-dim'] : colors['surface-container-high']}`,
-      }}
-    >
-      <View className="min-w-0 flex-1 flex-row items-center gap-3">
-        <Text variant="headline-sm" className="w-7 text-center" style={{ color: colors['on-surface-variant'] }}>
-          {row.rank}
-        </Text>
-        <Avatar name={row.name} size={40} />
-        <View className="min-w-0 flex-1">
-          <Text variant="headline-sm" numberOfLines={1} className="shrink">
-            {row.mine ? t('league.you', { name: row.name }) : row.name}
-          </Text>
-          <Text variant="body-sm" className="text-on-surface-variant">
-            {t('league.level', { n: row.level })}
-          </Text>
+    <View accessible accessibilityLabel={row ? `${ordinal(place)}: ${row.name}, ${xpText(row.xp)}` : `${ordinal(place)}: ${t('league.openSpot')}`} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 4, opacity: row ? 1 : 0.5 }}>
+      {first ? <CrownDrop at={at === null ? null : at + CROWN_AT} /> : null}
+      <Rising at={at === null ? null : at + RISE_AT[place] + 330} drop>
+        <View style={{ alignItems: 'center', gap: 4 }}>
+          {row ? (
+            <Face name={row.name} avatar={row.avatar} size={first ? 58 : 50} ring={first ? K.gold : p.heroSub} />
+          ) : (
+            <View style={{ width: first ? 58 : 50, height: first ? 58 : 50, borderRadius: 999, borderWidth: 3, borderColor: p.heroSub, backgroundColor: 'rgba(255,255,255,0.16)' }} />
+          )}
+          <T w="900" size={13} lh={17} color="#ffffff" numberOfLines={1}>
+            {row ? row.name : t('league.openSpot')}
+          </T>
         </View>
-      </View>
-      <Text variant="stats-counter" className="shrink-0 text-secondary" style={{ fontSize: 14, lineHeight: 20 }}>
-        {xpText(row.xp)}
-      </Text>
+      </Rising>
+      <Rising at={at === null ? null : at + RISE_AT[place]}>
+        <View style={{ alignSelf: 'stretch', height, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: first ? K.gold : 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <T w="900" size={first ? 22 : place === 2 ? 20 : 18} lh={first ? 26 : 24} color={first ? K.ink : '#ffffff'}>
+            {String(place)}
+          </T>
+          {row ? (
+            <T w={first ? '900' : '800'} size={11} lh={14} color={first ? K.ink : p.heroSub}>
+              {xpText(row.xp)}
+            </T>
+          ) : null}
+          {first && at !== null ? <Glint at={at + CROWN_AT + 500} /> : null}
+        </View>
+      </Rising>
     </View>
   );
 }
 
-function YouCard({ board, name, level, onEarn }: { board: LeagueBoard; name: string; level: number; onEarn: () => void }) {
+function Podium({ rows, board, cohort, at }: { rows: LeagueRow[]; board: LeagueBoard; cohort: string; at: number | null }) {
   const t = useT();
+  const p = kp();
+  return (
+    <View accessibilityLabel={t('league.thisWeek')} style={{ paddingTop: 14, paddingHorizontal: 14, gap: 10, borderRadius: 22, backgroundColor: p.hero, boxShadow: `0 5px 0 0 ${p.heroEdge}`, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <WeekTag cohort={cohort} board={board} color={K.gold} />
+        <T w="800" size={12} lh={16} color={p.heroSub}>
+          {t('sq.endsSunday')}
+        </T>
+      </View>
+      <View accessibilityRole="list" style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        {at !== null ? <Spotlight at={at + 650} /> : null}
+        <PodiumColumn row={rows[1]} place={2} at={at} />
+        <PodiumColumn row={rows[0]} place={1} at={at} />
+        <PodiumColumn row={rows[2]} place={3} at={at} />
+      </View>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ board 5: you, and the rest of the board */
+
+/** Where you stand: your rank, face and XP, a bar to the student ahead and what it takes to pass them. Board E's flag pops here. */
+function YouCard({ board, climb }: { board: LeagueBoard; climb: { from: number; to: number; at: number } | null }) {
+  const t = useT();
+  const p = kp();
   const you = board.you;
-  const xp = useCountUp(you?.xp ?? 0);
   if (!you) return null;
+  const above = you.above;
+  const gap = above ? above.xp - you.xp + 1 : 0;
+  const pct = above && above.xp > 0 ? Math.min(100, Math.round((you.xp / above.xp) * 100)) : 100;
   return (
-    <View className="w-full max-w-md gap-2.5 self-center rounded-2xl bg-surface-container-lowest p-3.5" style={{ boxShadow: `0 12px 32px rgba(25,25,48,0.16), 0 4px 0 0 ${colors['primary-fixed-dim']}` }}>
-      <View className="flex-row items-center justify-between">
-        <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-          <View className="h-7 min-w-7 items-center justify-center rounded-full bg-primary-fixed px-1">
-            <Text variant="label-md" weight="900" className="text-primary">
-              {you.rank ? `#${you.rank}` : '–'}
-            </Text>
-          </View>
-          <View className="min-w-0 flex-1">
-            <View className="flex-row items-center gap-1.5">
-              <Text variant="headline-sm" numberOfLines={1} className="shrink">
-                {t('league.you', { name })}
-              </Text>
-              <View className="rounded bg-primary-fixed px-1.5">
-                <Text variant="label-sm" className="text-primary">
-                  Lv {level}
-                </Text>
-              </View>
-            </View>
-            <Text variant="body-sm" weight="700" numberOfLines={2} className="text-tertiary">
-              {nudgeFor(you)}
-            </Text>
-          </View>
+    <View accessible accessibilityLabel={you.rank ? t('sq.youA11y', { rank: you.rank, xp: you.xp }) : t('sq.notRanked')} style={{ gap: 8, padding: 14, borderRadius: 20, backgroundColor: p.card, borderWidth: 2, borderColor: K.blue, boxShadow: '0 4px 0 0 #bbc3ff' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: p.tint, alignItems: 'center', justifyContent: 'center' }}>
+          <Roll
+            from={String(climb?.from ?? you.rank ?? '–')}
+            to={String(you.rank ?? '–')}
+            at={climb ? climb.at + 300 : null}
+            height={22}
+            render={(v) => (
+              <T w="900" size={16} lh={22} color={p.primary}>
+                {v}
+              </T>
+            )}
+          />
         </View>
-        <Text variant="stats-counter" className="text-secondary">
-          {xpText(xp)}
-        </Text>
+        <Face name={you.name} avatar={you.avatar} size={36} />
+        <T w="900" size={15} lh={20} style={{ flex: 1 }}>
+          {t('sq.you')}
+        </T>
+        {climb ? (
+          <Pop delay={climb.at + 760}>
+            <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingLeft: 4, paddingRight: 10, borderRadius: 999, backgroundColor: K.mint, boxShadow: `0 3px 0 0 ${K.mintEdge}` }}>
+              <ArtIcon name="ui-flag" size={20} />
+              <T w="900" size={11} lh={14} color="#052e16" style={{ textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                {climb.from - climb.to === 1 ? t('lg.moment.up1') : t('lg.moment.up', { n: climb.from - climb.to })}
+              </T>
+            </View>
+          </Pop>
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <GameIcon name="bolt" size={22} />
+          <T w="900" size={15} lh={20}>
+            {you.xp.toLocaleString('en-US')}
+          </T>
+        </View>
       </View>
-      <TactileButton label={t('league.earn')} tone="pill" size="md" edgeColor={colors['on-primary-fixed-variant']} trailingIcon="arrow_forward" onPress={onEarn} style={{ height: 44 }} />
+      {above ? (
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }} style={{ height: 10, borderRadius: 999, backgroundColor: p.halo, overflow: 'hidden' }}>
+          <View style={{ width: `${pct}%`, height: '100%', borderRadius: 999, backgroundColor: K.gold }} />
+        </View>
+      ) : null}
+      <T w={above ? '900' : '700'} size={13} lh={18} color={above ? p.text : p.sub}>
+        {above ? t('sq.toPass', { gap, name: above.name }) : you.rank === 1 ? t('sq.topOfBoard') : t('sq.notRanked')}
+      </T>
     </View>
   );
 }
 
-function JoinCard({ busy, onJoin }: { busy: boolean; onJoin: () => void }) {
+/** One student further down: rank, face, name and level, XP. */
+function BoardRow({ row, crown }: { row: LeagueRow; crown?: boolean }) {
   const t = useT();
+  const p = kp();
   return (
-    <View className="w-full max-w-md gap-2.5 self-center rounded-2xl bg-surface-container-lowest p-3.5" style={{ boxShadow: `0 12px 32px rgba(25,25,48,0.16), 0 4px 0 0 ${colors['primary-fixed-dim']}` }}>
-      <View className="flex-row items-center gap-2">
-        <Icon name="leaderboard" size={22} color={colors.primary} />
-        <Text variant="headline-sm" className="flex-1">
-          {t('league.joinTitle')}
-        </Text>
-      </View>
-      <Text variant="body-sm" className="text-on-surface-variant">
-        {t('league.joinBody')}
-      </Text>
-      <TactileButton label={busy ? t('league.joining') : t('league.join')} tone="pill" size="md" edgeColor={colors['on-primary-fixed-variant']} disabled={busy} onPress={onJoin} style={{ height: 44 }} />
+    <View accessible accessibilityLabel={`${row.rank}. ${row.name}, ${t('league.level', { n: row.level })}, ${xpText(row.xp)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, backgroundColor: p.card }}>
+      {crown ? (
+        <ArtIcon name="ui-crown" size={24} />
+      ) : (
+        <T w="900" size={14} lh={18} color={p.sub} center style={{ width: 24 }}>
+          {String(row.rank)}
+        </T>
+      )}
+      <Face name={row.name} avatar={row.avatar} size={32} />
+      <T w="800" size={14} lh={19} numberOfLines={1} style={{ flex: 1 }}>
+        {row.name}
+        {crown ? '' : <T size={11} lh={14} color={p.sub}>{`  LV ${row.level}`}</T>}
+      </T>
+      <T w="900" size={14} lh={19}>
+        {crown ? xpText(row.xp) : row.xp.toLocaleString('en-US')}
+      </T>
     </View>
   );
 }
+
+/* ------------------------------------------------------------------ boards 6 and 8 */
+
+/** Board 6: not in the League yet. What it is, and the button to join. */
+function JoinCard({ board, cohort, busy, onJoin }: { board: LeagueBoard; cohort: string; busy: boolean; onJoin: () => void }) {
+  const t = useT();
+  const p = kp();
+  const bullets = [
+    { icon: <GameIcon name="bolt" size={26} />, text: t('sq.race1') },
+    { icon: <ArtIcon name="ui-flag" size={26} />, text: t('sq.race2') },
+    { icon: <ArtIcon name="icon-safe" size={26} />, text: t('sq.race3') },
+  ];
+  return (
+    <View style={{ alignItems: 'center', gap: 8, paddingVertical: 18, paddingHorizontal: 16, borderRadius: 24, backgroundColor: p.card, boxShadow: `0 4px 0 0 ${p.line}` }}>
+      <MascotImage source={images.trophy} contentFit="contain" style={{ width: 140, height: 140 }} accessibilityLabel="Professor Ollie holding a trophy" />
+      <WeekTag cohort={cohort} board={board} color={p.primary} />
+      <T w="900" size={24} lh={30} center accessibilityRole="header">
+        {t('sq.raceTitle')}
+      </T>
+      <View style={{ alignSelf: 'stretch', gap: 8 }}>
+        {bullets.map((b) => (
+          <View key={b.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {b.icon}
+            <T size={14} lh={20} style={{ flex: 1 }}>
+              {b.text}
+            </T>
+          </View>
+        ))}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={busy ? t('league.joining') : t('sq.join')} disabled={busy} onPressIn={() => haptic.tap()} onPress={onJoin} style={{ alignSelf: 'stretch', marginTop: 6 }}>
+        {({ pressed }) => (
+          <View style={{ height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: K.gold, opacity: busy ? 0.6 : 1, boxShadow: pressed ? 'none' : `0 5px 0 0 ${K.goldEdge}`, transform: [{ translateY: pressed ? 5 : 0 }] }}>
+            <ArtIcon name="alert-league" size={26} />
+            <T w="900" size={16} lh={20} color={K.ink}>
+              {busy ? t('league.joining') : t('sq.join')}
+            </T>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
+/** Board 8: a new week, nobody on the board yet. */
+function NewWeekCard({ board, cohort, onStart }: { board: LeagueBoard; cohort: string; onStart: () => void }) {
+  const t = useT();
+  const p = kp();
+  const dashed = (h: number, gold?: boolean, label?: string) => (
+    <View style={{ flex: 1, height: h, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: gold ? K.gold : p.field, backgroundColor: gold ? '#fff8e6' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+      {gold ? (
+        <ArtIcon name="ui-crown" size={34} />
+      ) : (
+        <T w="900" size={18} lh={22} color={p.mute}>
+          {label}
+        </T>
+      )}
+    </View>
+  );
+  return (
+    <View style={{ alignItems: 'center', gap: 10, paddingVertical: 22, paddingHorizontal: 18, borderRadius: 24, backgroundColor: p.card, boxShadow: `0 4px 0 0 ${p.line}` }}>
+      <View style={{ width: 220, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        {dashed(54, false, '2')}
+        {dashed(80, true)}
+        {dashed(42, false, '3')}
+      </View>
+      <WeekTag cohort={cohort} board={board} color={p.primary} />
+      <T w="900" size={24} lh={30} center accessibilityRole="header">
+        {t('sq.newWeek')}
+      </T>
+      <T size={15} lh={22} color={p.sub} center>
+        {t('sq.newWeekBody')}
+      </T>
+      <View style={{ alignSelf: 'stretch', marginTop: 6 }}>
+        <Btn label={t('sq.startLesson')} trailingIcon="arrow_forward" onPress={onStart} />
+      </View>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ the tab */
 
 export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }) {
   const router = useRouter();
   const t = useT();
-  const { streak, level, name } = useProgress();
+  const p = kp();
   const path = useAcademicPath();
   const cohort = pathInfo(path).short;
   const joined = useSettingsStore((s) => s.leagueJoined);
@@ -265,107 +408,134 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }
   }
 
   const rows = board?.rows ?? [];
-  const showYou = joined && board?.you;
+  const signedOut = status === 'error' && !!error && isLoginExpired(error);
+
+  // Board E: you passed someone since you last looked at this week's board. Board F: the podium's crown moment, once a day.
+  const calm = useReducedMotion();
+  const today = dayKey();
+  const ready = status === 'ready' && !!board;
+  const weekKey = board ? `${path}:${board.week.number}` : null;
+  const myRank = joined ? (board?.you?.rank ?? null) : null;
+  const seenRank = useCommunityMoments((s) => (weekKey ? s.ranks[weekKey] : undefined));
+  const podiumDay = useCommunityMoments((s) => s.podiumDay);
+  const climbKey = ready && weekKey && myRank ? `${weekKey}:${myRank}` : null;
+  const [climbFor, setClimbFor] = useState<string | null>(null);
+  const [climb, setClimb] = useState<{ from: number; to: number; at: number } | null>(null);
+  if (climbKey !== climbFor) {
+    setClimbFor(climbKey);
+    setClimb(climbKey && myRank && seenRank !== undefined && myRank < seenRank && !calm ? { from: seenRank, to: myRank, at: freshAt(600) } : null);
+  }
+  const podiumKey = ready && rows.length > 0 ? today : null;
+  const [crownFor, setCrownFor] = useState<string | null>(null);
+  const [crown, setCrown] = useState<number | null>(null);
+  if (podiumKey !== crownFor) {
+    setCrownFor(podiumKey);
+    setCrown(podiumKey && podiumDay !== today && !calm ? freshAt(350) : null);
+  }
+  useEffect(() => {
+    const moments = useCommunityMoments.getState();
+    if (weekKey && myRank && seenRank !== myRank) moments.setRank(weekKey, myRank);
+    if (podiumKey && podiumDay !== podiumKey) moments.setPodiumDay(podiumKey);
+  }, [weekKey, myRank, seenRank, podiumKey, podiumDay]);
+
+  // Last week's final place (canvas "BoshPlus new animation moments", board 6): once, on the first visit of a new week, for a
+  // student on the board. The server works it out from the same daily XP the board uses (kept 30 days).
+  const language = useSettingsStore((s) => s.language);
+  const lastWeekFrom = ready && joined && board ? addDays(board.week.from, -7) : null;
+  useEffect(() => {
+    if (!lastWeekFrom) return;
+    const key = leagueResultKey(path, lastWeekFrom);
+    if (useAppMoments.getState().seen.includes(key)) return;
+    let live = true;
+    leagueApi
+      .board(path, 'last')
+      .then((last) => {
+        if (!live) return;
+        useAppMoments.getState().markSeen(key);
+        const rank = last.you?.rank;
+        if (!last.you || !rank) return;
+        showMoment({ kind: 'league', props: { rank, total: last.total, xp: last.you.xp, course: cohort, ordinal: ordinal(rank) } });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [lastWeekFrom, path, cohort, language]);
+
+  const others = rows.slice(3).filter((r) => !r.mine);
 
   return (
-    <Screen
-      header={<AppHeader streak={streak} level={level} />}
-      belowHeader={<CommunityBar active="league" onChange={onSwitch} />}
-      bottomPad={showYou || !joined ? 168 : 112}
-      overlay={
-        status === 'ready' && board ? (
-          <View pointerEvents="box-none" className="px-margin pb-2">
-            <PopIn key={joined ? 'you' : 'join'}>
-              {joined ? <YouCard board={board} name={name} level={level} onEarn={() => router.push('/quiz')} /> : <JoinCard busy={busy} onJoin={() => void choose(true)} />}
-            </PopIn>
-          </View>
-        ) : undefined
-      }
-    >
-      <View className="px-margin pb-28">
-        <View className="mb-3 mt-2 flex-row items-center justify-between rounded-xl bg-surface-container-low p-space-sm">
-          <View className="min-w-0 flex-1 flex-row items-center gap-space-xs">
-            <View className="h-7 w-7 items-center justify-center rounded-lg bg-surface-container-high">
-              <Icon name="shield" size={18} color={colors['on-surface-variant']} />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text variant="headline-sm" numberOfLines={1} style={{ lineHeight: 20 }}>
-                {t('league.title', { course: cohort })}
-              </Text>
-              <Text variant="label-sm" numberOfLines={2} className="text-on-surface-variant">
-                {board ? t('league.week', { n: board.week.number }) : t('league.thisWeek')}
-              </Text>
-            </View>
-          </View>
-          {board ? (
-            <View className="flex-row items-center gap-1 rounded-full bg-surface-container px-2.5 py-1">
-              <Icon name="timer" size={15} color={colors.tertiary} />
-              <Text variant="label-md" weight="700" className="text-tertiary">
-                {timeLeft(board.week.endsAt)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
-        <View className="mb-4 flex-row items-center justify-between gap-space-sm">
-          <Text variant="label-sm" className="flex-1 text-on-surface-variant">
-            {board ? t(board.total === 1 ? 'league.rankedOne' : 'league.ranked', { n: board.total, course: cohort }) : t('league.rankedIntro', { course: cohort })}
-          </Text>
-          {joined ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('league.visibleA11y')} disabled={busy} onPress={confirmLeave} className="flex-row items-center gap-1 rounded-full bg-surface-container px-2 py-1">
-              <Icon name="visibility" size={14} color={colors['on-surface-variant']} />
-              <Text variant="label-sm" className="text-on-surface-variant">
-                {t('league.visible')}
-              </Text>
-            </Pressable>
-          ) : (
-            <View className="flex-row items-center gap-1 rounded-full bg-surface-container px-2 py-1">
-              <Icon name="visibility_off" size={14} color={colors['on-surface-variant']} />
-              <Text variant="label-sm" className="text-on-surface-variant">
-                {t('league.notJoined')}
-              </Text>
-            </View>
-          )}
-        </View>
+    <Screen tabBar={false} bottomPad={40}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 12 }}>
+        <SquareHeader title={t('fo.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
+        {signedOut ? null : <SquareTabs active="league" onChange={onSwitch} />}
 
         {status === 'loading' ? (
-          <View className="gap-space-md">
-            <PostSkeleton />
-            <PostSkeleton />
-          </View>
-        ) : null}
-
-        {status === 'error' && error ? <ForumProblem offline={error.status === 0} message={error.message} onRetry={reload} onSignIn={isLoginExpired(error) ? reauth : undefined} /> : null}
-
-        {status === 'ready' && board && rows.length === 0 ? (
-          <View className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">
-            <View className="mb-1 h-12 w-12 items-center justify-center rounded-full bg-surface-container">
-              <Icon name="trophy" size={28} color={colors.primary} />
-            </View>
-            <Text variant="headline-sm" className="text-center">
-              {t('league.emptyTitle')}
-            </Text>
-            <Text variant="body-sm" className="max-w-xs text-center text-on-surface-variant">
-              {joined ? t('league.emptyJoined') : t('league.emptyNotJoined')}
-            </Text>
-          </View>
-        ) : null}
-
-        {status === 'ready' && rows.length > 0 ? (
           <>
-            <Podium rows={rows} school={cohort} />
-            <View className="gap-2.5">
-              {rows.slice(3).map((r, i) => (
-                <Reveal key={`${r.rank}-${r.name}-${i}`} index={i + 6}>
-                  <Row row={r} />
-                </Reveal>
+            <PostSkeleton />
+            <PostSkeleton />
+          </>
+        ) : null}
+
+        {signedOut ? <SignedOutPanel onSignIn={reauth} /> : null}
+        {status === 'error' && error && !signedOut ? <OfflinePanel offline={error.status === 0} message={error.message} onRetry={reload} /> : null}
+
+        {ready && board && rows.length === 0 ? (
+          joined ? (
+            <>
+              <NewWeekCard board={board} cohort={cohort} onStart={() => router.push('/learn')} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, backgroundColor: p.card, boxShadow: `0 3px 0 0 ${p.line}` }}>
+                <GameIcon name="local_fire_department" size={36} />
+                <T size={14} lh={20} color={p.sub} style={{ flex: 1 }}>
+                  <T w="900" size={14} lh={20}>
+                    {t('sq.xpTipBold')}
+                  </T>
+                  {t('sq.xpTipRest')}
+                </T>
+              </View>
+            </>
+          ) : (
+            <JoinCard board={board} cohort={cohort} busy={busy} onJoin={() => void choose(true)} />
+          )
+        ) : null}
+
+        {ready && board && rows.length > 0 && !joined ? (
+          <>
+            <JoinCard board={board} cohort={cohort} busy={busy} onJoin={() => void choose(true)} />
+            <T w="800" size={11} lh={14} color={p.sub} style={{ letterSpacing: 0.8, textTransform: 'uppercase' }}>
+              {board.total === 1 ? t('sq.boardSoFarOne') : t('sq.boardSoFar', { n: board.total })}
+            </T>
+            <View style={{ gap: 6 }}>
+              {rows.slice(0, 5).map((r, i) => (
+                <BoardRow key={`${r.rank}-${r.name}-${i}`} row={r} crown={i === 0} />
               ))}
             </View>
-            {board && board.you && board.you.rank !== null && !rows.some((r) => r.mine) && joined ? (
-              <Text variant="label-sm" className="mt-3 text-center text-on-surface-variant">
-                {t('league.outside', { rank: board.you.rank, n: rows.length })}
-              </Text>
+          </>
+        ) : null}
+
+        {ready && board && rows.length > 0 && joined ? (
+          <>
+            <Rise>
+              <Podium rows={rows} board={board} cohort={cohort} at={crown} />
+            </Rise>
+            <YouCard board={board} climb={climb} />
+            {others.length > 0 ? (
+              <View accessibilityLabel={t('league.thisWeek')} style={{ gap: 6 }}>
+                {others.map((r, i) => (
+                  <BoardRow key={`${r.rank}-${r.name}-${i}`} row={r} />
+                ))}
+              </View>
             ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16, backgroundColor: p.halo }}>
+              <ArtIcon name="icon-safe" size={28} />
+              <T size={13} lh={18} color={p.sub} style={{ flex: 1 }}>
+                <T w="900" size={13} lh={18}>
+                  {t('sq.showMe')}
+                </T>
+                {` ${t('sq.showMeBody')}`}
+              </T>
+              <Toggle on={joined} disabled={busy} label={t('league.visibleA11y')} onChange={(next) => (next ? void choose(true) : confirmLeave())} />
+            </View>
           </>
         ) : null}
       </View>

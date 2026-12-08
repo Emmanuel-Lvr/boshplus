@@ -20,12 +20,14 @@ export interface Chat {
   mode?: TutorMode;
   /** Simpler, the student's own level, or a challenge. */
   level?: TutorLevel;
+  /** The lesson this chat was opened from: Ollie reads its notes first. */
+  lessonId?: string;
 }
 
 export type TutorMode = 'guided' | 'direct';
 export type TutorLevel = 'simpler' | 'standard' | 'challenge';
 /** A chat's subject, teaching style and level: set on the chat, or kept for the next one when none is open. */
-export type ChatOptions = Pick<Chat, 'subject' | 'mode' | 'level'>;
+export type ChatOptions = Pick<Chat, 'subject' | 'mode' | 'level' | 'lessonId'>;
 
 export interface ChatMessage {
   id: string;

@@ -6,18 +6,20 @@ import { AppCta } from '@/components/tools/AppCta';
 import { ToolHeader } from '@/components/tools/ToolHeader';
 import { Card, IconCircle } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { Img } from '@/components/ui/Img';
 import type { Tone } from '@/content';
 import { currentLang, dict } from '@/lib/dict';
 import { fill, localize } from '@/lib/i18n';
 import { alternatesFor } from '@/lib/seo';
 import { formulaSubjects, formulasOf, topicsOf } from '@/lib/tools';
 
-const LOOK: Record<string, { icon: string; tone: Tone }> = {
-  mathematics: { icon: 'functions', tone: 'primary' },
-  physics: { icon: 'bolt', tone: 'ai' },
-  chemistry: { icon: 'science', tone: 'mint' },
-  electrical: { icon: 'electric_bolt', tone: 'xp' },
-  engineering: { icon: 'engineering', tone: 'teal' },
+/** Each subject's tint, flat icon, and the app's picture for it where there is one (the flat icon shows until then). */
+const LOOK: Record<string, { icon: string; tone: Tone; art?: string }> = {
+  mathematics: { icon: 'functions', tone: 'primary', art: '/subjects/subject-mathematics.webp' },
+  physics: { icon: 'bolt', tone: 'ai', art: '/subjects/subject-physics.webp' },
+  chemistry: { icon: 'science', tone: 'mint', art: '/subjects/subject-chemistry.webp' },
+  electrical: { icon: 'electric_bolt', tone: 'xp', art: '/icons/icon-electrical.webp' },
+  engineering: { icon: 'engineering', tone: 'teal', art: '/icons/path-hnd.webp' },
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,9 +41,13 @@ export default async function FormulasPage() {
           const look = LOOK[s] ?? { icon: 'functions', tone: 'primary' as Tone };
           return (
             <Card key={s} as="article" tone={look.tone} edge lift className="group relative flex flex-col gap-3 p-6">
-              <IconCircle tone={look.tone} size={52}>
-                <Icon name={look.icon} fill size={26} />
-              </IconCircle>
+              {look.art ? (
+                <Img src={look.art} width={64} height={64} alt="" className="h-16 w-16 shrink-0 object-contain" />
+              ) : (
+                <IconCircle tone={look.tone} size={52}>
+                  <Icon name={look.icon} fill size={26} />
+                </IconCircle>
+              )}
               <h2 className="text-xl font-black text-ink">
                 <Link href={localize(lang, `/tools/formulas/${s}`)} className="text-ink no-underline after:absolute after:inset-0 after:rounded-card">
                   {w.subjects[s]}

@@ -26,7 +26,7 @@ export function readNudgeContext(): NudgeContext {
   ctx.mistakeCount = mistakes.length;
   if (mistakes.length) ctx.mistakesPrompt = weakSpotsPrompt(mistakes.map((e) => ({ question: e.question, picked: e.mistake.lastPicked })), null, language);
 
-  const course = getActiveCourse(profile.path, profile.subjects);
+  const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
   if (course) {
     const next = findLesson(profile.path, currentLesson(course, lessonIdsForPath(profile.path, user.lessonsDone))?.id);
     if (next) ctx.lesson = { title: next.lesson.title, prompt: lessonPreviewPrompt(next.lesson.title, course.subject, language) };

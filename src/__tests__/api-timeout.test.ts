@@ -26,6 +26,7 @@ describe('postJson', () => {
     expect(hanging.mock.calls[0][1].signal.aborted).toBe(false);
     await jest.advanceTimersByTimeAsync(2);
     expect(await result).toBe('gave up');
+    expect(POST_TIMEOUT_MS).toBeGreaterThanOrEqual(120_000);
   });
 
   it('takes a shorter limit, and stops when the caller aborts', async () => {

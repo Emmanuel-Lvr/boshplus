@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
+import { Image } from 'expo-image';
+import { PanResponder, Platform, ScrollView, TextInput, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { Card, ErrorNote, Field, IconButton, Note, Segmented, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { images } from '@/assets';
+import { Btn, Chip, Col, Field, IconBtn, K, KCard, LinkBtn, List, Ms, Note, Row, RowI, Sect, Seg, T, kp } from '@/components/kit';
+import { ErrorNote, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { haptic } from '@/lib/haptics';
+import { openTutorWith } from '@/lib/tutor-handoff';
 import {
   clampViewport,
   DEFAULT_VIEWPORT,
@@ -27,7 +28,7 @@ import {
 } from '@/studytools/graph/plot';
 import { recordLab } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
-import { colors, game } from '@/theme';
+import { FONT_SCALE_CAP } from '@/theme';
 
 const MAX_FUNCTIONS = 6;
 const SAMPLES = 320;
@@ -38,7 +39,7 @@ interface Entry {
   visible: boolean;
 }
 
-const palette = () => [game.blue, game.rose, game.mint, game.orange, game.purple, '#19C6E6'];
+const palette = () => [K.blue, K.orange, K.violet, K.rose, K.mint, '#19C6E6'];
 const subscript = (n: number) => String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]);
 
 export default function GraphScreen() {
@@ -260,243 +261,303 @@ export default function GraphScreen() {
   const evalValid = evalAt.trim() !== '' && Number.isFinite(evalX);
 
   const colorOf = (index: number) => colorsList[index % colorsList.length];
-  const traceColor = trace ? colorOf(trace.index) : colors.primary;
+  const traceColor = trace ? colorOf(trace.index) : K.blue;
+
+  const p = kp();
+  const move = (dx: number, dy: number) => setView(panViewport(vp, dx * (vp.xMax - vp.xMin) * 0.25, dy * (vp.yMax - vp.yMin) * 0.25));
+  const reset = () => {
+    haptic.tap();
+    setView(DEFAULT_VIEWPORT);
+    setTrace(null);
+  };
+  const addExample = (ex: string) => {
+    haptic.select();
+    if (entries.length >= MAX_FUNCTIONS) return;
+    const blank = entries.find((e) => e.text.trim() === '');
+    if (blank) update(blank.id, { text: ex });
+    else {
+      setEntries((l) => [...l, { id: nextId, text: ex, visible: true }]);
+      setNextId((n) => n + 1);
+    }
+  };
+  const first = analysis.items[0];
+  const firstText = first ? parsed[first.index]?.entry.text.replace(/^\s*y\s*=\s*/i, '') : '';
+  const tipX = trace ? Math.min(W - 92, Math.max(4, sx(trace.x) + 10)) : 0;
+  const tipY = trace ? Math.min(H - 34, Math.max(4, sy(trace.y) - 38)) : 0;
+  const zoomBtn = (icon: string, label: string, onPress: () => void) => <IconBtn solid icon={icon} label={label} onPress={onPress} />;
 
   return (
     <ToolScreen tool="graph" title="Graph Plotter" subtitle="Plot functions, zoom and find roots" scrollEnabled={!touching}>
-      <View className="gap-space-md px-gutter">
-        <View
-          accessible
-          accessibilityLabel={`Graph of ${valid.length} function${valid.length === 1 ? '' : 's'}, x from ${shortNumber(vp.xMin)} to ${shortNumber(vp.xMax)}. Drag to move, pinch to zoom, tap a curve to read a point.`}
-          className="self-center overflow-hidden rounded-2xl bg-surface-container-lowest"
-          style={{ width: W, height: H, boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-          {...responder.panHandlers}
-        >
-          <View pointerEvents="none" style={{ width: W, height: H }}>
-            <Svg width={W} height={H}>
-              <Rect x={0} y={0} width={W} height={H} fill={colors['surface-container-lowest']} />
-              {xs.map((t) => (
-                <Line key={`gx${t}`} x1={sx(t)} y1={0} x2={sx(t)} y2={H} stroke={colors['outline-variant']} strokeWidth={t === 0 ? 0 : 1} opacity={0.7} />
-              ))}
-              {ys.map((t) => (
-                <Line key={`gy${t}`} x1={0} y1={sy(t)} x2={W} y2={sy(t)} stroke={colors['outline-variant']} strokeWidth={t === 0 ? 0 : 1} opacity={0.7} />
-              ))}
-              {vp.yMin <= 0 && vp.yMax >= 0 ? <Line x1={0} y1={sy(0)} x2={W} y2={sy(0)} stroke={colors['on-surface']} strokeWidth={1.6} /> : null}
-              {vp.xMin <= 0 && vp.xMax >= 0 ? <Line x1={sx(0)} y1={0} x2={sx(0)} y2={H} stroke={colors['on-surface']} strokeWidth={1.6} /> : null}
-              {xs.filter((t) => Math.abs(t) > 1e-9).map((t) => (
-                <SvgText key={`lx${t}`} x={sx(t)} y={Math.min(H - 3, axisX + 12)} fontSize={10} fontWeight="700" fill={colors['on-surface-variant']} textAnchor={sx(t) < 16 ? 'start' : sx(t) > W - 16 ? 'end' : 'middle'}>
-                  {shortNumber(t)}
-                </SvgText>
-              ))}
-              {ys.filter((t) => Math.abs(t) > 1e-9).map((t) => (
-                <SvgText key={`ly${t}`} x={axisY + 4} y={sy(t) - 3} fontSize={10} fontWeight="700" fill={colors['on-surface-variant']}>
-                  {shortNumber(t)}
-                </SvgText>
-              ))}
-              <SvgText x={W - 6} y={Math.max(12, axisX - 5)} fontSize={11} fontWeight="900" fill={colors['on-surface']} textAnchor="end">
-                x
-              </SvgText>
-              <SvgText x={Math.min(W - 12, axisY + 6)} y={12} fontSize={11} fontWeight="900" fill={colors['on-surface']}>
-                y
-              </SvgText>
-              {paths.map((d, i) => (d ? <Path key={`p${parsed[i].entry.id}`} d={d} stroke={colorOf(i)} strokeWidth={2.6} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null))}
-              {!touching
-                ? analysis.items.flatMap((it) =>
-                    it.roots.slice(0, 12).map((r) => <Circle key={`r${it.index}-${r}`} cx={sx(r)} cy={sy(0)} r={4} fill={colors['surface-container-lowest']} stroke={colorOf(it.index)} strokeWidth={2} />),
-                  )
-                : null}
-              {!touching ? analysis.crossings.flatMap((c) => c.points.slice(0, 12).map((p) => <Circle key={`c${c.a}-${c.b}-${p.x}`} cx={sx(p.x)} cy={sy(p.y)} r={4.5} fill={colors['on-surface']} />)) : null}
+      <Col gap={14} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <View style={{ alignSelf: 'center', width: W + 3, height: H + 3, borderRadius: 22, borderWidth: 1.5, borderColor: p.line, backgroundColor: p.card, overflow: 'hidden', boxShadow: `0 4px 0 0 ${p.line}` }}>
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={`Graph of ${valid.length} function${valid.length === 1 ? '' : 's'}, x from ${shortNumber(vp.xMin)} to ${shortNumber(vp.xMax)}. Drag to move, pinch to zoom, tap a curve to read a point.`}
+            accessibilityActions={[
+              { name: 'left', label: 'Move left' },
+              { name: 'right', label: 'Move right' },
+              { name: 'up', label: 'Move up' },
+              { name: 'down', label: 'Move down' },
+              { name: 'fit', label: 'Fit the curves to the screen' },
+            ]}
+            onAccessibilityAction={(e) => {
+              const n = e.nativeEvent.actionName;
+              if (n === 'left') move(-1, 0);
+              else if (n === 'right') move(1, 0);
+              else if (n === 'up') move(0, 1);
+              else if (n === 'down') move(0, -1);
+              else if (n === 'fit') fit();
+            }}
+            style={{ width: W, height: H }}
+            {...responder.panHandlers}
+          >
+            <View pointerEvents="none" style={{ width: W, height: H }}>
+              <Svg width={W} height={H}>
+                <Rect x={0} y={0} width={W} height={H} fill={p.card} />
+                {xs.map((t) => (
+                  <Line key={`gx${t}`} x1={sx(t)} y1={0} x2={sx(t)} y2={H} stroke={p.line} strokeWidth={t === 0 ? 0 : 1} />
+                ))}
+                {ys.map((t) => (
+                  <Line key={`gy${t}`} x1={0} y1={sy(t)} x2={W} y2={sy(t)} stroke={p.line} strokeWidth={t === 0 ? 0 : 1} />
+                ))}
+                {vp.yMin <= 0 && vp.yMax >= 0 ? <Line x1={0} y1={sy(0)} x2={W} y2={sy(0)} stroke={p.sub} strokeWidth={1.5} /> : null}
+                {vp.xMin <= 0 && vp.xMax >= 0 ? <Line x1={sx(0)} y1={0} x2={sx(0)} y2={H} stroke={p.sub} strokeWidth={1.5} /> : null}
+                {xs.filter((t) => Math.abs(t) > 1e-9).map((t) => (
+                  <SvgText key={`lx${t}`} x={sx(t)} y={Math.min(H - 3, axisX + 13)} fontSize={10} fontWeight="700" fill={p.sub} textAnchor={sx(t) < 16 ? 'start' : sx(t) > W - 16 ? 'end' : 'middle'}>
+                    {shortNumber(t)}
+                  </SvgText>
+                ))}
+                {ys.filter((t) => Math.abs(t) > 1e-9).map((t) => (
+                  <SvgText key={`ly${t}`} x={Math.max(2, axisY - 4)} y={sy(t) + 3} fontSize={10} fontWeight="700" fill={p.sub} textAnchor={axisY > 20 ? 'end' : 'start'}>
+                    {shortNumber(t)}
+                  </SvgText>
+                ))}
+                {paths.map((d, i) => (d ? <Path key={`p${parsed[i].entry.id}`} d={d} stroke={colorOf(i)} strokeWidth={i === 0 ? 3.5 : 3} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null))}
+                {!touching
+                  ? analysis.items.flatMap((it) => it.roots.slice(0, 12).map((r) => <Circle key={`r${it.index}-${r}`} cx={sx(r)} cy={sy(0)} r={7} fill={K.mint} stroke="#ffffff" strokeWidth={2.5} />))
+                  : null}
+                {!touching ? analysis.items.map((it) => (it.intercept !== null && vp.xMin <= 0 && vp.xMax >= 0 ? <Circle key={`y${it.index}`} cx={sx(0)} cy={sy(it.intercept)} r={6} fill={colorOf(it.index)} stroke="#ffffff" strokeWidth={2.5} /> : null)) : null}
+                {!touching ? analysis.crossings.flatMap((c) => c.points.slice(0, 12).map((pt) => <Circle key={`c${c.a}-${c.b}-${pt.x}`} cx={sx(pt.x)} cy={sy(pt.y)} r={7} fill={K.violet} stroke="#ffffff" strokeWidth={2.5} />)) : null}
+                {trace ? (
+                  <G>
+                    <Line x1={sx(trace.x)} y1={0} x2={sx(trace.x)} y2={H} stroke={traceColor} strokeWidth={1} strokeDasharray="4 4" />
+                    <Circle cx={sx(trace.x)} cy={sy(trace.y)} r={7} fill={traceColor} stroke="#ffffff" strokeWidth={2.5} />
+                  </G>
+                ) : null}
+              </Svg>
               {trace ? (
-                <G>
-                  <Line x1={sx(trace.x)} y1={0} x2={sx(trace.x)} y2={H} stroke={traceColor} strokeWidth={1} strokeDasharray="4 4" />
-                  <Circle cx={sx(trace.x)} cy={sy(trace.y)} r={6} fill={traceColor} stroke={colors['surface-container-lowest']} strokeWidth={2} />
-                </G>
+                <View style={{ position: 'absolute', left: tipX, top: tipY, backgroundColor: K.ink, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 10 }}>
+                  <T k="lbl" size={12} color="#ffffff" accessibilityLiveRegion="polite">
+                    ({shortNumber(trace.x)}, {shortNumber(trace.y)})
+                  </T>
+                </View>
               ) : null}
-            </Svg>
+            </View>
+          </View>
+          <View style={{ position: 'absolute', right: 10, bottom: 10, gap: 6 }}>
+            {zoomBtn('add', 'Zoom in', () => setView(zoomViewport(vp, 0.6)))}
+            {zoomBtn('remove', 'Zoom out', () => setView(zoomViewport(vp, 1 / 0.6)))}
+            {zoomBtn('center_focus_strong', 'Reset the view', reset)}
           </View>
         </View>
-
-        <View className="flex-row flex-wrap items-center justify-center gap-2">
-          <IconButton icon="add" label="Zoom in" onPress={() => setView(zoomViewport(vp, 0.6))} />
-          <IconButton icon="remove" label="Zoom out" onPress={() => setView(zoomViewport(vp, 1 / 0.6))} />
-          <IconButton icon="arrow_back" label="Move left" onPress={() => setView(panViewport(vp, -(vp.xMax - vp.xMin) * 0.25, 0))} />
-          <IconButton icon="arrow_forward" label="Move right" onPress={() => setView(panViewport(vp, (vp.xMax - vp.xMin) * 0.25, 0))} />
-          <IconButton icon="arrow_upward" label="Move up" onPress={() => setView(panViewport(vp, 0, (vp.yMax - vp.yMin) * 0.25))} />
-          <IconButton icon="arrow_downward" label="Move down" onPress={() => setView(panViewport(vp, 0, -(vp.yMax - vp.yMin) * 0.25))} />
-          <IconButton icon="fit_screen" label="Fit the curves to the screen vertically" onPress={fit} />
-          <IconButton
-            icon="restart_alt"
-            label="Reset the view"
-            onPress={() => {
-              haptic.tap();
-              setView(DEFAULT_VIEWPORT);
-              setTrace(null);
-            }}
-          />
-        </View>
-
         {trace ? (
-          <Card className="flex-row items-center gap-3">
-            <View className="h-3 w-3 rounded-full" style={{ backgroundColor: traceColor }} />
-            <View className="min-w-0 flex-1">
-              <Text variant="label-sm" weight="800" className="text-on-surface-variant">
-                Point on f{subscript(trace.index + 1)}
-              </Text>
-              <Text variant="headline-sm" accessibilityLiveRegion="polite">
-                ({shortNumber(trace.x)}, {shortNumber(trace.y)})
-              </Text>
-            </View>
-            <IconButton icon="close" label="Clear the point" size={36} onPress={() => setTrace(null)} />
-          </Card>
+          <Row gap={8} center>
+            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: traceColor }} />
+            <T k="sm" w="700">
+              Point on f{subscript(trace.index + 1)}: ({shortNumber(trace.x)}, {shortNumber(trace.y)})
+            </T>
+            <LinkBtn label="Clear" onPress={() => setTrace(null)} accessibilityLabel="Clear the point" />
+          </Row>
         ) : (
-          <Text variant="label-sm" className="text-center text-on-surface-variant">
+          <T k="sm" center color={p.sub}>
             Drag to move · pinch or use + / − to zoom · tap a curve to read a point
-          </Text>
+          </T>
         )}
 
-        <Segmented
-          label="Angle unit for sin, cos and tan"
-          value={angle}
-          onChange={setAngle}
-          options={[
-            { id: 'rad', label: 'Radians' },
-            { id: 'deg', label: 'Degrees' },
-          ]}
-        />
-
-        <View className="gap-space-sm">
-          {parsed.map((p, i) => (
-            <View key={p.entry.id} className="gap-1.5">
-              <View className="flex-row items-center gap-2">
-                <Pressable
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: p.entry.visible }}
-                  accessibilityLabel={`${p.entry.visible ? 'Hide' : 'Show'} function ${i + 1}`}
-                  onPress={() => update(p.entry.id, { visible: !p.entry.visible })}
-                  className="h-11 w-11 items-center justify-center rounded-full"
-                  style={{ backgroundColor: p.entry.visible ? colorOf(i) : colors['surface-container-high'] }}
-                >
-                  <Text weight="900" style={{ color: p.entry.visible ? '#fff' : colors['on-surface-variant'], fontSize: 13 }}>
-                    f{subscript(i + 1)}
-                  </Text>
-                </Pressable>
-                <View className="min-w-0 flex-1">
-                  <Field
-                    label={`Function ${i + 1}`}
-                    value={p.entry.text}
-                    onChangeText={(v) => update(p.entry.id, { text: v })}
-                    placeholder="y = x^2"
-                    error={!p.result.ok && p.entry.text.trim() !== ''}
+        <Col gap={8}>
+          {parsed.map((entry, i) => (
+            <Col key={entry.entry.id} gap={6}>
+              <KCard tight style={{ paddingVertical: 4 }}>
+                <Row gap={10}>
+                  <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: entry.entry.visible ? colorOf(i) : p.track }} />
+                  <T k="tag" color={p.sub}>
+                    y =
+                  </T>
+                  <TextInput
+                    value={entry.entry.text.replace(/^\s*y\s*=\s*/i, '')}
+                    onChangeText={(v) => {
+                      // A student may type the "y =" too: it is already shown, so it is not doubled.
+                      const body = v.replace(/^\s*y\s*=\s*/i, '');
+                      update(entry.entry.id, { text: body.trim() === '' ? '' : `y = ${body}` });
+                    }}
+                    placeholder="x^2"
+                    placeholderTextColor={p.mute}
                     maxLength={120}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    spellCheck={false}
+                    accessibilityLabel={`Function ${i + 1}`}
+                    maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+                    style={{ flex: 1, minHeight: 44, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontWeight: '800', fontSize: 15, color: !entry.result.ok && entry.entry.text.trim() !== '' ? p.roseInk : p.text }}
                   />
-                </View>
-                {entries.length > 1 ? <IconButton icon="delete" label={`Remove function ${i + 1}`} onPress={() => setEntries((l) => l.filter((e) => e.id !== p.entry.id))} /> : null}
-              </View>
-              {!p.result.ok && p.entry.text.trim() !== '' ? <ErrorNote>{p.result.error}</ErrorNote> : null}
-            </View>
+                  <IconBtn icon={entry.entry.visible ? 'visibility' : 'visibility_off'} size={20} color={p.sub} label={`${entry.entry.visible ? 'Hide' : 'Show'} function ${i + 1}`} onPress={() => update(entry.entry.id, { visible: !entry.entry.visible })} />
+                  {entries.length > 1 ? <IconBtn icon="close" size={20} color={p.sub} label={`Remove function ${i + 1}`} onPress={() => setEntries((l) => l.filter((e) => e.id !== entry.entry.id))} /> : null}
+                </Row>
+              </KCard>
+              {!entry.result.ok && entry.entry.text.trim() !== '' ? <ErrorNote>{entry.result.error}</ErrorNote> : null}
+            </Col>
           ))}
           {entries.length < MAX_FUNCTIONS ? (
-            <TactileButton
-              label="Add a function"
-              leadingIcon="add"
+            <Btn
+              sm
               tone="soft"
-              size="md"
+              icon="add"
+              label="Add a function"
               onPress={() => {
                 setEntries((l) => [...l, { id: nextId, text: '', visible: true }]);
                 setNextId((n) => n + 1);
               }}
             />
           ) : null}
-          <View className="flex-row flex-wrap gap-2">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }}>
             {['y = x^2', 'y = 2x + 3', 'y = sin(x)', 'y = cos(x)', 'y = log(x)'].map((ex) => (
-              <Pressable
-                key={ex}
-                accessibilityRole="button"
-                accessibilityLabel={`Plot ${ex}`}
-                onPress={() => {
-                  haptic.select();
-                  if (entries.length >= MAX_FUNCTIONS) return;
-                  const blank = entries.find((e) => e.text.trim() === '');
-                  if (blank) update(blank.id, { text: ex });
-                  else {
-                    setEntries((l) => [...l, { id: nextId, text: ex, visible: true }]);
-                    setNextId((n) => n + 1);
-                  }
-                }}
-                className="min-h-[36px] justify-center rounded-full bg-surface-container px-3"
-              >
-                <Text variant="label-md" weight="700" className="text-on-surface-variant">
-                  {ex}
-                </Text>
-              </Pressable>
+              <Chip key={ex} label={ex.replace('y = ', '')} onPress={() => addExample(ex)} accessibilityLabel={`Plot ${ex}`} />
             ))}
-          </View>
-        </View>
+          </ScrollView>
+        </Col>
 
-        <Card className="gap-space-sm">
-          <Text variant="headline-sm">x range</Text>
-          <View className="flex-row items-center gap-2">
-            <View className="flex-1">
-              <Field label="x minimum" value={xMinText} onChangeText={setXMinText} onSubmit={applyRange} onBlur={applyRange} keyboardType="decimal-pad" placeholder="x min" maxLength={12} />
-            </View>
-            <Text variant="body-md" weight="800">
-              to
-            </Text>
-            <View className="flex-1">
-              <Field label="x maximum" value={xMaxText} onChangeText={setXMaxText} onSubmit={applyRange} onBlur={applyRange} keyboardType="decimal-pad" placeholder="x max" maxLength={12} />
-            </View>
-          </View>
+        <KCard tight style={{ gap: 10 }}>
+          <Row gap={10}>
+            <T k="lbl" style={{ flex: 1 }}>
+              x range
+            </T>
+            <T k="tag" color={p.sub}>
+              From
+            </T>
+            <Field value={xMinText} onChangeText={setXMinText} onSubmitEditing={applyRange} onBlur={applyRange} keyboardType="numbers-and-punctuation" accessibilityLabel="x minimum" maxLength={12} style={{ width: 64, height: 44, textAlign: 'center', paddingHorizontal: 6 }} />
+            <T k="tag" color={p.sub}>
+              To
+            </T>
+            <Field value={xMaxText} onChangeText={setXMaxText} onSubmitEditing={applyRange} onBlur={applyRange} keyboardType="numbers-and-punctuation" accessibilityLabel="x maximum" maxLength={12} style={{ width: 64, height: 44, textAlign: 'center', paddingHorizontal: 6 }} />
+          </Row>
           {rangeError ? <ErrorNote>{rangeError}</ErrorNote> : null}
-          <Field label="Evaluate every function at x" value={evalAt} onChangeText={setEvalAt} keyboardType="decimal-pad" placeholder="Evaluate at x = …" maxLength={14} />
+          <Seg
+            items={[
+              { key: 'rad' as const, label: 'Radians' },
+              { key: 'deg' as const, label: 'Degrees' },
+            ]}
+            value={angle}
+            onChange={setAngle}
+            accessibilityLabel="Angle unit for sin, cos and tan"
+          />
+          <Row gap={8}>
+            <Field value={evalAt} onChangeText={setEvalAt} keyboardType="numbers-and-punctuation" placeholder="Work out y at x = …" accessibilityLabel="Evaluate every function at x" maxLength={14} style={{ flex: 1, height: 44 }} />
+            <Btn sm tone="soft" icon="fit_screen" label="Fit" onPress={fit} accessibilityLabel="Fit the curves to the screen vertically" />
+          </Row>
           {evalValid
             ? valid.map((v) => {
-                const index = parsed.findIndex((p) => p.entry.id === v.entry.id);
+                const index = parsed.findIndex((e) => e.entry.id === v.entry.id);
                 const y = v.result.f(evalX);
                 return (
-                  <Text key={v.entry.id} variant="body-md" weight="700" style={{ color: colorOf(index) }}>
+                  <T key={v.entry.id} k="b" w="800" color={colorOf(index)}>
                     f{subscript(index + 1)}({shortNumber(evalX)}) = {Number.isFinite(y) ? shortNumber(y) : 'undefined here'}
-                  </Text>
+                  </T>
                 );
               })
             : null}
-        </Card>
+        </KCard>
 
-        <Card className="gap-space-sm">
-          <Text variant="headline-sm">Roots, intercepts and intersections</Text>
-          <Note>These are numerical approximations found in the part of the graph on screen.</Note>
-          {analysis.items.length === 0 ? <Text variant="body-sm" className="text-on-surface-variant">Enter a valid function to see its roots and intercepts.</Text> : null}
-          {analysis.items.map((it) => (
-            <View key={it.index} className="gap-0.5 border-b border-outline-variant pb-2">
-              <View className="flex-row items-center gap-2">
-                <View className="h-3 w-3 rounded-full" style={{ backgroundColor: colorOf(it.index) }} />
-                <Text variant="label-md" weight="800">
-                  f{subscript(it.index + 1)}
-                </Text>
-              </View>
-              <Text variant="body-sm">
-                Roots (where it crosses the x-axis):{' '}
-                {it.roots.length === 0 ? 'none in this view' : `${it.roots.slice(0, 8).map((r) => `x ≈ ${shortNumber(r)}`).join(', ')}${it.roots.length > 8 ? ` (+${it.roots.length - 8} more)` : ''}`}
-              </Text>
-              <Text variant="body-sm">y-intercept: {it.intercept === null ? 'not defined at x = 0' : `(0, ${shortNumber(it.intercept)})`}</Text>
-              {it.gaps.length > 0 ? (
-                <View className="flex-row items-start gap-1.5 pt-0.5">
-                  <Icon name="warning" size={16} color={colors.secondary} />
-                  <Text variant="body-sm" className="min-w-0 flex-1" style={{ color: colors.secondary }}>
-                    Not defined for x in {it.gaps.slice(0, 3).map(([a, b]) => `[${shortNumber(a)}, ${shortNumber(b)}]`).join(', ')}
-                    {it.gaps.length > 3 ? ' …' : ''}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          ))}
-          {analysis.crossings.map((c) => (
-            <Text key={`${c.a}-${c.b}`} variant="body-sm">
-              f{subscript(c.a + 1)} and f{subscript(c.b + 1)} meet at:{' '}
-              {c.points.length === 0 ? 'no point in this view' : c.points.slice(0, 6).map((p) => `(${shortNumber(p.x)}, ${shortNumber(p.y)})`).join(', ')}
-            </Text>
-          ))}
-        </Card>
-      </View>
+        <Col gap={8}>
+          <Sect
+            title="Treasure on the Map"
+            right={
+              <T k="tag" color={p.sub}>
+                In this view
+              </T>
+            }
+          />
+          {analysis.items.length === 0 ? (
+            <Note icon="info">Enter a valid function to see its roots and intercepts.</Note>
+          ) : (
+            <List>
+              {analysis.items.flatMap((it, n) => {
+                const name = analysis.items.length > 1 ? `f${subscript(it.index + 1)}` : 'the curve';
+                const rows = [
+                  <RowI key={`r${it.index}`}>
+                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: K.mint }} />
+                    <Col f1>
+                      <T k="b" w="800">
+                        Roots
+                      </T>
+                      <T k="sm" color={p.sub}>
+                        Where {name} crosses the x-axis
+                      </T>
+                    </Col>
+                    <T k="lbl" style={{ maxWidth: 150, textAlign: 'right' }}>
+                      {it.roots.length === 0 ? 'none here' : `${it.roots.slice(0, 4).map((r) => `x ≈ ${shortNumber(r)}`).join(', ')}${it.roots.length > 4 ? ' …' : ''}`}
+                    </T>
+                  </RowI>,
+                  <RowI key={`y${it.index}`} last={n === analysis.items.length - 1 && analysis.crossings.length === 0 && it.gaps.length === 0}>
+                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: colorOf(it.index) }} />
+                    <Col f1>
+                      <T k="b" w="800">
+                        y-intercept
+                      </T>
+                      <T k="sm" color={p.sub}>
+                        {analysis.items.length > 1 ? `f${subscript(it.index + 1)}` : 'Where it crosses the y-axis'}
+                      </T>
+                    </Col>
+                    <T k="lbl">{it.intercept === null ? 'not defined' : `(0, ${shortNumber(it.intercept)})`}</T>
+                  </RowI>,
+                ];
+                if (it.gaps.length > 0)
+                  rows.push(
+                    <RowI key={`g${it.index}`} last={n === analysis.items.length - 1 && analysis.crossings.length === 0}>
+                      <Ms name="warning" size={18} color={p.goldInk} />
+                      <T k="sm" color={p.sub} style={{ flex: 1 }}>
+                        Not defined for x in {it.gaps.slice(0, 3).map(([a, b]) => `[${shortNumber(a)}, ${shortNumber(b)}]`).join(', ')}
+                        {it.gaps.length > 3 ? ' …' : ''}
+                      </T>
+                    </RowI>,
+                  );
+                return rows;
+              })}
+              {analysis.crossings.map((c, i) => (
+                <RowI key={`${c.a}-${c.b}`} last={i === analysis.crossings.length - 1}>
+                  <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: K.violet }} />
+                  <Col f1>
+                    <T k="b" w="800">
+                      Intersections
+                    </T>
+                    <T k="sm" color={p.sub}>
+                      Where f{subscript(c.a + 1)} and f{subscript(c.b + 1)} meet
+                    </T>
+                  </Col>
+                  <T k="lbl" style={{ maxWidth: 150, textAlign: 'right' }}>
+                    {c.points.length === 0 ? 'none here' : c.points.slice(0, 3).map((pt) => `(${shortNumber(pt.x)}, ${shortNumber(pt.y)})`).join(', ')}
+                  </T>
+                </RowI>
+              ))}
+            </List>
+          )}
+          <T k="sm" color={p.mute}>
+            Numerical approximations, found in the part of the graph on screen.
+          </T>
+        </Col>
+
+        {first && firstText ? (
+          <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => openTutorWith(`Explain, step by step, how to find the roots and the y-intercept of y = ${firstText}${first.roots.length ? ` (the graph shows roots near ${first.roots.slice(0, 4).map((r) => shortNumber(r)).join(' and ')})` : ''}.`)} accessibilityRole="button" accessibilityLabel={`Ask Ollie about the roots of y = ${firstText}`}>
+            <Row gap={12}>
+              <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+              <T k="b" w="800" color={p.violetInk} style={{ flex: 1 }}>
+                {first.roots.length ? `Ask Ollie why the roots are ${first.roots.slice(0, 3).map((r) => shortNumber(r)).join(' and ')}` : `Ask Ollie about y = ${firstText}`}
+              </T>
+              <Ms name="arrow_forward" color={p.violetInk} />
+            </Row>
+          </KCard>
+        ) : null}
+      </Col>
     </ToolScreen>
   );
 }

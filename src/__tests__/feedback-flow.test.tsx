@@ -14,8 +14,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   Redirect: ({ href }: { href: string }) => `redirect:${href}`,
 }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 
 const REWARD: Reward = { xp: 40, totalXp: 540, fromLevel: 4, toLevel: 4, streak: 4, streakExtended: false, milestone: null, answered: 6, correct: 5, source: 'quiz', at: Date.now() };

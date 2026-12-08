@@ -48,7 +48,7 @@ export const FONT_SCALE_CAP: Record<TypographyVariant | 'input', number> = {
 };
 export type SubjectKey = keyof typeof tokens.subjects;
 
-export { fontFamilyForWeight, FONT_ASSETS } from './fonts';
+export { fontFamilyForWeight, FONT_ASSETS, FUN_FONT } from './fonts';
 export type { FontWeight } from './fonts';
 
 /** Tailwind `shadow-sm`, used on Stitch's flat content cards. */

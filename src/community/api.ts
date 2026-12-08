@@ -1,11 +1,11 @@
 import type { AcademicPath } from '@/academic';
-import type { ForumPostJson, ForumReplyJson, ReportReason, TargetKind } from '@/server/community';
+import type { ForumPostJson, ForumReplyJson, MyQuestion, ReportReason, TargetKind } from '@/server/community';
 import { t, type StringKey } from '@/i18n';
 import { currentToken } from '@/sync/auth';
 
 export type ForumPost = ForumPostJson;
 export type ForumReply = ForumReplyJson;
-export type { ReportReason, TargetKind };
+export type { MyQuestion, ReportReason, TargetKind };
 
 /** A failed call to /api/community. `status` 0 means the network itself failed (offline, timed out). */
 export class CommunityError extends Error {
@@ -65,6 +65,8 @@ export interface CommunityApi {
   like(kind: TargetKind, id: string): Promise<{ liked: boolean; likes: number }>;
   /** The student's own questions that other students have replied to. */
   activity(): Promise<ActivityItem[]>;
+  /** All of the student's own questions, for "Your questions" (an empty list until migration 0030 has been run). */
+  myQuestions(): Promise<MyQuestion[]>;
   /** The asker picks the answer; `null` takes the choice back. */
   solve(post: string, reply: string | null): Promise<void>;
   report(kind: TargetKind, id: string, reason: ReportReason): Promise<{ hidden: boolean }>;
@@ -128,6 +130,10 @@ export function createCommunityApi(getToken: () => Promise<string | null> = curr
     },
     async activity() {
       const data = await call('GET', '?mine=1');
+      return Array.isArray(data?.items) ? data.items : [];
+    },
+    async myQuestions() {
+      const data = await call('GET', '?mine=all');
       return Array.isArray(data?.items) ? data.items : [];
     },
     async ask(input) {

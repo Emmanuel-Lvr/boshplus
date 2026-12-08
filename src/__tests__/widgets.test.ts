@@ -281,9 +281,9 @@ describe('moments the widget used to miss', () => {
     // Studied a little today: the streak is now 10, a milestone (every five days, as in the app), with the goal still open.
     const p = widgetPropsAt(input({ streak: 10, longestStreak: 10, lastActive: FRI, daily: { [FRI]: withPath(2, 0) } }), at(2026, 10, 9, 15));
     expect(p).toMatchObject({ mood: 'inProgress', eyebrow: 'MILESTONE REACHED!', smallEyebrow: 'MILESTONE!' });
-    // Yesterday's 10 is not today's milestone yet.
+    // Yesterday’s 10 is not today’s milestone yet.
     expect(widgetPropsAt(input({ streak: 10, longestStreak: 10, lastActive: '2026-10-08' }), at(2026, 10, 9, 9)).eyebrow).toBe('GOOD MORNING, AMINA!');
-    // 7 is no longer a milestone: the widget and the app's celebration agree.
+    // 7 is no longer a milestone: the widget and the app’s celebration agree.
     expect(widgetPropsAt(input({ streak: 7, longestStreak: 7, lastActive: FRI, daily: { [FRI]: withPath(2, 0) } }), at(2026, 10, 9, 15)).eyebrow).not.toBe('MILESTONE REACHED!');
   });
 
@@ -441,12 +441,12 @@ describe('the scene behind the home-screen card', () => {
 
   it('shows "ready" with the streak in days before the student has studied today', () => {
     const p = sceneAt({ streak: 12, lastActive: '2026-10-08' }, 9);
-    expect(p).toMatchObject({ scene: 'ready', headline: '12 days', headlineShort: '12', message: "Ready for today's lesson?" });
+    expect(p).toMatchObject({ scene: 'ready', headline: '12 days', headlineShort: '12', message: "Ready for today’s lesson?" });
   });
 
   it('shows "miss" in the evening with Ollie missing the student, never a scolding word', () => {
     const p = sceneAt({ streak: 12, lastActive: '2026-10-08' }, 20);
-    expect(p).toMatchObject({ scene: 'miss', headline: '12 days', message: 'Miss you already!' });
+    expect(p).toMatchObject({ scene: 'miss', headline: '12 days', message: 'Miss you already! One quick set saves it.' });
     expect(p.note).toMatch(/left/);
   });
 
@@ -456,8 +456,9 @@ describe('the scene behind the home-screen card', () => {
   });
 
   it('welcomes back a student who lost a streak, and starts a new student fresh', () => {
-    expect(sceneAt({ streak: 0, longestStreak: 21, lastActive: '2026-09-01' })).toMatchObject({ scene: 'back', headline: 'Welcome back', message: 'Your best was 21 days. Beat it!' });
-    expect(sceneAt({ streak: 0, longestStreak: 0, lastActive: null })).toMatchObject({ scene: 'new', headline: 'Start a streak' });
+    // Signed in, the headline is always the student’s streak, 0 included.
+    expect(sceneAt({ streak: 0, longestStreak: 21, lastActive: '2026-09-01' })).toMatchObject({ scene: 'back', headline: '0 days', headlineShort: '0', message: 'Your best was 21 days. Beat it!' });
+    expect(sceneAt({ streak: 0, longestStreak: 0, lastActive: null })).toMatchObject({ scene: 'new', headline: '0 days', headlineShort: '0' });
   });
 
   it('says "1 day", and has a scene when signed out', () => {
@@ -475,12 +476,12 @@ describe('fitting the scene pictures to the card', () => {
     expect(cardPixels('medium', 393, 3).width).toBeGreaterThanOrEqual(338 * 3);
     expect(cardPixels('small', 440, 3)).toEqual({ width: 528, height: 528 });
     expect(cardPixels('medium', 440, 3)).toEqual({ width: 1140, height: 528 });
-    // An iPad's screen is wide, but its cards are not.
+    // An iPad’s screen is wide, but its cards are not.
     expect(cardPixels('medium', 1024, 2)).toEqual({ width: 760, height: 352 });
   });
 
-  it("keeps the middle of the picture, cut to the card's shape, and shrinks it to the card", () => {
-    // A medium picture (1092x614) on an iPhone SE: the top and bottom go, as the widget's "fill" would cut them anyway.
+  it("keeps the middle of the picture, cut to the card’s shape, and shrinks it to the card", () => {
+    // A medium picture (1092x614) on an iPhone SE: the top and bottom go, as the widget’s "fill" would cut them anyway.
     const se = fitToCard({ width: 1092, height: 614 }, { width: 660, height: 316 });
     expect(se.crop).toEqual({ originX: 0, originY: 45, width: 1092, height: 523 });
     expect(se.resize).toEqual({ width: 660, height: 316 });
@@ -489,7 +490,7 @@ describe('fitting the scene pictures to the card', () => {
   });
 
   it('never makes a picture bigger than it is', () => {
-    // Pro Max medium card (1140x528) from the 1092-wide picture: cut to the card's shape, kept at the picture's own width.
+    // Pro Max medium card (1140x528) from the 1092-wide picture: cut to the card’s shape, kept at the picture’s own width.
     const max = fitToCard({ width: 1092, height: 614 }, { width: 1140, height: 528 });
     expect(max.resize.width).toBe(1092);
     expect(max.resize.height).toBe(max.crop.height);

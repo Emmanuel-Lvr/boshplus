@@ -16,6 +16,8 @@ const EXTRA = [
   'code', 'functions', 'bolt', 'science', 'dns', 'psychology', 'schedule', 'menu_book', 'lock_open', 'history',
   // about / contact / help / download / schools pages (icons named in content lists)
   'target', 'verified_user', 'translate', 'mail', 'help', 'flag', 'local_fire_department', 'workspace_premium', 'android', 'timer', 'fact_check', 'calculate',
+  // the hero's phone: the app's Papers tab
+  'description',
 ];
 
 async function walk(p) {

@@ -41,7 +41,7 @@ export function streakCopy(streak: number, extended: boolean) {
   return {
     title: `${streak}-Day Study Streak!`,
     subtitle: streak >= 7 ? 'Unstoppable Habit' : extended ? 'Streak Extended' : 'Already Counted Today',
-    detail: extended ? 'Come back tomorrow to keep the fire burning.' : "You've already studied today. See you tomorrow!",
+    detail: extended ? 'Come back tomorrow to keep the fire burning.' : "You’ve already studied today. See you tomorrow!",
     reached,
     next,
     pct,

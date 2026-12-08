@@ -1,114 +1,120 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
+import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { signInAgain } from '@/auth/reauth';
-import { Icon } from '@/components/ui/Icon';
-import { Pulse, PopIn, usePop } from '@/components/ui/motion';
-import { useT } from '@/i18n';
-import { Text } from '@/components/ui/Text';
+import { Btn, IconBtn, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
+import { MascotImage } from '@/components/ollie/MascotImage';
+import { Pulse, usePop } from '@/components/ui/motion';
 import { avatarFor, initialsOf } from '@/community/format';
 import { topicLook } from '@/community/topics';
-import { colors, shadowSm } from '@/theme';
+import { ArtIcon } from '@/components/ui/ArtIcon';
+import { Roll } from '@/components/home/Moments';
+import { freshAt, HeartsUp } from './CommunityMoments';
+import { useT } from '@/i18n';
+import { playEvent } from '@/lib/sounds';
 
+/** A round picture made of the student's initials (the forum and the league know names, not pictures). */
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   const { bg, fg } = avatarFor(name);
   return (
-    <View className="items-center justify-center rounded-full" style={{ width: size, height: size, backgroundColor: bg }}>
-      <Text variant={size >= 40 ? 'headline-sm' : 'label-md'} style={{ color: fg }}>
+    <View style={{ width: size, height: size, borderRadius: 999, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <T k={size >= 40 ? 'h3' : 'lbl'} color={fg} size={size >= 40 ? Math.round(size * 0.4) : undefined} lh={size >= 40 ? Math.round(size * 0.5) : undefined}>
         {initialsOf(name)}
-      </Text>
+      </T>
     </View>
   );
 }
 
+/** "Lv 9" in the forum's old style; kept for other screens. */
 export function LevelBadge({ level }: { level: number }) {
-  return (
-    <View className="rounded bg-secondary-container px-1.5">
-      <Text variant="label-sm" className="text-on-secondary-container">
-        Lv {level}
-      </Text>
-    </View>
-  );
+  return <KPill fill="gold" label={`Lv ${level}`} />;
 }
 
+/** The topic of a post as a coloured pill, in capitals. */
 export function TopicTag({ topic }: { topic: string }) {
   const look = topicLook(topic);
-  return (
-    <View className="flex-row items-center gap-1 self-start rounded-full px-2 py-0.5" style={{ backgroundColor: look.bg, maxWidth: '100%' }}>
-      <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: look.dot }} />
-      <Text variant="label-sm" numberOfLines={1} className="shrink" style={{ color: look.fg }}>
-        {look.label}
-      </Text>
-    </View>
-  );
+  return <KPill bg={look.bg} fg={look.fg} art={subjectArt(topic)} label={look.label} upper style={{ alignSelf: 'flex-start', maxWidth: '100%' }} />;
 }
 
+/** Solved (green, with a tick) or still open. */
 export function StatusBadge({ solved }: { solved: boolean }) {
   const t = useT();
-  return solved ? (
-    <PopIn key="solved">
-    <View className="flex-row items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1">
-      <Icon name="check_circle" size={14} color="#065f46" />
-      <Text variant="label-sm" className="text-emerald-800">
-        {t('forum.solved')}
-      </Text>
-    </View>
-    </PopIn>
-  ) : (
-    <View className="flex-row items-center gap-1 rounded-full bg-surface-container px-2.5 py-1">
-      <View className="h-2 w-2 rounded-full bg-primary-container" />
-      <Text variant="label-sm" className="text-on-surface-variant">
-        {t('forum.open')}
-      </Text>
-    </View>
-  );
+  return solved ? <KPill tone="mint" icon="check_circle" label={t('forum.solved')} upper /> : <KPill label={t('forum.open')} upper />;
 }
 
-/** The thumbs-up pill: a post's or reply's like button. */
-export function LikeButton({ liked, count, onPress, label }: { liked: boolean; count: number; onPress: () => void; label: string }) {
+/**
+ * The like button: the heart picture and a count. A like (not an unlike) makes the heart swell, sends little hearts floating
+ * up and rolls the count on like a counter (board B). `pill`: the question's own button, which says "You like this".
+ */
+export function LikeButton({ liked, count, onPress, label, pill }: { liked: boolean; count: number; onPress: () => void; label: string; pill?: boolean }) {
   const t = useT();
-  // The thumb swells each time it is tapped.
+  const p = kp();
+  const calm = useReducedMotion();
   const pop = usePop(liked);
+  const [burst, setBurst] = useState<number | null>(null);
+  const ink = liked ? '#b3203c' : p.sub;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: liked }}
       accessibilityLabel={`${label}: ${t(count === 1 ? 'forum.likes.one' : 'forum.likes.other', { n: count })}`}
-      onPress={onPress}
-      className="h-10 flex-row items-center gap-1.5 rounded-full px-3.5"
-      style={{ backgroundColor: liked ? colors['primary-fixed'] : colors['surface-container-low'], boxShadow: shadowSm }}
+      onPress={() => {
+        if (!liked && !calm) setBurst(freshAt(0));
+        onPress();
+      }}
+      hitSlop={4}
+      style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
     >
-      <Animated.View style={pop} className="flex-row items-center gap-1.5">
-        <Icon name="thumb_up" size={18} color={colors.primary} />
-        <Text variant="label-md" className="text-primary">
-          {count}
-        </Text>
-      </Animated.View>
+      {burst !== null && liked ? <HeartsUp at={burst + 60} /> : null}
+      <View
+        style={
+          pill
+            ? { height: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 8, paddingRight: 12, borderRadius: 999, borderWidth: 2, borderColor: liked ? '#ff8fa3' : p.line, backgroundColor: liked ? '#fff0f3' : p.card }
+            : { flexDirection: 'row', alignItems: 'center', gap: 4 }
+        }
+      >
+        <Animated.View style={[pop, { opacity: liked ? 1 : 0.5 }]}>
+          <ArtIcon name="alert-like" size={22} />
+        </Animated.View>
+        <Roll
+          from={String(Math.max(0, count - 1))}
+          to={String(count)}
+          at={burst !== null && liked ? burst + 80 : null}
+          height={20}
+          render={(v) => (
+            <T w={pill ? '900' : '800'} size={13} lh={20} color={pill ? ink : liked ? '#b3203c' : p.sub}>
+              {pill && liked ? t('sq.youLike', { n: v }) : v}
+            </T>
+          )}
+        />
+      </View>
     </Pressable>
   );
 }
 
 /** A loading placeholder shaped like a post card. */
 export function PostSkeleton() {
+  const p = kp();
+  const bar = (w: number | string, h = 12) => <View style={{ width: w as number, height: h, borderRadius: 6, backgroundColor: p.track }} />;
   return (
     <Pulse>
-    <View className="gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: shadowSm }}>
-      <View className="flex-row items-center gap-2.5">
-        <View className="h-10 w-10 rounded-full bg-surface-container" />
-        <View className="gap-1.5">
-          <View className="h-3 w-28 rounded bg-surface-container" />
-          <View className="h-3 w-20 rounded bg-surface-container" />
-        </View>
-      </View>
-      <View className="h-4 w-4/5 rounded bg-surface-container" />
-      <View className="h-3 w-full rounded bg-surface-container" />
-      <View className="h-3 w-2/3 rounded bg-surface-container" />
-    </View>
+      <KCard style={{ gap: 12 }}>
+        <Row gap={10}>
+          <View style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: p.track }} />
+          <View style={{ gap: 6 }}>
+            {bar(110)}
+            {bar(80)}
+          </View>
+        </Row>
+        {bar('80%', 16)}
+        {bar('100%')}
+        {bar('66%')}
+      </KCard>
     </Pulse>
   );
 }
@@ -119,41 +125,42 @@ export function PostSkeleton() {
  */
 export function ForumProblem({ message, onRetry, onSignIn, offline = false }: { message: string; onRetry?: () => void; onSignIn?: () => void; offline?: boolean }) {
   const t = useT();
+  const p = kp();
   return (
-    <View className="items-center gap-2 rounded-xl bg-surface-container-low p-space-lg">
-      {offline ? (
-        <Image source={images.offline} contentFit="contain" style={{ width: 130, height: 124 }} accessibilityLabel="Ollie, with no connection" />
-      ) : (
-        <Icon name={onSignIn ? 'lock_clock' : 'cloud_off'} size={32} color={colors.outline} />
-      )}
-      <Text variant="body-md" className="text-center text-on-surface-variant">
+    <KCard flat style={{ alignItems: 'center', gap: 8 }}>
+      {offline ? <MascotImage source={images.offline} contentFit="contain" style={{ width: 130, height: 124 }} accessibilityLabel="Ollie, with no connection" /> : <Ms name={onSignIn ? 'lock_clock' : 'cloud_off'} size={32} color={p.mute} />}
+      <T k="b" center color={p.sub}>
         {message}
-      </Text>
+      </T>
       {onRetry || onSignIn ? (
-        <View className="mt-1 flex-row flex-wrap items-center justify-center gap-2">
-          {onSignIn ? (
-            <Pressable accessibilityRole="button" onPress={onSignIn} className="h-10 flex-row items-center justify-center gap-1.5 rounded-full bg-primary px-5">
-              <Icon name="login" size={18} color={colors['on-primary']} />
-              <Text variant="label-md" className="text-on-primary">
-                {t('community.signInAgain')}
-              </Text>
-            </Pressable>
-          ) : null}
-          {onRetry ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={onRetry}
-              className={`h-10 flex-row items-center justify-center gap-1.5 rounded-full px-5 ${onSignIn ? 'bg-surface-container' : 'bg-primary'}`}
-            >
-              <Icon name="refresh" size={18} color={onSignIn ? colors.primary : colors['on-primary']} />
-              <Text variant="label-md" className={onSignIn ? 'text-primary' : 'text-on-primary'}>
-                {t('community.tryAgain')}
-              </Text>
-            </Pressable>
-          ) : null}
+        <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 4 }}>
+          {onSignIn ? <Btn label={t('community.signInAgain')} icon="login" onPress={onSignIn} /> : null}
+          {onRetry ? <Btn tone={onSignIn ? 'soft' : 'primary'} label={t('community.tryAgain')} icon="refresh" onPress={onRetry} /> : null}
         </View>
       ) : null}
-    </View>
+    </KCard>
+  );
+}
+
+/** Board "Community", signed out: an invitation to join instead of an error, with one way in. */
+export function SignInInvite({ onSignIn }: { onSignIn: () => void }) {
+  const t = useT();
+  const p = kp();
+  return (
+    <KCard style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <ArtIcon name="room-join" size={72} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <T k="h3" accessibilityRole="header">
+            {t('community.inviteTitle')}
+          </T>
+          <T k="sm" color={p.sub}>
+            {t('community.inviteBody')}
+          </T>
+        </View>
+      </View>
+      <Btn label={t('community.inviteCta')} onPress={onSignIn} />
+    </KCard>
   );
 }
 
@@ -167,18 +174,24 @@ export function useReauth() {
 }
 
 /** The content of a `Screen` header on a page opened from the forum: a back arrow, the title, and optional buttons at the right. */
-export function BackBar({ title, right }: { title: string; right?: ReactNode }) {
+export function BackBar({ title, right, close }: { title: string; right?: ReactNode; close?: boolean }) {
   const router = useRouter();
   const t = useT();
   return (
     <>
-      <View className="flex-1 flex-row items-center gap-1">
-        <Pressable accessibilityRole="button" accessibilityLabel={t('community.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} className="h-11 w-11 items-center justify-center rounded-xl">
-          <Icon name="arrow_back" size={24} color={colors['on-surface-variant']} />
-        </Pressable>
-        <Text variant="headline-sm" accessibilityRole="header" numberOfLines={1} className="flex-1">
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <IconBtn
+          icon={close ? 'close' : 'arrow_back'}
+          label={t('community.back')}
+          onPress={() => {
+            playEvent(close ? 'sheet.close' : 'nav.back');
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
+        />
+        <T k="h3" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>
           {title}
-        </Text>
+        </T>
       </View>
       {right}
     </>

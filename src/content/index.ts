@@ -1,9 +1,11 @@
 // Not the '@/academic' barrel: it re-exports the colour theme (react-native), and the server reads this module too.
 import { getContentForAcademicPath } from '@/academic/filter';
+import { resolveSpecialtyId } from '@/academic/syllabus';
 import type { AcademicPath } from '@/academic/types';
 import type { QuizQuestion } from '@/data/quiz';
 
 import { bioAL } from './bio-al';
+import generated from './generated.json';
 import { chemOL } from './chem-ol';
 import { csAL } from './cs-al';
 import { csOL } from './cs-ol';
@@ -19,18 +21,125 @@ export type { Course, Lesson, LessonBlock, Unit } from './types';
  * Every course in the app. Private on purpose: screens reach courses only through the path-scoped
  * accessors below, so a course from another academic path can never be listed by accident.
  */
-const ALL_COURSES: Course[] = [mathsAL, csAL, ictAL, csOL, bioAL, mathsOL, physicsOL, chemOL];
+const ALL_COURSES: Course[] = withGenerated([mathsAL, csAL, ictAL, csOL, bioAL, mathsOL, physicsOL, chemOL], generated as GeneratedFile);
 
-/** The courses of one academic path. */
-export const getCourses = (path: AcademicPath): Course[] => getContentForAcademicPath(ALL_COURSES, path);
+interface GeneratedFile {
+  lessons: { courseId: string; unitId: string; unitTitle: string; lesson: Lesson }[];
+}
 
 /**
- * The course Learn, Home and Profile show: the first course of the student's subjects, or of the
- * path when none of their subjects has a course yet. Undefined when the path has no courses at all.
+ * Adds the lessons the lesson engine wrote and the owner approved (scripts/knowledge/export-lessons.mjs writes
+ * generated.json) to their courses: into an existing unit when its id matches, otherwise into a unit of their own at the
+ * end of the course. Courses are copied, never changed in place.
  */
-export function getActiveCourse(path: AcademicPath, subjectIds: readonly string[] = []): Course | undefined {
-  const courses = getCourses(path);
-  return courses.find((c) => subjectIds.includes(c.subjectId)) ?? courses[0];
+function withGenerated(courses: Course[], file: GeneratedFile): Course[] {
+  if (!file?.lessons?.length) return courses;
+  return courses.map((course) => {
+    const mine = file.lessons.filter((g) => g.courseId === course.id);
+    if (!mine.length) return course;
+    const units = course.units.map((u) => ({ ...u, lessons: [...u.lessons] }));
+    for (const g of mine) {
+      if (units.some((u) => u.lessons.some((l) => l.id === g.lesson.id))) continue;
+      let unit = units.find((u) => u.id === g.unitId);
+      if (!unit) {
+        unit = { id: g.unitId, title: g.unitTitle, short: g.unitTitle.slice(0, 24), blurb: g.unitTitle, lessons: [] };
+        units.push(unit);
+      }
+      unit.lessons.push(g.lesson);
+    }
+    return { ...course, units };
+  });
+}
+
+/** A lesson the owner approved after this app was built, as the phone keeps it (src/lessons/downloads.ts). */
+export interface DownloadedLesson {
+  courseId: string;
+  unitId: string;
+  unitTitle: string;
+  /** Place in its course; lessons without one come after. */
+  order: number;
+  /** The full lesson when it is saved on the phone; otherwise its title and size only, with `remote: true`. */
+  lesson: Lesson;
+}
+
+/** A course for a subject the app has no course for yet, built around its downloaded lessons. */
+export type DownloadedCourse = Omit<Course, 'units'>;
+
+let downloaded: { lessons: DownloadedLesson[]; courses: DownloadedCourse[] } = { lessons: [], courses: [] };
+let merged: Course[] | null = null;
+let downloadsVersion = 0;
+
+/**
+ * Adds the downloaded lessons to the courses (the phone calls this whenever its saved list changes; the server never
+ * does). A lesson goes into its unit when the course has it, otherwise into a new unit at the end, in plan order. A
+ * lesson that is already bundled with the app is never added twice.
+ */
+export function setDownloadedLessons(lessons: DownloadedLesson[], courses: DownloadedCourse[]): void {
+  downloaded = { lessons, courses };
+  merged = null;
+  downloadsVersion++;
+}
+
+/** Changes whenever the downloaded lessons do, for screens that cache course data. */
+export const getDownloadsVersion = () => downloadsVersion;
+
+function withDownloaded(base: Course[]): Course[] {
+  if (downloaded.lessons.length === 0) return base;
+  const known = new Set(base.flatMap((c) => c.units.flatMap((u) => u.lessons.map((l) => l.id))));
+  const extra = downloaded.courses.filter((c) => !base.some((b) => b.id === c.id)).map((c): Course => ({ ...c, units: [] }));
+  const out = [...base, ...extra].map((c) => ({ ...c, units: c.units.map((u) => ({ ...u, lessons: [...u.lessons] })) }));
+  const sorted = [...downloaded.lessons].sort((a, b) => a.order - b.order || a.lesson.title.localeCompare(b.lesson.title));
+  for (const d of sorted) {
+    if (known.has(d.lesson.id)) continue;
+    const course = out.find((c) => c.id === d.courseId);
+    if (!course) continue;
+    let unit = course.units.find((u) => u.id === d.unitId);
+    if (!unit) {
+      unit = { id: d.unitId, title: d.unitTitle, short: d.unitTitle.slice(0, 24), blurb: d.unitTitle, lessons: [] };
+      course.units.push(unit);
+    }
+    unit.lessons.push(d.lesson);
+    known.add(d.lesson.id);
+  }
+  // A new course with no lesson for this student's level stays out.
+  return out.filter((c) => c.units.some((u) => u.lessons.length > 0));
+}
+
+const allCourses = (): Course[] => (merged ??= withDownloaded(ALL_COURSES));
+
+/** The courses of one academic path. */
+export const getCourses = (path: AcademicPath): Course[] => getContentForAcademicPath(allCourses(), path);
+
+/**
+ * The courses a student can study on Learn, in the order they are offered: their HND/BTS programme first (it is their whole
+ * programme), then the courses of their own subjects in the order they chose them. When none of their subjects has a course
+ * yet, the first course of their own path stands in, as it always has. Never a course of another path, and never another
+ * programme's course.
+ */
+export function studentCourses(path: AcademicPath, subjectIds: readonly string[] = [], specialization?: string): Course[] {
+  const specialty = specialization ? resolveSpecialtyId(path, specialization) : undefined;
+  const courses = getCourses(path).filter((c) => !c.specialty || c.specialty === specialty);
+  const programme = courses.filter((c) => !!c.specialty);
+  const own = subjectIds.flatMap((id) => courses.filter((c) => !c.specialty && c.subjectId === id));
+  const list = [...new Map([...programme, ...own].map((c) => [c.id, c])).values()];
+  return list.length ? list : courses.slice(0, 1);
+}
+
+/** The course the student chose on Learn, per path (src/learn/store.ts sets it; the server never does). */
+let preferred: Partial<Record<AcademicPath, string>> = {};
+
+export function setPreferredCourse(path: AcademicPath, courseId: string | null): void {
+  const { [path]: _old, ...rest } = preferred;
+  preferred = courseId ? { ...rest, [path]: courseId } : rest;
+}
+
+/**
+ * The course Learn, Home and Profile show: the one the student picked on Learn when it is still one of theirs, otherwise
+ * the first of `studentCourses`. Undefined when the path has no courses at all.
+ */
+export function getActiveCourse(path: AcademicPath, subjectIds: readonly string[] = [], specialization?: string): Course | undefined {
+  const courses = studentCourses(path, subjectIds, specialization);
+  return courses.find((c) => c.id === preferred[path]) ?? courses[0];
 }
 
 export interface LessonRef {
@@ -73,25 +182,45 @@ export function lessonIdsForPath(path: AcademicPath, doneIds: readonly string[])
   return doneIds.filter((id) => own.has(id));
 }
 
-export type LessonState = 'done' | 'current' | 'locked';
+/**
+ * done, current (the lesson the student is up to), open (unfinished but behind them: a lesson added to a unit they had already
+ * passed, so it can be read any time without holding them back), or locked (ahead of them).
+ */
+export type LessonState = 'done' | 'current' | 'open' | 'locked';
 
-/** Lessons unlock in order: everything before the first unfinished lesson is done, that lesson is current, the rest are locked. */
-export function lessonStates(course: Course, doneIds: string[]): Record<string, LessonState> {
+/**
+ * Where the student is up to: the first unfinished lesson after the furthest lesson they finished (or the very first
+ * lesson). A lesson approved later for an earlier unit never pulls them back or locks what they were doing: it is "open".
+ * When everything after their furthest lesson is done, the first unfinished lesson anywhere is current.
+ */
+function frontier(lessons: Lesson[], done: ReadonlySet<string>): number {
+  let last = -1;
+  lessons.forEach((l, i) => {
+    if (done.has(l.id)) last = i;
+  });
+  const ahead = lessons.findIndex((l, i) => i > last && !done.has(l.id));
+  return ahead >= 0 ? ahead : lessons.findIndex((l) => !done.has(l.id));
+}
+
+export function lessonStates(course: Course, doneIds: readonly string[]): Record<string, LessonState> {
+  const lessons = courseLessons(course);
+  const done = new Set(doneIds);
+  const at = frontier(lessons, done);
   const states: Record<string, LessonState> = {};
-  let foundCurrent = false;
-  for (const lesson of courseLessons(course)) {
-    if (doneIds.includes(lesson.id)) states[lesson.id] = 'done';
-    else if (!foundCurrent) {
-      states[lesson.id] = 'current';
-      foundCurrent = true;
-    } else states[lesson.id] = 'locked';
-  }
+  lessons.forEach((l, i) => {
+    states[l.id] = done.has(l.id) ? 'done' : i === at ? 'current' : at >= 0 && i < at ? 'open' : 'locked';
+  });
   return states;
 }
 
-export const currentLesson = (course: Course, doneIds: string[]): Lesson | undefined => courseLessons(course).find((l) => !doneIds.includes(l.id));
+/** The lesson the student is up to (see `lessonStates`), or undefined when the course is finished. */
+export function currentLesson(course: Course, doneIds: readonly string[]): Lesson | undefined {
+  const lessons = courseLessons(course);
+  const at = frontier(lessons, new Set(doneIds));
+  return at >= 0 ? lessons[at] : undefined;
+}
 
-export const unitComplete = (unit: Unit, doneIds: string[]) => unit.lessons.every((l) => doneIds.includes(l.id));
+export const unitComplete = (unit: Unit, doneIds: readonly string[]) => unit.lessons.length > 0 && unit.lessons.every((l) => doneIds.includes(l.id));
 
 /** The harder questions from each lesson, for the end-of-unit test. */
 export function unitTestQuestions(unit: Unit): QuizQuestion[] {
@@ -134,7 +263,7 @@ export function courseStats(course: Course, doneIds: string[], scores: Record<st
   return {
     total: lessons.length,
     done: done.length,
-    percent: Math.round((done.length / lessons.length) * 100),
+    percent: lessons.length ? Math.round((done.length / lessons.length) * 100) : 0,
     xp: done.reduce((sum, l) => sum + l.xp, 0),
     avg: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null,
   };

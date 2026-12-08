@@ -12,7 +12,7 @@ import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
 import { minutesByDay, useStudyLog } from '@/store/studyLog';
-import { useProgress } from '@/store/user';
+import { useProgress, useUserStore } from '@/store/user';
 
 /**
  * The student's exam plan, built from the real stores: their exam date, subjects, lesson progress, weak subjects (low quiz and
@@ -28,10 +28,13 @@ export function useExamPlan(): ExamPlan | null {
   const days = useStudyLog((s) => s.days);
   const weeklyGoal = useStudyLog((s) => s.weeklyGoal);
   const today = dayKey();
+  // The first day with anything logged (signing up grants XP, so it is logged): the plan does not count earlier days as missed.
+  const xpDays = useUserStore((s) => s.daily);
+  const startedOn = useMemo(() => [...Object.keys(xpDays), ...Object.keys(days)].sort()[0] ?? today, [xpDays, days, today]);
 
   return useMemo(() => {
     if (!profile.examDate) return null;
-    const course = getActiveCourse(profile.path, profile.subjects);
+    const course = getActiveCourse(profile.path, profile.subjects, profile.specialization);
     const { progress: bySubject, weak } = subjectProgress(profile.path, best, mistakeItems, course, progress.lessonIds, progress.scores);
     const chosen = profile.subjects.length > 0 ? profile.subjects : getSubjectsForAcademicPath(profile.path, profile.specialization).map((s) => s.id);
     const subjects: PlanSubject[] = chosen.flatMap((id) => {
@@ -53,8 +56,9 @@ export function useExamPlan(): ExamPlan | null {
       dueCards: due,
       mistakeCount: resolveMistakes(profile.path, mistakeItems).length,
       hasPapers: getPastPapers(profile.path).length > 0,
+      startedOn,
     });
-  }, [profile, best, mistakeItems, due, days, weeklyGoal, progress.lessonIds, progress.scores, today]);
+  }, [profile, best, mistakeItems, due, days, weeklyGoal, progress.lessonIds, progress.scores, today, startedOn]);
 }
 
 /** Where an item of the plan opens. Null for items with nowhere to go (the exam itself). */

@@ -1,32 +1,35 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSubject } from '@/academic/subjects';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { SheetIn } from '@/components/ui/motion';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { Btn, Chip, Col, IconBtn, K, KCard, Ms, Row, T, kp } from '@/components/kit';
+import { SubjectMark } from '@/components/tutor/SubjectMark';
+import { useSheetSound } from '@/hooks/use-sound';
 import type { TutorLevel, TutorMode } from '@/store/tutor';
-import { colors, subjects as subjectColors } from '@/theme';
-
-const tint = (key: string | undefined) => (key && (subjectColors as Record<string, { color: string }>)[key]?.color) || colors.primary;
+import { colors } from '@/theme';
 
 function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  useSheetSound(visible);
+  // The height cap comes from the screen: a percentage would be of the sheet's own wrapper, which is only as tall as
+  // the sheet, so the bottom of it (the Done button) would fall outside the panel.
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close" onPress={onClose} className="flex-1 justify-end" style={{ backgroundColor: 'rgba(25,25,48,0.55)' }}>
+      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: kp().scrim }}>
         <SheetIn>
-          <Pressable accessibilityRole="none" onPress={() => {}} className="max-h-[85%] gap-3 rounded-t-[28px] bg-surface px-4 pb-8 pt-3">
-            <View className="h-[5px] w-10 self-center rounded-full bg-outline-variant" />
-            <View className="flex-row items-center">
-              <Text variant="headline-sm" className="flex-1 text-on-surface" accessibilityRole="header">
+          <Pressable accessibilityRole="none" onPress={() => {}} style={{ gap: 12, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: kp().card, paddingHorizontal: 20, paddingTop: 10, maxHeight: height * 0.88, paddingBottom: Math.max(insets.bottom, 12) + 12 }}>
+            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: kp().field }} />
+            <Row between>
+              <T k="h3" style={{ flex: 1 }} accessibilityRole="header">
                 {title}
-              </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} className="h-11 w-11 items-center justify-center rounded-full bg-surface-container">
-                <Icon name="close" size={22} color={colors['on-surface']} />
-              </Pressable>
-            </View>
+              </T>
+              <IconBtn solid icon="close" label="Close" onPress={onClose} />
+            </Row>
             {children}
           </Pressable>
         </SheetIn>
@@ -46,6 +49,8 @@ export function SubjectSheet({
   chatHasAnswers,
   onClose,
   onChoose,
+  styleLabel,
+  onStyle,
 }: {
   visible: boolean;
   subjects: string[];
@@ -53,6 +58,9 @@ export function SubjectSheet({
   chatHasAnswers: boolean;
   onClose: () => void;
   onChoose: (subject: string | undefined, newChat: boolean) => void;
+  /** The current teaching style as words, and how to change it (a row at the bottom of the sheet). */
+  styleLabel?: string;
+  onStyle?: () => void;
 }) {
   const [picked, setPicked] = useState<string | undefined | null>(null);
   const close = () => {
@@ -72,53 +80,57 @@ export function SubjectSheet({
     const on = id === current;
     const asking = picked !== null && picked === id;
     return (
-      <View key={id ?? 'all'} className="gap-2">
-        <Pressable
-          accessibilityRole="radio"
-          accessibilityState={{ checked: on }}
-          onPress={() => choose(id)}
-          className="min-h-14 flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest px-3 py-2"
-          style={{ borderWidth: on || asking ? 2 : 1, borderColor: on || asking ? tint(s?.key) : colors['outline-variant'] }}
-        >
-          <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-container">
-            <Icon name={s?.icon ?? 'apps'} size={22} color={tint(s?.key)} />
-          </View>
-          <Text variant="body-lg" weight="900" className="flex-1 text-on-surface">
-            {s?.name ?? 'All my subjects'}
-          </Text>
-          {on ? <Icon name="check_circle" size={24} color={colors.primary} /> : null}
-        </Pressable>
+      <View key={id ?? 'all'} style={{ gap: 8 }}>
+        <KCard tight sel={on || asking} onPress={() => choose(id)} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+          <Row gap={12}>
+            <SubjectMark subjectId={id} size={44} />
+            <T w="800" style={{ flex: 1 }}>
+              {s?.name ?? 'All my subjects'}
+            </T>
+            {on ? <Ms name="check_circle" fill size={24} color={K.blue} /> : null}
+          </Row>
+        </KCard>
         {asking ? (
-          <View className="gap-2 rounded-2xl border border-outline-variant bg-surface-container-lowest p-3">
-            <Text variant="body-sm" className="text-on-surface-variant">
+          <KCard flat style={{ gap: 8 }}>
+            <T k="sm" color={kp().sub}>
               This chat is about something else. How do you want to switch?
-            </Text>
-            <TactileButton label={`Start a new ${s?.name ?? ''} chat`.replace('  ', ' ')} leadingIcon="add_comment" size="md" fullWidth onPress={() => (onChoose(id, true), close())} />
-            <Pressable accessibilityRole="button" onPress={() => (onChoose(id, false), close())} className="h-11 items-center justify-center rounded-xl bg-surface-container">
-              <Text variant="label-lg" weight="900" className="text-primary">
-                Carry on this chat
-              </Text>
-            </Pressable>
-          </View>
+            </T>
+            <Btn label={`Start a new ${s?.name ?? ''} chat`.replace('  ', ' ')} icon="add_comment" onPress={() => (onChoose(id, true), close())} />
+            <Btn tone="soft" label="Carry on this chat" onPress={() => (onChoose(id, false), close())} />
+          </KCard>
         ) : null}
       </View>
     );
   };
   return (
     <Sheet visible={visible} title="Study with Ollie in…" onClose={close}>
-      <ScrollView contentContainerClassName="gap-2" keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 4 }} keyboardShouldPersistTaps="handled">
         {[undefined, ...subjects].map(row)}
-        <Text variant="body-sm" className="pt-1 text-center text-on-surface-variant">
+        <T k="sm" center color={kp().sub} style={{ paddingTop: 4 }}>
           Only the subjects in your academic profile.
-        </Text>
+        </T>
+        {onStyle ? (
+          <KCard tight flat onPress={() => (close(), onStyle())} accessibilityRole="button" accessibilityLabel={`Teaching style: ${styleLabel}. Change`}>
+            <Row gap={10}>
+              <ArtIcon name="mode-guided" size={36} />
+              <T k="lbl" style={{ flex: 1 }}>
+                Teaching style
+              </T>
+              <T k="lbl" color={kp().sub}>
+                {styleLabel}
+              </T>
+              <Ms name="chevron_right" color={kp().mute} />
+            </Row>
+          </KCard>
+        ) : null}
       </ScrollView>
     </Sheet>
   );
 }
 
 const MODES: { id: TutorMode; title: string; badge?: string; body: string; icon: string; color: string }[] = [
-  { id: 'guided', title: 'Guided', badge: 'Best for learning', body: 'Ollie explains the idea, gives hints, asks you to try a step and checks you understood. The full answer comes when you are stuck or ask.', icon: 'conversion_path', color: colors.tertiary },
-  { id: 'direct', title: 'Direct', body: 'The worked answer straight away, kept short, then one quick check. Good for definitions and revising the night before.', icon: 'bolt', color: colors.primary },
+  { id: 'guided', title: 'Guided', body: 'A hint first, then you try a step. The full answer comes when you are stuck or ask.', icon: 'conversion_path', color: colors.tertiary },
+  { id: 'direct', title: 'Direct', body: 'The worked answer straight away, kept short, then one quick check.', icon: 'bolt', color: colors.primary },
 ];
 const LEVELS: { id: TutorLevel; label: string }[] = [
   { id: 'simpler', label: 'Simpler' },
@@ -129,68 +141,47 @@ const LEVELS: { id: TutorLevel; label: string }[] = [
 /** How Ollie answers in this chat: Guided or Direct, and how deep. */
 export function ModeSheet({ visible, mode, level, onClose, onChange }: { visible: boolean; mode: TutorMode; level: TutorLevel; onClose: () => void; onChange: (next: { mode?: TutorMode; level?: TutorLevel }) => void }) {
   return (
-    <Sheet visible={visible} title="How should Ollie answer?" onClose={onClose}>
-      <Text variant="body-sm" className="text-on-surface-variant">
-        For this chat. You can change it at any time.
-      </Text>
-      <View accessibilityRole="radiogroup" className="gap-2.5">
+    <Sheet visible={visible} title="How should Ollie teach?" onClose={onClose}>
+      <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {MODES.map((m) => {
           const on = m.id === mode;
           return (
-            <Pressable
-              key={m.id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              onPress={() => onChange({ mode: m.id })}
-              className="flex-row items-start gap-3 rounded-[20px] bg-surface-container-lowest p-3.5"
-              style={{ borderWidth: on ? 2 : 1, borderColor: on ? m.color : colors['outline-variant'], boxShadow: on ? `0 3px 0 0 ${m.color}` : undefined }}
-            >
-              <View className="h-11 w-11 items-center justify-center rounded-2xl bg-surface-container">
-                <Icon name={m.icon} size={24} color={m.color} />
-              </View>
-              <View className="flex-1 gap-1">
-                <View className="flex-row flex-wrap items-center gap-2">
-                  <Text variant="body-lg" weight="900" className="text-on-surface">
-                    {m.title}
-                  </Text>
-                  {m.badge ? (
-                    <View className="rounded-full bg-tertiary-fixed px-2 py-0.5">
-                      <Text variant="label-md" weight="900" style={{ color: colors['on-tertiary-fixed'] }}>
-                        {m.badge}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text variant="body-sm" className="text-on-surface-variant">
-                  {m.body}
-                </Text>
-              </View>
-              <Icon name={on ? 'radio_button_checked' : 'radio_button_unchecked'} size={24} color={on ? m.color : colors.outline} />
-            </Pressable>
+            <KCard key={m.id} tight sel={on} onPress={() => onChange({ mode: m.id })} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+              <Row gap={12} top>
+                <ArtIcon name={m.id === 'guided' ? 'mode-guided' : 'mode-direct'} size={44} />
+                <Col f1 gap={2}>
+                  <T w="800">{m.title}</T>
+                  <T k="sm" color={kp().sub}>
+                    {m.body}
+                  </T>
+                </Col>
+                <Ms name={on ? 'radio_button_checked' : 'radio_button_unchecked'} size={24} color={on ? K.blue : kp().mute} />
+              </Row>
+            </KCard>
           );
         })}
       </View>
-      <Text variant="label-md" weight="900" className="tracking-widest text-on-surface-variant">
-        LEVEL OF EXPLANATION
-      </Text>
-      <View accessibilityRole="radiogroup" className="flex-row gap-1 rounded-2xl bg-surface-container p-1">
+      <T k="lbl" color={kp().sub}>
+        Level
+      </T>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 4, borderRadius: 16, backgroundColor: kp().track, padding: 4 }}>
         {LEVELS.map((l) => {
           const on = l.id === level;
           return (
-            <Pressable key={l.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange({ level: l.id })} className={`h-11 flex-1 items-center justify-center rounded-xl ${on ? 'bg-surface-container-lowest' : ''}`}>
-              <Text variant="label-md" weight={on ? '900' : '800'} style={{ color: on ? colors.primary : colors['on-surface-variant'] }}>
+            <Pressable key={l.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange({ level: l.id })} style={{ height: 44, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: on ? kp().card : 'transparent' }}>
+              <T k="lbl" color={on ? kp().primary : kp().sub}>
                 {l.label}
-              </Text>
+              </T>
             </Pressable>
           );
         })}
       </View>
-      <TactileButton label="Done" fullWidth onPress={onClose} />
+      <Btn label="Done" onPress={onClose} />
     </Sheet>
   );
 }
 
-const REASONS = ['Too complicated', 'Not accurate', 'Not detailed enough', "Didn't answer my question", 'Other'];
+const REASONS = ['Too complicated', 'Not accurate', 'Not detailed enough', "Didn’t answer my question", 'Other'];
 
 /** After "Not helpful": what went wrong (optional), and a better answer straight away. */
 export function FeedbackSheet({ visible, onClose, onSend }: { visible: boolean; onClose: () => void; onSend: (reason: string | undefined, simpler: boolean) => void }) {
@@ -201,31 +192,14 @@ export function FeedbackSheet({ visible, onClose, onSend }: { visible: boolean; 
   };
   return (
     <Sheet visible={visible} title="Thanks. What went wrong?" onClose={() => done(false)}>
-      <View className="flex-row flex-wrap gap-2">
+      <Row gap={8} wrap>
         {REASONS.map((r) => {
           const on = r === reason;
-          return (
-            <Pressable
-              key={r}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => setReason(on ? undefined : r)}
-              className="h-10 justify-center rounded-full px-3.5"
-              style={{ borderWidth: on ? 2 : 1, borderColor: on ? colors.primary : colors['outline-variant'], backgroundColor: on ? colors['primary-fixed'] : colors['surface-container-lowest'] }}
-            >
-              <Text variant="label-md" weight={on ? '900' : '800'} style={{ color: on ? colors['on-primary-fixed'] : colors['on-surface'] }}>
-                {r}
-              </Text>
-            </Pressable>
-          );
+          return <Chip key={r} label={r} on={on} onPress={() => setReason(on ? undefined : r)} />;
         })}
-      </View>
-      <TactileButton label="Explain it more simply" leadingIcon="child_care" fullWidth onPress={() => done(true)} />
-      <Pressable accessibilityRole="button" onPress={() => done(false)} className="h-11 items-center justify-center">
-        <Text variant="label-lg" weight="900" className="text-on-surface-variant">
-          Send
-        </Text>
-      </Pressable>
+      </Row>
+      <Btn tone="violet" label="Explain it more simply" icon="child_care" onPress={() => done(true)} />
+      <Btn tone="ghost" label="Send" onPress={() => done(false)} />
     </Sheet>
   );
 }

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { SiteFrame } from '@/components/layout/SiteFrame';
 import { AppCta } from '@/components/tools/AppCta';
 import { ToolHeader } from '@/components/tools/ToolHeader';
-import { Card, IconCircle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { currentLang, dict } from '@/lib/dict';
@@ -12,6 +12,7 @@ import { fill, localize } from '@/lib/i18n';
 import { alternatesFor } from '@/lib/seo';
 import { readinessSubjects } from '@/lib/readiness';
 import { formulaCount, unitCount, units } from '@/lib/tools';
+import { FeatureIcon } from '@/components/ui/FeatureIcon';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { tools } = await dict();
@@ -30,9 +31,7 @@ export default async function ToolsPage() {
         {tools.hub.map((t) => (
           <Card key={t.id} as="article" tone={t.tone} edge lift className="group relative flex flex-col gap-4 p-7">
             <div className="flex items-start justify-between gap-3">
-              <IconCircle tone={t.tone} size={60}>
-                <Icon name={t.icon} fill size={30} />
-              </IconCircle>
+              <FeatureIcon icon={t.icon} title={t.title} tone={t.tone} size={60} iconSize={30} />
               <Img
                 src={art[t.id as keyof typeof art].src}
                 width={art[t.id as keyof typeof art].width}

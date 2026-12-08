@@ -31,7 +31,7 @@ async function clientId(): Promise<string> {
  * a weak signal), and the student is better off with "try again" than a spinner that never ends. Routes that are known to
  * be quicker pass a shorter `timeoutMs`, and those that write a whole question set pass `LONG_POST_TIMEOUT_MS`.
  */
-export const POST_TIMEOUT_MS = 120_000;
+export const POST_TIMEOUT_MS = 150_000;
 /** For a route that writes a question set and then checks it (several model requests, thousands of tokens). */
 export const LONG_POST_TIMEOUT_MS = 240_000;
 
@@ -42,6 +42,8 @@ export const LONG_POST_TIMEOUT_MS = 240_000;
  */
 export async function postJson(path: string, body: unknown, options: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<Response> {
   const [id, token] = await Promise.all([clientId(), currentToken()]);
+  // A dead connection must not leave a screen waiting for ever. The limit is long because the server may try a second AI
+  // model after the first one times out; when it passes, the call fails like any lost connection ("check your internet").
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? POST_TIMEOUT_MS);
   const stop = () => controller.abort();

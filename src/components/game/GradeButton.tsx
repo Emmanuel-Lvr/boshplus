@@ -1,9 +1,8 @@
+import { Image } from 'expo-image';
 import { useEffect } from 'react';
-import { View } from 'react-native';
 import Animated, { Easing, FadeInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-import { PressScale } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
+import { KCard, Ms, T, kp } from '@/components/kit';
 
 export type GradeButtonMode = 'idle' | 'chosen' | 'faded';
 
@@ -11,10 +10,14 @@ export interface GradeButtonProps {
   label: string;
   /** The gap this answer gives the card ("3 days"), small, under the label. */
   sub: string;
-  bg: string;
-  /** The coloured lip under the button. */
+  /** The icon above the label. */
+  icon: string;
+  /** Its illustrated face (Again, Hard, Good, Easy), shown instead of `icon`. */
+  art?: number;
+  /** The colour of the card's edge, lip and icon. */
+  color: string;
+  /** The darker colour of the lip. */
   edge: string;
-  fg: string;
   /** Place in the row: buttons rise in one after another, left to right. */
   index?: number;
   /** `chosen` swells (this is the answer just given), `faded` steps back while it does. */
@@ -24,12 +27,13 @@ export interface GradeButtonProps {
 }
 
 /**
- * One answer button of a revision card. It rises in with its neighbours in turn, gives under the finger, and when it is the one
- * chosen it swells while the others fade, so the answer is acknowledged before the next card slides in. All of it stands still when
- * the phone is set to reduce motion.
+ * One answer button of a revision card (board "Revise"): a small card with a coloured edge, an icon, the label and when the card
+ * comes back. It rises in with its neighbours in turn, and when it is the one chosen it swells while the others fade. All of it
+ * stands still when the phone is set to reduce motion.
  */
-export function GradeButton({ label, sub, bg, edge, fg, index = 0, mode = 'idle', accessibilityLabel, onPress }: GradeButtonProps) {
+export function GradeButton({ label, sub, icon, art, color, edge, index = 0, mode = 'idle', accessibilityLabel, onPress }: GradeButtonProps) {
   const calm = useReducedMotion();
+  const p = kp();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
 
@@ -50,16 +54,13 @@ export function GradeButton({ label, sub, bg, edge, fg, index = 0, mode = 'idle'
   return (
     <Animated.View entering={calm ? undefined : FadeInUp.delay(index * 60).duration(320).easing(Easing.out(Easing.cubic))} style={{ flex: 1 }}>
       <Animated.View style={anim}>
-        <PressScale accessibilityRole="button" accessibilityLabel={accessibilityLabel} disabled={mode !== 'idle'} onPress={onPress} scaleTo={0.94}>
-          <View className="items-center rounded-xl py-3" style={{ backgroundColor: bg, boxShadow: `0 3px 0 0 ${edge}` }}>
-            <Text variant="label-lg" weight="900" style={{ color: fg }}>
-              {label}
-            </Text>
-            <Text variant="label-sm" weight="700" style={{ color: fg, opacity: 0.8 }}>
-              {sub}
-            </Text>
-          </View>
-        </PressScale>
+        <KCard tight onPress={onPress} disabled={mode !== 'idle'} accessibilityLabel={accessibilityLabel} borderColor={color} lipColor={edge} style={{ alignItems: 'center', gap: 2 }}>
+          {art ? <Image source={art} contentFit="contain" style={{ width: 34, height: 34, marginVertical: -3 }} accessible={false} accessibilityIgnoresInvertColors /> : <Ms name={icon} color={color} />}
+          <T k="lbl">{label}</T>
+          <T k="tag" color={p.sub} center numberOfLines={1}>
+            {sub}
+          </T>
+        </KCard>
       </Animated.View>
     </Animated.View>
   );

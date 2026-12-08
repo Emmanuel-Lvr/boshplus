@@ -33,17 +33,31 @@ export function tutorSubtitle(profile: AcademicProfile, language: Language = 'en
 }
 
 /** Suggested prompts, worded for the student's own path and first subject (and language) so Professor Ollie is asked path-appropriate questions. */
-export function tutorChipsFor(profile: AcademicProfile, language: Language = 'en', focusSubject?: string) {
+export function tutorChipsFor(profile: AcademicProfile, language: Language = 'en', focusSubject?: string, focusTopic?: string) {
   const info = pathInfo(profile.path);
-  const topic = TUTOR_DEMOS[profile.path].topic.toLowerCase();
   const subject = focusSubject ?? studentSubjectNames(profile)[0];
   const scope = subject ? `${info.short} ${subject}` : info.short;
   const fr = language === 'fr';
+  // A topic only when it really belongs to what is asked about: one the student practised in the chosen subject, or,
+  // with no subject chosen, the path's sample topic. A chosen subject without a known topic is asked about as a whole.
+  const topic = focusTopic ? focusTopic.toLowerCase() : focusSubject ? null : TUTOR_DEMOS[profile.path].topic.toLowerCase();
+  const explain = topic
+    ? fr ? `Explique ${topic} pour ${scope}, étape par étape.` : `Explain ${topic} for ${scope}, step by step.`
+    : fr ? `Choisis un thème important de ${scope} pour mon examen et explique-le étape par étape.` : `Pick an important ${scope} topic for my exam and explain it step by step.`;
+  const quiz = topic
+    ? fr ? `Interroge-moi avec 3 questions de ${scope} sur ${topic}, une à la fois.` : `Quiz me with 3 ${scope} questions on ${topic}, one at a time.`
+    : fr ? `Interroge-moi avec 3 questions de ${scope}, une à la fois.` : `Quiz me with 3 ${scope} questions, one at a time.`;
+  const past = topic
+    ? fr ? `Donne-moi un sujet d'examen de ${scope} sur ${topic}.` : `Give me a ${scope} past exam question on ${topic}.`
+    : fr ? `Donne-moi un sujet d'examen de ${scope}.` : `Give me a ${scope} past exam question.`;
+  const revise = topic
+    ? fr ? `Aide-moi à réviser ${topic} pour mon examen de ${info.short} : les points clés, puis un petit contrôle.` : `Help me revise ${topic} for my ${info.short} exam: the key points, then a quick check.`
+    : fr ? `Aide-moi à réviser ${scope} pour mon examen : les points clés, puis un petit contrôle.` : `Help me revise ${scope} for my exam: the key points, then a quick check.`;
   return [
-    { icon: 'lightbulb', color: '#183ce6', label: translate(language, 'tutor.chip.explain'), prompt: fr ? `Explique ${topic} pour ${scope}, étape par étape.` : `Explain ${topic} for ${scope}, step by step.` },
-    { icon: 'quiz', color: '#5e25e1', label: translate(language, 'tutor.chip.quiz'), prompt: fr ? `Interroge-moi avec 3 questions de ${scope} sur ${topic}, une à la fois.` : `Quiz me with 3 ${scope} questions on ${topic}, one at a time.` },
-    { icon: 'assignment', color: '#775a00', label: translate(language, 'tutor.chip.past'), prompt: fr ? `Donne-moi un sujet d'examen de ${scope} sur ${topic}.` : `Give me a ${scope} past exam question on ${topic}.` },
-    { icon: 'event_repeat', color: '#2848ee', label: translate(language, 'tutor.chip.revise'), prompt: fr ? `Aide-moi à réviser ${topic} pour mon examen de ${info.short} : les points clés, puis un petit contrôle.` : `Help me revise ${topic} for my ${info.short} exam: the key points, then a quick check.` },
+    { icon: 'lightbulb', color: '#183ce6', label: translate(language, 'tutor.chip.explain'), prompt: explain },
+    { icon: 'quiz', color: '#5e25e1', label: translate(language, 'tutor.chip.quiz'), prompt: quiz },
+    { icon: 'assignment', color: '#775a00', label: translate(language, 'tutor.chip.past'), prompt: past },
+    { icon: 'event_repeat', color: '#2848ee', label: translate(language, 'tutor.chip.revise'), prompt: revise },
   ];
 }
 

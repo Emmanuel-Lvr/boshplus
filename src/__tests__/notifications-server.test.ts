@@ -55,6 +55,8 @@ beforeEach(() => {
     notif_mark_read: () => 2,
     notif_delete: () => ({ ok: true, unread: 1 }),
     notif_clear: () => 4,
+    notif_milestone: () => true,
+    notif_league_week: () => true,
   };
   for (const k of [...Object.keys(ENV), 'CLERK_JWT_KEY']) saved[k] = process.env[k];
   Object.assign(process.env, ENV, { CLERK_JWT_KEY: pem });
@@ -115,6 +117,13 @@ describe('what the app may send', () => {
     expect(parseChange({ action: 'delete', id: 5 })).toHaveProperty('error');
     expect(parseChange({ action: 'clear' })).toEqual({ action: 'clear' });
     expect(parseChange({ action: 'send', to: 'x' })).toHaveProperty('error');
+    expect(parseChange({ action: 'badge', id: 'streak7' })).toEqual({ action: 'badge', id: 'streak7' });
+    expect(parseChange({ action: 'badge', id: 'free-money' })).toHaveProperty('error');
+    expect(parseChange({ action: 'goal', week: '2026-11-09', minutes: 200, goal: 180 })).toEqual({ action: 'goal', week: '2026-11-09', minutes: 200, goal: 180 });
+    expect(parseChange({ action: 'goal', week: '2026-11-09', minutes: 100, goal: 180 })).toHaveProperty('error');
+    expect(parseChange({ action: 'goal', week: 'monday', minutes: 200, goal: 180 })).toHaveProperty('error');
+    expect(parseChange({ action: 'league', path: 'GCE_AL' })).toEqual({ action: 'league', path: 'GCE_AL' });
+    expect(parseChange({ action: 'league', path: 'nope', rank: 1 })).toHaveProperty('error');
     expect(parseChange(null)).toHaveProperty('error');
   });
 });
@@ -200,6 +209,22 @@ describe('POST /api/notifications', () => {
     const me = newUser();
     expect(await post(me, { action: 'clear' })).toMatchObject({ status: 200, body: { unread: 0 } });
     expect(calls('notif_clear')[0].args).toEqual({ p_user: me });
+  });
+
+  it('puts a badge or a weekly goal in the caller\'s own inbox only', async () => {
+    const me = newUser();
+    expect((await post(me, { action: 'badge', id: 'lesson1', user: 'user_someone_else' })).status).toBe(200);
+    expect(calls('notif_milestone')[0].args).toEqual({ p_user: me, p_kind: 'badge', p_subject: 'lesson1', p_body: '' });
+    await post(me, { action: 'goal', week: '2026-11-09', minutes: 200, goal: 180 });
+    expect(calls('notif_milestone')[1].args).toEqual({ p_user: me, p_kind: 'goal', p_subject: '2026-11-09', p_body: '200/180' });
+  });
+
+  it('asks the database for last week\'s league result, never taking a rank from the phone', async () => {
+    const me = newUser();
+    expect((await post(me, { action: 'league', path: 'GCE_AL', rank: 1 })).status).toBe(200);
+    const args = calls('notif_league_week')[0].args;
+    expect(args).toMatchObject({ p_user: me, p_path: 'GCE_AL' });
+    expect(Object.keys(args).sort()).toEqual(['p_from', 'p_path', 'p_to', 'p_user', 'p_week']);
   });
 
   it('refuses unknown actions, so there is no way to send a notification to anyone', async () => {

@@ -12,7 +12,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 // The scaffold pulls in the floating navigation; the Profile content is what is under test.
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
 jest.mock('@/components/profile/MasteryRowView', () => ({ MasteryRowView: () => null }));
 
@@ -47,7 +47,7 @@ describe('Study Tools inside Profile', () => {
   it('opens the toolbox when it is tapped, and leaves the other Profile entries working', () => {
     const r = renderProfile();
     const tap = (label: string) => {
-      const row = r.root.findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0];
+      const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(label) && typeof n.props.onPress === 'function')[0];
       if (!row) throw new Error(`no row ${label}`);
       act(() => {
         row.props.onPress();
@@ -60,18 +60,15 @@ describe('Study Tools inside Profile', () => {
     tap('Community');
     expect(mockPush).toHaveBeenLastCalledWith('/community');
     // Settings is the gear in the header.
-    const header = r.root.findAll((n) => typeof n.props.onOpenSettings === 'function')[0];
-    act(() => {
-      header.props.onOpenSettings();
-    });
+    tap('Settings');
     expect(mockPush).toHaveBeenLastCalledWith('/settings');
   });
 
-  it('sits in the More list with the academic profile and the community, after the week, mastery and badges', () => {
+  it('sits in the More list with the academic profile and the community, after the numbers, mastery and badges', () => {
     const text = textOf(renderProfile().root);
     const at = (s: string) => text.indexOf(s);
-    expect(at('This Week')).toBeGreaterThan(-1);
-    expect(at('This Week')).toBeLessThan(at('Badges'));
+    expect(at('Day streak')).toBeGreaterThan(-1);
+    expect(at('Day streak')).toBeLessThan(at('Badges'));
     expect(at('Badges')).toBeLessThan(at('More'));
     expect(at('More')).toBeLessThan(at('Academic profile'));
     expect(at('Academic profile')).toBeLessThan(at('Community'));
@@ -81,7 +78,7 @@ describe('Study Tools inside Profile', () => {
   it('is in French for a student who chose French', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(renderProfile().root);
-    expect(text).toContain("Outils d'étude");
+    expect(text).toContain("Outils d’étude");
     expect(text).toContain('Calculatrice, tableau périodique, formules et plus.');
   });
 });
@@ -121,25 +118,24 @@ describe('the route structure', () => {
   });
 });
 
-describe('the This Week card on Profile', () => {
-  it('shows the streak, the XP and the study time of the week, with one chart, and links to the study time', () => {
+describe('the numbers on Profile', () => {
+  it('shows the streak, the XP and the study time of the week, and the study time opens its page', () => {
     const r = renderProfile();
     const text = textOf(r.root);
-    expect(text).toContain('This Week');
     expect(text).toContain('Day streak');
     expect(text).toContain('XP earned');
     expect(text).toContain('Studied');
     expect(text).not.toContain('Weekly Study Activity');
-    const link = r.root.findAll((n) => n.props.accessibilityRole === 'link' && textOf(n).startsWith('Study time') && typeof n.props.onPress === 'function')[0];
+    const tile = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.endsWith('Studied') && typeof n.props.onPress === 'function')[0];
     act(() => {
-      link.props.onPress();
+      tile.props.onPress();
     });
     expect(mockPush).toHaveBeenLastCalledWith('/study-time');
   });
 
   it('opens the study plan from the More list', () => {
     const r = renderProfile();
-    const row = r.root.findAll((n) => n.props.accessibilityLabel === 'AI Study Plan' && typeof n.props.onPress === 'function')[0];
+    const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('AI Study Plan') && typeof n.props.onPress === 'function')[0];
     act(() => {
       row.props.onPress();
     });

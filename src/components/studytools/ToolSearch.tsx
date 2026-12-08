@@ -6,6 +6,7 @@ import { useLab } from '@/components/studytools/lab';
 import { accentColors } from '@/components/studytools/accents';
 import { ELEMENT_TINT } from '@/components/studytools/elementColors';
 import { EmptyState, MathView, useCopy, usePressed } from '@/components/studytools/parts';
+import { ArtIcon, hasArt } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import { PopIn } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -157,7 +158,6 @@ export function ToolSearchResults({ query, onClear }: { query: string; onClear: 
   if (nothing) {
     return (
       <EmptyState
-        icon="search_off"
         title={`Nothing for “${text}”`}
         body="Try a tool name, a formula, an element symbol like Na, or a sum like 12 × 7."
         action={<TactileButton label="Clear search" tone="soft" size="sm" onPress={onClear} />}
@@ -203,9 +203,13 @@ export function ToolSearchResults({ query, onClear }: { query: string; onClear: 
             const accent = accentColors(t.accent);
             return (
               <ResultRow key={t.id} label={`${t.title}. ${t.description}`} onPress={() => router.push(t.href)}>
-                <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: accent.bg }}>
-                  <Icon name={t.icon} size={22} color={accent.fg} />
-                </View>
+                {hasArt(t.id) ? (
+                  <ArtIcon name={t.id} size={44} />
+                ) : (
+                  <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: accent.bg }}>
+                    <Icon name={t.icon} size={22} color={accent.fg} />
+                  </View>
+                )}
                 <View className="min-w-0 flex-1">
                   <Text variant="label-lg" weight="900" numberOfLines={1}>
                     {t.title}
@@ -289,7 +293,7 @@ export function ToolSearchResults({ query, onClear }: { query: string; onClear: 
         <View className="flex-row items-center gap-2.5 rounded-[14px] bg-surface-container-low px-3 py-2.5">
           <Icon name="flag" size={20} color={colors.tertiary} />
           <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-            Today&apos;s quest:{' '}
+            Today’s quest:{' '}
             <Text variant="body-sm" weight="800">
               {quest.title}
             </Text>

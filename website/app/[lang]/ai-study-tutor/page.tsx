@@ -4,10 +4,11 @@ import { SiteFrame } from '@/components/layout/SiteFrame';
 import { AiTutor } from '@/components/sections/AiTutor';
 import { CtaBanner } from '@/components/sections/CtaBanner';
 import { ToolHeader } from '@/components/tools/ToolHeader';
-import { Card, IconCircle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { currentLang, dict } from '@/lib/dict';
 import { alternatesFor } from '@/lib/seo';
+import { FeatureIcon } from '@/components/ui/FeatureIcon';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = await dict();
@@ -30,9 +31,7 @@ export default async function AiStudyTutorPage() {
           {p.does.map((t) => (
             <li key={t.title}>
               <Card tone={t.tone} tinted className="flex h-full flex-col gap-2.5 p-5">
-                <IconCircle tone={t.tone} size={44}>
-                  <Icon name={t.icon} fill size={22} />
-                </IconCircle>
+                <FeatureIcon icon={t.icon} title={t.title} tone={t.tone} size={44} iconSize={22} />
                 <h3 className="text-lg leading-6 font-extrabold text-ink">{t.title}</h3>
                 <p className="text-[15px] leading-[22px] font-medium text-ink-muted">{t.body}</p>
               </Card>

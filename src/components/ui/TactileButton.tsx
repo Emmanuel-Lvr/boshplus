@@ -4,6 +4,8 @@ import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, game, isDark, type FontWeight } from '@/theme';
 
+import { Btn } from '@/components/kit';
+
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -81,6 +83,23 @@ export function TactileButton({
   flex,
   style,
 }: TactileButtonProps) {
+  // Without a one-off colour or size, a button is the kit's button (the redesign's look); the overrides keep the old drawing.
+  if (!bgColor && !fgColor && !edgeColor && !height && !edgeSize && !radius) {
+    const kitTone = tone === 'tertiary' ? 'violet' : tone === 'reward' ? 'gold' : tone === 'success' ? 'mint' : tone === 'outline' ? 'ghost' : tone === 'soft' ? 'soft' : 'primary';
+    return (
+      <Btn
+        label={label}
+        tone={kitTone}
+        sm={size === 'sm'}
+        icon={leadingIcon}
+        trailingIcon={trailingIcon}
+        disabled={disabled}
+        flex={flex}
+        onPress={onPress}
+        style={[flex ? null : fullWidth ? { alignSelf: 'stretch' } : { alignSelf: 'flex-start' }, style] as StyleProp<ViewStyle>}
+      />
+    );
+  }
   const base = tones()[tone];
   const t: ToneSpec = disabled
     ? { bg: game.line, fg: game['ink-disabled'], edge: '#CBD0E2' }

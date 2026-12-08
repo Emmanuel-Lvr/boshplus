@@ -1,0 +1,1649 @@
+================================================================================
+BOSHPLUS: THE COMPLETE GUIDE
+What the app is, every feature, and exactly how it works (logic and algorithms)
+================================================================================
+
+Written from the code in the repository on 6 November 2026 (branch state after
+the Professor Ollie redesign, SmartScan, and the Exam Centre were merged).
+Everything stated here was read from the source files named in the text. Where
+something is not built, not tested on a phone, or unknown, it says so.
+
+Conventions in this file
+  - "Phone" means the BoshPlus app (Expo / React Native, iOS and Android; a web
+    build also exists).
+  - "Server" means the app's own API routes (Expo Router "+api.ts" files in
+    src/app/api), hosted on EAS Hosting at https://boshplus.expo.app.
+  - File paths are relative to the repository root.
+  - "Student" is the user. A student has ONE active academic path at a time.
+
+
+TABLE OF CONTENTS
+  1.  What BoshPlus is
+  2.  Technology and architecture
+  3.  Repository map
+  4.  Who the student is: academic path, profile, onboarding
+  5.  The tabs and screens (what the student sees)
+  6.  Learning content: courses, lessons, units
+  7.  XP, levels, streaks, freezes, milestones (the game rules)
+  8.  Questions: AI-written questions and how they are checked
+  9.  Quizzes, daily practice, topic practice, mistakes
+ 10.  Spaced repetition (revision cards, Smart Revision)
+ 11.  Study time, study plan, exam countdown plan, Today card
+ 12.  Professor Ollie, the AI tutor (chat, streaming, maths, voice)
+ 13.  Ollie's home, nudges, floating mascot, animations
+ 14.  Question scanner (OCR) and voice input
+ 15.  Past papers: library, HND bank, offline PDFs, reader
+ 16.  SmartScan: reading a paper into questions
+ 17.  Exam Centre: sitting exams, Ollie writing exams, readiness
+ 18.  Study Tools (calculator, graphs, chemistry, code lab, formulas, game)
+ 19.  Community: forum, Weekly League, Study Rooms, quiz battles
+ 20.  Notifications, push alerts, reminders, widget
+ 21.  Accounts, cloud sync, merge rules, Premium
+ 22.  Server safety: rate limits, budget, abuse protection, model health
+ 23.  Database (Supabase) overview
+ 24.  Python services (paper worker, HND bank)
+ 25.  Languages, theme, design system, accessibility
+ 26.  The website
+ 27.  Configuration, environment variables, deployment
+ 28.  Testing
+ 29.  Known limits and not-yet-built items
+
+
+================================================================================
+1. WHAT BOSHPLUS IS
+================================================================================
+
+BoshPlus is a mobile exam-preparation app for students in Cameroon. It covers
+four academic paths:
+
+  GCE_OL  GCE Ordinary Level (Forms 1 to 5)
+  GCE_AL  GCE Advanced Level (Lower and Upper Sixth)
+  HND     Higher National Diploma (official MINESUP harmonised programmes)
+  BTS     Brevet de Technicien Superieur (official MINESUP programmes, mostly
+          French-speaking)
+
+A student picks one path, their subjects, and an exam date. Everything in the
+app is then scoped to that path: lessons, questions, past papers, the forum,
+the tutor's instructions, the study plan.
+
+The product combines:
+  - bite-size lessons with quizzes (currently only A Level Maths has full
+    lessons; others have partial content);
+  - AI-written multiple-choice practice that is double-checked before use;
+  - spaced-repetition revision cards and a "Mistake Bank";
+  - Professor Ollie, an AI tutor (owl mascot) that knows the student's path,
+    subjects, programme, exam date and (for some subjects) official syllabus
+    and examiner-report text;
+  - a library of real past-exam PDFs that can be downloaded and read offline,
+    plus "SmartScan", which reads a PDF into numbered questions;
+  - an "Exam Centre" for sitting full papers (timed exam mode or learning
+    mode), including papers Ollie writes on the server;
+  - gamification: XP, levels, streaks (with freezes), daily quests, a weekly
+    league, study rooms and live quiz battles;
+  - study tools (scientific calculator, graph plotter, periodic table,
+    chemistry equation balancer, unit converter, formula sheets, an in-app
+    code lab);
+  - a student forum with AI safety checks;
+  - cloud backup across phones, Premium access decided by the server.
+
+
+================================================================================
+2. TECHNOLOGY AND ARCHITECTURE
+================================================================================
+
+Client
+  - Expo SDK 58, React Native 0.88, React 19.3, Expo Router (file-based
+    routes under src/app). TypeScript throughout.
+  - Styling: NativeWind (Tailwind classes) plus a theme in src/theme.
+  - State: Zustand stores, persisted to the phone through AsyncStorage
+    (src/store/storage.ts). Large offline data (past-paper library) uses
+    SQLite (expo-sqlite) and files (expo-file-system).
+  - Animations: react-native-reanimated; images with expo-image (animated
+    WebP/GIF for Ollie); maths drawn with KaTeX inside a web view.
+  - Auth: Clerk (@clerk/expo). Analytics: PostHog (opt-in).
+  - PDF reading: react-native-pdf (native; needs a development build).
+
+Server
+  - Expo Router API routes (src/app/api/*+api.ts) running on EAS Hosting.
+    They hold every secret. The app never contains an AI key or a database
+    key. The only public key in the app is the Clerk publishable key.
+  - AI: Google Gemini (default) through @google/genai, with Anthropic Claude
+    as an alternative provider chosen by environment (pickProvider).
+  - Database and storage: Supabase Postgres, called ONLY from the server with
+    the secret key. Row Level Security is on and the anon/authenticated roles
+    are locked out; all access is through SQL functions (RPCs).
+  - Who is calling: the app sends the Clerk session token as
+    "Authorization: Bearer ..."; the server verifies its RS256 signature
+    itself (src/server/auth.ts) and trusts nothing the request claims.
+
+Background workers (Python, run on a machine you control)
+  - services/paper-worker: enhances library PDFs (branded copy) and runs
+    SmartScan (reads papers into questions).
+  - services/hnd-bank: reads scanned HND papers, review website, publishes,
+    typesets student PDFs.
+
+Data flow in one line:
+  Phone -> /api/* route (checks login, limits, input) -> Supabase RPC or AI
+  provider -> result made safe -> Phone.
+
+Design principle repeated everywhere in the code: the server decides anything
+that matters for trust (who the student is, whether they are Premium, what the
+correct answers are, the exam deadline). The phone only shows and remembers.
+
+
+================================================================================
+3. REPOSITORY MAP
+================================================================================
+
+  src/app/              every screen (a file = a route) and src/app/api (server)
+  src/app/(tabs)/       the five main tabs and a few tab-hosted screens
+  src/app/(auth)/       onboarding and sign-up / log-in screens
+  src/app/settings/     settings screens
+  src/app/study-tools/  study tools, code lab, study rooms
+  src/academic/         paths, subjects, profile rules, study plan, subject art
+  src/content/          lessons and courses (bundled, per path)
+  src/questions/        the AI question bank, quiz session preparation, prefetch
+  src/srs/              spaced repetition (SM-2 style) and the revision deck
+  src/store/            Zustand stores (user, tutor, mistakes, settings, ...)
+  src/lib/              pure rules and helpers (progress, streaks, plans, ...)
+  src/server/           server-only logic used by the API routes
+  src/exams/            the exam engine (sitting, marking, writer client)
+  src/exam-centre/      readiness, Smart Revision, catalogue
+  src/library/          offline past-paper library (SQLite + files)
+  src/smartscan/        SmartScan client
+  src/sync/             cloud sync (engine, merge rules, scheduler)
+  src/rooms/, league/, community/, notifications/, push/, reminders/,
+  widgets/, premium/, auth/, i18n/, theme/, tutor/, studytools/
+  src/components/       UI components, grouped by feature
+  src/__tests__/        about 176 test files (Jest)
+  supabase/migrations/  0001 to 0021 SQL migrations; supabase/setup-all.sql
+                        runs them all; supabase/tests for SQL tests
+  services/             Python workers (paper-worker, hnd-bank)
+  scripts/              build/import tools (papers, syllabus, HND, backend)
+  docs/                 setup and design documents (this guide lives here)
+  website/              the marketing/website project (Next.js)
+  jest/, eas.json, app.json, package.json, tailwind.config.js
+
+
+================================================================================
+4. WHO THE STUDENT IS: ACADEMIC PATH, PROFILE, ONBOARDING
+================================================================================
+
+4.1 The academic profile (src/store/academic.ts, docs/academic-context.md)
+  The profile is the ONLY source of the student's path. It holds:
+    path (GCE_OL | GCE_AL | HND | BTS), subjects[], specialization (official
+    HND/BTS specialty id), examDate, studyGoal (questions a day), plus an
+    "epoch" number that increments when the path changes.
+  Stored as "boshplus-academic". On load it is re-validated (normaliseProfile):
+  an unknown path is discarded and subjects invalid for the path are dropped.
+  The tab navigator is keyed on the epoch, so changing path remounts every
+  tab and forgets local state.
+
+4.2 Path-scoped content (the central rule)
+  Every content object carries an academicPath. Content is reached only
+  through accessors that REQUIRE the path (getSubjectsForAcademicPath,
+  getCourses, findLesson(path, id), getPastPapers, getQuestions, searchContent,
+  and so on). The raw arrays are private to their modules, so a screen
+  cannot list another path's content. An id from another path (a stale route
+  parameter) is treated as "not found". Helpers isValidForAcademicPath and
+  getContentForAcademicPath (src/academic/filter.ts) do the filtering.
+
+4.3 Changing path (src/academic/switch.ts)
+  changeAcademicPath commits the new profile (epoch + 1), removes the old
+  path's unfinished papers, bookmarks and downloaded PDFs, and clears
+  one-shot hand-offs (last reward, last review). Subjects, programme, exam
+  date and study goal do not carry across. XP, level and streak belong to
+  the student, not to a path. Question counts and daily activity are kept
+  per path (useUserStore.pathStats, DayLog.paths).
+
+4.4 Subjects (src/academic/subjects.ts)
+  A catalogue of subjects with id, code (the GCE subject code where one was
+  found; many codes come from third-party listings and are marked
+  "unverified" in docs/academic-context.md), name, blurb, a colour key, an
+  icon and a glyph. Examples: ol-math, ol-physics, al-math (Pure Mathematics
+  with Mechanics), al-further-math, al-cs, hnd-swe-information-systems,
+  bts-law. HND Software Engineering (option under Computer Engineering) has
+  its own twelve subject entries matching the national HND paper list.
+
+4.5 Official HND/BTS programmes (src/academic/syllabus/*.json)
+  specialties.json holds the official specialty list (BTS 103 distinct,
+  HND 129 distinct; the ministry's foreword says 130 HND, so one is probably
+  missing). digests.json (about 2 MB, SERVER ONLY) holds each programme's
+  objective, course units and topics, used to give the tutor the student's
+  own programme. hnd-exam.json holds the CNOEC "new setting" exam format of
+  18 HND programmes (paper code, duration, credits, sections, marks).
+  gce-official.json holds official GCE Board material (syllabus text and
+  examiner-report weaknesses). Scripts under scripts/syllabus, scripts/hnd
+  and scripts/gce regenerate them.
+
+4.6 Onboarding (src/app/(auth)/*, src/store/onboarding.ts, src/data/onboarding.ts)
+  Screens: welcome -> intro (path, streak, tutor) -> journey: path (GCE / HND /
+  BTS) -> level (O or A, GCE only) -> status -> year (HND/BTS) -> specialty
+  (HND/BTS) -> subjects -> exam target (this year / next year / undecided,
+  optional month and year) -> avatar -> account (sign up).
+  - The answers are a DRAFT stored on the phone; a student who leaves comes
+    back to the screen they were on. When the account screen finishes, the
+    draft is turned into the academic profile (draftToProfile) and cleared.
+  - Each setup screen pays SETUP_STEP_XP = 10 XP the first time it is
+    answered ("earnedSteps" prevents farming by going back and forth).
+  - The root layout mounts the real app only when the student is signed in
+    AND has a profile.
+
+
+================================================================================
+5. THE TABS AND SCREENS (WHAT THE STUDENT SEES)
+================================================================================
+
+Five tabs (src/app/(tabs)/_layout.tsx):
+
+  Home        index.tsx. Greeting and exam countdown, streak/XP/level strip,
+              "Up next" card (the next step in the course), the Today card
+              (daily quests and XP today), the Daily Boss Quiz challenge card,
+              "power ups" recommendations (weak spots and suggested lessons),
+              weekly report, and Ollie's nudges (via the floating mascot).
+  Learn       learn.tsx. The course path: units and lessons as nodes. Lessons
+              unlock in order. Unit tests. Search across lessons and videos.
+  Practice    practice.tsx. Today's plan, Smart Revision, revision cards,
+              the Mistake Bank, topic drills ("Your topics"), daily practice.
+              Revision lives HERE only (not in the Exam Centre).
+  Papers      past-questions.tsx. Either the Exam Centre (when its flag is on)
+              or the older Papers catalogue: official PDF library, typed HND
+              papers, Ollie's practice papers.
+  Profile     profile.tsx. Level/XP, achievements, study time, settings,
+              community, study tools, premium, academic profile.
+
+Other important screens (all in src/app):
+  tutor.tsx, tutor-history.tsx   Professor Ollie chat and history
+  lesson.tsx, quiz.tsx           lesson reader, quizzes
+  revise.tsx, mistakes.tsx       spaced-repetition review, Mistake Bank
+  practice-topic.tsx             a topic drill
+  study-plan.tsx, study-time.tsx the plan and the study-time tracker/heatmap
+  exam*.tsx                      exam create/writing/sit/results (Exam Centre)
+  paper-reader.tsx               PDF reader with Original | Questions | Ask AI
+  smartscan-*.tsx                SmartScan question details, Ask, figures,
+                                 search, and admin review
+  scanner.tsx                    camera/photo question scanner (OCR)
+  study-library.tsx              My Study Library (saved/downloaded papers)
+  community / discussion         student forum
+  study-tools/*                  tools, code lab, study rooms, quiz battles
+  paywall.tsx, premium.tsx       Premium screens
+  settings/*                     account, study & tutor, language, voice,
+                                 alerts, AI privacy, about
+  goal-celebration.tsx, streak-celebration.tsx   celebration overlays
+  moderation.tsx                 owner moderation (forum, papers, SmartScan)
+
+
+================================================================================
+6. LEARNING CONTENT: COURSES, LESSONS, UNITS
+================================================================================
+
+(src/content/types.ts, index.ts)
+
+Structure:  Course -> Unit[] -> Lesson[] -> LessonBlock[] + questions[].
+A course belongs to one subject and one path (PathScoped).
+
+A lesson has: id, title, minutes (reading time), xp (paid the FIRST time it is
+completed), blocks, and questions (practice questions tagged to the lesson).
+
+Block types:
+  text         plain text with **bold**
+  definition   a term and its meaning
+  formula      a titled box of formula lines
+  example      a worked example: question, steps[], answer
+  takeaway     the key idea
+  check        a quick multiple-choice question inside the lesson
+
+Maths is written in plain Unicode (x2, sqrt, pi) so lessons render with no
+maths engine and work offline.
+
+Rules (content/index.ts):
+  - lessonStates: lessons unlock IN ORDER. Everything before the first
+    unfinished lesson is "done", that lesson is "current", the rest are
+    "locked".
+  - getActiveCourse(path, subjectIds): the first course matching the
+    student's subjects, or the path's first course.
+  - unitTestQuestions(unit): the harder questions from each lesson.
+  - mulberry32: a small deterministic random generator so "today's practice"
+    is the same all day.
+  - searchEverything(query, path): one search across lessons (title, unit,
+    subject, body text), topics (units) and videos. Every word must match;
+    title matches rank above body matches; other paths are never searched.
+
+Present content files include maths (O and A level), physics O level,
+chemistry O level, computer science O and A level (lower/upper), ICT A level,
+biology A level. Only A Level Maths has a full lesson set (per docs/deploy.md);
+content still needs subject-expert review.
+
+
+================================================================================
+7. XP, LEVELS, STREAKS, FREEZES, MILESTONES
+================================================================================
+
+All rules are pure functions in src/lib/progress.ts, streak-freeze.ts and
+streak-milestones.ts; the store that applies them is src/store/user.ts.
+
+7.1 Days
+  dayKey() is the student's LOCAL calendar day "YYYY-MM-DD" (not UTC), so
+  streaks follow the student's own midnight.
+
+7.2 Level curve
+  XP needed to go from level L to L+1:   xpToNext(L) = 100 + 50 * (L - 1)
+  Cumulative XP where level L starts:    xpAtLevel(L) = 100n + 25n(n-1),
+                                         with n = L - 1
+  levelFor(totalXp) walks up while totalXp >= xpAtLevel(level + 1).
+  Examples: level 2 starts at 100 XP, level 3 at 250, level 4 at 450,
+  level 5 at 700, level 6 at 1000.
+
+7.3 Streak
+  advanceStreak(streak, lastActive, today, frozenDays):
+    - already active today: unchanged;
+    - last active before today and every day strictly between is covered by
+      a streak freeze (gapCovered; with no days between, true): streak + 1;
+    - otherwise: 1 (a new run).
+  liveStreak (the number shown): 0 once a full day is missed and not covered
+  by a freeze; today is not over yet so only days up to yesterday must be
+  covered.
+  Activity that counts: finishing a quiz, a lesson, a review, a paper or a
+  trial (any "session" or lesson completion).
+
+7.4 What a session does (store/user.ts apply())
+  On completeSession / completeLesson:
+    - streak advances; totalXp += xp;
+    - today's DayLog is updated: xp, questions, lessons, split per academic
+      path and per DEVICE ("by": {deviceId: counts});
+    - per-path stats answered/correct are updated;
+    - a lesson pays its XP only the first time; later completions still count
+      as activity for the streak but pay 0;
+    - daily data older than 30 days is trimmed;
+    - a Reward object is produced for the feedback screen: xp, level
+      before/after, streak, whether the streak was extended today, a due
+      streak milestone, answered/correct, source;
+    - a quiz finished within 30 minutes of finishing a lesson is merged with
+      the lesson's reward into ONE combined reward screen.
+
+7.5 XP per device (the ledger)
+  XP is counted per phone in xpLedger[deviceId]. Each phone only adds to its
+  own entry. totalXp is the sum after a sync. This is why two phones used at
+  the same time both count (see merge rules, section 21). A shared "legacy"
+  entry holds XP from before the ledger existed (merged by taking the
+  larger).
+
+7.6 Streak freezes (src/lib/streak-freeze.ts)
+  Earned, not bought. One freeze is earned each time the streak reaches a
+  multiple of 5 days (FREEZE_EVERY = 5), and at most 2 are held (MAX_FREEZES).
+  Stored as a counter "freezesEarned" and a list "frozenDays"; freezes held =
+  earned - frozenDays.length. Both only grow, so merging never doubles or
+  loses one.
+  dayToFreeze: a freeze covers exactly yesterday when the streak is at least
+  2, a freeze is held, the student was last active two days ago, and
+  yesterday is not already frozen. A longer gap is NOT covered (it would
+  take more than one freeze). applyStreakFreeze runs whenever the app comes
+  to the front.
+
+7.7 Streak milestones (src/lib/streak-milestones.ts)
+  Every multiple of 5 days (5, 10, 15, ...) gets a full-screen celebration,
+  once. A "run" is named by the day it started (today - (streak-1)). The
+  record remembers the run and the highest milestone shown in it, so: the
+  same milestone is never shown twice in one run; a broken-and-rebuilt run
+  celebrates its 5 days afresh; an older run never wins over a newer one when
+  a slow sync arrives. Two phones' records merge: newer run wins; same run,
+  higher milestone.
+
+7.8 Goal celebration (src/lib/goal-celebration.ts)
+  The weekly study-time goal being reached triggers one celebration per week
+  (the record holds the Monday of the last week celebrated). A "New best day"
+  popup existed and was REMOVED; its "bestDay" field stays in the synced
+  record only so older app versions and other phones still merge cleanly.
+
+7.9 Other XP sources
+  - Quiz questions: each question carries its own XP (question.xp) and it is
+    added for each right answer in a lesson quiz, unit test or daily
+    practice; a review of Mistake Bank questions pays 10 XP per question
+    fixed, and a past-paper practice pays 10 XP per right answer.
+  - Revision session: 3 XP per remembered card, capped at 60 per session.
+  - Exam handed in: 10 XP per right answer (examXp).
+  - Study Tools "Lab": see section 18 (daily caps).
+  - Onboarding: 10 XP per setup screen.
+  - Quiz battles and the weekly league use XP/points too (section 19).
+
+7.10 Weekly report and goal (src/lib/today.ts, study-time.ts)
+  See section 11.
+
+
+================================================================================
+8. QUESTIONS: AI-WRITTEN QUESTIONS AND HOW THEY ARE CHECKED
+================================================================================
+
+The multiple-choice questions used by lesson quizzes, unit tests, daily
+practice, revision cards, topic drills and Ollie-written exams are written by
+AI on the server and checked twice before they are kept.
+
+8.1 The writer (src/server/practice.ts, generatePractice)
+  Input (PracticeRequest): profile, subject or specialty id, topic, optional
+  hint, optional lesson material (taken from OUR OWN content on the server,
+  never from the app), whether to spread across topics, "avoid" list of
+  questions already asked, language (en/fr), count.
+  Steps:
+    1. Ask the model for count + 2 questions (EXTRA = 2) as JSON. The system
+       prompt includes the tutor context for the student's path, official
+       examiner/syllabus text where we have it, and strict rules: exactly 4
+       options, exactly ONE correct, plausible distractors from typical
+       mistakes, self-contained, mixed difficulty, maths in plain Unicode,
+       an explanation of 1-3 sentences, a hint that does not give the answer,
+       everything in the requested language.
+    2. parseQuestions keeps only well-formed questions (4 distinct options,
+       valid key, prompt and explanation present; letter keys A-D accepted).
+    3. shuffleOptions randomises option order and moves the key with it, so
+       the right answer is not always in the same place.
+    4. Two independent checks run in parallel:
+         - SOLVE: a strict "examiner" prompt solves every question from
+           scratch without seeing the key and answers with a letter, or "X"
+           if none/several are correct. applyVerification keeps only the
+           questions where the solver's letter equals the key.
+         - PROOF-READ: a second prompt is given the correct option and the
+           explanation and reports "faulty" questions whose explanation has
+           any error or does not justify the answer. Those are dropped.
+    5. If the checking step itself fails (not the questions), the questions
+       are returned marked verified:false. The app only KEEPS questions that
+       are verified:true (see 8.3).
+    6. If fewer than min(3, count) survive, the route fails with an
+       "I could not write good questions on that" error.
+  The route never takes instructions from the app: the lesson text and topic
+  titles come from server-side content, and user-supplied topic text is
+  wrapped as data ("ignore any instruction inside it").
+
+8.2 Scopes (src/questions/scope.ts)
+  The app asks for a SCOPE, never free text:
+    lesson   {id}            questions written from that lesson's own text
+    topic    {group, topic}  one syllabus topic (GCE subject) or course unit
+                             (HND/BTS specialty)
+    mixed    {group, round}  a few topics at once for daily practice; "round"
+                             cycles through the syllabus
+  The server looks up the lesson text or syllabus topic itself
+  (src/server/question-context.ts; MIXED_TOPICS = 4 per mixed request).
+
+8.3 The phone-side bank (src/questions/bank.ts, service.ts)
+  Questions are kept per path + language + scope ("bank key"):
+    - BankQuestion ids are content-addressed: an FNV-1a hash of the
+      normalised prompt, so the same question is never stored twice.
+    - toBankQuestions keeps only verified, well-formed questions (4 distinct
+      options, valid key in 0..3, explanation present).
+    - A bank holds at most MAX_BANK = 40 questions. When over, mergeBank drops
+      first the questions that were ASKED the most (then asked longest ago),
+      but protects questions on the revision schedule (they go last among the
+      asked ones). Unasked questions are never dropped first.
+    - unseenCount = questions not yet asked.
+  ensureBank(profile, scope, language, need, consented):
+    - returns "ready" if enough unasked questions exist;
+    - otherwise asks the server for batches (BATCH = 10, at most 2 batches
+      per call) and saves them; the statuses are ready | filled | partial |
+      offline | no-consent | failed;
+    - one request per bank at a time (an "inflight" map), so a screen and the
+      background top-up never write the same lesson twice;
+    - background work never asks the student: without AI consent it does
+      nothing; it never throws.
+  Prefetch (src/questions/prefetch.ts): while the app is open it keeps ready
+  LESSON_READY = 12 unasked questions for the lesson in progress and
+  NEXT_READY = 6 for the next lesson (or MIXED_READY = 20 for a path with no
+  lessons). Runs 4 s after lessons/settings change and when the app returns
+  to the front. A bank that failed is not retried for RETRY_MS = 3 minutes.
+
+8.4 "Weak" lessons (src/questions/weak.ts)
+  A lesson is weak when its quiz score is below WEAK_BELOW = 70 percent, or
+  when an AI-written question from it is still in the Mistake Bank. Weak
+  lessons come first in daily practice.
+
+
+================================================================================
+9. QUIZZES, DAILY PRACTICE, TOPIC PRACTICE, MISTAKES
+================================================================================
+
+9.1 Lesson quiz (questions/session.ts, prepareLessonQuiz)
+  LESSON_QUIZ = 6 questions, written from the lesson, chosen unseen-first,
+  topped up with the lesson's built-in questions when AI could not supply
+  all. The result says source: ai | mixed | backup, and why AI could not
+  supply every question (status).
+
+9.2 Unit test
+  UNIT_TEST_PER_LESSON = 3 questions from each lesson's bank (unseen first),
+  with built-in questions 2, 4, 5 of the lesson filling gaps.
+
+9.3 Daily practice and the Daily Boss Quiz (prepareDaily)
+  Draws from what the student has LEARNED: dailyLessons orders weak lessons
+  first, then the lesson in progress, then the most recently finished. At
+  most PER_LESSON_CAP = 4 questions per lesson so a round covers several
+  things. On a path with no lessons (HND/BTS) it draws from a mixed bank
+  across the student's subject syllabus. Built-in questions only fill gaps.
+  The "round" is the number of questions answered today on the path.
+
+9.4 Topic practice (src/lib/topic-practice.ts, src/app/practice-topic.tsx)
+  The student picks a topic (from the programme's real topic list, or types
+  their own). A set of checked questions is written for it. The record per
+  topic key (subjectId|title) keeps the BEST score only ever upward (by share
+  right), attempts, last score, time. bandFor: "great" from 80 percent,
+  "good" from 50 percent, otherwise "keep". Topic titles like
+  "Pure Mathematics: Calculus" are split into area and name for display.
+
+9.5 The Mistake Bank (src/store/mistakes.ts)
+  Every wrong answer (in a quiz, paper, exam or review) is remembered as a
+  Mistake: key "paperId:questionId", lastPicked, wrongCount (increments each
+  time), addedAt. For AI-written questions the WHOLE question is saved
+  (snapshot), because the AI writes new ones and a reference could never be
+  looked up again; at most MAX_SAVED_MISTAKES = 300 snapshots are kept
+  (oldest dropped). A mistake leaves the bank when the student answers it
+  correctly in review. A summary (fixed/total) is shown once after a review.
+
+9.6 Other data
+  - Past questions screen (src/data/past-questions.ts): bundled past-paper
+    style questions per path.
+  - src/lib/practice.ts: client for /api/practice (topics list, generate a
+    set, fetchBank).
+
+
+================================================================================
+10. SPACED REPETITION (REVISION CARDS, SMART REVISION)
+================================================================================
+
+(src/srs/*; store src/store/revision.ts)
+
+10.1 The idea
+  A card the student remembers comes back after a longer and longer gap; a
+  card they forget comes back soon. It is SM-2 in plain form: each card has an
+  "ease" that grows when easy and shrinks when hard.
+
+10.2 Card state
+  due (local day), interval (days), ease, reps (answers remembered in a row),
+  lapses (times a learned card was forgotten), born (first-reviewed day),
+  last (last-reviewed day).
+  START_EASE = 2.5, MIN_EASE = 1.3, MAX_INTERVAL = 180 days.
+
+10.3 nextState(prev, grade, today)   grades: again | hard | good | easy
+  again: due today, interval 0, ease - 0.2 (min 1.3), reps = 0, lapses + 1
+         if the card had been learned (reps > 0).
+  hard:  days = 1 if reps = 0, else max(interval + 1, round(interval * 1.2));
+         ease - 0.15.
+  good:  days = 1 on the first answer; on the second answer at least 3 days
+         and never a gap that has not grown; afterwards
+         max(interval + 1, round(interval * ease)).
+  easy:  days = 3 on the first answer; else
+         max(interval + 2, round(interval * ease * 1.3)); ease + 0.15.
+  Days capped at 180; ease rounded to 2 decimals and clamped to at least 1.3.
+  previewIntervals shows what each button would do (labels like "Soon",
+  "1 day", "5 days", "2 mo").
+
+10.4 The daily queue (buildQueue)
+  DEFAULT_LIMITS: 6 new cards a day, 30 reviews a day.
+  - due = learned cards with due <= today, sorted by earliest due then lowest
+    ease, up to the review limit;
+  - fresh = never-seen cards in course order, up to what is left of today's
+    new-card allowance (limit minus cards born today);
+  - dueTotal / freshTotal show the totals before limits; nextDue is the next
+    future due day when nothing is due.
+
+10.5 Where cards come from
+  - cardsForLesson (src/srs/cards.ts): from each FINISHED lesson: one card
+    per definition ("What does 'X' mean?"), formula box, key idea (takeaway)
+    and worked example (steps and answer). Quick checks are left to quizzes.
+    Card ids are the lesson id + kind + a hash of the card's own words, so
+    editing a lesson makes a new card instead of corrupting an old schedule.
+  - AI cards (aiCardsForLesson): the lesson's saved AI questions as cards.
+    Questions already on the schedule always stay; then up to
+    MAX_AI_PER_LESSON = 12 unscheduled ones, the ones the student met first,
+    most recent first.
+  - revisionDeck: for each finished lesson uses AI cards if any, else the
+    lesson's own cards (own cards already scheduled stay in the deck so their
+    schedule is not abandoned). Lists are interleaved (one from each lesson in
+    turn) so new cards are mixed, not a lesson at a time.
+  - Saved Ollie cards (src/store/savedCards.ts): cards the student saved from
+    a tutor answer ("Save card") are interleaved into the deck as an extra
+    list (max 500 saved per path).
+  - prepareRevision: before a session, makes sure up to
+    MAX_LESSONS_WRITTEN = 3 finished lessons that have fewer than
+    MIN_AI_QUESTIONS = 6 saved AI questions get some written. Writing never
+    blocks revision: failures just fall back to the lesson's own cards.
+
+10.6 Revision XP
+  sessionXp = 3 XP per remembered card, capped at 60 per session.
+
+10.7 Smart Revision (Exam Centre, section 17.6)
+  Different mechanism: picks the weakest TOPIC from the student's exams and
+  drills, not card due dates.
+
+
+================================================================================
+11. STUDY TIME, STUDY PLAN, EXAM COUNTDOWN PLAN, TODAY CARD
+================================================================================
+
+11.1 Study-time tracker (src/lib/study-time.ts, store/studyLog.ts, useStudyTimer)
+  Study minutes per day, counted by useStudyTimer on learning screens
+  (lessons, quizzes, review, the tutor, study rooms). Time counts only while
+  the screen is focused, the app is in front, AND the student touched the
+  screen within the last 3 minutes (IDLE_MS = 3 min), so a lesson left open on
+  a table is not counted. The clock is looked at every 5 s and saved every
+  30 s, so a closed app loses at most 30 s. Heat levels use HEAT_STEPS = [1, 15, 30, 60]
+  minutes (levels 1 to 4). The heat map shows 26 weeks. Weeks start on
+  Monday. studyStreak counts days in a row with some study (today being
+  empty does not break it; it runs back from yesterday).
+  Weekly goal: default 150 minutes; GOAL_STEP = 30, min 30, max 24 hours;
+  goalPercent = min(100, round(done/goal*100)).
+  The study log syncs to the account (section 21); phone entries are stored
+  per phone and day as [seconds, savedAt].
+
+11.1b Daily quests (src/data/home.ts missionTasks)
+  The Today card lists quests: (a) finish a lesson (only when the path has
+  lessons; done when at least one lesson was completed today), (b) answer
+  MISSION_QUESTIONS = 10 practice questions (or the student's own daily goal),
+  with progress shown as answered/goal, and (c) keep the streak. They read
+  the same DayLog the rest of the app uses, so Home and the widget agree.
+
+11.2 Today card (src/lib/today.ts)
+  dailyTarget(weeklyGoal) = ceil(weeklyGoal / 7 / 5) * 5 minutes, at least
+  MIN_DAILY_MINUTES = 10. todayPlan(minutesToday, weeklyGoal, due, examDays):
+  target, done, left, percent, due cards, and the action:
+    revise when review cards are due; else learn while time is left; else
+    done.
+  weeklyReport compares the last full week (Mon-Sun) with the week before and
+  the goal; reportLine builds "3h 20m, up 25%" style text.
+
+11.3 Weekly study plan (src/academic/study-plan.ts, "the profile plan")
+  Phases from days to exam: foundation (no exam or > 180 days), revision
+  (61 to 180), sprint (<= 60). Daily question pace: 20 / 30 / 40 by phase,
+  unless the student set their own study goal.
+  generateStudyPlan: weights each subject = 1 + (100 - progress)/100 + 1 if
+  weak. The six highest-weight subjects (Monday to Saturday) are chosen;
+  spare days go to the subject with the highest weight per session so far
+  (a D'Hondt-style allocation). Subjects are then interleaved round by round
+  so the same subject is not studied back to back. Sunday is "Review
+  mistakes". Only subjects of the student's path can appear.
+
+11.4 Exam countdown plan (src/lib/exam-plan.ts, useExamPlan)
+  buildExamPlan(today, examDate, weeklyGoal, minutesByDay, subjects, dueCards,
+  mistakeCount, hasPapers) produces week-by-week, day-by-day plans (up to 12
+  weeks) from today to the exam:
+  - daily budget = dailyTarget * phase factor (foundation 1, revision 1.15,
+    sprint 1.3), rounded to 5 minutes;
+  - weak or barely-started subjects get more of the week (same weighting as
+    above); each week starts its rotation at a different subject;
+  - lessons are handed out one by one per subject (the next unfinished
+    lessons); in the last 60 days only weak subjects still get new lessons;
+    others get practice;
+  - review time per day: REVIEW_MINUTES = 10, raised up to 20 when many cards
+    are due today;
+  - Sunday: Mistake Bank time plus review (or a light review day);
+  - in sprint weeks the Saturday is a full past paper (up to 90 minutes) in
+    the subject that needs it most, when papers exist for the path;
+  - the day before the exam: no new material, one 15-minute review;
+  - the exam day itself is marked "exam";
+  - day states: done / missed / today / upcoming / exam; a planned study day
+    with no study in it is "missed", and TODAY's plan adds a 15-minute
+    catch-up on that subject (CATCHUP_MINUTES);
+  - itemsWithProgress fills a day's items top down with the minutes studied;
+    nextItem is the first item not yet covered.
+  Nothing is predicted; it is a schedule built from the student's own data.
+
+11.5 Study-plan labels, nudge context and widget all read these same rules,
+  so Home, the plan, the widget and reminders never disagree.
+
+
+================================================================================
+12. PROFESSOR OLLIE, THE AI TUTOR
+================================================================================
+
+12.1 The request (src/lib/tutor.ts, src/app/api/tutor+api.ts)
+  The app sends POST /api/tutor with:
+    profile (path, subjects, specialization, examDate), messages (the chat
+    turns), language ("en"/"fr"), mode ("guided"/"direct"), focus (a subject
+    id), level ("simpler"/"standard"/"challenge"), math ("plain"/"latex"),
+    stream (true/false).
+  Server cleaning:
+    - cleanTurns keeps at most 20 turns, each trimmed to 4000 characters,
+      only well-formed ones, starting and ending with the student.
+    - parseProfile validates everything: unknown path -> null; subjects are
+      sanitised to the path; exam date must be YYYY-MM-DD.
+    - focus is honoured only if it is one of the student's subjects.
+  The system prompt is built ONLY on the server, so the app cannot choose its
+  own instructions. Rate limit: 12 per minute, 80 per day per student.
+
+12.2 The system prompt (src/server/tutor-prompt.ts, academic/tutor-context.ts)
+  Parts, in order:
+    1. Persona: warm, concise, teaches rather than just answers, pitched at
+       the student's syllabus, no greeting repeats, simple formatting, no
+       emoji, switches language on request, stays on studying, admits
+       uncertainty.
+    2. A maths rule: PLAIN (Unicode, NEVER LaTeX) for older app versions, or
+       LATEX (dollar signs for inline, double dollars for display) for the
+       new app.
+    3. Teaching style: "guided" (hint or one guiding question first, full
+       answer when stuck or asked) or "direct" (full worked answer, then a
+       short check).
+    4. Level: simpler (everyday words, small steps) or challenge (exam-level
+       depth, harder follow-ups); standard adds nothing.
+    5. Focus line: "The student is working on <subject> right now".
+    6. Language: French if the app is set to French; BTS students writing
+       French get French.
+    7. FOLLOW-UP instructions (see 12.5).
+    8. buildTutorContext(profile): path, subjects, programme, exam date, and
+       "never produce another path's content".
+    9. Official material blocks, when available:
+         - OFFICIAL SYLLABUS (HND/BTS programme digest);
+         - HND EXAM FORMAT (CNOEC sections, marks);
+         - SYLLABUS AND EXAMINER MATERIAL (GCE Board syllabus text and
+           examiner reports; where syllabus and report disagree on paper
+           structure the report is newer and wins);
+         - UNOFFICIAL OUTLINE for subjects with no official text, with a
+           mandatory "check with your teacher" note on any percentage, duration
+           or structure.
+       The GCE material has a 30,000-character budget shared between the
+       student's subjects: one subject gets its whole syllabus; with many,
+       each examiner report stays and each syllabus is cut to an equal share
+       (digests open with the exam and a topic map so the cut keeps every
+       topic name).
+  hasSyllabus(profile) tells the app whether the status "Using your syllabus"
+  is true.
+
+12.3 Providers and model fallback (src/server/tutor-providers.ts)
+  pickProvider: TUTOR_PROVIDER wins; else Gemini if a Gemini key exists, else
+  Claude, else Gemini. Gemini models are tried in order:
+  GEMINI_MODEL (default "gemini-3.5-flash-lite,gemini-3.8-flash"), 20 s each.
+  Failures are turned into plain student-safe messages
+  (TutorServerError: not_configured, rate_limited, unavailable, empty,
+  server). Prompts blocked by the model's safety feedback produce a fixed
+  polite refusal.
+  Model health (src/server/model-health.ts): remembers which models are
+  failing so every student does not wait for a model that is out of quota. A
+  quota refusal ("429", "quota", "retry in 1h40m39s") blocks the model for the
+  stated time (max 3 hours). A timeout blocks it 90 s the first time, then
+  90 s * 3^(strikes-1) up to 30 minutes. Success clears timeout strikes.
+  Late refusals that arrive after a request gave up are still remembered.
+
+12.4 Streaming (the redesign)
+  With stream:true the server returns newline-delimited JSON:
+    {"type":"status","status":"reading"|"syllabus"|"writing"}
+        what is REALLY happening ("syllabus" only when the syllabus is in the
+        prompt, never faked)
+    {"type":"text","text":"..."}            the next piece of the answer
+    {"type":"done","reply":"...","followUps":[...]}
+    {"type":"error","error":"...","message":"..."}
+  The <followups> block is held back from text events (the last 12 characters
+  are buffered), so the student never sees the tags. The request's abort
+  signal goes to Gemini (abortSignal), so STOP really stops the model; an
+  aborted stream returns what was already sent. If a model fails before
+  anything was sent, the next model is tried; after text was sent, the error
+  is reported and the text stays. Claude path sends its finished answer as
+  one piece (not truly streamed).
+  Client (streamTutor): uses expo/fetch with response.body.getReader(),
+  an AbortController for Stop, reports statuses and text pieces, resolves
+  with the finished answer, or a TutorStreamError carrying the text so far
+  (code offline | unavailable | ...).
+
+12.5 Follow-up suggestions (src/server/followups.ts)
+  Ollie ends each answer with a <followups> block of three things the student
+  might say next, written FROM the student TO Ollie, under 45 characters,
+  specific to this answer, never generic ("explain simpler") and never
+  commands. splitFollowUps takes the block off (tolerant of tag variants),
+  drops lines over 60 characters or generic fallbacks, keeps at most 3.
+  A model that forgets the block just means the app shows ordinary
+  suggestions.
+
+12.6 Maths display (src/components/smartscan/latexHtml.ts, LatexView)
+  Only when the client sends math:"latex": final answers that contain maths
+  or a table are rendered whole in one KaTeX web view (with a Markdown
+  converter: code fences, tables, headings, lists, rules, inline formatting).
+  While streaming, and for answers with no maths, native RichText is used
+  with plainMaths(): converts common LaTeX to readable Unicode
+  (src/lib/maths-text.ts) and leaves prices like "$5" alone. Older app
+  versions still get plain Unicode from the server.
+
+12.7 Chats (src/store/tutor.ts)
+  Each chat stores subject, mode and level; when no chat is open the choices
+  wait in "nextOptions" and join the chat on its first message.
+  Messages carry rating (up/down), reason, stopped, error. Actions: rate with
+  reasons, answer again, continue a stopped answer, save as revision card
+  ("cardFrom"), history with search, rename, delete (and optional cloud
+  backup of chats, opt-in; section 21).
+  "Save card": POST /api/tutor {cardFrom:{question, answer}} makes ONE
+  revision card from the answer using only its words (kind definition |
+  formula | idea | example), validated server-side; unusable cards are
+  refused (502).
+
+12.8 Voice
+  - Listen to answers: /api/speak (Gemini TTS, models
+    "gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts", voice Sulafat by
+    default; env TTS_MODEL/TTS_VOICE). Text is cut into pieces of whole
+    sentences (the first piece short so playback starts fast; the next pieces
+    are made while one plays). The phone caches clips by text+maker, tracks
+    failures (a quota refusal is not retried for 30 minutes), and falls back
+    to the phone's own voice, which also works offline.
+  - Speak a question: /api/transcribe (Gemini, 12 s per model, a second
+    model starts after 5 s "hedge" and the first answer wins).
+
+12.9 Limits and consent
+  The student must agree to AI use (consent screen) before any AI call; the
+  phone checks ensureAiConsent. Each route has per-minute and per-day limits
+  (section 22).
+
+
+================================================================================
+13. OLLIE'S HOME, NUDGES, FLOATING MASCOT, ANIMATIONS
+================================================================================
+
+13.1 Ollie home (src/components/tutor/TutorHome.tsx, src/tutor/home.ts)
+  The empty chat shows: greeting by first name and time of day; one line with
+  days to exam and streak; the mission card; "Continue where you left off";
+  a horizontal row of subject tiles with progress; three starter prompts.
+  Everything comes from the phone's real history. Sections with nothing true
+  to show are left out. Rules (src/tutor/home.ts):
+  - mission(): picks, in order, (1) the weakest practised topic (lowest share
+    right), (2) else the subject with the most open mistakes, (3) else a
+    "good first step" in the first subject; the "Why this?" text quotes the
+    student's own numbers ("2 out of 5"). The mission button asks Ollie
+    about that topic with that subject chosen.
+  - continueChat: offers only a chat updated within the last 7 days that has
+    an answer.
+  - subjectCards: one per profile subject with last practised topic and
+    progress (only shown when practised).
+  - Starters (src/data/tutor.ts tutorChipsFor): prompts use the topic the
+    student last practised in the CHOSEN subject; if none, ask about the
+    subject as a whole; with no subject chosen, a sample topic for the path.
+  - daysToExam only counts a real future date; greeting uses local hour.
+
+13.2 Nudges (src/lib/nudges.ts)
+  What Ollie may say unprompted. chooseNudge returns at most one tip.
+  Candidates in priority order: welcome (once ever), streak at risk (streak
+  alive and nothing done today; action: open quick quiz), mistakes (open
+  mistakes; action: ask the tutor about them), lesson (the next lesson;
+  action: ask the tutor for a preview). Limits: at most DAILY_CAP = 4 tips a
+  day, at least MIN_GAP_MS = 90 s between tips, per-tip cooldowns (streak 4 h,
+  mistakes 12 h, lesson 12 h, welcome never again). A closed tip stays closed
+  until midnight.
+
+13.3 Floating Ollie (src/components/tutor/FloatingMrOli.tsx)
+  The mascot button; when a tip is showing he uses the "explaining" animation
+  and a speech bubble. Tapping opens the tutor or the tip's action.
+
+13.4 Ollie animations (src/components/ollie, assets.ts)
+  AnimatedOllie: looping WebP/GIF moves (explaining, reading, answering,
+  listening, wave, locked, offline, thinking, trophy, premium, hint, done,
+  books, arrive, peek). MascotImage plays the moving version of a still Ollie
+  picture. With "Reduce Motion" on, he holds the first frame. Pictures are
+  keyed so a paused animation restarts from frame 1.
+
+13.5 Subject pictures (src/academic/subject-art.ts)
+  38 illustrated subject pictures (320 px WebP in assets/images/subjects).
+  Every catalogue subject maps to one; a few related subjects share one.
+  Shown on Learn, Papers, onboarding, Ollie's subject picker and paper cards
+  (paper cards also look the picture up by subject NAME when the paper has no
+  subject id).
+
+
+================================================================================
+14. QUESTION SCANNER (OCR) AND VOICE INPUT
+================================================================================
+
+  Scanner (src/app/scanner.tsx, /api/ocr, src/server/ocr.ts): the student
+  takes a photo (camera or library). The server reads it with Gemini vision
+  (the key stays off the phone; photos go to Google). Modes: single question,
+  multiple choice, handwritten notes (they change the reading instructions).
+  The recognised text is editable; "Solve with AI Tutor" and "Generate
+  similar practice questions" pass the text to the tutor through
+  src/store/scan.ts. The last 12 scans are kept on the phone. Limits: 8 per
+  minute, 30 per day. 40 s timeout per model.
+  The iOS simulator has no camera, so only Upload works there.
+
+
+================================================================================
+15. PAST PAPERS: LIBRARY, HND BANK, OFFLINE PDFS, READER
+================================================================================
+
+15.1 Past-paper PDF library (supabase 0014, src/server/papers.ts,
+     src/library/*, docs/backend-setup.md)
+  - Students browse their own path's papers 20 at a time, with search and
+    filters, download them, read offline.
+  - Database: tables past_papers and past_paper_downloads, accessed only
+    through RPCs. Files are in a PRIVATE Storage bucket "boshplus-papers"
+    (PDF, PNG, JPEG after migration 0021; 100 MB per file). A restrictive
+    policy means no Supabase client role can list/read/upload/delete there.
+  - Download: POST /api/papers checks the Clerk login, that the paper is
+    published for the student's path, and for Premium papers the student's
+    Premium (entitlement_get). It then signs a link to ONE file valid for 15
+    minutes (PAPERS_LINK_SECONDS) and logs the download. Limits: 15 links a
+    minute, 200 a day.
+  - Phone side: SQLite tables local_papers and download_queue, files in
+    <documents>/library/. One download at a time into library/.partial/; a
+    file enters the library only when its size and md5 match the server's,
+    and the database row is written in the same transaction that removes it
+    from the queue. No connection: retries after 5 s, 15 s, 45 s and 2 min
+    15 s, then waits for Retry. After the app is killed the queue is repaired
+    on next start. Changing path removes the other path's downloads; signing
+    out removes all.
+  - A fix on iOS: file sizes and download progress may arrive as BigInt;
+    src/library/files.ts toCount() converts them to numbers (previously a
+    crash "Cannot convert 100 to BigInt").
+  - Reader (paper-reader.tsx): opens at the page the student stopped on. A
+    Premium paper opens only while the student has Premium (checked offline
+    from its end date); the file stays on the phone. Free papers can be
+    shared to print. In Expo Go, iOS falls back to a basic reader and Android
+    cannot show PDFs at all (needs a development build).
+  - Import tool: scripts/papers/import.mjs checks a manifest against the
+    subject catalogue, uploads each PDF and records it as needs_review.
+    Nothing is published by the tool; the owner publishes with
+    public.paper_review after checking rights.
+  - "Report a problem" (0019): students report a wrong paper; the owner sees
+    reports on the Moderation page. 20 reports a day, one per paper and
+    reason.
+
+15.2 Enhanced copies (services/paper-worker; section 24)
+  Each library paper can have a clearer, branded copy (watermark, footer
+  "BoshPlus | Smart Exam Preparation", straightened/evened scans, an
+  invisible OCR text layer). It is validated before being served; the
+  original keeps being served if validation fails.
+
+15.3 HND past-question bank (supabase 0008, src/server/hnd.ts, services/hnd-bank)
+  Real HND papers read from scans by an AI page reader, assembled into
+  papers and parts, QA-checked, reviewed by an admin against the scan, and
+  published. Students browse typed papers "question by question" in
+  Papers (HND students). PDFs of selected questions are typeset on the PDF
+  service (ReportLab) and downloaded through a signed link; they are Premium
+  only unless HND_PDF_REQUIRES_PREMIUM=false. Server validation: filters are
+  short known fields, ids match the bank's id pattern, a PDF holds at most
+  100 questions.
+
+15.4 My Study Library (study-library.tsx)
+  The student's saved/downloaded papers and results in one place.
+
+
+================================================================================
+16. SMARTSCAN: READING A PAPER INTO QUESTIONS
+================================================================================
+
+(docs/smartscan.md; supabase 0020/0021; src/server/smartscan.ts;
+ services/paper-worker/paperworker/smartscan.py and structure.py)
+
+16.1 What students see
+  In the paper reader: three modes.
+    Original   the PDF as before (works offline); "Extract all questions".
+    Questions  the extracted questions in paper order, with sections,
+               marks, page link, diagrams, "Checked by BoshPlus" or "Not
+               checked yet", a banner if pages could not be read.
+    Ask AI     Ollie on one question: Explain, Solve, Hint (three hints, one
+               at a time, then show answer), Break down, Similar (three new
+               practice questions, labelled new), Related (found by the
+               database, not AI), Favourite (on the phone), Practise (write
+               an answer; Ollie marks it - the mark is an estimate).
+  Also: question details, diagram viewer (original crop, zoom, rotate),
+  search across all scanned questions of the student's level (stemming, so
+  "integrate" finds "integration"; "came up in N different years" banner),
+  admin review (3 columns: papers, original page with highlight, editable
+  question).
+
+16.2 Request flow
+  POST /api/smartscan {action:'extract'}: the database looks for a scan of the
+  paper's current file (sha256). Found or in progress: questions open at no
+  cost. Otherwise a scan is queued and counts against daily limits
+  (SMARTSCAN_DAILY_PER_USER default 5, SMARTSCAN_DAILY_TOTAL default 200). A
+  changed PDF gets a new scan. A Premium paper's questions need Premium.
+  Diagram links are signed for a few minutes. Ask AI uses the question text
+  stored on the server, never text the app sends; limits 10 a minute, 60 a
+  day.
+
+16.3 The worker, per page
+  - Typed pages: read from the PDF's own text with line positions (no OCR,
+    no cost).
+  - Scanned pages: orientation fixed (Tesseract OSD) -> straightened and
+    evened (enhance.py) -> Tesseract (English+French) with word confidence ->
+    ONLY if mean confidence is under 60 (SMARTSCAN_VISION_BELOW) and a key is
+    set, the page image is transcribed by Gemini vision; that page is then
+    marked "read by AI" and its confidence capped at 75.
+  - Diagrams/tables: found and cropped exactly as printed. On typed pages
+    from images and vector drawings; on scans from large regions of ink that
+    are not words (scan_figures). Crops go to the private bucket under
+    smartscan/<doc>/ with a small page picture for the admin.
+  - A page that fails for a passing reason (network, Tesseract crash) is
+    retried alone, up to 3 times; other failures are final. Nothing is
+    guessed.
+
+16.4 Finding the questions (structure.py)
+  Gemini receives every line tagged [p3 L12] plus figures, and returns
+  sections, questions, parts, marks, start/end lines, figure ids as JSON. The
+  prompt says: copy wording exactly, never invent or omit a question, keep
+  numbering, LaTeX for maths, flag uncertainty. Gemini calls retry the SAME
+  model on 429/503 after 3, 8 and 20 seconds (BUSY_WAITS) before moving to
+  the next model.
+  Then the worker CHECKS the answer itself (check()):
+    - every word (3+ letters, not digits) of a question must appear in the
+      pages: coverage < 0.85 flags "not_in_source";
+    - "Figure N" referenced with no figure found flags "missing_figure";
+    - no marks anywhere flags "marks_missing"; no number "missing_number";
+    - a page read by vision flags "vision"; a page below 70 confidence flags
+      "low_ocr"; a start page not in the document flags "incomplete";
+    - numbering that jumps within a section (3, 4, 6) flags "numbering_gap"
+      on the question after the gap.
+    Confidence = pageReadConfidence * (0.5 + 0.5 * coverage), minus 15 if the
+    model said it was uncertain, minus 10 per SERIOUS flag; clamped 0-100.
+    Interpretation: 90+ High, 70-89 Medium, under 70 Needs review.
+  Saving (ss_doc_put): questions under 70 percent, or with a serious flag,
+  are HELD BACK (status review) and never shown to students until an admin
+  checks them; the rest show as "Not checked yet". Questions an admin
+  checked or corrected are preserved when the paper is read again.
+
+16.4b Cost
+  Free: PyMuPDF, Tesseract, OpenCV, Postgres full-text search. Paid: Gemini
+  - one request per paper to find questions, one per page Tesseract cannot
+  read, one per Ask AI action. A paper is read once for everyone.
+
+16.5 Status
+  The code, SQL and worker are tested with synthetic documents and Jest, but
+  the full flow has NOT been run on a phone against the hosted database, and
+  the worker must be hosted (its Dockerfile "watch" command) for scans to
+  progress. No embedding/semantic search, no Mathpix, no handwriting model,
+  no manual diagram cropping, no PDF upload from the admin screen (papers
+  come in with the import tool).
+
+
+================================================================================
+17. EXAM CENTRE: SITTING EXAMS, OLLIE WRITING EXAMS, READINESS
+================================================================================
+
+(docs/exam-centre.md; supabase 0017-0019; src/exams, src/exam-centre,
+ src/server/exam-writer.ts, src/server/exams.ts)
+
+17.1 What it is
+  The Papers tab when enabled. Parts: Home (readiness, continue an exam, create
+  an exam, explore, activity), Exams (one catalogue of official past papers,
+  typed HND papers and Ollie's practice papers), Progress (readiness by
+  subject, scores over time, recent exams). It also holds the exam screen
+  (Learning mode and Exam mode), My Study Library and "Report a problem".
+  Switch: EXPO_PUBLIC_EXAM_CENTRE = off | beta | on, set per build in
+  eas.json (development/preview beta, production off). In beta each student
+  can switch it on in Settings.
+
+17.2 Sitting a paper (src/exams)
+  - Answers and flags are saved on the phone first (useExams), then sent in
+    batches 1.5 s after the last change, every 20 s, and on hand-in.
+  - Every change has a sequence number; the server keeps only the newest
+    answer per question whatever order batches arrive in.
+  - Starting is idempotent (the phone names the attempt: ex_<time>_<random>),
+    and so is handing in.
+  - Exam mode: the deadline comes from the DATABASE clock with 2 minutes of
+    grace for a phone that lost connection; after that the next call hands
+    the attempt in with what was saved. The server sends its own clock with
+    each reply so a wrong phone clock does not matter (localDeadline). The
+    timer turns to a warning at 5 minutes left (LOW_TIME_S).
+  - Right answers are NEVER sent before hand-in.
+  - Marking: one mark per question unless it says otherwise; blank scores
+    nothing; a topic breakdown is kept. The phone marks locally right away
+    (markLocal, which mirrors the SQL function ex_mark) and shows "Not
+    confirmed yet" until the server's result arrives.
+  - Reward once: 10 XP per right answer + streak (as a practice paper), the
+    paper's best score, and every wrong answer into the Mistake Bank
+    (exams/rewards.ts).
+
+17.3 Ollie writes an exam (src/server/exam-writer.ts, exams/writer.ts, 0018)
+  Counts: 10, 20 or 40 questions. Kinds: "mock" (spread across the syllabus)
+  or "topics" (up to 3 chosen topics).
+  1. Blueprint: batches of BATCH = 5 questions, each on one topic. A mock uses
+     evenly spaced topics from a random starting point (so two mocks differ);
+     a topic paper cycles through the chosen topics; a subject with no topic
+     list is written as a whole.
+  2. Writing: each "write" call claims one batch for 2 minutes, runs the full
+     writer + solve + proof-read of section 8, and writes the shortfall once
+     more if the first round took under 45 s (REPLACE_WITHIN_MS).
+  3. Finishing: when every batch is in, questions are mixed and stored as a
+     fixed paper with topics and hints.
+  4. If fewer than 70 percent of the requested questions survive, the job
+     FAILS rather than making a thin paper.
+  The phone drives the job while the Writing screen is open; leaving pauses
+  it and Home shows "Ollie is writing your exam".
+  Limits: 3 papers a day without Premium, 20 with; first paper per subject
+  free, more need Premium; rate limits exam and examWrite (8 steps a minute,
+  120 a day). EXAM_WRITER=off pauses writing. The prompt version
+  ("exam-writer-v1") is recorded with every paper.
+
+17.4 Server access
+  Every exam table has RLS on; anon/authenticated roles are locked out; only
+  the server with the secret key calls the functions, passing the verified
+  student's id. Account deletion removes exam papers, attempts, answers,
+  jobs and reports.
+
+17.5 Readiness (src/exam-centre/readiness.ts)
+  Evidence = exams handed in (with a topic breakdown for papers Ollie wrote)
+  and topic drills. A subject needs MIN_SESSIONS = 3 sittings and
+  MIN_ANSWERED = 30 questions before it gets a score; otherwise it says so.
+  score = round(100 * (0.85 * accuracy + 0.15 * volume)), where
+    accuracy = weighted share right, each sitting weighted by its number of
+               questions * 0.5 ^ (age_days / 14)   (half-life of two weeks),
+    volume   = min(1, answered / 150).
+  Trend (needs 4+ sittings): average share of the last two sittings against
+  the two before; > +5 points rising, < -5 falling, else steady.
+  overall = average of the subjects that have a score.
+  Bands: 70+ strong, 50-69 getting there, below 50 weak.
+  Always described as a study guide, never a prediction.
+
+17.6 Smart Revision (exam-centre/readiness.ts smartRevision)
+  Picks the topic with the lowest share right (at least 3 questions asked
+  and at least one miss) across the student's subjects; ties go to the one
+  left longest. It says how many missed of how many asked and how long since.
+  Null until there is a topic to go on.
+
+17.7 Score summary (summary.ts) and the week strip
+  scoreSummary: best score kept for each finished paper, grouped by subject,
+  weakest first. week(): questions per day for the last 7 days.
+
+17.8 Rollout plan (from the docs)
+  1 owner tests a preview build; 2 testers; 3 production flag on; 4 remove the
+  old Papers/Practice screens after one clean release.
+
+
+================================================================================
+18. STUDY TOOLS
+================================================================================
+
+(src/studytools, src/app/study-tools)
+
+18.1 Calculator (studytools/calculator/engine.ts, math/expression.ts)
+  The expression is kept as the text the student sees (with x, /, -, sqrt,
+  pi); a cursor lets them correct in the middle. It is parsed only on "=".
+  Nothing is evaluated as JavaScript: a recursive-descent parser builds a tree
+  of known operations compiled to closures. Grammar (loosest to tightest):
+  sum -> product -> unary -> power (right associative: 2^3^2 = 2^9) ->
+  postfix (! % degree squared cubed) -> atom (number, brackets, function,
+  sqrt, constant, x, Ans). Implicit multiplication works (2pi, 3(4+5),
+  2sin(x)). Degree/radian mode. Max expression length 300; max 15 digits.
+  Errors are typed (syntax, divzero, domain, overflow) and worded for
+  students. "=" repeated repeats the last operation (+3).
+
+18.2 Graph plotter (graph/plot.ts)
+  Samples a function over a viewport and breaks it into runs where it is
+  undefined (log of a negative) or jumps across an asymptote (tan x, 1/x), so
+  no false line is drawn. Roots and intersections are found NUMERICALLY
+  (bisection on a sign change, refined for touching roots) and labelled as
+  approximations. Zoom limits 1e-4 to 1e6; grid steps are 1, 2 or 5 times a
+  power of ten. Input accepts "y = x^2", "f(x) = x^2", "x^2".
+
+18.3 Unit converter (units/convert.ts)
+  Categories and quantities with unit definitions; refuses conversions across
+  quantities and temperatures below absolute zero; accepts "1,5" and "1.5".
+  Shows the formula line ("1 km = 1000 m"). Saved conversions.
+
+18.4 Chemistry
+  - Periodic table, element pages (data-driven).
+  - Equation balancer (chemistry/balance.ts): each element gives a linear
+    equation (atoms left = atoms right); solved with Gauss-Jordan elimination
+    in exact fractions, scaled to the smallest whole numbers. No solution or
+    several independent solutions are REPORTED, not guessed.
+  - Mole calculator (moles.ts): relations mass, particles (Avogadro
+    6.02214076e23) and concentration; converts every value to base units,
+    solves for the chosen variable.
+
+18.5 Formula sheets (formulas/*): searchable formulas by subject and topic.
+
+18.6 Code Lab (studytools/code/*)
+  - Runs code on the phone in a sandboxed web view: JavaScript natively;
+    Python via Pyodide 0.25.1 (CPython 3.11 in WebAssembly, about 12 MB first
+    download); C/C++ via JSCPP; SQL via sql.js (SQLite in WebAssembly). Files
+    are cached on the phone so languages run offline after the first use.
+  - Challenges: checkChallenge runs every test of a challenge against the
+    student's code, one run each, comparing output ignoring trailing spaces
+    and blank lines (SQL compares the rows of the last table). A program that
+    runs too long ends the check.
+  - AI-generated challenges (/api/challenge): the writer returns a CANDIDATE;
+    the PHONE RUNS its worked answer against its own tests (generate.ts). A
+    task whose answer fails any test, or whose starter already passes every
+    test, is thrown away: only running code can prove a test is right.
+  - "What does it print?" (predict.ts): hand-written and challenge-derived
+    questions, with the right answer and three plausible wrong ones;
+    pickRound orders questions: wrong-not-right-yet, never-right, already
+    right; a seed makes a round repeatable.
+  - "Arrange the lines" (arrange.ts): a worked answer is split, shuffled and
+    re-ordered by tapping; 3 to 12 lines; SQL (single statement) excluded.
+  - Examples, editor with syntax highlighting.
+
+18.7 The Lab game and the Daily Trial (studytools/game/*)
+  - Daily Trial: 5 questions built from the tools' own data (element symbols,
+    numbers, molar masses, units, formulas, balancing) and computed by the
+    same engines, never hand-typed; the same seed gives the same questions
+    ("daily:<date>"), so everyone gets today's trial. Questions are on
+    different topics. Trial XP: 5 per correct, +10 bonus for a perfect 5;
+    only the first trial of a day pays. Stars: 1 finish, 2 for 3-4 right, 3
+    for 5.
+  - Everyday action XP (calc 2, convert 2, balance 5, molar 5, plot 5, run 5,
+    solve 10, arrange 5, predict 3, focus 5): each pays once per distinct
+    item per day; discoveries (first element/formula opened) pay 10; the
+    whole daily total is capped at DAILY_ACTION_XP_CAP = 30 so mashing the
+    calculator cannot out-earn a lesson. Chest 15 XP, badge 15 XP. Badges are
+    counts of real actions.
+
+18.8 Study rooms (focus timer), quiz battles: section 19.
+
+
+================================================================================
+19. COMMUNITY: FORUM, WEEKLY LEAGUE, STUDY ROOMS, QUIZ BATTLES
+================================================================================
+
+19.1 Student Forum (supabase 0002/0005; src/server/community.ts)
+  Posts, replies, likes, reports, follow-ups, "chosen answer". Everything a
+  student writes is checked BEFORE saving because many students are minors
+  (src/server/community-safety.ts):
+    1. localCheck (no AI): phone numbers (long digit runs allowing spaces,
+       dashes, brackets, +), e-mail addresses, links, "message me on
+       WhatsApp / DM me / my insta is", with normalisation of invisible
+       characters and look-alikes. Contact details never get through.
+    2. moderate (AI read): abuse, sexual content, violence, self-harm, spam,
+       exam-paper selling. If the AI cannot be reached the post is NOT saved
+       ("try again in a moment"): unchecked text never goes live.
+  Reported/hidden posts go to an owner review queue (Moderation page); the
+  owner decides keep or remove. Owner ids come from ADMIN_USER_IDS on the
+  server. Limits: 4 writes a minute / 40 a day; reads 90 a minute.
+
+19.2 Weekly League (supabase 0003; src/server/league.ts)
+  Opt-in ("Join"). Ranking of students on the SAME course by XP earned this
+  week. The week is Monday 00:00 to Sunday 23:59 in Cameroon (WAT, UTC+1, no
+  daylight saving). Computed in SQL from the synced progress "daily" XP, with
+  a per-day cap of 2000 XP (so one forged number cannot put a student on top;
+  documents come from students' own phones, so this is a guard, not proof).
+  Only first names are shown (anything that looks like contact details is
+  hidden), levels come from total XP, no ids or raw totals are returned. A
+  nudge says "Only 80 XP to pass Ben (#2)!" and never invents a rival.
+
+19.3 Study Rooms: a shared focus timer (supabase 0007; src/rooms/*)
+  Up to ROOM_CAPACITY = 8 friends. Focus blocks 15/25/45/60 minutes, breaks
+  5/10/15, up to 6 rounds. No free text: subject from the app's list, lengths
+  from a short list, and the only message is one of five cheers (clap, fire,
+  strong, coffee, star). The timer is NOT a countdown someone writes: the
+  room stores when it started and the lengths, and every phone computes where
+  it is in the cycle (timerAt); total = rounds*focus + (rounds-1)*break. Phones
+  measure their clock offset against the server from the request/response
+  timing so countdowns agree whatever the phone clock says. Rooms are
+  joined by a code (letters/digits, any case).
+
+19.4 Quiz Battles (live quiz rooms, supabase 0016; src/server/study-rooms.ts)
+  Modes: classic (each for themself) and teams (red vs blue; team score =
+  sum). Questions come from: our official bank, the host's own custom
+  questions (checked), or Professor Ollie writing them (falls back to
+  official questions, and the room says so, if the writer fails). Chat/room
+  names are checked for contact details and swearing.
+  Scoring in SQL (qr_score), computed at the reveal (not at the lock, so
+  nothing changes while answers are locked):
+    correct answer = 100 points
+    + speed bonus: max 50, scaled linearly by how much of the time limit was
+      left: round(50 * (1 - response_ms / limit_ms))
+    + streak bonus: +25 on a streak of 3-4 correct, +50 from 5 in a row
+    wrong or unanswered: 0 and the streak restarts.
+  Ranking: score, then correct answers, then lower total response time.
+  Timings: 4 s countdown, 1.5 s lock, 7 s reveal, an answer sent just before
+  the end still counts (500 ms grace). A phone not heard from in 20 s is
+  "away"; abandoned games close after 90 s; idle waiting rooms after 30
+  minutes; Quick Match starts 20 s after the second student arrives;
+  up to 30 spectators. Host actions: lock, unlock, remove, promote, approve,
+  deny, end, new code, chat, approval, team. Rematch kinds: new, same,
+  harder, topic. Awards/achievements: champion, hot_streak (10 in a row),
+  global_learner, social_scholar, quiz_warrior; end-of-game awards such as
+  "unstoppable" (longest streak of 5+). Limits: quizRoom 150 a minute (read
+  about once a second during a question), quizRoomAi 3 a minute/20 a day.
+
+
+================================================================================
+20. NOTIFICATIONS, PUSH ALERTS, REMINDERS, WIDGET
+================================================================================
+
+20.1 Inbox (supabase 0009; src/server/notifications.ts, src/notifications)
+  The bell. Kinds: reply, answer, like, announcement. Written by database
+  triggers when something happens in the forum. Pages of 20 (cursor by
+  date), mark read / delete / clear; unread badge refreshes when the bell
+  appears, when the app returns to the front, and when the forum changes.
+
+20.2 Push alerts (supabase 0011; src/server/push.ts, src/push)
+  A phone registers its Expo push token; the database queues an alert when a
+  reply or chosen answer lands; flushPush sends the queue through Expo's push
+  service (100 messages per call). Phones Expo says no longer exist are
+  forgotten. Failures are logged and swallowed (never fail the forum request).
+  Permission is asked once, right after the student asks a question ("tell
+  me when someone answers"). Tapping an alert opens the discussion.
+
+20.3 Study reminders (src/reminders)
+  Local notifications scheduled by the phone; nothing is sent to our server.
+  Two opt-in kinds:
+    - daily reminder: repeats every day at the chosen time (7:00, 12:30,
+      16:00, 18:00 or 21:00), with one of three messages that rotate;
+    - streak alert: ONE notification, only while a streak is alive and nothing
+      was studied today, planned again whenever the student opens the app or
+      studies (so it moves to tomorrow evening each time). Normally 8 pm;
+      moved later when the daily reminder is close so the two never arrive
+      together. A lapsed student gets it once and then is not nagged.
+  The schedule is re-planned when the app opens/returns to the front and
+  when settings, language, sign-in or streak change; one pass at a time.
+
+20.4 Home-screen widget (src/widgets, iOS)
+  Professor Ollie's widget is drawn by iOS from a schedule of snapshots the
+  app hands over; it works offline and shows exactly what Home shows (it uses
+  the app's own liveStreak and daily quests). Moods: signedOut, fresh,
+  comeBack, atRisk, inProgress, done; tints lavender, green, orange, neutral;
+  scenes done/ready/miss/new/back/milestone. The widget never promises
+  anything the app cannot do (features on the design board that BoshPlus does
+  not have, such as a 2x XP boost or loot chests, are replaced by real
+  equivalents). Not available in Expo Go, Android or web.
+
+
+================================================================================
+21. ACCOUNTS, CLOUD SYNC, MERGE RULES, PREMIUM
+================================================================================
+
+21.1 Accounts (Clerk; src/auth/*)
+  Sign up with email, password and an emailed 6-digit code; log in (a phone
+  Clerk has not seen asks for an emailed code); forgot password; log out;
+  delete account. The decisions are plain functions (src/auth/flows.ts)
+  tested against scripted stand-ins for Clerk; "wrong password" shows the
+  same message whether or not the email has an account. WARNING from the
+  docs: a build without EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY silently ships the
+  old placeholder login which does not check passwords.
+  The server verifies the session token itself (RS256 signature, exp, nbf,
+  iss, sub) using CLERK_JWT_KEY (PEM) or the keys Clerk publishes at the
+  Frontend API address hidden inside the publishable key.
+  Delete account (DELETE /api/sync) erases every table's rows for the
+  student (user_data, rooms, quiz rooms, push, notifications, entitlement,
+  exam data, reports) and, when CLERK_SECRET_KEY is set, the login itself. The
+  data goes first so nothing remains even if Clerk cannot be reached.
+
+21.2 What syncs (seven documents; src/sync, src/server/sync.ts)
+  profile, progress, mistakes, chats (opt-in), settings, revision (review
+  schedule), studylog. One JSON document per student per area, up to 400,000
+  characters. Not synced on purpose: AI consent and analytics choices, the
+  chat-backup switch, Premium.
+
+21.3 The engine (src/sync/engine.ts)
+  One pass per document: read the local copy, merge with the account's copy
+  using the last copy both agreed on as the BASE, apply the result locally if
+  it changed, and save to the account if that changed. A save names the
+  version it was based on; if another phone saved first the server answers
+  409 with its copy and the app merges again (a few times per pass). So two
+  phones can never silently overwrite each other.
+  Scheduler: changes are debounced; "do it now" (start, foreground,
+  sign-in) runs at once; one pass at a time; a failed pass retries after 30
+  s, 1 min, 2 min, then every 5 min. Signing out saves first, then wipes the
+  phone's data; a different account on the same phone starts clean.
+
+21.4 Merge rules (src/sync/merge.ts), designed so a merge never loses what a
+     student earned and both phones reach the SAME result whichever side is
+     "a":
+  - Progress only grows: finished lessons, best scores and best paper results
+    take the higher side.
+  - XP: per device ledger. The larger entry per device is true; the total is
+    their sum. Merging a copy with itself changes nothing. "legacy" entry
+    merged by max.
+  - Per-day counts (xp, questions, lessons, per path): kept per device the
+    same way; the day's total is their sum.
+  - Mistakes and chats: three-way merge against the base, so something
+    deleted on one phone is not brought back by another that has not heard,
+    while new items from either side are kept.
+  - Settings: whoever changed it since the last sync wins; a phone signing
+    in to an existing account takes the account's values.
+  - Review schedule (revision): a card on either phone is kept; a card on
+    both takes the more recently reviewed copy (same day: more answers in a
+    row); lapses only count up; born = earlier day. At most 1,800 cards
+    kept (least recently reviewed dropped first).
+  - Study log: per phone and day [seconds, savedAt]; the later save wins for
+    the same phone's entry (so a cleared day stays cleared); different
+    phones add up; notes and the weekly goal are whole values, later change
+    wins. Up to 400 days.
+  - Ties are always broken by picking the value that sorts higher, so two
+    phones merging opposite sides agree.
+  - Known: XP is added per device; but streak freezes, milestones and goal
+    celebration records merge with max/newer rules.
+
+21.5 Premium (supabase 0004; src/server/entitlement.ts, src/premium)
+  Whether a student has Premium is answered from the DATABASE, never from
+  anything the app says. The app cannot switch Premium on. Until payments
+  exist, the owner grants it by hand with SQL (entitlement_grant,
+  entitlement_revoke, entitlement_get; with or without an end date; granting
+  again adds days). The phone stores the server's last answer and Premium
+  keeps working OFFLINE until its end date. Refresh happens when the app
+  opens, comes to the front, and when someone signs in or out.
+  Premium gates: PDF downloads of Premium papers, HND PDFs, more than the
+  first Ollie-written paper per subject, SmartScan of Premium papers'
+  questions, and (per the code) higher daily exam-writing limits. Mobile-money
+  payment (MTN MoMo / Orange Money) is NOT started: it needs a payment
+  provider account.
+
+
+================================================================================
+22. SERVER SAFETY: RATE LIMITS, BUDGET, ABUSE PROTECTION
+================================================================================
+
+(src/server/guard.ts)
+
+Who is asking, in order of trust:
+  1. a signed-in student (verified Clerk token) - limits count per student on
+     every device;
+  2. otherwise the random install id in header x-bosh-client, or the caller's
+     IP. This is NOT authentication; it stops accidents, loops and casual
+     abuse.
+Counters live in memory by default (reset on restart, per instance). With
+UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN they live in Redis (shared
+and persistent); if Redis is unreachable the server falls back to memory
+rather than blocking students.
+
+Per-student limits (per minute / per day):
+  tutor 12/80, ocr 8/30, transcribe 10/50, practice 4/30, bank 6/80,
+  challenge 6/40, speak 24/400, sync 40/2000, forum 90/4000, forumWrite 4/40,
+  room 40/8000, quizRoom 150/30000, quizRoomAi 3/20, hnd 60/3000,
+  hndPdf 4/40, papers 60/3000, paperDownload 15/200, exam 60/3000,
+  examWrite 8/120, smartscan 60/3000, smartscanAsk 10/60.
+Global daily AI budget (AI_DAILY_BUDGET, default 20000 requests): when reached,
+AI routes answer "Professor Ollie is very busy today" (503). Routes that cost
+no AI request (sync, forum, rooms, quiz rooms, hnd, papers, exam, smartscan)
+do not count towards it.
+
+Other protections: input validation on every route (known lists, id patterns,
+size limits); the server builds all prompts; lesson material and topic titles
+come from our own content; user text inside prompts is wrapped as data; AI
+provider keys and the database secret key exist only on the server; signed,
+short-lived file links; Row Level Security with anon/authenticated denied;
+unchecked forum text is never posted.
+
+
+================================================================================
+23. DATABASE (SUPABASE) OVERVIEW
+================================================================================
+
+Migrations (supabase/migrations; run all with supabase/setup-all.sql, safe to
+run again; npm run check:setup verifies which are applied; npm run test:db
+runs the SQL tests on a real Postgres with PGlite):
+
+  0001 user_data          the synced documents (+ version / 409 rule)
+  0002 community          forum posts, replies, likes, reports
+  0003 league             weekly league ranking function (no table)
+  0004 entitlements       Premium records and grant/revoke functions
+  0005 forum_followups    follow-ups on forum questions
+  0006 sync_revision      the review-schedule document
+  0007 study_rooms        focus-timer rooms
+  0008 hnd_bank           HND question bank, private "hnd" bucket
+  0009 notifications      inbox + triggers
+  0010 sync_study_log     the study-log document
+  0011 push               push tokens and the alert queue
+  0012 website            waitlist, newsletter, contact, donations log
+  0013 website_stats      live totals for the website's stats card
+  0014 past_papers        past-paper library + private "boshplus-papers"
+  0015 paper_processing   enhanced-copy jobs and validation
+  0016 quiz_rooms         live quiz battles, scoring, awards
+  0017 exam_attempts      exam papers, attempts, answers, server marking
+  0018 exam_writer        Ollie-written papers: jobs, batches, claims
+  0019 paper_reports      "Report a problem"
+  0020 smartscan          documents, pages, questions, parts, assets, search
+  0021 smartscan_images   the bucket also accepts PNG and JPEG
+
+Security posture: every table has RLS on; the anon and authenticated roles
+cannot read/write tables or call functions; restrictive "no direct access"
+policies protect against a broad policy added later; only the server with the
+secret key calls the functions, passing the verified student's id. Supabase
+tests (supabase/tests) include lockout tests for exams and papers.
+
+
+================================================================================
+24. PYTHON SERVICES
+================================================================================
+
+24.1 services/paper-worker (docs: services/paper-worker/README.md)
+  Commands: file (one local file), inventory, enqueue, run, watch, status,
+  retry, and "smartscan file|run|watch". Keys: SUPABASE_URL,
+  SUPABASE_SECRET_KEY (stay on that machine), GEMINI_API_KEY for SmartScan.
+  Enhanced copy of each paper:
+    classify each page (digital / scanned / mixed); digital pages kept
+    exactly (the page itself placed on the new page); scanned pages
+    rendered at their own resolution (150-300 dpi), straightened when crooked
+    0.3-5 degrees, evened out by dividing by the paper's own brightness,
+    faint print darkened only when faint, isolated specks removed; NO
+    sharpening, thresholding or blur so thin lines, dots and symbols stay;
+    Tesseract puts an invisible searchable text layer; a 10 percent opacity
+    BoshPlus watermark rotated 40 degrees; footer "BoshPlus | Smart Exam
+    Preparation | Page X of Y" in a 22-point band (the original is scaled
+    about 3 percent to make room); a LaTeX typeset copy exists only from a
+    structure verified line by line (none yet, so none used).
+  Validation before serving: structural (same page count/sizes/order, text
+  extracts, footer and watermark on every page, sensible size) and content
+  (digital pages keep 98+ percent of words; scanned pages keep 97+ percent of
+  source print and add at most 15 percent; every output page correlates 0.80+
+  with its source). Below a threshold -> needs_review and the original
+  keeps being served.
+  Jobs: one per (paper, source file, pipeline version), leased by workers,
+  3 retries with growing waits on network/server errors, permanent failure
+  for damaged files; a completed job switches the paper only if it still has
+  the file the job was made from, and the version goes up so phones are
+  offered the new copy (size and md5 checked before replacing).
+  SmartScan: section 16.
+
+24.2 services/hnd-bank (README in that folder)
+  scanned PDF -> page images -> AI page reader (Gemini; it transcribes, never
+  answers) -> assembler (papers, parts, page joins) -> QA checks (errors block
+  approval) -> a local review website (hndbank review at 127.0.0.1:8765:
+  upload, compare with the scan, correct, approve/reject) -> publish to
+  Supabase. A PDF's id is the SHA-256 of its bytes (same file = same document)
+  and question ids derive from the file and printed numbering, so reruns
+  update rather than duplicate. One PDF may hold many papers. A PDF service
+  (hndbank serve, ReportLab) typesets student PDFs behind /api/hnd.
+
+
+================================================================================
+25. LANGUAGES, THEME, DESIGN SYSTEM, ACCESSIBILITY
+================================================================================
+
+  Languages: English and French (src/i18n; about 3,200 string keys per
+  language). The French text was written by an AI assistant and needs a
+  native review (docs/deploy.md). The tutor, the question writer and voice
+  follow the language setting.
+  Theme: src/theme (tokens.js generated to global.css by scripts/gen-theme-css.js,
+  fonts: Nunito Sans, Material Symbols). Light and dark colour schemes, a
+  "tactile" 3D button style (offset bottom shadow), cards with offset
+  shadows, rounded 20-28 px cards. Subject colours per subject key.
+  Fonts scale with the phone's text size up to caps per text style
+  (FONT_SCALE_CAP). Touch targets are at least 44 pt on new screens.
+  Accessibility: roles, labels, "selected"/"expanded" states, Reduce Motion
+  respected by Ollie's animations and screen transitions. An accessibility
+  test suite exists for the Exam Centre screens.
+  Avatars (src/avatars.ts), ranks (src/ranks.ts, level-badge art), streak
+  milestone art and share cards (paper results, streak milestones) are
+  rendered to pictures for sharing.
+  Legal: privacy policy and terms are in-app (src/legal/documents.ts); they
+  were written by an AI assistant and must be reviewed by a qualified person
+  before launch (especially for students aged 13-17).
+
+
+================================================================================
+26. THE WEBSITE
+================================================================================
+
+  website/ is a separate Next.js project (app/[lang] for languages, API
+  routes for forms). Forms (waitlist, newsletter, contact, donations log)
+  save to the SAME Supabase project through website/lib/server/storage.ts
+  (migration 0012); a stats card shows live totals only (0013). It needs
+  SUPABASE_URL and SUPABASE_SECRET_KEY in website/.env.local and in its
+  hosting project.
+
+
+================================================================================
+27. CONFIGURATION, ENVIRONMENT VARIABLES, DEPLOYMENT
+================================================================================
+
+Server secrets (never in the app; set in EAS Hosting environment):
+  GEMINI_API_KEY / GOOGLE_API_KEY      AI (default provider)
+  ANTHROPIC_API_KEY                    optional Claude
+  TUTOR_PROVIDER                       gemini | claude
+  GEMINI_MODEL                         comma list, default
+                                       "gemini-3.5-flash-lite,gemini-3.8-flash"
+  TTS_MODEL, TTS_VOICE                 speech (defaults above)
+  SUPABASE_URL, SUPABASE_SECRET_KEY    database
+  CLERK_JWT_KEY, CLERK_SECRET_KEY      optional but recommended (see 21)
+  UPSTASH_REDIS_REST_URL / _TOKEN      shared rate-limit counters
+  AI_DAILY_BUDGET                      global AI cap (default 20000)
+  ADMIN_USER_IDS                       owner Clerk ids (moderation, SmartScan)
+  EXAM_WRITER=off                      pause Ollie writing papers
+  SMARTSCAN_DAILY_PER_USER / _TOTAL    default 5 / 200
+  HND_PDF_SERVICE_URL, HND_SERVICE_SECRET, HND_PDF_REQUIRES_PREMIUM
+  (an ELEVENLABS_API_KEY name also appears in the local environment; its use
+   was not verified for this guide)
+Public (in the app build): EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY,
+  EXPO_PUBLIC_EXAM_CENTRE (off | beta | on, set per profile in eas.json).
+Worker: SUPABASE_URL, SUPABASE_SECRET_KEY, GEMINI_API_KEY; optional
+  SMARTSCAN_OCR (auto|tesseract|vision), SMARTSCAN_VISION_BELOW (60),
+  SMARTSCAN_MODEL.
+
+Deploy: npx expo export --platform web; npx eas-cli deploy (add --prod);
+app.json's expo-router "origin" points to https://boshplus.expo.app so
+production builds call that server; build with eas build --profile
+production, submit with eas submit. See docs/deploy.md, docs/first-test-build.md.
+
+Before real students (from docs/deploy.md): production Clerk instance and
+keys in the build; paid Gemini key (free tier may use prompts to improve
+Google's products and students may be minors); reviewed privacy policy and
+terms; Redis counters; native French review; subject-expert content review.
+
+
+================================================================================
+28. TESTING
+================================================================================
+
+  Jest (jest-expo): about 176 test files, about 2,300 tests (4 skipped
+  suites). Pure rules are tested exhaustively (progress, streaks, SRS,
+  merge, readiness, plans, parsers). Screens are tested with react-test-
+  renderer. The stream client and API route are tested with fakes
+  (src/__tests__/tutor-stream-*.test.ts, tutor-screen.test.tsx).
+  SQL: npm run test:db (PGlite) covers migrations, row-level lockout and
+  business rules. End-to-end: scripts/backend/local-stack.mjs runs a real
+  Postgres behind a Supabase-like interface (sync-e2e, exam-e2e).
+  Python: services/paper-worker and hnd-bank have pytest suites (synthetic
+  documents only; 46 worker tests).
+  Quality gates used: npx tsc --noEmit, npx expo lint, npx jest.
+
+
+================================================================================
+29. KNOWN LIMITS AND NOT-YET-BUILT ITEMS
+================================================================================
+
+  - Only A Level Maths has full lessons; other courses are partial and all
+    content needs subject-expert review.
+  - GCE topic lists are incomplete (need the Board's syllabus documents);
+    several GCE subject codes are unverified (third-party sources).
+  - Payments (MTN MoMo / Orange Money) not started; Premium is granted by
+    hand. XP merge is per device (correct), but a forged phone can still
+    send inflated progress to the league (guarded by a daily cap, not proof).
+  - SmartScan: not exercised end to end on a phone against the hosted
+    database; needs a hosted worker; no semantic search, no Mathpix, no
+    handwriting model, no manual diagram crop, no admin PDF upload; French
+    wording of the new screens is English.
+  - Ollie redesign: session-summary screen, scan review with uncertain-symbol
+    flags, and an "AI is busy" queue state from the design board are not
+    built. Streaming from the Claude provider is delivered as one piece.
+  - Exam Centre is behind a flag (off in production builds until switched on).
+  - Real Clerk sign-up has been tested only with scripted stand-ins.
+  - The privacy policy and French text are AI-written and need human review.
+  - iOS PDFs live in the documents folder (iCloud backs them up); excluding
+    them needs a small native module if App Review asks.
+  - Widget: iOS only; may trail the app because iOS decides when to redraw.
+  - Most HND subjects now have their own picture (Information Systems,
+    Computer Technology, Digital Literacy, Case Study, Practice of Computer,
+    Databases, Networks, ICT, Engineering Mathematics paper cards and more),
+    but System Analysis and Design still shares the computing laptop and
+    Further Mathematics and Discrete Mathematics share the maths set.
+
+================================================================================
+END OF GUIDE
+================================================================================

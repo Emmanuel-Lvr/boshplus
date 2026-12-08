@@ -87,7 +87,7 @@ describe('the plan from the real stores', () => {
     });
     expect(planNow()).toBeNull();
   });
-  it('plans the student\'s own subjects only', () => {
+  it('plans the student’s own subjects only', () => {
     const own = ['al-math', 'al-physics'].map((id) => getSubject(id)!.name);
     const subjects = new Set(planNow()!.weeks.flatMap((w) => w.days).flatMap((d) => d.items).map((i) => i.subject).filter((n): n is string => !!n));
     expect(subjects.size).toBeGreaterThan(0);
@@ -100,7 +100,7 @@ describe('the plan from the real stores', () => {
     const after = planNow()!.today!.items.find((i) => i.kind === 'lesson' && i.subjectId === first.subjectId);
     expect(after?.lessonId).not.toBe(first.lessonId);
   });
-  it('counts today\'s study so far', () => {
+  it('counts today’s study so far', () => {
     useStudyLog.getState().setMinutes(dayKey(), 12);
     expect(planNow()!.today!.studied).toBe(12);
   });
@@ -133,7 +133,7 @@ describe('the study plan screen', () => {
     expect(text).toContain('Review cards');
     expect(text).toContain('The plan adapts');
   });
-  it('starts the next thing on today\'s list', () => {
+  it('starts the next thing on today’s list', () => {
     const r = render(<StudyPlanScreen />);
     press(r, (n) => textOf(n).includes('Start'));
     expect(mockPush).toHaveBeenCalledTimes(1);
@@ -150,10 +150,10 @@ describe('the study plan screen', () => {
     )!;
     expect(mockPush.mock.calls[0][0]).toEqual(planItemHref(first));
   });
-  it('says the day is done when today\'s study covers the plan', () => {
+  it('says the day is done when today’s study covers the plan', () => {
     useStudyLog.getState().setMinutes(dayKey(), 300);
     const text = textOf(render(<StudyPlanScreen />).root);
-    expect(text).toContain("Today's plan is done");
+    expect(text).toContain("Today’s plan is done");
   });
   it('turns the weeks with the arrows', () => {
     const r = render(<StudyPlanScreen />);
@@ -176,7 +176,7 @@ describe('the study plan screen', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(render(<StudyPlanScreen />).root);
     expect(text).toContain('70 jours avant ton examen');
-    expect(text).toContain("Plan d'étude");
+    expect(text).toContain("Plan d’étude");
   });
 });
 

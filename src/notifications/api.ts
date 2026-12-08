@@ -1,8 +1,9 @@
-import type { InboxPage, NotificationJson, NotificationKind } from '@/server/notifications';
+import type { AcademicPath } from '@/academic';
+import type { BadgeId, InboxPage, NotificationJson, NotificationKind } from '@/server/notifications';
 import { t } from '@/i18n';
 import { currentToken } from '@/sync/auth';
 
-export type { InboxPage, NotificationJson, NotificationKind };
+export type { BadgeId, InboxPage, NotificationJson, NotificationKind };
 
 /** A failed call to /api/notifications. `status` 0 means the network itself failed (offline, timed out). */
 export class NotificationsError extends Error {
@@ -24,6 +25,12 @@ export interface NotificationsApi {
   markRead(ids: string[] | null): Promise<number>;
   remove(id: string): Promise<number>;
   clear(): Promise<void>;
+  /** Puts a badge the student just earned in their own inbox (once; a repeat is ignored). Resolves to the unread count. */
+  badge(id: BadgeId): Promise<number>;
+  /** Puts this week's study-time goal, reached, in their own inbox (once a week). */
+  goal(week: string, minutes: number, goal: number): Promise<number>;
+  /** Asks the server for last week's league result; it lands in the inbox only when the student was ranked. */
+  league(path: AcademicPath): Promise<number>;
 }
 
 const TIMEOUT_MS = 15_000;
@@ -78,6 +85,15 @@ export function createNotificationsApi(getToken: () => Promise<string | null> = 
     },
     async clear() {
       await call('POST', '', { action: 'clear' });
+    },
+    async badge(id) {
+      return number((await call('POST', '', { action: 'badge', id }))?.unread);
+    },
+    async goal(week, minutes, goal) {
+      return number((await call('POST', '', { action: 'goal', week, minutes, goal }))?.unread);
+    },
+    async league(path) {
+      return number((await call('POST', '', { action: 'league', path }))?.unread);
     },
   };
 }

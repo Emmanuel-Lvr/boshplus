@@ -22,9 +22,9 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/hooks/use-keyboard-height', () => ({ useKeyboardHeight: () => 0 }));
 
@@ -99,9 +99,9 @@ afterEach(() => {
 describe('the entry cards', () => {
   it('open the two reading modes from the challenges list', () => {
     const r = render(<CodeChallengesScreen />);
-    pressExact(r, 'Arrange the lines');
+    pressStarts(r, 'Arrange the lines.');
     expect(mockPush).toHaveBeenCalledWith('/study-tools/code-arrange');
-    pressExact(r, 'What does it print?');
+    pressStarts(r, 'What does it print?');
     expect(mockPush).toHaveBeenCalledWith('/study-tools/code-predict');
   });
 });
@@ -118,7 +118,7 @@ describe('arrange the lines', () => {
   it('lists the puzzles with their line counts and leaves SQL out', () => {
     const r = render(<ArrangeListScreen />);
     const text = screenText(r);
-    expect(text).toContain('0 of ');
+    expect(text).toContain('0/');
     expect(text).toContain('Add up to n');
     expect(text).not.toContain('Student and teacher');
     pressStarts(r, 'Add up to n, Python');
@@ -130,7 +130,7 @@ describe('arrange the lines', () => {
     const text = screenText(r);
     expect(text).toContain('The task');
     expect(text).toContain('0 of 5 placed');
-    expect(text).toContain('Lines to place');
+    expect(text).toContain('The Lines');
     for (let i = 1; i <= 5; i += 1) expect(r.root.findAll((n) => n.props.accessibilityLabel?.startsWith(`Empty line ${i}`)).length).toBeGreaterThan(0);
     expect(r.root.findAll((n) => n.props.accessibilityState?.disabled === true && textOf(n).includes('Check the order')).length).toBeGreaterThan(0);
   });
@@ -144,7 +144,7 @@ describe('arrange the lines', () => {
     expect(text).toContain('In order!');
     expect(text).toContain('First time');
     expect(text).toContain('+5 XP');
-    expect(text).toContain('Next:');
+    expect(text).toContain('Next puzzle');
     expect(useChallengeStore.getState().arranged['py-sum-to']).toBeDefined();
     expect(useLabStore.getState().day.xp).toBe(5);
   });
@@ -183,7 +183,7 @@ describe('arrange the lines', () => {
     const r = open('py-sum-to');
     const right = lines('py-sum-to');
     pressStarts(r, 'Empty line 3');
-    expect(screenText(r)).toContain('to line 3');
+    expect(screenText(r)).toContain('in line 3');
     placeAll(r, [right[2]]);
     expect(r.root.findAll((n) => n.props.accessibilityLabel?.startsWith('Line 3:')).length).toBeGreaterThan(0);
     expect(screenText(r)).toContain('1 of 5 placed');
@@ -213,7 +213,7 @@ describe('arrange the lines', () => {
     act(() => {
       buttons.find((b) => b.text === 'Show me')?.onPress?.();
     });
-    expect(screenText(r)).toContain('That is the order');
+    expect(screenText(r)).toContain('Here is the order');
     expect(useChallengeStore.getState().arranged['py-sum-to']).toBeUndefined();
   });
 
@@ -245,7 +245,7 @@ describe('what does it print', () => {
     const r = render(<PredictScreen />);
     expect(screenText(r)).toContain('A round is 5 questions');
     await pressText(r, 'Start a round');
-    expect(screenText(r)).toContain('Question 1 of 5');
+    expect(screenText(r)).toContain('1 of 5');
     const seen: string[] = [];
     for (let i = 0; i < 5; i += 1) {
       const q = await answer(r, true);
@@ -257,7 +257,7 @@ describe('what does it print', () => {
     expect(text).toContain('5 out of 5');
     expect(text).toContain('A perfect round');
     expect(Object.keys(useChallengeStore.getState().answered).sort()).toEqual([...new Set(seen)].sort());
-    // 3 XP for each new right answer (the first-tool badge adds its own 15, which is not the Lab's everyday XP).
+    // 3 XP for each new right answer (the first-tool badge adds its own 15, which is not the Lab’s everyday XP).
     expect(useLabStore.getState().day.xp).toBe(15);
     expect(text).toContain('+15 XP');
   });
@@ -293,7 +293,7 @@ describe('what does it print', () => {
       await pressText(r, i === 4 ? 'See how you did' : 'Next question');
     }
     const text = screenText(r);
-    expect(text).toContain('To look at again');
+    expect(text).toContain('To Look at Again');
     expect(text).toContain('You said');
     expect(text).toContain('It prints');
     expect(text).toContain(slipped.explanation);

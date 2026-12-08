@@ -7,6 +7,15 @@ export type AuthContext = 'sign-up' | 'sign-in' | 'code';
 
 export const GENERAL_ERROR = 'Something went wrong. Please try again.';
 
+/** What a failed request says when the phone is offline; screens can spot it to show their "You’re offline" card instead. */
+export const NETWORK_ERROR = "Can’t reach the server. Check your internet connection and try again.";
+
+/** Signing up with an email that already has an account: the screen offers Log in instead. */
+export const EMAIL_TAKEN_ERROR = 'That email already has an account. Try logging in instead.';
+
+/** Too many tries in a row: the screen shows a short break instead of a red error. */
+export const TOO_MANY_ERROR = 'Too many tries. Please wait a minute and try again.';
+
 interface ClerkErrorShape {
   code?: unknown;
   message?: unknown;
@@ -43,13 +52,13 @@ export function friendlyAuthError(error: unknown, context: AuthContext): string 
   const code = errorCode(error);
   switch (code) {
     case 'form_identifier_exists':
-      return 'That email already has an account. Try logging in instead.';
+      return EMAIL_TAKEN_ERROR;
     // Sign-in failures all say the same thing, so nobody can use them to find out which emails have an account.
     case 'form_password_incorrect':
     case 'form_identifier_not_found':
     case 'strategy_for_user_invalid':
     case 'form_password_validation_failed':
-      return context === 'sign-up' ? 'Check your password and try again.' : "That email and password don't match. Check them and try again.";
+      return context === 'sign-up' ? 'Check your password and try again.' : "That email and password don’t match. Check them and try again.";
     case 'form_password_pwned':
       return 'That password has appeared in a data leak. Please choose a different one.';
     case 'form_password_length_too_short': {
@@ -66,22 +75,22 @@ export function friendlyAuthError(error: unknown, context: AuthContext): string 
     case 'form_code_incorrect':
     case 'verification_failed':
     case 'form_code_invalid':
-      return "That code isn't right. Check it and try again.";
+      return "That code isn’t right. Check it and try again.";
     case 'verification_expired':
     case 'form_code_expired':
       return 'That code has expired. Tap Resend to get a new one.';
     case 'too_many_requests':
     case 'rate_limit_exceeded':
-      return 'Too many tries. Please wait a minute and try again.';
+      return TOO_MANY_ERROR;
     case 'session_exists':
-      return "You're already signed in.";
+      return "You’re already signed in.";
     case 'network_error':
     case 'clerk_network_error':
-      return "Can't reach the server. Check your internet connection and try again.";
+      return NETWORK_ERROR;
     case 'user_locked':
     case 'user_banned':
       return 'This account is locked for now. Please try again later or contact support.';
     default:
-      return isNetworkError(error) ? "Can't reach the server. Check your internet connection and try again." : GENERAL_ERROR;
+      return isNetworkError(error) ? NETWORK_ERROR : GENERAL_ERROR;
   }
 }

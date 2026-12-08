@@ -1,57 +1,118 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, View, type TextInputInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { useLogInController } from '@/auth/useLogInController';
+import { NETWORK_ERROR, TOO_MANY_ERROR } from '@/auth/errors';
+import { useLogInController, type LogInStep } from '@/auth/useLogInController';
+import { useSocialSignIn } from '@/auth/useSocialSignIn';
 import { AuthField } from '@/components/auth/AuthField';
-import { AuthHero, AuthScreen } from '@/components/auth/AuthScreen';
+import { AuthProblem } from '@/components/auth/AuthMoments';
+import { AuthHero, AuthScreen, InfoCard } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
-import { ErrorBanner } from '@/components/auth/ErrorBanner';
-import { NewPasswordStep, ResetEmailStep, RestoringStep } from '@/components/auth/LogInSteps';
+import { NewPasswordStep, ResetEmailStep, ResetStops, RestoringStep } from '@/components/auth/LogInSteps';
 import { PasswordField } from '@/components/auth/PasswordField';
+import { SocialButtons } from '@/components/auth/SocialButtons';
+import { gamePicture } from '@/components/ui/GameIcon';
 import { Icon } from '@/components/ui/Icon';
+import { useShake } from '@/components/ui/motion';
+import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
-import { useStreak } from '@/store/user';
+import { haptic } from '@/lib/haptics';
+import { dayKey } from '@/lib/progress';
+import { useStreak, useUserStore } from '@/store/user';
 import { colors } from '@/theme';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Log In (canvas rows "Log in: welcome back" and "Forgot password: three stops"): Ollie says hello, the streak waits
+ * (only when this phone knows it), Google and Apple first, then email and password. A new phone gets a code; a forgotten
+ * password is three stops on a little path; then the saved progress comes home.
+ */
 export default function LogInScreen() {
   const router = useRouter();
   const streak = useStreak();
   const account = useLogInController();
-  const [email, setEmail] = useState('');
+  // Google or Apple signs the account in; the 'restoring' step below then brings back its saved progress.
+  const social = useSocialSignIn(() => {});
+  // The email this phone last used, so a returning student only types the password.
+  const [email, setEmail] = useState(() => useUserStore.getState().email ?? '');
   const [password, setPassword] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
+  const passwordInput = useRef<TextInputInstance>(null);
+  const emailInput = useRef<TextInputInstance>(null);
+  // Tapping Log In before both boxes are filled: say what is missing and put the cursor there.
+  const [missing, setMissing] = useState<string | null>(null);
+  const emailProblem = emailTouched && email.trim().length > 0 && !EMAIL.test(email.trim());
+  const studiedToday = useUserStore((s) => s.lastActive === dayKey());
+  const knownName = useUserStore((s) => (s.email ? s.name : ''));
+  // A wrong password shakes the field once.
+  const shake = useShake(!!account.error);
+  // Restoring right after a new password: that screen says the password is saved.
+  const lastStep = useRef<LogInStep>(account.step);
+  const [fromReset, setFromReset] = useState(false);
+  useEffect(() => {
+    if (account.step === 'restoring' && lastStep.current === 'newPassword') setFromReset(true);
+    lastStep.current = account.step;
+  }, [account.step]);
 
   const ready = EMAIL.test(email.trim()) && password.length > 0;
   const submit = () => {
-    if (ready && !account.busy) account.logIn(email, password);
+    if (account.busy) return;
+    if (!EMAIL.test(email.trim())) {
+      haptic.warning();
+      setEmailTouched(true);
+      setMissing(email.trim() ? 'Check your email address.' : 'Enter your email address first.');
+      emailInput.current?.focus();
+      return;
+    }
+    if (!password) {
+      haptic.warning();
+      setMissing('Enter your password to log in.');
+      passwordInput.current?.focus();
+      return;
+    }
+    setMissing(null);
+    haptic.tap();
+    account.logIn(email, password);
   };
 
   const createAccount = () => (router.canGoBack() ? router.back() : router.replace('/(auth)/journey'));
 
   if (account.step === 'restoring') {
     return (
-      <AuthScreen label="Sign In">
-        <AuthHero title="Welcome back" subtitle="Getting everything ready for you" />
-        <RestoringStep failed={account.restoreFailed} onRetry={account.retryRestore} />
+      <AuthScreen label="Log in">
+        <RestoringStep failed={account.restoreFailed} onRetry={account.retryRestore} name={knownName && knownName !== 'Student' ? knownName : undefined} newPassword={fromReset} />
       </AuthScreen>
     );
   }
 
   if (account.step === 'code') {
     return (
-      <AuthScreen label="Sign In">
-        <AuthHero title="Check your email" subtitle="This is a new device, so we need to make sure it is you" />
-        <CodeStep email={account.email} busy={account.busy} error={account.error} submitLabel="Confirm and log in" onSubmit={account.verifyCode} onResend={account.resendCode} onBack={account.back} backLabel="Back to log in" />
+      <AuthScreen label="Log in">
+        <AuthHero pose="locked" bubble="New phone?" title="Is It Really You?" />
+        <CodeStep
+          email={account.email}
+          busy={account.busy}
+          error={account.error}
+          submitLabel="Unlock my account"
+          submitIcon="lock_open"
+          onSubmit={account.verifyCode}
+          onResend={account.resendCode}
+          onBack={account.back}
+          reason="Only you can open your email, so nobody else can log in to your XP and streak on their phone."
+        />
       </AuthScreen>
     );
   }
 
   if (account.step === 'resetEmail') {
     return (
-      <AuthScreen label="Reset Password">
-        <AuthHero title="Forgot your password?" subtitle="It happens to everyone" />
+      <AuthScreen label="New password">
+        <ResetStops at={1} />
+        <AuthHero layout="side" pose="search" title="Forgot Your Password?" subtitle="It happens to everyone. Let’s make a new one." size={100} />
         <ResetEmailStep initialEmail={email} busy={account.busy} error={account.error} onSubmit={account.sendResetCode} />
         <BackToLogIn onPress={account.back} />
       </AuthScreen>
@@ -60,94 +121,137 @@ export default function LogInScreen() {
 
   if (account.step === 'resetCode') {
     return (
-      <AuthScreen label="Reset Password">
-        <AuthHero title="Check your email" subtitle="Then you can choose a new password" />
-        <CodeStep hedge email={account.email} busy={account.busy} error={account.error} submitLabel="Continue" onSubmit={account.verifyReset} onResend={account.resendReset} onBack={account.back} backLabel="Back to log in" />
+      <AuthScreen label="New password">
+        <ResetStops at={2} />
+        <AuthHero layout="side" pose="mail" title="Check Your Email" size={100} />
+        <CodeStep
+          reason="Only someone who can open your email can change your password."
+          hedge
+          email={account.email}
+          busy={account.busy}
+          error={account.error}
+          submitLabel="On to stop 3"
+          onSubmit={account.verifyReset}
+          onResend={account.resendReset}
+          onBack={account.back}
+          backLabel="Back to log in"
+        />
       </AuthScreen>
     );
   }
 
   if (account.step === 'newPassword') {
     return (
-      <AuthScreen label="Reset Password">
-        <AuthHero title="New password" subtitle="Almost done" />
+      <AuthScreen label="New password">
+        <ResetStops at={3} />
+        <View className="mb-4 gap-1">
+          <Text variant="headline-lg-mobile" weight="900" accessibilityRole="header">
+            Pick a New Password
+          </Text>
+          <Text variant="body-md" className="text-on-surface-variant">
+            Last stop. Make it one you’ll remember.
+          </Text>
+        </View>
         <NewPasswordStep busy={account.busy} error={account.error} onSubmit={account.saveNewPassword} />
       </AuthScreen>
     );
   }
 
+  // A wrong email or password (not a lost connection or a short break): Ollie winces and the way to a new password shows.
+  const wrong = !!account.error && account.error !== NETWORK_ERROR && account.error !== TOO_MANY_ERROR;
   return (
-    <AuthScreen label="Sign In">
-      <AuthHero title="Welcome back" subtitle="Ready to continue your study streak?" />
+    <AuthScreen label="Log in">
+      <AuthHero
+        layout="side"
+        pose={wrong ? 'oops' : 'wave'}
+        title={wrong ? 'Not Quite' : 'Welcome Back'}
+        bubble={wrong ? 'Hmm, that key didn’t fit.' : streak > 0 ? 'I missed you!' : 'Hello again!'}
+      />
+      {streak > 0 ? (
+        <View className="mb-4">
+          <InfoCard
+            picture={gamePicture('local_fire_department') ?? 0}
+            tone="flame"
+            title={studiedToday ? `${streak}-day streak, done for today.` : `Your ${streak}-day streak is waiting.`}
+            body={studiedToday ? 'Log in and pick up where you left off.' : 'Log in and one lesson keeps it alive.'}
+          />
+        </View>
+      ) : null}
 
-      <View className="gap-4">
+      <SocialButtons social={social} disabled={account.busy} />
+
+      <View className="gap-3">
         <AuthField
+          inputRef={emailInput}
           label="Email address"
+          hideLabel
           icon="mail"
-          radius={16}
-          height={54}
-          placeholder="Enter your email address"
+          placeholder="Email address"
           value={email}
+          valid={EMAIL.test(email.trim())}
+          invalid={emailProblem}
+          hint={emailProblem ? 'Check your email address.' : null}
           onChangeText={setEmail}
+          onBlur={() => setEmailTouched(true)}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
           textContentType="emailAddress"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordInput.current?.focus()}
         />
-        <View className="gap-1">
-          <PasswordField label="Password" radius={16} height={54} placeholder="Enter your password" value={password} onChangeText={setPassword} textContentType="password" onSubmitEditing={submit} />
-          <View className="items-end pt-1">
-            <Pressable accessibilityRole="link" onPress={account.forgotPassword} hitSlop={8}>
-              <Text variant="label-md" className="text-primary">
-                Forgot password?
-              </Text>
-            </Pressable>
-          </View>
+        <Animated.View style={shake}>
+          <PasswordField
+            inputRef={passwordInput}
+            label="Password"
+            hideLabel
+            placeholder="Password"
+            value={password}
+            onChangeText={setPassword}
+            textContentType="password"
+            autoComplete="current-password"
+            returnKeyType="go"
+            onSubmitEditing={submit}
+            invalid={wrong}
+          />
+        </Animated.View>
+        <View className="items-end">
+          <Pressable accessibilityRole="link" onPress={account.forgotPassword} hitSlop={8}>
+            <Text variant="label-md" weight="900" className="text-primary">
+              Forgot password?
+            </Text>
+          </Pressable>
         </View>
 
-        <ErrorBanner message={account.error} />
+        {/* A wrong password gets the "Forgot it?" card below; only the short break carries the way to a new password itself. */}
+        <AuthProblem error={account.error} onRetry={submit} action={account.error === TOO_MANY_ERROR ? { label: 'Not sure of the password? Make a new one', onPress: account.forgotPassword } : undefined} />
 
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !ready, busy: account.busy }} disabled={!ready || account.busy} onPress={submit} className="pt-2">
-          {({ pressed }) => (
-            <View
-              className="h-[54px] flex-row items-center justify-center gap-2 rounded-2xl"
-              style={{
-                backgroundColor: !ready ? colors['surface-container-high'] : colors.primary,
-                transform: [{ translateY: pressed ? 4 : 0 }],
-                boxShadow: pressed || !ready ? '0 0 0 0 transparent' : '0 4px 0 0 #2741D9',
-              }}
-            >
-              <Text variant="label-lg" className={!ready ? 'text-outline' : 'text-on-primary'}>
-                {account.busy ? 'Logging in...' : 'Log in'}
-              </Text>
-              {account.busy ? <ActivityIndicator color={colors['on-primary']} /> : <Icon name="arrow_forward" size={20} color={!ready ? colors.outline : colors['on-primary']} />}
-            </View>
-          )}
-        </Pressable>
+        <TactileButton
+          label={account.busy ? 'Logging in…' : wrong ? 'Try again' : 'Log in'}
+          leadingIcon={wrong && !account.busy ? 'refresh' : undefined}
+          trailingIcon={wrong || account.busy ? undefined : 'arrow_forward'}
+         
+          labelWeight="900"
+          disabled={account.busy}
+          onPress={submit}
+        />
+        {missing && !ready ? (
+          <Text variant="body-sm" weight="800" className="text-center text-error" accessibilityLiveRegion="polite">
+            {missing}
+          </Text>
+        ) : null}
+        {wrong ? <ForgotCard onPress={account.forgotPassword} /> : null}
       </View>
 
-      <View className="mt-6 flex-row items-center gap-3 rounded-2xl bg-surface-container-low p-3">
-        <View className="h-9 w-9 items-center justify-center rounded-xl bg-secondary-container">
-          <Icon name="local_fire_department" size={20} color={colors['on-secondary-container']} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text variant="label-md" numberOfLines={1}>
-            {streak > 0 ? `Protect your ${streak}-day study streak!` : 'Start a study streak today!'}
-          </Text>
-          <Text variant="body-sm" numberOfLines={1} className="text-on-surface-variant">
-            {streak > 0 ? 'Log in to keep your daily XP multiplier active.' : 'Log in and finish a quiz to begin one.'}
-          </Text>
-        </View>
-      </View>
-
-      <View className="mt-8 flex-row items-center justify-center">
+      <View className="mt-auto flex-row items-center justify-center pt-8">
         <Text variant="body-md" className="text-on-surface-variant">
-          Don&apos;t have an account?
+          New here?
         </Text>
-        <Pressable accessibilityRole="link" onPress={createAccount} hitSlop={8}>
-          <Text variant="headline-sm" className="ml-1 text-primary">
-            Create account
+        <Pressable accessibilityRole="link" accessibilityLabel="Create an account" onPress={createAccount} hitSlop={8}>
+          <Text variant="body-md" weight="900" className="ml-1.5 text-primary">
+            Create your player card
           </Text>
         </Pressable>
       </View>
@@ -155,11 +259,34 @@ export default function LogInScreen() {
   );
 }
 
+/** "Forgot it? Make a new one": the way to a new password, after a wrong one. */
+function ForgotCard({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Forgot it? Make a new password" onPress={onPress}>
+      {({ pressed }) => (
+        <View
+          className="flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest p-3.5"
+          style={{ borderWidth: 1.5, borderColor: colors['surface-container-highest'], transform: [{ translateY: pressed ? 3 : 0 }], boxShadow: pressed ? '0 0 0 0 transparent' : `0 4px 0 0 ${colors['surface-container-highest']}` }}
+        >
+          <Image source={gamePicture('lock')} contentFit="contain" style={{ width: 40, height: 40 }} accessible={false} />
+          <View className="min-w-0 flex-1">
+            <Text variant="label-lg">Forgot it? Make a new one</Text>
+            <Text variant="body-sm" className="text-on-surface-variant">
+              Three quick stops. Your XP and streak stay safe.
+            </Text>
+          </View>
+          <Icon name="chevron_right" size={22} color={colors.primary} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 function BackToLogIn({ onPress }: { onPress: () => void }) {
   return (
     <View className="items-center pt-6">
       <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
-        <Text variant="label-md" className="text-on-surface-variant">
+        <Text variant="label-md" weight="800" className="text-on-surface-variant">
           Back to log in
         </Text>
       </Pressable>

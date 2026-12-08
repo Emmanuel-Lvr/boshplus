@@ -32,5 +32,5 @@ export function PushAlertsRow() {
     ]);
   };
 
-  return <ToggleRow icon="forum" tone="primary" title={t('settings.pushAlerts')} help={t('settings.pushAlertsHelp')} value={on} onChange={(v) => void change(v)} />;
+  return <ToggleRow icon="forum" art="alert-reply" tone="primary" title={t('settings.pushAlerts')} help={t('settings.pushAlertsHelp')} value={on} onChange={(v) => void change(v)} />;
 }

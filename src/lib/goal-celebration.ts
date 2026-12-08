@@ -1,50 +1,38 @@
-import { totals, weekMinutes, weekStart, type MinutesByDay } from './study-time';
+import { weekMinutes, weekStart, type MinutesByDay } from './study-time';
 
 /**
- * Small celebrations for study time: the week's goal reached, and a new best day. Pure rules; the study log keeps the record of
- * what was celebrated and Home shows the celebration (see src/app/goal-celebration.tsx).
+ * The study-time celebration: the week's goal reached. Pure rules; the study log keeps the record of what was celebrated and
+ * Home shows the celebration (see src/app/goal-celebration.tsx).
  *
- * Each is shown once: the goal once per week (the record holds the Monday of the last week celebrated), a best day once per
- * height (the record holds the highest day, in minutes, already celebrated). Both only grow, so two phones merge them with `max`.
+ * It is shown once per week (the record holds the Monday of the last week celebrated). The record only grows, so two phones
+ * merge it with `max`. (A "new best day" popup used to be shown too and was removed; its `bestDay` stays in the synced record
+ * so older app versions and other phones still read and merge it.)
  */
 
 /** What has been celebrated. Synced with the study log. */
 export interface Celebrated {
   /** Monday (`YYYY-MM-DD`) of the latest week whose goal was celebrated, or null. */
   goalWeek: string | null;
-  /** The longest day, in minutes, already celebrated as a best day. */
+  /** The longest day, in minutes, celebrated as a best day by older app versions. Kept for sync; no longer shown. */
   bestDay: number;
 }
 
 export const NOTHING_CELEBRATED: Celebrated = { goalWeek: null, bestDay: 0 };
 
-/** A day has to be at least this long to count as a record: a first quick quiz is not one. */
-export const MIN_RECORD_MINUTES = 30;
+export type Celebration = { kind: 'goal'; week: string; minutes: number; goal: number };
 
-export type Celebration = { kind: 'goal'; week: string; minutes: number; goal: number } | { kind: 'record'; minutes: number };
-
-/**
- * The celebration due now, or null. The goal comes first; a best day waits for the next look. A best day is today's study beating
- * every earlier day and every height already celebrated, so it can only be today's.
- */
+/** The celebration due now, or null: the week's goal, once it is reached and not yet celebrated this week. */
 export function dueCelebration(input: { today: string; minutesByDay: MinutesByDay; weeklyGoal: number; celebrated: Celebrated }): Celebration | null {
   const { today, minutesByDay, weeklyGoal, celebrated } = input;
   const week = weekStart(today);
   const done = weekMinutes(today, minutesByDay);
   if (weeklyGoal > 0 && done >= weeklyGoal && (celebrated.goalWeek ?? '') < week) return { kind: 'goal', week, minutes: done, goal: weeklyGoal };
-
-  const todayMinutes = minutesByDay[today] ?? 0;
-  if (todayMinutes < MIN_RECORD_MINUTES) return null;
-  const earlier = totals(Object.fromEntries(Object.entries(minutesByDay).filter(([key]) => key !== today))).best?.minutes ?? 0;
-  if (todayMinutes > Math.max(earlier, celebrated.bestDay)) return { kind: 'record', minutes: todayMinutes };
   return null;
 }
 
 /** The record after `c` has been shown. Never moves backwards. */
 export function claimCelebration(record: Celebrated, c: Celebration): Celebrated {
-  return c.kind === 'goal'
-    ? { ...record, goalWeek: (record.goalWeek ?? '') >= c.week ? record.goalWeek : c.week }
-    : { ...record, bestDay: Math.max(record.bestDay, c.minutes) };
+  return { ...record, goalWeek: (record.goalWeek ?? '') >= c.week ? record.goalWeek : c.week };
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

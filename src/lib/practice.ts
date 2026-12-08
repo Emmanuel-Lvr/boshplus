@@ -31,7 +31,7 @@ async function call<T>(body: unknown): Promise<T> {
   try {
     response = await postJson('/api/practice', body, { timeoutMs: LONG_POST_TIMEOUT_MS });
   } catch {
-    throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }
   let data: (T & { error?: string; message?: string }) | undefined;
   try {

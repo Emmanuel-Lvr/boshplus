@@ -30,10 +30,14 @@ export const images = {
   chest: require('../assets/images/mascot/mascot-chest.webp'),
   /** Holding a padlock: something that is locked, such as a Premium-only page. */
   locked: require('../assets/images/mascot/mascot-locked.webp'),
+  /** Peering through a magnifying glass: "nothing found" and "nothing here yet" messages. */
+  search: require('../assets/images/mascot/mascot-search.webp'),
   /** Holding a cloud with a crossed-out wifi sign: no connection. */
   offline: require('../assets/images/mascot/mascot-offline.webp'),
   /** Waving hello, with little "ping" marks: the onboarding welcome. */
   wave: require('../assets/images/mascot/mascot-wave.webp'),
+  /** Holding a letter: the "check your email" screens. */
+  mail: require('../assets/images/mascot/mascot-mail.webp'),
   /** Headphones and a microphone, pointing up: the tutor's welcome, where voice questions are asked and answers read aloud. */
   voice: require('../assets/images/mascot/mascot-voice.webp'),
   /** Scanning a page with a phone: the Scanner. */
@@ -42,7 +46,7 @@ export const images = {
   boss: require('../assets/images/mascot/mascot-boss.webp'),
   /** Typing on a laptop in a graduation cap: BoshPlus Codes. */
   coding: require('../assets/images/mascot/mascot-coding.webp'),
-  /** Ollie studying with three owl friends around a laptop and books: Study Room. A wide group shot (about 1.6 : 1), not a head-and-shoulders pose. */
+  /** Ollie studying with two owl friends around a table with a laptop and books: Study Room. A group shot, about as wide as it is tall. */
   friends: require('../assets/images/mascot/mascot-friends.webp'),
   /** Pointing with a lightbulb: hints and tips. */
   hint: require('../assets/images/mascot/mascot-hint.webp'),
@@ -52,6 +56,12 @@ export const images = {
   levelBadge: require('../assets/images/mascot/level-badge.webp'),
   /** Gown, headset and books: Ollie ready with an answer (the still of the "answering" animation's look). */
   books: require('../assets/images/mascot/mascot-books.webp'),
+  /** The Practical Lab poses: Ollie in a lab coat and goggles. */
+  lab: require('../assets/images/mascot/mascot-lab.webp'),
+  labCheer: require('../assets/images/mascot/mascot-lab-cheer.webp'),
+  labOops: require('../assets/images/mascot/mascot-lab-oops.webp'),
+  labExaminer: require('../assets/images/mascot/mascot-lab-examiner.webp'),
+  labMarking: require('../assets/images/mascot/mascot-lab-marking.webp'),
 } as const;
 
 /**
@@ -66,12 +76,49 @@ export const ollieAnimations = {
   /** Headset, reading a marked paper: reading a scan or a paper. */
   reading: require('../assets/images/mascot/animated/ollie-reading.webp'),
   /** Headset, books, gesturing: an answer on its way. */
-  answering: require('../assets/images/mascot/animated/ollie-answering.gif'),
+  answering: require('../assets/images/mascot/animated/ollie-answering.webp'),
   /** Headset glowing, sound waves: listening to a spoken question. */
-  listening: require('../assets/images/mascot/animated/ollie-listening.gif'),
+  listening: require('../assets/images/mascot/animated/ollie-listening.webp'),
   /** Waving hello: the tutor's welcome. */
-  wave: require('../assets/images/mascot/animated/ollie-wave.gif'),
+  wave: require('../assets/images/mascot/animated/ollie-wave.webp'),
+  /** Holding a padlock: Premium content, paywalls. */
+  locked: require('../assets/images/mascot/animated/ollie-locked.webp'),
+  /** Looking at his phone, no signal: no connection. */
+  offline: require('../assets/images/mascot/animated/ollie-offline.webp'),
+  /** Hand on chin: thinking, empty and waiting states. */
+  thinking: require('../assets/images/mascot/animated/ollie-thinking.webp'),
+  /** Holding up a trophy: a great result. */
+  trophy: require('../assets/images/mascot/animated/ollie-trophy.webp'),
+  /** Wearing a crown: Premium. */
+  premium: require('../assets/images/mascot/animated/ollie-premium.webp'),
+  /** A lightbulb moment: a hint or tip. */
+  hint: require('../assets/images/mascot/animated/ollie-hint.webp'),
+  /** Thumbs up with a star: all done. */
+  done: require('../assets/images/mascot/animated/ollie-done.webp'),
+  /** Walking along with his books: waiting for questions in the reader. */
+  books: require('../assets/images/mascot/animated/ollie-books.webp'),
+  /** Flying in with books and landing. Not on a screen yet. */
+  arrive: require('../assets/images/mascot/animated/ollie-arrive.webp'),
+  /** Peeking in from the edge, waving, ducking out. Not on a screen yet. */
+  peek: require('../assets/images/mascot/animated/ollie-peek.webp'),
 } as const;
+
+/**
+ * The still pictures that have a moving version: a screen that shows one of these stills through `MascotImage` plays the
+ * animation instead (and keeps the still when the phone asks for less motion).
+ */
+export const movingTwin = new Map<unknown, number>([
+  [images.locked, ollieAnimations.locked],
+  [images.offline, ollieAnimations.offline],
+  [images.thinking, ollieAnimations.thinking],
+  [images.trophy, ollieAnimations.trophy],
+  [images.premium, ollieAnimations.premium],
+  [images.hint, ollieAnimations.hint],
+  [images.done, ollieAnimations.done],
+  [images.books, ollieAnimations.books],
+  [images.reading, ollieAnimations.reading],
+  [images.wave, ollieAnimations.wave],
+]);
 
 /**
  * The home-screen widget's scenes (Ollie in a full picture, generated by the product owner from docs/widget-image-prompts.md):

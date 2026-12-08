@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import { useForumSignal } from '@/community/signal';
+import { playEvent } from '@/lib/sounds';
 import { ensureReminderPermission } from '@/reminders';
 import { reminderPlatform, type ReminderPlatform } from '@/reminders/platform';
 import { notificationsApi } from '@/notifications/api';
@@ -51,7 +52,11 @@ export function startPush(deps: PushDeps = defaults): () => void {
     }
   })();
   const stopOpen = deps.platform.onOpen(deps.open);
-  const stopArrive = deps.platform.onArrive(deps.refreshBell);
+  const stopArrive = deps.platform.onArrive(() => {
+    // The phone shows no banner while the app is open, so a soft sound says something new is in the bell.
+    playEvent('notification.arrive');
+    deps.refreshBell();
+  });
   return () => {
     stopped = true;
     stopOpen();

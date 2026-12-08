@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { shadowMd, shadowSm } from '@/theme';
+import { kp } from '@/components/kit/palette';
 
 export interface SurfaceProps {
   children: ReactNode;
@@ -12,12 +12,13 @@ export interface SurfaceProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const SHADOW = { none: undefined, sm: shadowSm, md: shadowMd } as const;
 
 /** White content card with a soft shadow (as opposed to `Card`, which has the tactile lip). */
-export function Surface({ children, elevation = 'md', className = 'bg-surface-container-lowest rounded-xl p-space-md', style }: SurfaceProps) {
+export function Surface({ children, elevation = 'md', className = 'p-space-md', style }: SurfaceProps) {
+  const p = kp();
+  const lip = elevation === 'none' ? undefined : `0 4px 0 0 ${p.line}`;
   return (
-    <View className={className} style={[{ boxShadow: SHADOW[elevation] }, style]}>
+    <View className={className.replace(/\b(bg-surface-container-lowest|rounded-xl|rounded-2xl|rounded-3xl|rounded-\[\d+px\])\b/g, '')} style={[{ borderRadius: 22, borderWidth: 1.5, borderColor: p.line, ...(/\bbg-(?!surface-container-lowest\b)/.test(className) ? null : { backgroundColor: p.card }), marginBottom: lip ? 4 : 0, boxShadow: lip }, style]}>
       {children}
     </View>
   );

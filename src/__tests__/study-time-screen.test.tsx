@@ -157,7 +157,7 @@ describe('the study time screen', () => {
   it('is written in French', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(render().root);
-    expect(text).toContain("Temps d'étude");
+    expect(text).toContain("Temps d’étude");
     expect(text).toContain('Cette semaine');
   });
 });

@@ -12,9 +12,13 @@ import { DbError, dbConfigFromEnv } from '@/server/supabase';
  *   POST { action: 'read', ids: [...] } -> { unread }                mark some read (leave `ids` out to mark all read)
  *   POST { action: 'delete', id }       -> { unread }                remove one
  *   POST { action: 'clear' }            -> { unread }                empty the inbox
+ *   POST { action: 'badge', id }        -> { unread }                a Profile badge the student earned, into their own inbox
+ *   POST { action: 'goal', week, minutes, goal } -> { unread }       their weekly study-time goal reached, into their own inbox
+ *   POST { action: 'league', path }     -> { unread }                last week's league result, worked out by the database
  *
  * Notifications are written by database triggers when something happens in the forum (a reply, a chosen answer, a like) and by
- * the owner's `notif_announce(...)`, never by the app, so a student cannot send one to anyone.
+ * the owner's `notif_announce(...)`, so a student cannot send one to anyone else. The only ones the app asks for are about the
+ * student themself (a badge, a weekly goal), carry codes rather than words, and land in their own inbox only.
  */
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });

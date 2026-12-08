@@ -9,6 +9,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountsRoot, useAccountsStatus } from '@/auth/AccountsRoot';
 import { SystemStatusBar } from '@/components/layout/SystemStatusBar';
+import { AppMomentHost } from '@/components/moments/host';
+import { PremiumMomentHost } from '@/components/moments/PremiumUnlock';
 import { SplashHandoff } from '@/components/ui/SplashHandoff';
 import { markTouch } from '@/lib/activity';
 import { warmSounds } from '@/lib/sounds';
@@ -105,6 +107,8 @@ function RootStack() {
         {/* Not ready (signed out, or no academic profile yet): onboarding, always from its first screen. */}
         <Stack.Protected guard={ready} redirectTo="/welcome">
           <Stack.Screen name="(tabs)" />
+          {/* Right after sign-up: the player card saved and the setup XP paid. No swipe back to the sign-up form. */}
+          <Stack.Screen name="you-are-in" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="quiz" />
           <Stack.Screen name="lesson" />
           <Stack.Screen name="search" options={{ animation: 'fade' }} />
@@ -131,6 +135,7 @@ function RootStack() {
           <Stack.Screen name="study-library" />
           <Stack.Screen name="mistakes" />
           <Stack.Screen name="revise" />
+          <Stack.Screen name="daily-question" />
           <Stack.Screen name="practice-topic" />
           <Stack.Screen name="premium" />
           <Stack.Screen name="academic-profile" />
@@ -142,16 +147,27 @@ function RootStack() {
           <Stack.Screen name="study-time" />
           <Stack.Screen name="study-plan" />
           <Stack.Screen name="discussion" />
+          <Stack.Screen name="my-questions" />
           <Stack.Screen name="moderation" />
+          <Stack.Screen name="explore" />
+          <Stack.Screen name="api-management" />
+          {/* The owner's Lesson Studio: drafts waiting for review, planning a subject, and one draft's review. */}
+          <Stack.Screen name="lesson-studio" />
+          <Stack.Screen name="lesson-studio-plan" />
+          <Stack.Screen name="lesson-studio-review" />
           <Stack.Screen name="ask" options={{ animation: 'slide_from_bottom' }} />
           {/* A short Ollie celebration for the week's study goal or a best day, over Home. */}
           <Stack.Screen name="goal-celebration" options={{ presentation: 'transparentModal', animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="paywall" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="rate-app" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         </Stack.Protected>
         <Stack.Protected guard={!ready}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      {/* The Premium unlock moment, once the server turns Premium on while the app is open. */}
+      {ready ? <PremiumMomentHost /> : null}
+      <AppMomentHost />
       <SplashHandoff />
       </View>
     </SafeAreaProvider>

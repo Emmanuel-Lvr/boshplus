@@ -1,24 +1,21 @@
 import { Image } from 'expo-image';
 import { useMemo, useRef, useState } from 'react';
-import { LayoutAnimation, Pressable, Text as RNText, View, type ScrollViewInstance } from 'react-native';
+import { LayoutAnimation, Text as RNText, View, type ScrollViewInstance } from 'react-native';
 
 import { images } from '@/assets';
+import { MascotImage } from '@/components/ollie/MascotImage';
 import { MONO } from '@/components/code/CodeEditor';
 import { CodeText, grammarOf } from '@/components/code/CodeText';
 import { LanguageLogo } from '@/components/code/parts';
+import { Ans, Btn, Col, Foot, Hero, K, KCard, KPill, Ms, Pop, Ring, Row, Sect, Segs, T, kp, type SegState } from '@/components/kit';
 import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
-import { type ChallengeLanguage } from '@/studytools/code/challenges';
+import { LANGUAGE_NAME, type ChallengeLanguage } from '@/studytools/code/challenges';
 import { allQuestions, pickRound, type PredictQuestion } from '@/studytools/code/predict';
 import { recordLab, useLabStore } from '@/studytools/game/store';
-import { colors } from '@/theme';
 
-const GOOD = '#16a34a';
-const BAD = '#dc2626';
 const LETTERS = ['A', 'B', 'C', 'D'];
 const ROUND = 5;
 
@@ -76,6 +73,7 @@ export default function PredictScreen() {
     setPicked(choice);
     if (choice === q.answer) {
       haptic.success();
+      playSound('correct');
       setScore((s) => s + 1);
       // The first right answer to each question pays the Lab (which applies its daily cap).
       if (useChallengeStore.getState().recordAnswered(q.id)) {
@@ -86,6 +84,7 @@ export default function PredictScreen() {
       }
     } else {
       haptic.error();
+      playSound('wrong');
       useChallengeStore.getState().recordMissed(q.id);
       setSlips((s) => [...s, { question: q, picked: choice }]);
     }
@@ -103,205 +102,216 @@ export default function PredictScreen() {
   const finished = round !== null && index >= round.length;
   const q = round && !finished ? round[index] : null;
 
+  const p = kp();
+  const last = round !== null && index + 1 >= round.length;
+  const footer =
+    round === null ? (
+      <Foot>
+        <Btn tone={total === 0 ? 'off' : 'mint'} icon="play_arrow" label={reviewCount > 0 ? `Start a round (${Math.min(3, reviewCount)} to review)` : 'Start a round'} disabled={total === 0} onPress={start} />
+      </Foot>
+    ) : q ? (
+      picked !== null ? (
+        <Foot>
+          <Btn label={last ? 'See how you did' : 'Next question'} onPress={next} />
+        </Foot>
+      ) : undefined
+    ) : (
+      <Foot style={{ gap: 8 }}>
+        <Btn tone="mint" icon="refresh" label="Another round" onPress={start} />
+        <Btn
+          sm
+          tone="ghost"
+          label="Change language"
+          onPress={() => {
+            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+            setRound(null);
+          }}
+        />
+      </Foot>
+    );
   return (
-    <ToolScreen title="What does it print?" subtitle="Read the code, then answer" tool="code" fallback="/study-tools/code-challenges" scrollRef={scroller}>
-      <View className="gap-space-lg px-gutter pb-space-xl">
+    <ToolScreen title="What does it print?" subtitle="Read the code, then answer" tool="code" fallback="/study-tools/code-challenges" scrollRef={scroller} right={q ? <KPill upper tone="blue" label={LANGUAGE_NAME[q.language as ChallengeLanguage] ?? q.language} style={{ marginRight: 10 }} /> : undefined} footer={footer}>
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
         {round === null ? (
           <>
-            <View className="flex-row items-center gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}>
-              <View className="min-w-0 flex-1 gap-1">
-                <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  A round is {ROUND} questions
-                </Text>
-                <Text variant="headline-md" weight="900" style={{ color: colors['on-primary'] }}>
-                  {doneCount} of {total} answered right
-                </Text>
-                <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: doneCount }} className="h-2.5 overflow-hidden rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
-                  <View style={{ width: `${total === 0 ? 0 : Math.round((doneCount / total) * 100)}%`, height: '100%', borderRadius: 999, backgroundColor: '#ffffff' }} />
-                </View>
-                <Text variant="body-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                  {reviewCount > 0 ? `${reviewCount} to look at again: they come first.` : 'Trace the code in your head, like in the exam.'}
-                </Text>
-              </View>
-              <Image source={images.tutor} contentFit="contain" style={{ width: 72, height: 86 }} accessibilityLabel="Professor Ollie" />
-            </View>
+            <Hero>
+              <Row gap={14}>
+                <Ring size="md" value={total === 0 ? 0 : Math.round((doneCount / total) * 100)} color={K.gold} track="rgba(255,255,255,0.18)" hole="#1b2163" accessibilityLabel={`${doneCount} of ${total} answered right`}>
+                  <T k="h3" color="#fff" maxFontSizeMultiplier={1.1}>
+                    {doneCount}/{total}
+                  </T>
+                </Ring>
+                <Col gap={4} f1>
+                  <T k="tag" color={K.gold}>
+                    A round is {ROUND} questions
+                  </T>
+                  <T k="h2" color="#fff" accessibilityRole="header">
+                    {doneCount} answered right
+                  </T>
+                  <T k="sm" color="#c9ceff">
+                    {reviewCount > 0 ? `${reviewCount} to look at again: they come first.` : 'Trace the code in your head, like in the exam.'}
+                  </T>
+                </Col>
+              </Row>
+            </Hero>
             <Chips options={options} value={filter} onChange={setFilter} label="Question language" />
-            <TactileButton label={reviewCount > 0 ? `Start a round (${Math.min(3, reviewCount)} to review)` : 'Start a round'} tone="success" size="lg" leadingIcon="play_arrow" labelWeight="900" disabled={total === 0} onPress={start} />
           </>
         ) : null}
 
         {q ? (
-          <View className="gap-space-sm">
-            {/* Where you are in the round: one segment for each question */}
-            <View accessibilityRole="progressbar" accessibilityLabel={`Question ${index + 1} of ${round?.length}`} className="flex-row gap-1.5">
-              {round?.map((r, i) => (
-                <View
-                  key={r.id}
-                  style={{
-                    flex: 1,
-                    height: 6,
-                    borderRadius: 3,
-                    backgroundColor: i < index ? (slips.some((s) => s.question.id === r.id) ? BAD : GOOD) : i === index ? colors.primary : colors['surface-container-high'],
-                  }}
-                />
-              ))}
-            </View>
-            <View className="flex-row items-center justify-between">
-              <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-                Question {index + 1} of {round?.length}
-              </Text>
-              <View className="flex-row items-center gap-1.5">
-                {missed[q.id] !== undefined ? (
-                  <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: colors['secondary-fixed'] }}>
-                    <Text variant="label-sm" weight="900" style={{ color: colors['on-secondary-fixed'] }}>
-                      Look again
-                    </Text>
-                  </View>
-                ) : null}
-                <LanguageLogo language={q.language} size={26} />
+          <>
+            <Row gap={10}>
+              <View accessible accessibilityRole="progressbar" accessibilityLabel={`Question ${index + 1} of ${round?.length}`} style={{ flex: 1 }}>
+                <Segs items={(round ?? []).map((r, i): SegState => (i < index ? (slips.some((x) => x.question.id === r.id) ? 'no' : 'ok') : i === index ? (picked === null ? 'now' : picked === q.answer ? 'ok' : 'no') : 'off'))} />
               </View>
-            </View>
-
+              <T k="lbl" color={p.sub}>
+                {index + 1} of {round?.length}
+              </T>
+            </Row>
+            {missed[q.id] !== undefined ? <KPill upper tone="gold" icon="replay" label="Look again" style={{ alignSelf: 'flex-start' }} /> : null}
             {q.data ? (
-              <View className="gap-1 rounded-xl p-2.5" style={{ backgroundColor: '#11131c' }}>
-                <Text variant="label-sm" weight="800" className="uppercase tracking-wider" style={{ color: '#94a3b8' }}>
+              <View style={{ gap: 4, borderRadius: 16, padding: 14, backgroundColor: K.ink }}>
+                <T k="tag" color="#9a9cb5">
                   The data
-                </Text>
+                </T>
                 <CodeText code={q.data.replace(/\s+$/, '')} grammar="sql" size={12} />
               </View>
             ) : null}
-
-            <View className="rounded-2xl p-3" style={{ backgroundColor: '#11131c' }}>
-              <CodeText code={q.code.replace(/\s+$/, '')} grammar={grammarOf(q.language)} size={13} lineHeight={20} selectable />
+            <View style={{ borderRadius: 16, padding: 14, backgroundColor: K.ink }}>
+              <CodeText code={q.code.replace(/\s+$/, '')} grammar={grammarOf(q.language)} size={14} lineHeight={24} selectable />
             </View>
-
             {q.setup ? (
-              <View className="gap-1 rounded-xl p-2.5" style={{ backgroundColor: colors['surface-container'] }}>
-                <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
+              <KCard tight flat style={{ gap: 4 }}>
+                <T k="tag" color={p.sub}>
                   This runs first
-                </Text>
-                <RNText style={{ fontFamily: MONO, fontSize: 13, color: colors['on-surface'] }}>{q.setup}</RNText>
-              </View>
+                </T>
+                <RNText style={{ fontFamily: MONO, fontSize: 13, color: p.text }}>{q.setup}</RNText>
+              </KCard>
             ) : null}
-
-            <Text variant="body-lg" weight="800">
-              {q.prompt}
-            </Text>
-
-            <View style={{ gap: 8 }}>
+            <Col gap={6}>
+              <T k="h3" accessibilityRole="header" style={{ marginBottom: 4 }}>
+                {q.prompt}
+              </T>
               {q.options.map((option, i) => {
                 const isAnswer = i === q.answer;
                 const chosen = picked === i;
                 const reveal = picked !== null;
-                const border = reveal ? (isAnswer ? GOOD : chosen ? BAD : colors['outline-variant']) : colors['outline-variant'];
-                const bg = reveal ? (isAnswer ? 'rgba(34,197,94,0.14)' : chosen ? 'rgba(220,38,38,0.12)' : colors['surface-container-lowest']) : colors['surface-container-lowest'];
                 return (
-                  <Pressable
+                  <Ans
                     key={`${i}-${option}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Option ${LETTERS[i]}: ${option}`}
-                    accessibilityState={{ disabled: reveal }}
+                    k={LETTERS[i]}
+                    state={reveal ? (isAnswer ? 'ok' : chosen ? 'no' : 'idle') : 'idle'}
                     disabled={reveal}
                     onPress={() => choose(i)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: 2, borderColor: border, backgroundColor: bg }}
+                    accessibilityLabel={`Option ${LETTERS[i]}: ${option}${reveal && isAnswer ? ', correct' : reveal && chosen ? ', your answer' : ''}`}
+                    right={
+                      reveal && (isAnswer || chosen) ? (
+                        <Row gap={8}>
+                          <T k="tag" color={isAnswer ? p.mintInk : p.roseInk}>
+                            {isAnswer ? 'Correct' : 'Your answer'}
+                          </T>
+                          <Ms name={isAnswer ? 'check_circle' : 'cancel'} fill color={isAnswer ? p.mintInk : p.roseInk} />
+                        </Row>
+                      ) : undefined
+                    }
                   >
-                    <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors['surface-container'] }}>
-                      <Text variant="label-md" weight="900">
-                        {LETTERS[i]}
-                      </Text>
-                    </View>
-                    <RNText style={{ flex: 1, fontFamily: MONO, fontSize: 14, color: colors['on-surface'] }}>{option}</RNText>
-                    {reveal && isAnswer ? <Icon name="check_circle" size={22} color={GOOD} /> : reveal && chosen ? <Icon name="cancel" size={22} color={BAD} /> : null}
-                  </Pressable>
+                    <RNText style={{ fontFamily: MONO, fontSize: 15, lineHeight: 22, fontWeight: '700', color: p.text }}>{option}</RNText>
+                  </Ans>
                 );
               })}
-            </View>
-
+            </Col>
             {picked !== null ? (
-              <View className="gap-2">
-                <View className="gap-1 rounded-2xl p-space-md" style={{ backgroundColor: picked === q.answer ? 'rgba(34,197,94,0.14)' : colors['error-container'] }}>
-                  <Text variant="label-lg" weight="900" style={{ color: picked === q.answer ? GOOD : colors['on-error-container'] }}>
-                    {picked === q.answer ? 'Right!' : `Not quite. The answer is ${LETTERS[q.answer]}.`}
-                  </Text>
-                  <Text variant="body-sm" style={{ color: picked === q.answer ? colors['on-surface'] : colors['on-error-container'] }}>
-                    {q.explanation}
-                  </Text>
-                  {picked !== q.answer ? (
-                    <Text variant="label-md" weight="700" style={{ color: colors['on-error-container'] }}>
+              picked === q.answer ? (
+                <Pop>
+                  <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800">
+                    <Row gap={12} top accessibilityRole="alert">
+                      <Image source={images.celebrate} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+                      <Col gap={2} f1>
+                        <T k="h3">Right!</T>
+                        <T k="sm" color={p.sub}>
+                          {q.explanation}
+                        </T>
+                      </Col>
+                    </Row>
+                  </KCard>
+                </Pop>
+              ) : (
+                <KCard tight borderColor={K.violet} lipColor={K.violet} style={{ gap: 10 }}>
+                  <Row gap={12} top accessibilityRole="alert">
+                    <Image source={images.oops} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+                    <Col gap={2} f1>
+                      <T k="b" w="800">
+                        Not quite — you’ve got this!
+                      </T>
+                      <T k="sm" color={p.sub}>
+                        {q.explanation}
+                      </T>
+                    </Col>
+                  </Row>
+                  <Row gap={8}>
+                    <Ms name="replay" size={18} color={p.violetInk} />
+                    <T k="sm" w="800" color={p.violetInk} style={{ flex: 1 }}>
                       This one will come back in a later round.
-                    </Text>
-                  ) : null}
-                </View>
-                <TactileButton label={index + 1 >= (round?.length ?? 0) ? 'See how you did' : 'Next question'} tone="primary" size="md" leadingIcon="arrow_forward" onPress={next} />
-              </View>
+                    </T>
+                  </Row>
+                </KCard>
+              )
             ) : null}
-          </View>
+          </>
         ) : null}
 
         {finished && round ? (
-          <View className="gap-space-sm">
-            <View className="flex-row items-center gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: score >= 4 ? 'rgba(34,197,94,0.14)' : colors['surface-container'] }}>
-              <Image source={score >= 4 ? images.celebrate : images.reading} contentFit="contain" style={{ width: 84, height: 84 }} accessibilityLabel="Ollie" />
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text variant="headline-md" weight="900">
-                  {score} out of {round.length}
-                </Text>
-                <Text variant="body-sm" className="text-on-surface-variant">
-                  {score === round.length ? 'A perfect round!' : score >= 3 ? 'Good reading. Look again at the ones you missed.' : 'Tracing gets easier with practice. Go through each line slowly.'}
-                  {xp > 0 ? ` +${xp} XP.` : ''}
-                </Text>
-              </View>
-            </View>
-
+          <>
+            <KCard bg={score >= 4 ? p.goldBg : undefined} borderColor={score >= 4 ? K.gold : undefined} lipColor={score >= 4 ? '#E0A800' : undefined}>
+              <Row gap={12}>
+                <MascotImage source={score >= 4 ? images.celebrate : images.reading} contentFit="contain" style={{ width: 84, height: 84 }} accessibilityLabel="Ollie" />
+                <Col gap={2} f1>
+                  <T k="h2">
+                    {score} out of {round.length}
+                  </T>
+                  <T k="sm" color={p.sub}>
+                    {score === round.length ? 'A perfect round!' : score >= 3 ? 'Good reading. Look again at the ones you missed.' : 'Tracing gets easier with practice. Go through each line slowly.'}
+                  </T>
+                </Col>
+                {xp > 0 ? <KPill xp label={`+${xp} XP`} /> : null}
+              </Row>
+            </KCard>
             {slips.length > 0 ? (
-              <View className="gap-2">
-                <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-                  To look at again
-                </Text>
+              <Col gap={8}>
+                <Sect title="To Look at Again" />
                 {slips.map(({ question, picked: chosen }) => (
-                  <View key={question.id} className="gap-1.5 rounded-2xl bg-surface-container-lowest p-3" style={{ borderLeftWidth: 4, borderLeftColor: BAD }}>
-                    <View className="flex-row items-center gap-2">
-                      <LanguageLogo language={question.language} size={24} />
-                      <Text variant="label-md" weight="800" className="flex-1" numberOfLines={2}>
+                  <KCard key={question.id} tight style={{ gap: 8 }}>
+                    <Row gap={8}>
+                      <LanguageLogo language={question.language} size={28} />
+                      <T k="lbl" numberOfLines={2} style={{ flex: 1 }}>
                         {question.prompt}
-                      </Text>
-                    </View>
-                    <View className="rounded-xl p-2" style={{ backgroundColor: '#11131c' }}>
+                      </T>
+                    </Row>
+                    <View style={{ borderRadius: 14, padding: 10, backgroundColor: K.ink }}>
                       <CodeText code={question.code.replace(/\s+$/, '')} grammar={grammarOf(question.language)} size={12} lineHeight={17} />
                     </View>
-                    <Text variant="body-sm">
-                      <Text variant="body-sm" weight="800" style={{ color: BAD }}>
+                    <T k="sm">
+                      <T k="sm" w="800" color={p.roseInk}>
                         You said{' '}
-                      </Text>
+                      </T>
                       <RNText style={{ fontFamily: MONO, fontSize: 13 }}>{question.options[chosen].replace(/\n/g, ' ; ')}</RNText>
-                    </Text>
-                    <Text variant="body-sm">
-                      <Text variant="body-sm" weight="800" style={{ color: GOOD }}>
+                    </T>
+                    <T k="sm">
+                      <T k="sm" w="800" color={p.mintInk}>
                         It prints{' '}
-                      </Text>
+                      </T>
                       <RNText style={{ fontFamily: MONO, fontSize: 13 }}>{question.options[question.answer].replace(/\n/g, ' ; ')}</RNText>
-                    </Text>
-                    <Text variant="body-sm" className="text-on-surface-variant">
+                    </T>
+                    <T k="sm" color={p.sub}>
                       {question.explanation}
-                    </Text>
-                  </View>
+                    </T>
+                  </KCard>
                 ))}
-              </View>
+              </Col>
             ) : null}
-
-            <TactileButton label="Another round" tone="success" size="lg" leadingIcon="refresh" labelWeight="900" onPress={start} />
-            <TactileButton
-              label="Change language"
-              tone="soft"
-              size="md"
-              onPress={() => {
-                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                setRound(null);
-              }}
-            />
-          </View>
+          </>
         ) : null}
-      </View>
+      </Col>
     </ToolScreen>
   );
 }

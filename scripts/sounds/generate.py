@@ -16,6 +16,9 @@ change a sound; src/lib/sounds.ts plays whatever is in assets/sounds.
   micOn     a quick, dry, rising blip as the microphone starts (short, so it does not ring into the recording)
   micOff    the same blip falling, as the microphone stops
   streak    a soft rising swell and a warm chord when the day's streak is kept or extended
+  combo     three quick, light rising notes for a run of right answers in a quiz (3, 5, 10 ... in a row)
+  perfect   the finishing chime opened up with a brighter top and a little sparkle (every answer right)
+  tryAgain  a quiz finished under half marks: two soft falling notes that settle on a calm, warm chord, kind not sad
 """
 import os
 import wave
@@ -28,7 +31,7 @@ rng = np.random.default_rng(7)
 
 # Note frequencies in Hz (equal temperament, A4 = 440).
 N = {name: 440.0 * 2 ** ((midi - 69) / 12) for name, midi in {
-    'D4': 62, 'G4': 67, 'A4': 69, 'C5': 72, 'E5': 76, 'G5': 79, 'A5': 81, 'C6': 84, 'E6': 88, 'G6': 91,
+    'D4': 62, 'F4': 65, 'G4': 67, 'A4': 69, 'C5': 72, 'E5': 76, 'G5': 79, 'A5': 81, 'C6': 84, 'E6': 88, 'G6': 91,
 }.items()}
 
 
@@ -170,6 +173,25 @@ def streak():
     return finish(reverb(mix(2.6, parts), wet=0.2, tail=0.5), peak=0.45, cutoff=2400)
 
 
+def combo():
+    parts = [(0.07 * i, warm(N[n], 0.6, 0.14 + 0.05 * i, amp=0.75, attack=0.012)) for i, n in enumerate(('E5', 'G5', 'C6'))]
+    return finish(reverb(mix(1.2, parts), wet=0.14, tail=0.35), peak=0.38, cutoff=2800)
+
+
+def perfect():
+    run = ('C5', 'E5', 'G5', 'C6')
+    parts = [(0.1 * i, warm(N[n], 0.7, 0.2, amp=0.8)) for i, n in enumerate(run)]
+    parts += [(0.45, warm(N[n], 2.8, 0.65, amp=0.5, attack=0.03)) for n in ('C5', 'E5', 'G5', 'C6')]
+    parts += [(0.62 + 0.09 * i, warm(N[n], 1.0, 0.22, amp=0.14)) for i, n in enumerate(('G6', 'E6', 'G6', 'C6'))]
+    return finish(reverb(mix(3.6, parts), wet=0.22, tail=0.55), peak=0.5, cutoff=3200)
+
+
+def try_again():
+    parts = [(0.0, warm(N['C5'], 0.8, 0.2, attack=0.03)), (0.16, warm(N['A4'], 0.9, 0.24, attack=0.03))]
+    parts += [(0.4, warm(N[n], 2.2, 0.5, amp=0.5, attack=0.05)) for n in ('F4', 'A4', 'C5')]
+    return finish(reverb(mix(2.6, parts), wet=0.16, tail=0.4), peak=0.34, cutoff=1400)
+
+
 if __name__ == '__main__':
-    for name, make in [('select', tick), ('correct', correct), ('wrong', wrong), ('complete', complete), ('levelUp', level_up), ('reply', reply), ('micOn', mic_on), ('micOff', mic_off), ('streak', streak)]:
+    for name, make in [('select', tick), ('correct', correct), ('wrong', wrong), ('complete', complete), ('levelUp', level_up), ('reply', reply), ('micOn', mic_on), ('micOff', mic_off), ('streak', streak), ('combo', combo), ('perfect', perfect), ('tryAgain', try_again)]:
         save(name, make())

@@ -1,9 +1,12 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import type { Chat } from '@/store/tutor';
@@ -113,6 +116,7 @@ export function ChatHistorySheet({
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
 }) {
+  useSheetSound(visible);
   const t = useT();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -144,7 +148,7 @@ export function ChatHistorySheet({
           </View>
           {chats.length === 0 ? (
             <View className="items-center gap-2 py-8">
-              <Icon name="forum" size={34} color={colors.outline} />
+              <Image source={images.search} contentFit="contain" style={{ width: 80, height: 104 }} accessible={false} accessibilityIgnoresInvertColors />
               <Text variant="body-md" className="text-center text-on-surface-variant">
                 {t('tutor.historyEmpty')}
               </Text>

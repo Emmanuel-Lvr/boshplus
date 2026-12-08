@@ -26,10 +26,10 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 // The study-time counter has its own tests (study-time-screen.test.tsx); here it would only add timers.
 jest.mock('@/lib/useStudyTimer', () => ({ useStudyTimer: () => undefined }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
@@ -144,15 +144,16 @@ describe('the lobby', () => {
     const r = render(<StudyRoomLobby />);
     await settle();
     const text = screenText(r);
-    for (const t of ['Make a room', 'Start a room with friends', 'Study alone', 'Join a room', 'there is no chat']) expect(text).toContain(t);
-    expect(text).toContain('4 rounds of 25 min focus with 5 min breaks: 1 h 55 min in all');
+    for (const t of ['Make a Room', 'Start a room with friends', 'Study alone', 'Join a Room', 'there is no chat']) expect(text).toContain(t);
+    expect(text).toContain('1 h 55 min in all');
   });
 
   it('makes a room with the chosen lengths and goes into it', async () => {
     mockApi.create.mockResolvedValue(answer());
     const r = render(<StudyRoomLobby />);
     await settle();
-    await pressLabel(r, '45 min');
+    // The focus stepper goes 15, 25, 45, 60: one step up from 25 is 45.
+    await pressLabel(r, 'More focus time');
     await pressWords(r, 'Start a room with friends');
     await settle();
     expect(mockApi.create).toHaveBeenCalledWith({ subject: 'general', focusMin: 45, breakMin: 5, rounds: 4 });
@@ -210,11 +211,12 @@ describe('a room kept on the server', () => {
   it('shows the timer waiting, the code, who is here and the cheers', async () => {
     const r = await open();
     const text = screenText(r);
-    expect(text).toContain('Study room · 2 here');
+    expect(text).toContain('In The Room · 2');
     expect(text).toContain('Start the timer');
     expect(text).toContain('25:00');
     expect(text).toContain('K7M 3QP');
-    expect(text).toContain('Ada (you)');
+    expect(text).toContain('Ada');
+    expect(text).toContain('Your room');
     expect(text).toContain('Ben');
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Cheer: Keep going').length).toBeGreaterThan(0);
   });
@@ -271,7 +273,7 @@ describe('a room kept on the server', () => {
     mockApi.state.mockRejectedValue(new RoomError(0, 'offline', 'No connection'));
     await settle(6500);
     expect(screenText(r)).toContain('Reconnecting');
-    expect(screenText(r)).toContain('Ada (you)');
+    expect(screenText(r)).toContain('Ada');
     mockApi.state.mockResolvedValue(answer());
     await settle(6500);
     expect(screenText(r)).not.toContain('Reconnecting');
@@ -472,7 +474,7 @@ describe('inviting a friend', () => {
     mockParams = { id: ID };
     const r = render(<RoomLiveRoute />);
     await settle();
-    await pressWords(r, 'Share');
+    await pressLabel(r, 'Share the room code');
     expect(shared).toHaveBeenCalledWith({ message: expect.stringContaining('boshplus://study-tools/room?code=K7M3QP') });
     expect(shared.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('code K7M3QP') });
   });

@@ -3,9 +3,11 @@ import { Modal, Pressable, View } from 'react-native';
 
 import type { AcademicPath } from '@/academic/types';
 import { SheetIn } from '@/components/ui/motion';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useSheetSound } from '@/hooks/use-sound';
 import { smartScanApi, SmartScanError } from '@/smartscan/api';
 import { colors } from '@/theme';
 
@@ -17,6 +19,7 @@ const REASONS = [
 
 /** "Something wrong? Tell us": the question goes to the top of our team's review list. */
 export function ReportSheet({ path, questionId, visible, onClose, preset }: { path: AcademicPath; questionId: number; visible: boolean; onClose: () => void; preset?: (typeof REASONS)[number]['id'] }) {
+  useSheetSound(visible);
   const [reason, setReason] = useState<(typeof REASONS)[number]['id'] | null>(preset ?? null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | string>('idle');
   const close = () => {
@@ -44,7 +47,7 @@ export function ReportSheet({ path, questionId, visible, onClose, preset }: { pa
             {state === 'sent' ? (
               <>
                 <View className="items-center gap-2 py-2">
-                  <Icon name="task_alt" size={44} color="#15803d" />
+                  <ArtIcon name="quest-done" size={64} />
                   <Text variant="headline-sm" className="text-center text-on-surface">
                     Thank you
                   </Text>

@@ -1,16 +1,15 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import { images } from '@/assets';
-import { labRankArt } from '@/studytools/game/rank-art';
+import { Bar, Bob, Btn, Col, Grid, Hero, Ico, K, KCard, KPill, LinkBtn, List, Note, Rise, Row, RowI, Sect, T, kp, type Tone } from '@/components/kit';
 import { Stars, useLab, useStreak } from '@/components/studytools/lab';
 import { ToolScreen } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { PressScale, Pulse, Reveal } from '@/components/ui/motion';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { BADGE_ART } from '@/studytools/game/badge-art';
+import { labRankArt } from '@/studytools/game/rank-art';
 import { haptic } from '@/lib/haptics';
 import {
   badgeProgress,
@@ -19,6 +18,7 @@ import {
   CHEST_XP,
   collections,
   DISCOVERY_TOTAL,
+  MAX_TRIAL_XP,
   questCount,
   questsFinished,
   RANKS,
@@ -29,109 +29,77 @@ import {
   type QuestDef,
 } from '@/studytools/game/lab';
 import { useLabStore } from '@/studytools/game/store';
-import { colors, game } from '@/theme';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 
-const card = { boxShadow: `0 3px 0 0 ${colors['outline-variant']}` } as const;
+/** Each daily quest shows the picture of the tool it sends the student to. */
+/** The collection rows' pictures: the tool each collection is found in. */
+const COLLECTION_ART: Record<string, ArtName | undefined> = { tools: 'study-tools', elements: 'periodic-table', formulas: 'formulas', units: 'unit-converter' };
+const QUEST_ART: Record<string, ArtName | undefined> = { trial: 'daily-trial', calc: 'calculator', element: 'periodic-table', convert: 'unit-converter', formula: 'formulas', balance: 'chemistry', molar: 'chemistry', plot: 'graph', solve: 'code' };
 
-function SectionTitle({ children, right }: { children: string; right?: string }) {
-  return (
-    <View className="flex-row items-center justify-between">
-      <Text variant="label-md" weight="800" accessibilityRole="header" className="uppercase tracking-wider text-on-surface-variant">
-        {children}
-      </Text>
-      {right ? (
-        <Text variant="label-md" weight="800" className="text-on-surface-variant">
-          {right}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
+const COLLECTION_TONE: Record<Collection['id'], Tone> = { tools: 'blue', elements: 'pink', formulas: 'gold', units: 'cyan' };
+const COLLECTION_BAR: Record<Collection['id'], 'blue' | 'gold' | 'mint' | 'violet' | 'orange' | 'rose'> = { tools: 'blue', elements: 'rose', formulas: 'gold', units: 'mint' };
 
-function QuestRow({ quest, count, onOpen }: { quest: QuestDef; count: number; onOpen: () => void }) {
+function QuestRow({ quest, count, last, onOpen }: { quest: QuestDef; count: number; last: boolean; onOpen: () => void }) {
+  const p = kp();
   const done = count >= quest.target;
   return (
-    <PressScale
+    <RowI
+      last={last}
+      onPress={() => {
+        haptic.tap();
+        onOpen();
+      }}
       accessibilityRole="button"
       accessibilityLabel={`${quest.title}, ${count} of ${quest.target}${done ? ', done' : ''}`}
-      onPress={() => {
-        haptic.tap();
-        onOpen();
-      }}
-      scaleTo={0.98}
     >
-      <View className="flex-row items-center gap-space-sm rounded-2xl p-space-sm" style={{ backgroundColor: done ? 'rgba(34,197,94,0.12)' : colors['surface-container'] }}>
-        <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: done ? game.mint : colors['surface-container-lowest'] }}>
-          <Icon name={done ? 'check' : quest.icon} size={24} color={done ? '#ffffff' : colors.primary} />
-        </View>
-        <View className="min-w-0 flex-1 gap-1">
-          <Text variant="label-md" weight="800" numberOfLines={1}>
-            {quest.title}
-          </Text>
-          <ProgressBar value={(count / quest.target) * 100} height={8} color={done ? game.mint : colors['primary-container']} trackColor={colors['surface-container-lowest']} />
-        </View>
-        <Text variant="label-md" weight="900" style={{ color: done ? game['mint-edge'] : colors['on-surface-variant'] }}>
-          {count}/{quest.target}
-        </Text>
-      </View>
-    </PressScale>
+      {done ? <Ico size="sm" icon="check" fill="mint" /> : QUEST_ART[quest.id] ? <ArtIcon name={QUEST_ART[quest.id]!} size={40} /> : <Ico size="sm" icon={quest.icon} tone="gold" iconFill={false} />}
+      <Col gap={4} f1>
+        <T k="b" w="800" numberOfLines={1}>
+          {quest.title}
+        </T>
+        {done ? (
+          <T k="sm" color={p.sub}>
+            Done
+          </T>
+        ) : (
+          <Bar thin tone="gold" value={(count / quest.target) * 100} />
+        )}
+      </Col>
+      <T k="lbl" color={done ? p.mintInk : p.sub}>
+        {count}/{quest.target}
+      </T>
+    </RowI>
   );
 }
 
-function CollectionRow({ item, onOpen }: { item: Collection; onOpen: () => void }) {
-  const full = item.have >= item.total;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${item.title}: ${item.have} of ${item.total}${full ? ', complete' : ''}`}
-      onPress={() => {
-        haptic.tap();
-        onOpen();
-      }}
-      className="flex-row items-center gap-space-sm py-1.5"
-    >
-      <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: full ? 'rgba(34,197,94,0.16)' : colors['primary-fixed'] }}>
-        <Icon name={full ? 'check_circle' : item.icon} size={22} color={full ? game['mint-edge'] : colors.primary} />
-      </View>
-      <View className="min-w-0 flex-1 gap-1">
-        <View className="flex-row items-center justify-between">
-          <Text variant="label-md" weight="800">
-            {item.title}
-          </Text>
-          <Text variant="label-md" weight="900" className="text-on-surface-variant">
-            {item.have}/{item.total}
-          </Text>
-        </View>
-        <ProgressBar value={(item.have / item.total) * 100} height={8} color={full ? game.mint : colors['primary-container']} />
-      </View>
-    </Pressable>
-  );
-}
 
 function BadgeTile({ badge, have, unlocked }: { badge: BadgeDef; have: number; unlocked: boolean }) {
+  const p = kp();
   return (
-    <View
-      accessible
-      accessibilityLabel={unlocked ? `${badge.title}, unlocked. ${badge.hint}.` : `${badge.title}, locked. ${badge.hint}. ${have} of ${badge.need}.`}
-      className="flex-1 items-center gap-1 rounded-2xl px-1.5 py-2.5"
-      style={{ backgroundColor: unlocked ? 'rgba(255,201,60,0.22)' : colors['surface-container'], opacity: unlocked ? 1 : 0.85 }}
-    >
-      <View className="h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: unlocked ? game.yellow : colors['surface-container-high'] }}>
-        <Icon name={unlocked ? badge.icon : 'lock'} size={26} color={unlocked ? game.ink : colors.outline} />
+    <KCard tight lock={!unlocked} style={{ alignItems: 'center', gap: 6 }}>
+      <View accessible accessibilityLabel={unlocked ? `${badge.title}, earned. ${badge.hint}.` : `${badge.title}, locked. ${badge.hint}. ${have} of ${badge.need}.`} style={{ alignItems: 'center', gap: 6 }}>
+        {BADGE_ART[badge.id] ? (
+          <Image source={unlocked ? BADGE_ART[badge.id]!.on : BADGE_ART[badge.id]!.off} contentFit="contain" style={{ width: 56, height: 56 }} accessible={false} accessibilityIgnoresInvertColors />
+        ) : unlocked ? (
+          <Ico round icon={badge.icon} fill="gold" />
+        ) : (
+          <Ico round icon="lock" tone="grey" iconFill={false} />
+        )}
+        <T k="lbl" center numberOfLines={2} color={unlocked ? p.text : p.mute}>
+          {badge.title}
+        </T>
+        <T k="tag" center numberOfLines={2} color={unlocked ? p.mintInk : p.mute} style={unlocked ? undefined : { textTransform: 'none', letterSpacing: 0 }}>
+          {unlocked ? 'Earned' : `${have}/${badge.need} · ${badge.hint}`}
+        </T>
       </View>
-      <Text variant="label-sm" weight="900" numberOfLines={2} className="text-center" style={{ fontSize: 11.5, lineHeight: 14 }}>
-        {badge.title}
-      </Text>
-      <Text variant="label-sm" weight="700" numberOfLines={2} className="text-center text-on-surface-variant" style={{ fontSize: 10.5, lineHeight: 13 }}>
-        {unlocked ? 'Unlocked' : `${have}/${badge.need} · ${badge.hint}`}
-      </Text>
-    </View>
+    </KCard>
   );
 }
 
-/** The student's whole Lab: rank, today's quests and chest, collections, badges and a few honest numbers. */
+/** The student's whole Lab: rank, Daily Trial, today's quests and chest, collections, badges. */
 export default function LabScreen() {
   const router = useRouter();
+  const p = kp();
   const { state, day, quests, rank, allDone } = useLab();
   const streak = useStreak();
   const openChest = useLabStore((s) => s.openChest);
@@ -139,165 +107,173 @@ export default function LabScreen() {
   const finished = questsFinished(day, quests);
   const unlocked = BADGES.filter((b) => state.badges[b.id] !== undefined).length;
   const toNext = rank.next ? Math.max(0, rank.next.at - rank.have) : 0;
+  const art = labRankArt(rank.rank.name);
+  const nextArt = rank.next ? labRankArt(rank.next.name) : undefined;
+  // Earned first, then the closest to being earned.
+  const badges = [...BADGES].sort((a, b) => {
+    const ea = state.badges[a.id] !== undefined ? 1 : 0;
+    const eb = state.badges[b.id] !== undefined ? 1 : 0;
+    return eb - ea || badgeProgress(state, b) / b.need - badgeProgress(state, a) / a.need;
+  });
+  const [allBadges, setAllBadges] = useState(false);
+  const shownBadges = allBadges ? badges : badges.slice(0, 6);
 
   return (
     <ToolScreen title="Your Lab" subtitle="Rank, quests and badges" fallback="/study-tools">
-      <View className="gap-space-lg px-gutter">
-        <Reveal index={0}>
-          <View className="gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md" style={card}>
-            <View className="flex-row items-center gap-space-sm">
-              <Image source={images.mascot} contentFit="contain" style={{ width: 84, height: 84 }} accessibilityLabel="Ollie" />
-              <View className="min-w-0 flex-1 gap-1">
-                <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-on-surface-variant">
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <Rise>
+          <Hero style={{ gap: 12 }}>
+            <Row gap={14}>
+              <Bob>
+                <Image source={art ?? images.mascot} contentFit="contain" style={{ width: 88, height: 88 }} accessibilityLabel={`Rank picture: ${rank.rank.name}`} />
+              </Bob>
+              <Col gap={2} f1>
+                <T k="tag" color={K.gold}>
                   Lab rank {rank.index + 1} of {RANKS.length}
-                </Text>
-                <View className="flex-row items-center gap-1.5">
-                  {labRankArt(rank.rank.name) ? (
-                    <Image source={labRankArt(rank.rank.name)} contentFit="contain" style={{ width: 48, height: 48, marginVertical: -6 }} accessibilityIgnoresInvertColors />
-                  ) : (
-                    <Icon name={rank.rank.icon} size={22} color={colors.tertiary} />
-                  )}
-                  <Text variant="headline-md" weight="900" numberOfLines={1} className="shrink">
-                    {rank.rank.name}
-                  </Text>
+                </T>
+                <T k="h1" color="#fff" numberOfLines={1} accessibilityRole="header">
+                  {rank.rank.name}
+                </T>
+                <T k="sm" color="#c9ceff">
+                  {rank.next ? `${toNext} more ${toNext === 1 ? 'discovery' : 'discoveries'} to reach ${rank.next.name}` : 'You reached the top rank. Professor!'}
+                </T>
+              </Col>
+              {nextArt ? <Image source={nextArt} contentFit="contain" style={{ width: 44, height: 44, opacity: 0.55 }} accessibilityLabel={`Next rank: ${rank.next?.name}`} /> : null}
+            </Row>
+            <Bar thick tone="gold" value={rank.pct} track="rgba(255,255,255,0.18)" accessibilityLabel={`${rank.pct}% of the way to the next rank`} />
+            <Grid cols={3}>
+              {[
+                [`${rank.have}`, 'Discoveries'],
+                [`${streak}`, 'Day streak'],
+                [`${unlocked} of ${BADGES.length}`, 'Badges'],
+              ].map(([value, label]) => (
+                <View key={label} accessible accessibilityLabel={`${value} ${label}`} style={{ alignItems: 'center' }}>
+                  <T k="num" color="#fff">
+                    {value}
+                  </T>
+                  <T k="tag" color="#c9ceff">
+                    {label}
+                  </T>
                 </View>
-                <ProgressBar value={rank.pct} height={12} gradient={['#FFC93C', '#FF8F1F', '#FF4D6D']} gloss />
-                <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                  {rank.next ? `${toNext} more ${toNext === 1 ? 'discovery' : 'discoveries'} to ${rank.next.name}` : 'You reached the top rank. Professor!'}
-                </Text>
-              </View>
-            </View>
-            <View className="flex-row gap-2">
-              <View className="flex-1 items-center rounded-xl bg-surface-container py-2">
-                <Text variant="stats-counter" weight="900">
-                  {rank.have}/{DISCOVERY_TOTAL}
-                </Text>
-                <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                  Discoveries
-                </Text>
-              </View>
-              <View className="flex-1 items-center rounded-xl py-2" style={{ backgroundColor: streak > 0 ? 'rgba(255,143,31,0.16)' : colors['surface-container'] }}>
-                <View className="flex-row items-center gap-1">
-                  <Icon name="local_fire_department" size={20} color={streak > 0 ? game['orange-edge'] : colors.outline} />
-                  <Text variant="stats-counter" weight="900">
-                    {streak}
-                  </Text>
-                </View>
-                <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                  Day streak
-                </Text>
-              </View>
-              <View className="flex-1 items-center rounded-xl bg-surface-container py-2">
-                <Text variant="stats-counter" weight="900">
-                  {unlocked}/{BADGES.length}
-                </Text>
-                <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                  Badges
-                </Text>
-              </View>
-            </View>
-          </View>
-        </Reveal>
-
-        <Reveal index={1}>
-          <View className="gap-space-sm">
-            <SectionTitle right={`${finished}/${quests.length} done`}>Today&apos;s quests</SectionTitle>
-            <View className="gap-2">
-              {quests.map((q) => (
-                <QuestRow key={q.id} quest={q} count={questCount(day, q)} onOpen={() => router.push(q.href)} />
               ))}
-            </View>
-            <View
-              className="flex-row items-center gap-space-sm rounded-2xl p-space-sm"
-              style={{ backgroundColor: allDone && !opened ? 'rgba(255,201,60,0.3)' : opened ? 'rgba(34,197,94,0.12)' : colors['surface-container'] }}
-            >
-              {allDone && !opened ? (
-                // The chest is ready: Ollie beside it, in place of the plain badge.
-                <Image source={images.chest} contentFit="contain" style={{ width: 56, height: 52 }} accessibilityLabel="Ollie beside an open treasure chest" />
+            </Grid>
+          </Hero>
+        </Rise>
+
+        <KCard borderColor={K.gold} lipColor="#E0A800" style={{ gap: 12 }}>
+          <Row gap={12}>
+            <ArtIcon name="daily-trial" size={56} />
+            <Col gap={2} f1>
+              <T k="h3">Daily Trial</T>
+              {day.trialDone ? (
+                <Row gap={6}>
+                  <Stars count={trialStars(day.trialScore)} size={16} />
+                  <T k="sm" color={p.sub}>
+                    {day.trialScore}/{TRIAL_LENGTH} today · best {state.bestTrial}/{TRIAL_LENGTH}
+                  </T>
+                </Row>
               ) : (
-                <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: opened ? game.mint : colors['surface-container-lowest'] }}>
-                  <Icon name={opened ? 'check' : 'lock'} size={24} color={opened ? game.ink : colors.outline} />
-                </View>
+                <T k="sm" color={p.sub}>
+                  {TRIAL_LENGTH} quick questions. The first one each day pays XP and keeps your streak going.
+                </T>
               )}
-              <View className="min-w-0 flex-1">
-                <Text variant="label-md" weight="900">
-                  {opened ? 'Chest opened' : allDone ? 'Your chest is ready!' : 'Quest chest'}
-                </Text>
-                <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                  {opened ? `You got +${CHEST_XP} XP today. New quests tomorrow.` : allDone ? `Open it for +${CHEST_XP} XP` : `Finish all ${quests.length} quests to open it · +${CHEST_XP} XP`}
-                </Text>
-              </View>
-              {allDone && !opened ? (
-                <Pulse>
-                  <TactileButton label="Open" size="sm" fullWidth={false} tone="reward" onPress={() => openChest()} />
-                </Pulse>
-              ) : null}
-            </View>
-          </View>
-        </Reveal>
+            </Col>
+          </Row>
+          <Btn tone={day.trialDone ? 'soft' : 'gold'} label={day.trialDone ? 'Practise again (no XP)' : `Play today’s trial (up to +${MAX_TRIAL_XP} XP)`} onPress={() => router.push('/study-tools/trial')} />
+        </KCard>
 
-        <Reveal index={2}>
-          <View className="gap-space-xs">
-            <SectionTitle>Daily Trial</SectionTitle>
-            <View className="flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-space-sm" style={card}>
-              <View className="min-w-0 flex-1 gap-1">
-                <Text variant="label-md" weight="900">
-                  {day.trialDone ? 'Cleared today' : 'Not played yet today'}
-                </Text>
-                {day.trialDone ? (
-                  <View className="flex-row items-center gap-1.5">
-                    <Stars count={trialStars(day.trialScore)} size={16} />
-                    <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                      {day.trialScore}/{TRIAL_LENGTH} today
-                    </Text>
-                  </View>
-                ) : (
-                  <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                    The first one each day pays XP and keeps your streak going.
-                  </Text>
-                )}
-                <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                  Best ever: {state.bestTrial}/{TRIAL_LENGTH} · {state.totals.trial} played · {state.perfectTrials} flawless
-                </Text>
-              </View>
-              <TactileButton label={day.trialDone ? 'Practice' : 'Play'} size="sm" fullWidth={false} tone={day.trialDone ? 'soft' : 'reward'} onPress={() => router.push('/study-tools/trial')} />
-            </View>
-          </View>
-        </Reveal>
+        <Col gap={10}>
+          <Sect title="Today’s Quests" right={<KPill upper tone={finished === quests.length ? 'mint' : 'gold'} label={`${finished} of ${quests.length} done`} />} />
+          <List>
+            {quests.map((q, i) => (
+              <QuestRow key={q.id} quest={q} count={questCount(day, q)} last={i === quests.length - 1} onOpen={() => router.push(q.href)} />
+            ))}
+          </List>
+        </Col>
 
-        <Reveal index={3}>
-          <View className="gap-space-xs">
-            <SectionTitle>Collections</SectionTitle>
-            <View className="rounded-2xl bg-surface-container-lowest px-space-md py-space-xs" style={card}>
-              {collections(state).map((c) => (
-                <CollectionRow key={c.id} item={c} onOpen={() => router.push(c.href)} />
-              ))}
-            </View>
-          </View>
-        </Reveal>
+        <KCard borderColor={allDone && !opened ? K.gold : undefined} lipColor={allDone && !opened ? '#E0A800' : undefined} bg={allDone && !opened ? p.goldBg : undefined}>
+          <Row gap={12}>
+            <Wiggle on={allDone && !opened}>
+              <Image source={images.chest} contentFit="contain" style={{ width: 80, height: 80, opacity: allDone || opened ? 1 : 0.6 }} accessibilityIgnoresInvertColors />
+            </Wiggle>
+            <Col gap={6} f1>
+              <T k="h3">{opened ? 'Chest opened' : allDone ? 'Your chest is ready!' : 'Quest Chest'}</T>
+              <T k="sm" color={p.sub}>
+                {opened ? `You got +${CHEST_XP} XP today. New quests tomorrow.` : allDone ? `Open it for +${CHEST_XP} XP.` : `Finish all ${quests.length} quests today and the chest opens. +${CHEST_XP} XP.`}
+              </T>
+              {opened ? null : allDone ? (
+                <Btn sm tone="gold" icon="redeem" label="Open" onPress={() => openChest()} style={{ alignSelf: 'flex-start', paddingHorizontal: 18 }} />
+              ) : (
+                <Btn sm tone="off" icon="lock" label="Open" disabled style={{ alignSelf: 'flex-start', paddingHorizontal: 18 }} />
+              )}
+            </Col>
+          </Row>
+        </KCard>
 
-        <Reveal index={4}>
-          <View className="gap-space-xs">
-            <SectionTitle right={`${unlocked}/${BADGES.length}`}>Badges</SectionTitle>
-            {/* Rows of three, so a short last row stays on the left instead of spreading out. */}
-            <View className="gap-2">
-              {Array.from({ length: Math.ceil(BADGES.length / 3) }, (_, row) => BADGES.slice(row * 3, row * 3 + 3)).map((rowBadges) => (
-                <View key={rowBadges[0].id} className="flex-row gap-2">
-                  {rowBadges.map((b) => (
-                    <BadgeTile key={b.id} badge={b} have={badgeProgress(state, b)} unlocked={state.badges[b.id] !== undefined} />
-                  ))}
-                  {Array.from({ length: 3 - rowBadges.length }, (_, i) => (
-                    <View key={`pad${i}`} className="flex-1" />
-                  ))}
-                </View>
-              ))}
-            </View>
-            <Text variant="label-sm" className="mt-1 text-on-surface-variant">
-              Each badge gives +{BADGE_XP} XP, once. Your first Daily Trial of the day and the quest chest give XP too. Nothing else does, so there is nothing to farm.
-            </Text>
-          </View>
-        </Reveal>
-      </View>
+        <Col gap={10}>
+          <Sect title="Collections" />
+          <Grid cols={2}>
+            {collections(state).map((c) => (
+              <KCard
+                key={c.id}
+                tight
+                style={{ gap: 8 }}
+                onPress={() => {
+                  haptic.tap();
+                  router.push(c.href);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`${c.title}: ${c.have} of ${c.total}`}
+              >
+                <Row between>
+                  {COLLECTION_ART[c.id] ? <ArtIcon name={COLLECTION_ART[c.id]!} size={36} /> : <Ico size="sm" icon={c.icon} tone={COLLECTION_TONE[c.id]} />}
+                  <T k="lbl">
+                    {c.have} / {c.total}
+                  </T>
+                </Row>
+                <T k="b" w="800" numberOfLines={1}>
+                  {c.title}
+                </T>
+                <Bar thin tone={COLLECTION_BAR[c.id]} value={(c.have / c.total) * 100} />
+              </KCard>
+            ))}
+          </Grid>
+        </Col>
+
+        <Col gap={10}>
+          <Sect
+            title="Badges"
+            right={
+              <T k="tag" color={p.sub}>
+                {unlocked} of {BADGES.length}
+              </T>
+            }
+          />
+          <Grid cols={3}>
+            {shownBadges.map((b) => (
+              <BadgeTile key={b.id} badge={b} have={badgeProgress(state, b)} unlocked={state.badges[b.id] !== undefined} />
+            ))}
+          </Grid>
+          {badges.length > 6 ? <LinkBtn center label={allBadges ? 'Show fewer' : `See all ${badges.length} badges`} trailingIcon={allBadges ? 'expand_less' : 'expand_more'} onPress={() => setAllBadges((v) => !v)} /> : null}
+        </Col>
+
+        <Note icon="info">{`A discovery is anything new you open in a tool: an element, a formula, a unit type, a tool. Each one counts once. Each badge gives +${BADGE_XP} XP, once.`}</Note>
+        <T k="sm" color={p.mute} center>
+          {rank.have} of {DISCOVERY_TOTAL} discoveries · {state.totals.trial} trials played · {state.perfectTrials} flawless
+        </T>
+      </Col>
     </ToolScreen>
   );
+}
+
+/** A gentle rocking while the chest is ready to open (still when the phone asks for less motion). */
+function Wiggle({ on, children }: { on: boolean; children: ReactNode }) {
+  const calm = useReducedMotion();
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    if (on && !calm) turn.value = withRepeat(withSequence(withTiming(-8, { duration: 450 }), withTiming(8, { duration: 900 }), withTiming(0, { duration: 450 })), -1, false);
+    else turn.value = 0;
+  }, [on, calm, turn]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }

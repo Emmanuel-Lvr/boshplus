@@ -1,12 +1,9 @@
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { Btn, IconBtn, K, KCard, Ms, Row, T, kp, tint, type Tone } from '@/components/kit';
 import { counts } from '@/exams/rules';
 import { useT } from '@/i18n';
-import { colors } from '@/theme';
 
 /**
  * All the questions at a glance (answered, not answered, flagged, current): tap one to go to it. With `handIn` it is also
@@ -36,26 +33,24 @@ export function QuestionGrid({
   const insets = useSafeAreaInsets();
   const c = counts(answers, flags);
   const minutes = secondsLeft === null ? null : Math.max(1, Math.ceil(secondsLeft / 60));
+  const p = kp();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('exams.close')} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(25,25,48,0.45)' }} />
-      <View accessibilityViewIsModal className="gap-space-md rounded-t-[28px] bg-surface px-margin pt-space-md" style={{ paddingBottom: insets.bottom + 16 }}>
-        <View className="flex-row items-center">
-          <Text variant="headline-sm" className="flex-1" accessibilityRole="header">
+      <Pressable accessibilityRole="button" accessibilityLabel={t('exams.close')} onPress={onClose} style={{ flex: 1, backgroundColor: p.scrim }} />
+      <View accessibilityViewIsModal style={{ gap: 16, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: p.card, paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 16 }}>
+        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: p.field }} />
+        <Row between>
+          <T k="h3" style={{ flex: 1 }} accessibilityRole="header">
             {t('exams.allQuestions')}
-          </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('exams.close')} onPress={onClose} className="h-12 w-12 items-center justify-center rounded-full bg-surface-container">
-            <Icon name="close" size={22} color={colors['on-surface']} />
-          </Pressable>
-        </View>
-
-        <View className="flex-row flex-wrap gap-3">
-          <Legend swatch={<View className="h-3.5 w-3.5 rounded bg-primary-container" />} label={t('exams.legendAnswered')} />
-          <Legend swatch={<View className="h-3.5 w-3.5 rounded border-2 border-outline-variant bg-surface-container-lowest" />} label={t('exams.legendOpen')} />
-          <Legend swatch={<Icon name="flag" size={16} color="#D66C00" />} label={t('exams.legendFlagged')} />
-        </View>
-
-        <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+          </T>
+          <IconBtn solid icon="close" label={t('exams.close')} onPress={onClose} />
+        </Row>
+        <Row gap={12} wrap>
+          <Legend swatch={<View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: K.blue }} />} label={t('exams.legendAnswered')} />
+          <Legend swatch={<View style={{ width: 14, height: 14, borderRadius: 4, borderWidth: 2, borderColor: p.line, backgroundColor: p.card }} />} label={t('exams.legendOpen')} />
+          <Legend swatch={<Ms name="flag" fill size={16} color={K.orange} />} label={t('exams.legendFlagged')} />
+        </Row>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {answers.map((a, i) => {
             const open = a === null;
             const flagged = !!flags[i];
@@ -67,49 +62,44 @@ export function QuestionGrid({
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 onPress={() => onGo(i)}
-                className="h-10 items-center justify-center rounded-[10px]"
                 style={{
                   width: '11.4%',
-                  backgroundColor: open ? colors['surface-container-lowest'] : colors['primary-container'],
-                  borderWidth: open ? 2 : 0,
-                  borderColor: colors['outline-variant'],
-                  boxShadow: flagged ? 'inset 0 0 0 3px #D66C00' : undefined,
+                  height: 40,
+                  borderRadius: 12,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: open ? p.card : K.blue,
+                  borderWidth: flagged ? 2.5 : open ? 1.5 : 0,
+                  borderColor: flagged ? K.orange : p.line,
+                  boxShadow: `0 3px 0 0 ${open ? p.line : '#2741d9'}`,
                   outlineWidth: here ? 3 : 0,
-                  outlineColor: colors['on-surface'],
+                  outlineColor: K.gold,
                   outlineStyle: 'solid',
                   outlineOffset: 2,
                 }}
               >
-                <Text variant="label-md" weight="900" style={{ color: open ? colors['on-surface'] : '#ffffff' }}>
+                <T k="lbl" color={open ? p.text : '#ffffff'}>
                   {i + 1}
-                </Text>
+                </T>
               </Pressable>
             );
           })}
         </View>
-
-        <View className="gap-2 rounded-2xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-          <Text variant="body-lg" weight="900">
-            {t('exams.readyTitle')}
-          </Text>
-          <View className="flex-row gap-2">
-            <Count n={c.answered} label={t('exams.countAnswered')} bg={colors['primary-fixed']} />
-            <Count n={c.unanswered} label={t('exams.countOpen')} bg={colors['surface-container']} />
-            <Count n={c.flagged} label={t('exams.countFlagged')} bg="#FFE7D1" />
-          </View>
-          <Text variant="body-sm" className="text-on-surface-variant">
+        <KCard flat style={{ gap: 10 }}>
+          <T w="900">{t('exams.readyTitle')}</T>
+          <Row gap={8}>
+            <Count n={c.answered} label={t('exams.countAnswered')} tone="blue" />
+            <Count n={c.unanswered} label={t('exams.countOpen')} tone="grey" />
+            <Count n={c.flagged} label={t('exams.countFlagged')} tone="orange" />
+          </Row>
+          <T k="sm" color={p.sub}>
             {[minutes !== null ? t('exams.timeLeftNote', { n: minutes }) : null, c.unanswered ? t('exams.blankNote') : null, t('exams.savedNote')].filter(Boolean).join(' ')}
-          </Text>
-        </View>
-
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <TactileButton label={t('exams.keepGoing')} tone="soft" onPress={onClose} />
-          </View>
-          <View className="flex-1">
-            <TactileButton label={t('exams.handIn')} onPress={onHandIn} />
-          </View>
-        </View>
+          </T>
+        </KCard>
+        <Row gap={8}>
+          <Btn flex tone="soft" label={t('exams.keepGoing')} onPress={onClose} />
+          <Btn flex label={t('exams.handIn')} onPress={onHandIn} />
+        </Row>
       </View>
     </Modal>
   );
@@ -117,22 +107,25 @@ export function QuestionGrid({
 
 function Legend({ swatch, label }: { swatch: React.ReactNode; label: string }) {
   return (
-    <View className="flex-row items-center gap-1.5">
+    <Row gap={6}>
       {swatch}
-      <Text variant="body-sm" weight="800" className="text-on-surface-variant">
+      <T k="sm" w="800" color={kp().sub}>
         {label}
-      </Text>
-    </View>
+      </T>
+    </Row>
   );
 }
 
-function Count({ n, label, bg }: { n: number; label: string; bg: string }) {
+function Count({ n, label, tone }: { n: number; label: string; tone: Tone }) {
+  const look = tint(tone);
   return (
-    <View className="min-w-0 flex-1 items-center rounded-xl px-1 py-2" style={{ backgroundColor: bg }}>
-      <Text variant="headline-sm">{n}</Text>
-      <Text variant="body-sm" numberOfLines={1}>
+    <View style={{ minWidth: 0, flex: 1, alignItems: 'center', borderRadius: 14, paddingHorizontal: 4, paddingVertical: 8, backgroundColor: look.bg }}>
+      <T k="num" color={look.fg}>
+        {n}
+      </T>
+      <T k="tag" color={look.fg} numberOfLines={1}>
         {label}
-      </Text>
+      </T>
     </View>
   );
 }

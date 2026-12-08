@@ -1,26 +1,25 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { images } from '@/assets';
+import { Col, Hero, IconBtn as KitIconBtn, K, Pop, T, kp } from '@/components/kit';
+import { MascotImage } from '@/components/ollie/MascotImage';
+import { FinalFoot, FinalView, type FinalControls } from '@/components/rooms/FinalView';
+import { LobbyFoot, LobbyView, ReactionBar } from '@/components/rooms/LobbyView';
+import { AnswerList, Countdown, FasterNote, Leaderboard, QuestionCard, QuizTopBar, RevealCard, SubmittedBanner, TeamScores, TimerBar, type OptionState } from '@/components/rooms/QuizStage';
+import { OllieLine, ReconnectBanner, Sheet, SheetRow, SkeletonList, StatePanel, Toasts, topicLabel } from '@/components/rooms/RoomUi';
 import { ToolScreen } from '@/components/studytools/parts';
-import { FinalView } from '@/components/rooms/FinalView';
-import { IconBtn, LobbyView, ReactionBar } from '@/components/rooms/LobbyView';
-import { AnswerList, Countdown, Leaderboard, QuizTopBar, RevealCard, SubmittedBanner, TeamScores, TimerBar, type OptionState } from '@/components/rooms/QuizStage';
-import { OllieLine, ReconnectBanner, Sheet, SheetRow, SkeletonList, StatePanel, Toasts } from '@/components/rooms/RoomUi';
-import { PopIn } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playSound } from '@/lib/sounds';
 import { useStudyTimer } from '@/lib/useStudyTimer';
 import { errorText } from '@/rooms/quiz/api';
+import { subjectName } from '@/rooms/quiz/bank';
 import { REPORT_REASONS, type ReportReason } from '@/rooms/quiz/rules';
 import type { Player, RoomState } from '@/rooms/quiz/types';
 import { secondsLeft, useQuizRoom, type QuizRoomView } from '@/rooms/quiz/useQuizRoom';
 import { useSettingsStore } from '@/store/settings';
-import { colors } from '@/theme';
 
 /**
  * One quiz room, from lobby to podium. What is on screen follows the server's phase for the room
@@ -52,9 +51,18 @@ export default function QuizRoomScreen() {
     ]);
   };
 
-  const title = state?.room.name ?? t('qr.title');
-  const right = state && view.status === 'ready' && state.room.status !== 'closed' ? <IconBtn icon="logout" label={t('qr.leave')} onPress={leave} /> : undefined;
-
+  const [rematch, setRematch] = useState(false);
+  const [rematchBusy, setRematchBusy] = useState(false);
+  const controls: FinalControls = { rematch, setRematch, busy: rematchBusy, setBusy: setRematchBusy };
+  const inRoom = !!state && view.status === 'ready' && state.room.status !== 'closed';
+  const phase = inRoom ? state.room.status : null;
+  const playing = phase === 'question' || phase === 'locked' || phase === 'results' || phase === 'next';
+  const seated = state?.players.filter((x) => x.role !== 'spectator').length ?? 0;
+  const title = !state ? t('qr.title') : playing && state.question ? t('qr.questionOf', { n: state.question.index + 1, total: state.question.total }) : phase === 'finished' ? t('qr.finalKicker', { name: state.room.name }) : state.room.name;
+  const subtitle = !state || !inRoom ? undefined : playing ? state.room.name : phase === 'finished' ? t('qr.finalSub', { q: state.room.questionCount, p: seated }) : phase === 'waiting' ? `${t('qr.lobby')} · ${topicLabel(t, state.room.topic)}` : undefined;
+  const right = inRoom && state.you?.host ? <KitIconBtn icon="more_vert" label={t('qr.hostControls')} onPress={() => setHostMenu(true)} /> : undefined;
+  const pending = state?.you?.status === 'pending';
+  const footer = !inRoom || pending ? undefined : phase === 'waiting' ? <LobbyFoot view={view} state={state} /> : phase === 'finished' && state.final ? <FinalFoot state={state} controls={controls} /> : undefined;
   let body: React.ReactNode;
   if (view.status === 'gone') {
     body = (
@@ -80,36 +88,36 @@ export default function QuizRoomScreen() {
     );
   } else if (state.you?.status === 'pending') {
     body = (
-      <View className="items-center gap-space-md py-space-lg">
-        <Image source={images.thinking} style={{ width: 140, height: 140 }} contentFit="contain" accessibilityIgnoresInvertColors />
-        <Text variant="headline-sm" className="text-center" accessibilityRole="header">
+      <Col gap={12} style={{ alignItems: 'center', paddingVertical: 24 }}>
+        <MascotImage source={images.thinking} style={{ width: 140, height: 140 }} contentFit="contain" accessibilityIgnoresInvertColors />
+        <T k="h2" center accessibilityRole="header">
           {t('qr.pendingTitle')}
-        </Text>
-        <Text variant="body-md" className="text-center text-on-surface-variant">
-          {t('qr.pendingBody', { name: state.players.find((p) => p.role === 'host')?.name ?? t('qr.theHost') })}
-        </Text>
-      </View>
+        </T>
+        <T k="b" center color={kp().sub}>
+          {t('qr.pendingBody', { name: state.players.find((x) => x.role === 'host')?.name ?? t('qr.theHost') })}
+        </T>
+      </Col>
     );
   } else {
-    body = <Stage view={view} state={state} language={language} onPlayer={setPlayer} onHostMenu={() => setHostMenu(true)} />;
+    body = <Stage view={view} state={state} language={language} onPlayer={setPlayer} controls={controls} />;
   }
 
   const host = state?.you?.host === true;
   const room = state?.room;
   return (
     <View style={{ flex: 1 }}>
-      <ToolScreen title={title} tool="room" fallback="/study-tools/rooms" right={right}>
-        <View className="gap-space-md px-gutter pb-space-xl">
+      <ToolScreen title={title} subtitle={subtitle} tool="room" fallback="/study-tools/rooms" right={right} footer={footer} onBack={inRoom ? leave : undefined} backIcon={playing || phase === 'finished' ? 'close' : 'arrow_back'} backLabel={inRoom ? (playing ? t('qr.leaveQuiz') : t('qr.leaveRoom')) : undefined}>
+        <Col gap={14} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
           {view.reconnecting ? <ReconnectBanner /> : null}
           {view.error && state ? (
-            <View accessibilityRole="alert" className="rounded-2xl p-space-sm" style={{ backgroundColor: colors['error-container'] }}>
-              <Text variant="body-sm" weight="700" style={{ color: colors['on-error-container'] }} onPress={view.actions.clearError}>
+            <Pressable accessibilityRole="alert" onPress={view.actions.clearError} style={{ borderRadius: 16, padding: 12, backgroundColor: kp().roseBg }}>
+              <T k="sm" w="700" color={kp().roseInk}>
                 {view.error}
-              </Text>
-            </View>
+              </T>
+            </Pressable>
           ) : null}
           {body}
-        </View>
+        </Col>
       </ToolScreen>
       {state ? <Toasts events={view.events} players={state.players} youPid={state.you?.pid ?? null} /> : null}
 
@@ -181,10 +189,11 @@ export default function QuizRoomScreen() {
 }
 
 /** The part of the room that changes with the phase. */
-function Stage({ view, state, language, onPlayer, onHostMenu }: { view: QuizRoomView; state: RoomState; language: string; onPlayer: (p: Player) => void; onHostMenu: () => void }) {
+function Stage({ view, state, language, onPlayer, controls }: { view: QuizRoomView; state: RoomState; language: string; onPlayer: (p: Player) => void; controls: FinalControls }) {
   const t = useT();
   const { room, question, reveal } = state;
-  const me = state.players.find((p) => p.you);
+  const me = state.players.find((x) => x.you);
+  const seated = state.players.filter((x) => x.role !== 'spectator').length;
   const spectator = state.you?.role === 'spectator';
   const left = secondsLeft(question?.endsAt ?? room.phaseEndsAt, view.nowMs);
   const lastReveal = useRef<string | null>(null);
@@ -205,73 +214,66 @@ function Stage({ view, state, language, onPlayer, onHostMenu }: { view: QuizRoom
     }
   }, [room.status, room.sessionId, reveal, spectator]);
 
+  const kicker = [subjectName(room.subject), room.topic].filter(Boolean).join(' · ');
+  const top = <QuizTopBar score={me?.score ?? 0} rank={me?.rank ?? null} players={seated} streak={me?.streak ?? 0} />;
+
   switch (room.status) {
     case 'waiting':
-      return <LobbyView view={view} state={state} language={language} onPlayer={onPlayer} onHostMenu={onHostMenu} />;
+      return <LobbyView view={view} state={state} language={language} onPlayer={onPlayer} />;
     case 'countdown':
       return <Countdown secondsLeft={secondsLeft(room.phaseEndsAt, view.nowMs)} />;
     case 'next':
       return (
-        <View className="gap-space-md">
-          <PopIn>
-            <View className="items-center gap-1 rounded-3xl py-space-lg" style={{ backgroundColor: colors.hero }}>
-              <Text variant="label-md" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.85)' }}>
+        <Col gap={14}>
+          {top}
+          <Pop>
+            <Hero style={{ alignItems: 'center', gap: 4, paddingVertical: 24 }}>
+              <T k="tag" color={K.gold}>
                 {t('qr.upNext')}
-              </Text>
-              <Text variant="headline-md" weight="900" style={{ color: colors['on-primary'] }} accessibilityLiveRegion="polite">
+              </T>
+              <T k="h2" color="#fff" accessibilityLiveRegion="polite">
                 {t('qr.questionOf', { n: (question?.index ?? 0) + 1, total: question?.total ?? room.questionCount })}
-              </Text>
-            </View>
-          </PopIn>
+              </T>
+            </Hero>
+          </Pop>
           {state.teams ? <TeamScores teams={state.teams} /> : null}
           <Leaderboard players={state.players} />
-        </View>
+        </Col>
       );
     case 'question':
     case 'locked': {
       if (!question?.options) return <SkeletonList count={2} />;
       const chosen = question.yourChoice ?? view.sending;
       const locked = room.status === 'locked' || chosen !== null || spectator;
-      const stateOf = (i: number): OptionState => (chosen === null ? (locked ? 'faded' : 'idle') : i === chosen ? 'chosen' : 'faded');
+      const stateOf = (i: number): OptionState => (chosen === null ? 'idle' : i === chosen ? 'chosen' : 'idle');
       return (
-        <View className="gap-space-md">
-          <QuizTopBar index={question.index} total={question.total} score={me?.score ?? 0} rank={me?.rank ?? null} streak={me?.streak ?? 0} />
-          <TimerBar secondsLeft={room.status === 'locked' ? 0 : left} totalSec={room.timePerQuestion} answered={question.answered} eligible={question.eligible} />
-          <View className="gap-2 rounded-3xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'], boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}>
-            {room.topic ? (
-              <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-                {room.topic}
-              </Text>
-            ) : null}
-            <Text variant="headline-sm" weight="800" accessibilityRole="header">
-              {question.prompt}
-            </Text>
-            {question.media ? <Image source={{ uri: question.media.url }} accessibilityLabel={question.media.alt} contentFit="contain" style={{ width: '100%', height: 180, borderRadius: 12 }} /> : null}
-          </View>
+        <Col gap={14}>
+          {top}
+          <TimerBar secondsLeft={left} totalSec={room.timePerQuestion} answered={question.answered} eligible={question.eligible} over={room.status === 'locked'} />
+          <QuestionCard kicker={kicker} prompt={question.prompt ?? ""} media={question.media} />
           <AnswerList options={question.options} stateOf={stateOf} disabled={locked} onPick={(i) => void view.actions.answer(i)} />
-          {chosen !== null || spectator ? <SubmittedBanner spectator={spectator} /> : room.status === 'locked' ? <OllieLine text={t('qr.timeUp')} /> : null}
+          {chosen !== null || spectator ? <SubmittedBanner spectator={spectator} /> : room.status === 'locked' ? <OllieLine text={t('qr.timeUp')} /> : <FasterNote />}
           {spectator ? <ReactionBar view={view} state={state} /> : null}
-        </View>
+        </Col>
       );
     }
-    case 'results':
+    case 'results': {
+      const yours = reveal?.you?.choice ?? null;
+      const stateOf = (i: number): OptionState => (reveal && i === reveal.correct ? 'correct' : i === yours && !spectator ? 'wrong' : 'idle');
       return (
-        <View className="gap-space-md">
-          <View className="flex-row items-center justify-between">
-            <Text variant="body-md" weight="900">
-              {t('qr.questionOf', { n: (question?.index ?? 0) + 1, total: question?.total ?? room.questionCount })}
-            </Text>
-            <Text variant="label-md" weight="800" className="text-on-surface-variant">
-              {t('qr.nextIn', { s: secondsLeft(room.phaseEndsAt, view.nowMs) })}
-            </Text>
-          </View>
-          {reveal && question?.options ? <RevealCard reveal={reveal} options={question.options} spectator={spectator} /> : null}
+        <Col gap={14}>
+          {top}
+          <TimerBar secondsLeft={0} totalSec={room.timePerQuestion} answered={question?.answered} eligible={question?.eligible} over />
+          {question ? <QuestionCard kicker={kicker} prompt={question.prompt ?? ""} media={question.media} /> : null}
+          {reveal && question?.options ? <AnswerList options={question.options} stateOf={stateOf} disabled onPick={() => undefined} counts={reveal.distribution} /> : null}
+          {reveal && question?.options ? <RevealCard reveal={reveal} options={question.options} spectator={spectator} nextIn={secondsLeft(room.phaseEndsAt, view.nowMs)} /> : null}
           {state.teams ? <TeamScores teams={state.teams} /> : null}
           <Leaderboard players={state.players} />
-        </View>
+        </Col>
       );
+    }
     case 'finished':
-      return state.final ? <FinalView view={view} state={state} language={language} /> : <SkeletonList count={3} />;
+      return state.final ? <FinalView view={view} state={state} controls={controls} /> : <SkeletonList count={3} />;
     default:
       return null;
   }

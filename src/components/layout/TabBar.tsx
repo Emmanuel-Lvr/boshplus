@@ -7,13 +7,16 @@ import { useNativeGlass } from '@/components/ui/glass';
 import { useT } from '@/i18n';
 import { AnimatedPillNavigation, NAV_HEIGHT, navBottomOffset, type PillNavItem } from './AnimatedPillNavigation';
 
-/** The five destinations, in display order: route name, label, and an outline / filled Ionicons pair. */
+/**
+ * The five destinations, in display order: route name, label, and the illustrated tab icon (a soft grey copy while idle,
+ * full colour when selected; assets/images/ui). The Material Symbol stays as the fallback.
+ */
 const TABS: (PillNavItem & { route: string })[] = [
-  { key: 'home', route: 'index', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-  { key: 'learn', route: 'learn', label: 'Learn', icon: 'school-outline', activeIcon: 'school' },
-  { key: 'practice', route: 'practice', label: 'Practice', icon: 'flash-outline', activeIcon: 'flash' },
-  { key: 'papers', route: 'past-questions', label: 'Papers', icon: 'documents-outline', activeIcon: 'documents' },
-  { key: 'profile', route: 'profile', label: 'Profile', icon: 'person-circle-outline', activeIcon: 'person-circle' },
+  { key: 'home', route: 'index', label: 'Home', icon: 'home', art: { on: require('../../../assets/images/ui/tab-home.webp'), idle: require('../../../assets/images/ui/tab-home-idle.webp') } },
+  { key: 'learn', route: 'learn', label: 'Learn', icon: 'school', art: { on: require('../../../assets/images/ui/tab-learn.webp'), idle: require('../../../assets/images/ui/tab-learn-idle.webp') } },
+  { key: 'practice', route: 'practice', label: 'Practice', icon: 'quiz', art: { on: require('../../../assets/images/ui/tab-practice.webp'), idle: require('../../../assets/images/ui/tab-practice-idle.webp') } },
+  { key: 'papers', route: 'past-questions', label: 'Papers', icon: 'description', art: { on: require('../../../assets/images/ui/tab-papers.webp'), idle: require('../../../assets/images/ui/tab-papers-idle.webp') } },
+  { key: 'profile', route: 'profile', label: 'Profile', icon: 'person', art: { on: require('../../../assets/images/ui/tab-profile.webp'), idle: require('../../../assets/images/ui/tab-profile-idle.webp') } },
 ];
 
 /** Adapts the router's tab state to the reusable floating pill navigation. */

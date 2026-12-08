@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors } from '@/theme';
+import { kp } from '@/components/kit/palette';
 
 export interface CardProps {
   children: ReactNode;
@@ -17,18 +17,19 @@ export interface CardProps {
 
 export function Card({
   children,
-  lip = colors['surface-container-highest'],
+  lip,
   lipSize = 4,
-  radius = 16,
+  radius = 22,
   soft,
   className = '',
   style,
 }: CardProps) {
-  const shadows = [`0 ${lipSize}px 0 0 ${lip}`, soft].filter(Boolean).join(', ');
+  const p = kp();
+  const shadows = [`0 ${lipSize}px 0 0 ${lip ?? p.line}`, soft].filter(Boolean).join(', ');
   return (
     <View
-      className={`bg-surface-container-lowest ${className}`}
-      style={[{ borderRadius: radius, boxShadow: shadows }, style]}
+      className={className}
+      style={[{ borderRadius: radius, borderWidth: 1.5, borderColor: p.line, backgroundColor: p.card, marginBottom: lipSize, boxShadow: shadows }, style]}
     >
       {children}
     </View>

@@ -6,7 +6,7 @@ import { Alert, Linking } from 'react-native';
 import { track } from '@/lib/analytics';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
-import { playSound } from '@/lib/sounds';
+import { audioSessionChanged, playSound } from '@/lib/sounds';
 import { transcribeVoiceNote } from '@/lib/transcribe';
 import { TutorError } from '@/lib/tutor';
 
@@ -54,6 +54,7 @@ export function useVoiceInput(onText: (text: string) => void) {
     try {
       await recorder.stop();
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      audioSessionChanged();
       // Only once the session is back to playback: a blip played while it is switching can be cut off or break the switch.
       playSound('micOff');
       const uri = recorder.uri;
@@ -61,7 +62,7 @@ export function useVoiceInput(onText: (text: string) => void) {
       const text = await transcribeVoiceNote(uri);
       if (run !== runRef.current) return; // Cancelled while it was being written down.
       if (text) onTextRef.current(text);
-      else Alert.alert("I didn't catch that", 'Tap the microphone and try again, a little closer this time.');
+      else Alert.alert("I didn’t catch that", 'Tap the microphone and try again, a little closer this time.');
     } catch (e) {
       if (run === runRef.current) Alert.alert('Voice question', e instanceof TutorError ? e.message : 'Something went wrong. Please try again.');
     } finally {
@@ -86,6 +87,7 @@ export function useVoiceInput(onText: (text: string) => void) {
         }
         try {
           await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+          audioSessionChanged();
         } catch {
           // Carry on with the current session.
         }
@@ -113,6 +115,7 @@ export function useVoiceInput(onText: (text: string) => void) {
     try {
       await stopping.current;
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      audioSessionChanged();
       // The start blip plays while the recorder gets ready, so it is over before anything is recorded. It must not touch
       // the audio session (see playSound), which is already set up for recording.
       playSound('micOn', { keepSession: true });

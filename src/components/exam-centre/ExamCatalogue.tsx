@@ -1,16 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { pathInfo } from '@/academic';
 import type { AcademicPath } from '@/academic/types';
 import { images } from '@/assets';
-import { Chip, ChipRow, MetaRow, PaperCard, SkeletonCards, StateCard, SubjectTile } from '@/components/hnd/HndUi';
+import { SubjectTile } from '@/components/exam-centre/SubjectTile';
+import { PaperCard, SkeletonCards, StateCard } from '@/components/hnd/HndUi';
+import { Btn, Chip, Col, IconBtn, KCard, LinkBtn, Ms, Note, Row, SearchBox, T, kp } from '@/components/kit';
+import { toneFor } from '@/components/library/LibraryPaperCard';
 import { LibraryPaperRow } from '@/components/library/PaperLibraryUi';
 import { PapersCatalogue } from '@/components/papers/PapersCatalogue';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { searchContent } from '@/content/search';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
 import { filtersFor, PREVIEW, rememberPaper, searchTerm, sourceFrom, type SourceFilter } from '@/exam-centre/catalogue';
@@ -23,7 +24,6 @@ import { usePremium } from '@/premium/store';
 import { useAcademicProfile } from '@/store/academic';
 import { useAiPapers } from '@/store/ai-papers';
 import { usePapersStore } from '@/store/papers';
-import { colors, FONT_SCALE_CAP } from '@/theme';
 
 import { SourceBadge } from './SourceBadge';
 
@@ -56,39 +56,25 @@ export function ExamCatalogue() {
   };
 
   return (
-    <View className="gap-space-md">
-      <View className="-mx-margin">
-        <ChipRow>
-          {filtersFor(path).map((f) => (
-            <Chip key={f} label={t(FILTER_LABEL[f])} on={f === filter} onPress={() => show(f)} />
-          ))}
-        </ChipRow>
-      </View>
+    <View style={{ gap: 16 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+        {filtersFor(path).map((f) => (
+          <Chip key={f} label={t(FILTER_LABEL[f])} on={f === filter} onPress={() => show(f)} />
+        ))}
+      </ScrollView>
 
       {filter === 'ai' ? (
         <PapersCatalogue embedded />
       ) : (
         <>
-          <View className="h-12 flex-row items-center rounded-[20px] bg-surface-container-lowest px-3.5" style={{ boxShadow: '0 3px 0 0 #e2dfff' }}>
-            <Icon name="search" size={20} color={colors.outline} />
-            <TextInput
-              maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t('exams.search')}
-              placeholderTextColor={colors['outline-variant']}
-              returnKeyType="search"
-              autoCorrect={false}
-              className="ml-2 flex-1 text-on-surface"
-              style={{ fontSize: 16 }}
-              accessibilityLabel={t('exams.search')}
-            />
-            {query ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('papers.clearSearch')} onPress={() => setQuery('')} hitSlop={8}>
-                <Icon name="close" size={20} color={colors['on-surface-variant']} />
-              </Pressable>
-            ) : null}
-          </View>
+          <SearchBox
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('exams.search')}
+            returnKeyType="search"
+            autoCorrect={false}
+            right={query ? <IconBtn icon="close" label={t('papers.clearSearch')} onPress={() => setQuery('')} size={36} /> : undefined}
+          />
 
           {filter === 'all' ? (
             <>
@@ -110,37 +96,39 @@ export function ExamCatalogue() {
 function SectionHead({ title, note, onSeeAll }: { title: string; note?: string; onSeeAll?: () => void }) {
   const t = useT();
   return (
-    <View className="flex-row items-end justify-between gap-2">
-      <View className="min-w-0 flex-1">
-        <Text variant="headline-sm" accessibilityRole="header">
+    <Row gap={8} between>
+      <Col f1>
+        <T k="h3" accessibilityRole="header">
           {title}
-        </Text>
+        </T>
         {note ? (
-          <Text variant="body-sm" className="text-on-surface-variant">
+          <T k="sm" color={kp().sub}>
             {note}
-          </Text>
+          </T>
         ) : null}
-      </View>
-      {onSeeAll ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${t('exams.seeAll')}: ${title}`} onPress={onSeeAll} className="min-h-11 justify-center" hitSlop={6}>
-          <Text variant="label-md" weight="900" className="text-primary">
-            {t('exams.seeAll')}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
+      </Col>
+      {onSeeAll ? <LinkBtn label={t('exams.seeAll')} accessibilityLabel={`${t('exams.seeAll')}: ${title}`} onPress={onSeeAll} /> : null}
+    </Row>
+  );
+}
+
+/** A labelled, sideways-scrolling row of filter chips. */
+function FilterRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Col gap={4}>
+      <T k="lbl" color={kp().sub}>
+        {label}
+      </T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+        {children}
+      </ScrollView>
+    </Col>
   );
 }
 
 /** A quiet line in "All" when a source has nothing to show, so one empty source does not fill the screen. */
 function QuietNote({ children }: { children: ReactNode }) {
-  return (
-    <View className="rounded-2xl bg-surface-container-low px-4 py-3">
-      <Text variant="body-sm" className="text-on-surface-variant">
-        {children}
-      </Text>
-    </View>
-  );
+  return <Note>{children as string}</Note>;
 }
 
 interface Loaded<T> {
@@ -206,26 +194,26 @@ function OfficialSection({ path, q, preview, onSeeAll }: { path: AcademicPath; q
   const offline = list.error?.code === 'offline';
 
   return (
-    <View className="gap-3">
+    <View style={{ gap: 12 }}>
       <SectionHead title={t('exams.officialTitle')} note={t('exams.officialNote', { short })} onSeeAll={preview && list.items.length ? onSeeAll : undefined} />
 
       {!preview && facets && (facets.years.length > 1 || facets.kinds.length > 1) ? (
-        <View className="-mx-margin gap-1">
+        <View style={{ gap: 8 }}>
           {facets.years.length > 1 ? (
-            <ChipRow label={t('library.year')}>
-              <Chip small label={t('library.allYears')} on={!year} onPress={() => setYear(undefined)} />
+            <FilterRow label={t('library.year')}>
+              <Chip label={t('library.allYears')} on={!year} onPress={() => setYear(undefined)} />
               {facets.years.map((y) => (
-                <Chip small key={y} label={String(y)} on={year === y} onPress={() => setYear(year === y ? undefined : y)} />
+                <Chip key={y} label={String(y)} on={year === y} onPress={() => setYear(year === y ? undefined : y)} />
               ))}
-            </ChipRow>
+            </FilterRow>
           ) : null}
           {facets.kinds.length > 1 ? (
-            <ChipRow label={t('library.type')}>
-              <Chip small label={t('library.allKinds')} on={!kind} onPress={() => setKind(undefined)} />
+            <FilterRow label={t('library.type')}>
+              <Chip label={t('library.allKinds')} on={!kind} onPress={() => setKind(undefined)} />
               {facets.kinds.map((k) => (
-                <Chip small key={k} label={t(KIND_KEY[k])} on={kind === k} onPress={() => setKind(kind === k ? undefined : k)} />
+                <Chip key={k} label={t(KIND_KEY[k])} on={kind === k} onPress={() => setKind(kind === k ? undefined : k)} />
               ))}
-            </ChipRow>
+            </FilterRow>
           ) : null}
         </View>
       ) : null}
@@ -241,7 +229,7 @@ function OfficialSection({ path, q, preview, onSeeAll }: { path: AcademicPath; q
       ) : null}
 
       {!loading && !list.error && list.items.length === 0 ? (
-        preview ? <QuietNote>{q ? t('exams.noMatch') : t('library.empty', { short })}</QuietNote> : <StateCard image={images.thinking} title={q || year || kind ? t('library.noMatch') : t('library.empty', { short })} />
+        preview ? <QuietNote>{q ? t('exams.noMatch') : t('library.empty', { short })}</QuietNote> : <StateCard image={q || year || kind ? images.search : images.thinking} title={q || year || kind ? t('library.noMatch') : t('library.empty', { short })} />
       ) : null}
 
       {!loading && !list.error
@@ -251,8 +239,8 @@ function OfficialSection({ path, q, preview, onSeeAll }: { path: AcademicPath; q
           })
         : null}
 
-      {!preview && !loading && list.next ? <TactileButton label={moreBusy ? t('library.loading') : t('library.more')} tone="outline" size="sm" disabled={moreBusy} onPress={more} /> : null}
-      {!preview ? <TactileButton label={actions.local.papers.length ? t('library.onPhoneCount', { n: actions.local.papers.length }) : t('library.onPhone')} tone="soft" size="sm" leadingIcon="offline_pin" onPress={() => router.push('/study-library')} /> : null}
+      {!preview && !loading && list.next ? <Btn tone="soft" sm label={moreBusy ? t('library.loading') : t('library.more')} disabled={moreBusy} onPress={more} /> : null}
+      {!preview ? <Btn tone="soft" sm label={actions.local.papers.length ? t('library.onPhoneCount', { n: actions.local.papers.length }) : t('library.onPhone')} icon="offline_pin" onPress={() => router.push('/study-library')} /> : null}
     </View>
   );
 }
@@ -294,7 +282,7 @@ function TypedSection({ q, preview, onSeeAll }: { q?: string; preview?: boolean;
   const offline = list.error?.code === 'offline';
 
   return (
-    <View className="gap-3">
+    <View style={{ gap: 12 }}>
       <SectionHead title={t('exams.typedTitle')} note={t('exams.typedNote')} onSeeAll={preview && list.items.length ? onSeeAll : undefined} />
       {loading ? <SkeletonCards /> : null}
       {!loading && list.error ? (
@@ -304,9 +292,9 @@ function TypedSection({ q, preview, onSeeAll }: { q?: string; preview?: boolean;
           <StateCard image={images.offline} title={offline ? t('library.offline') : list.error.message} action={t('library.tryAgain')} onAction={() => setRetry((n) => n + 1)} />
         )
       ) : null}
-      {!loading && !list.error && list.items.length === 0 ? (preview ? <QuietNote>{q ? t('exams.noMatch') : t('exams.typedEmpty')}</QuietNote> : <StateCard image={images.thinking} title={q ? t('library.noMatch') : t('exams.typedEmpty')} />) : null}
+      {!loading && !list.error && list.items.length === 0 ? (preview ? <QuietNote>{q ? t('exams.noMatch') : t('exams.typedEmpty')}</QuietNote> : <StateCard image={q ? images.search : images.thinking} title={q ? t('library.noMatch') : t('exams.typedEmpty')} />) : null}
       {!loading && !list.error ? items.map((p) => <PaperCard key={p.id} paper={p} badge={<SourceBadge source="typed" />} onPress={() => router.push({ pathname: '/hnd-paper', params: { id: p.id } })} />) : null}
-      {!preview && !loading && list.next ? <TactileButton label={moreBusy ? t('library.loading') : t('library.more')} tone="outline" size="sm" disabled={moreBusy} onPress={more} /> : null}
+      {!preview && !loading && list.next ? <Btn tone="soft" sm label={moreBusy ? t('library.loading') : t('library.more')} disabled={moreBusy} onPress={more} /> : null}
     </View>
   );
 }
@@ -327,22 +315,22 @@ function AiSection({ path, q, onSeeAll }: { path: AcademicPath; q?: string; onSe
   };
 
   return (
-    <View className="gap-3">
+    <View style={{ gap: 12 }}>
       <SectionHead title={t('exams.aiTitle')} note={t('exams.aiNote')} onSeeAll={papers.length ? onSeeAll : undefined} />
       {papers.length === 0 ? (
         q ? (
           <QuietNote>{t('exams.noMatch')}</QuietNote>
         ) : (
-          <View className="gap-2 rounded-2xl bg-surface-container-low p-4">
-            <Text variant="body-sm" className="text-on-surface-variant">
+          <KCard flat style={{ gap: 8 }}>
+            <T k="sm" color={kp().sub}>
               {t('exams.aiEmpty')}
-            </Text>
-            <TactileButton label={t('exams.aiWrite')} tone="soft" size="sm" leadingIcon="auto_awesome" onPress={() => router.push('/exam-create')} />
-          </View>
+            </T>
+            <Btn tone="soft" sm label={t('exams.aiWrite')} icon="auto_awesome" onPress={() => router.push('/exam-create')} />
+          </KCard>
         )
       ) : (
         [
-          <TactileButton key="create" label={t('exams.createExam')} tone="soft" size="sm" leadingIcon="edit_note" onPress={() => router.push('/exam-create')} />,
+          <Btn key="create" tone="soft" sm label={t('exams.createExam')} icon="edit_note" onPress={() => router.push('/exam-create')} />,
           ...papers.slice(0, PREVIEW).map((p) => <AiPaperCard key={p.id} paper={p} best={best[p.id]} answered={sessions[p.id]?.answers.length} locked={!p.free && !premium} onPress={() => practice(p)} />),
         ]
       )}
@@ -352,28 +340,23 @@ function AiSection({ path, q, onSeeAll }: { path: AcademicPath; q?: string; onSe
 
 export function AiPaperCard({ paper, best, answered, locked, onPress }: { paper: PastPaper; best?: { correct: number; total: number }; answered?: number; locked: boolean; onPress: () => void }) {
   const t = useT();
+  const p = kp();
   const status = best ? t('exams.aiBest', { pct: Math.round((best.correct / Math.max(1, best.total)) * 100) }) : answered ? t('papers.questionsDone', { done: answered, total: paper.questions.length }) : null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${paper.subject}, ${paper.label}. ${t('exams.badgeAi')}`}
-      onPress={onPress}
-      className="rounded-[20px] bg-surface-container-lowest p-space-md active:translate-y-[3px]"
-      style={{ boxShadow: '0 4px 0 0 #e2dfff' }}
-    >
-      <View className="mb-2">
-        <SourceBadge source="ai" />
-      </View>
-      <View className="flex-row items-center gap-3">
-        <SubjectTile subject={paper.subject} />
-        <View className="min-w-0 flex-1">
-          <Text variant="body-lg" weight="800" className="text-on-surface" numberOfLines={2}>
+    <KCard onPress={onPress} accessibilityLabel={`${paper.subject}, ${paper.label}. ${t('exams.badgeAi')}`} style={{ gap: 10 }}>
+      <SourceBadge source="ai" />
+      <Row gap={12}>
+        <SubjectTile subjectId={paper.subjectId} tone={toneFor(paper.subjectId)} />
+        <Col f1>
+          <T w="800" numberOfLines={2}>
             {paper.subject} · {paper.label}
-          </Text>
-          <MetaRow items={[t('hnd.questionCount', { n: paper.questions.length }), t('exams.minutes', { n: paper.durationMin }), status]} />
-        </View>
-        {locked ? <Icon name="workspace_premium" size={22} color={colors.secondary} /> : <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />}
-      </View>
-    </Pressable>
+          </T>
+          <T k="sm" color={p.sub}>
+            {[t('hnd.questionCount', { n: paper.questions.length }), t('exams.minutes', { n: paper.durationMin }), status].filter(Boolean).join(' · ')}
+          </T>
+        </Col>
+        {locked ? <GameIcon name="crown" size={22} /> : <Ms name="chevron_right" color={p.mute} />}
+      </Row>
+    </KCard>
   );
 }

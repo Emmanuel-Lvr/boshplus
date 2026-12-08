@@ -1,4 +1,4 @@
-/** A small seeded random generator, so "today's trial" is the same questions all day and the same for every test run. */
+/** A small seeded random generator, so "today’s trial" is the same questions all day and the same for every test run. */
 
 /** A 32-bit hash of a string (FNV-1a). */
 export function hashString(text: string): number {

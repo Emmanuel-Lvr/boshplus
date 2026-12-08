@@ -28,7 +28,7 @@ export async function fetchChallenge(request: ChallengeRequest): Promise<Challen
   try {
     response = await postJson('/api/challenge', request, { timeoutMs: LONG_POST_TIMEOUT_MS });
   } catch {
-    throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }
   let data: { challenge?: ChallengeCandidate; message?: string } | undefined;
   try {

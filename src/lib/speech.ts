@@ -3,6 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 import { AppState } from 'react-native';
 
+import { audioSessionChanged } from '@/sound/engine';
 import { useSettingsStore, type Language } from '@/store/settings';
 import { postJson } from './api';
 import { piecesForSpeech, plainForSpeech, speechKey } from './speech-text';
@@ -29,7 +30,7 @@ const LATER_PIECE_TIMEOUT_MS = 30_000;
 const RETRY_TIMEOUT_MS = 15_000;
 /** Said by the phone's voice when it takes over part way through an answer, so the change is explained and not just heard. */
 const SWITCH_NOTICE: Record<Language, string> = {
-  en: "Switching to your phone's voice.",
+  en: "Switching to your phone’s voice.",
   fr: 'Je passe à la voix de ton téléphone.',
 };
 /**
@@ -376,6 +377,8 @@ export async function speak(
   } catch {
     // Carry on with the current session.
   }
+  // The next sound effect sets the session back to "quiet on silent" first.
+  audioSessionChanged();
   if (id !== session) return;
   if (natural && (await speakNaturally(text, language, id, onState, onPhoneVoice))) return;
   if (id !== session) return;

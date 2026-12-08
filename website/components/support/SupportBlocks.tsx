@@ -1,8 +1,9 @@
-import { Card, IconCircle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { Pill } from '@/components/ui/Pill';
 import { dict } from '@/lib/dict';
+import { FeatureIcon } from '@/components/ui/FeatureIcon';
 
 export async function SupportIntro({ as: H = 'h2', titleId }: { as?: 'h1' | 'h2'; titleId: string }) {
   const { support } = await dict();
@@ -59,9 +60,7 @@ export async function OtherWays({ headingLevel: H = 'h3' }: { headingLevel?: 'h2
         {ways.map((w) => {
           const inner = (
             <>
-              <IconCircle tone={w.tone} size={48}>
-                <Icon name={w.icon} fill />
-              </IconCircle>
+              <FeatureIcon icon={w.icon} title={w.title} tone={w.tone} size={48} />
               <span className="text-lg font-extrabold text-ink">
                 {w.title}
                 {w.href ? ' ↗' : ''}
@@ -116,9 +115,7 @@ export async function WhereMoneyGoes({ big }: { big?: boolean }) {
       <div data-reveal-group className="grid gap-4 md:grid-cols-3">
         {support.where.map((w) => (
           <Card key={w.n} tone={w.tone} edge className="flex min-h-[200px] flex-col gap-2.5 overflow-hidden p-6.5">
-            <IconCircle tone={w.tone} size={48}>
-              <Icon name={w.icon} fill />
-            </IconCircle>
+            <FeatureIcon icon={w.icon} title={w.title} tone={w.tone} size={48} />
             <span className="text-xl font-extrabold text-ink">{w.title}</span>
             <span className="max-w-[15.6em] text-[15px] leading-[22px] font-medium text-ink-muted">{w.body}</span>
             <span data-speed="-0.1" aria-hidden className="outline-numeral absolute -right-1 -bottom-12 text-[160px]">

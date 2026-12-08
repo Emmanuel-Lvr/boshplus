@@ -2,9 +2,11 @@ import { eraseForum } from './community';
 import { eraseNotifications } from './notifications';
 import { erasePush } from './push';
 import { eraseExams } from './exams';
+import { eraseFeedback } from './feedback';
 import { eraseReports } from './reports';
 import { eraseQuizRooms, eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
+import { erasePayments } from './pawapay';
 import { eraseHndPdfs } from './hnd';
 import { erasePaperDownloads } from './papers';
 import { eraseScanRequests } from './smartscan';
@@ -138,6 +140,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] paper reports could not be removed (is supabase/migrations/0019_paper_reports.sql applied?)');
   }
+  // Notes they sent from "Rate the app".
+  try {
+    await eraseFeedback(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] app feedback could not be removed (is supabase/migrations/0024_app_feedback.sql applied?)');
+  }
   // The list of HND PDFs they asked for. (The PDFs themselves hold only public bank content.)
   try {
     await eraseHndPdfs(userId, config);
@@ -165,6 +174,13 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] Premium record could not be removed (is supabase/migrations/0004_entitlements.sql applied?)');
+  }
+  // And their mobile money payment records (no phone numbers are kept there).
+  try {
+    await erasePayments(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] payment records could not be removed (is supabase/migrations/0023_pawapay.sql applied?)');
   }
   const secret = env.CLERK_SECRET_KEY?.trim();
   if (!secret) return { documents, accountDeleted: false };

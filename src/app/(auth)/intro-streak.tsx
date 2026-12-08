@@ -3,15 +3,14 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { streakPoses } from '@/assets';
+import { images } from '@/assets';
 import { IntroHeader, IntroShell, IntroTitle } from '@/components/onboarding/IntroShell';
-import { Icon } from '@/components/ui/Icon';
-import { Float, PopIn, Pulse } from '@/components/ui/motion';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { Text } from '@/components/ui/Text';
+import { Bar, Bob, Col, K, KCard, KPill, Ms, Note, Pop, Pulse, Row, T, kp, tint } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { colors, game } from '@/theme';
+import { playSound } from '@/lib/sounds';
+import { FUN_FONT, game } from '@/theme';
 
 /** The sample week: the first four days done, today (Friday) waiting for a tap, the weekend still to come. */
 const TODAY = 4;
@@ -22,110 +21,107 @@ export default function IntroStreakScreen() {
   const t = useT();
   const [done, setDone] = useState(false);
   const letters = t('intro.streakWeek').split('');
-  const flame = streakPoses[2];
 
   const markToday = () => {
     haptic.success();
+    playSound('streak');
     setDone(true);
   };
 
+  const p = kp();
+  const count = done ? 5 : 4;
   const art = (
-    <View className="w-full items-center gap-1">
-      <View className="items-center justify-end" style={{ width: 200, height: 180 }}>
-        <View className="absolute rounded-full bg-surface-container" style={{ left: 20, right: 20, bottom: 6, height: 120 }} />
-        <Float duration={3400} tilt={0}>
-          <Image source={flame.source} contentFit="contain" style={{ width: 176, height: 176 }} accessibilityLabel={t('intro.streakArt')} />
-        </Float>
-      </View>
+    <View style={{ width: '100%', gap: 16 }}>
+      <KCard bg={p.orangeBg} borderColor={K.orange} lipColor={K.orange} style={{ gap: 14 }}>
+        <Row gap={12}>
+          <Bob>
+            <Image source={images.streak} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityLabel={t('intro.streakArt')} />
+          </Bob>
+          <Col gap={2} f1>
+            <Row gap={4} accessible accessibilityLabel={`${count} ${t('intro.streakDays')}`}>
+              <GameIcon name="local_fire_department" size={40} />
+              <T size={72} lh={76} color={p.orangeInk} style={{ fontFamily: FUN_FONT, textShadowColor: '#ffffff', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0 }}>
+                {count}
+              </T>
+            </Row>
+            <T k="tag" color={p.orangeInk}>
+              {t('intro.streakDays')}
+            </T>
+            {done ? (
+              <Pop>
+                <KPill xp icon="bolt" label="+10 XP" style={{ alignSelf: 'flex-start' }} />
+              </Pop>
+            ) : (
+              <KPill label={t('intro.streakNotYet')} bg={p.card} fg={p.orangeInk} style={{ alignSelf: 'flex-start' }} />
+            )}
+          </Col>
+        </Row>
 
-      <View className="w-full gap-4 rounded-3xl bg-surface-container-lowest px-space-md py-[18px]" style={{ boxShadow: `0 4px 0 0 ${colors['surface-container-highest']}` }}>
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center gap-2.5">
-            <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: '#FFF4EC' }}>
-              <Icon name="local_fire_department" size={30} color={game.orange} />
-            </View>
-            <View accessible accessibilityLabel={`${done ? 5 : 4} ${t('intro.streakDays')}`}>
-              <Text variant="display-hero" weight="900" style={{ fontSize: 32, lineHeight: 34, letterSpacing: -0.5 }}>
-                {done ? 5 : 4}
-              </Text>
-              <Text variant="label-sm" className="text-on-surface-variant">
-                {t('intro.streakDays')}
-              </Text>
-            </View>
-          </View>
-          {done ? (
-            <PopIn>
-              <View className="flex-row items-center gap-1 rounded-full px-3 py-1.5" style={{ backgroundColor: game.yellow, boxShadow: `0 3px 0 0 ${game['yellow-edge']}` }}>
-                <Icon name="bolt" size={14} color={game.ink} />
-                <Text variant="label-md" weight="900" style={{ color: game.ink }}>
-                  +10 XP
-                </Text>
-              </View>
-            </PopIn>
-          ) : (
-            // Shrinks and wraps on a narrow phone (the French is long) rather than running into the streak count.
-            <View className="ml-2 shrink rounded-[14px] bg-surface-container px-3 py-1.5">
-              <Text variant="label-sm" className="text-center text-on-surface-variant">
-                {t('intro.streakNotYet')}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        <View className="flex-row justify-between">
+        <Row between>
           {letters.map((label, i) => {
             const isDone = i < TODAY || (i === TODAY && done);
             return (
-              <View key={`${label}-${i}`} className="items-center gap-1.5">
-                <Text variant="label-sm" weight={i === TODAY ? '900' : '800'} style={{ color: i === TODAY ? colors['on-surface'] : colors['on-surface-variant'], letterSpacing: 0 }}>
-                  {label}
-                </Text>
+              <View key={`${label}-${i}`} style={{ alignItems: 'center', gap: 4 }}>
                 {isDone ? (
                   i === TODAY ? (
-                    <PopIn>
+                    <Pop>
                       <DoneDay />
-                    </PopIn>
+                    </Pop>
                   ) : (
                     <DoneDay />
                   )
                 ) : i === TODAY ? (
                   <Pressable accessibilityRole="button" accessibilityLabel={t('intro.streakMark')} onPress={markToday} hitSlop={4}>
-                    <Pulse>
-                      <View className="h-[38px] w-[38px] items-center justify-center rounded-full" style={{ borderWidth: 2, borderStyle: 'dashed', borderColor: game.orange, backgroundColor: '#FFF4EC' }}>
-                        <Icon name="local_fire_department" size={18} color={game['orange-edge']} />
+                    <View>
+                      <Pulse size={36} color="rgba(255,143,31,0.4)" spread={6} />
+                      <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderStyle: 'dashed', borderColor: K.orange, backgroundColor: p.card }}>
+                        <GameIcon name="local_fire_department" size={18} />
                       </View>
-                    </Pulse>
+                    </View>
                   </Pressable>
                 ) : (
-                  <View className="h-[38px] w-[38px] rounded-full bg-surface-container-low" style={{ borderWidth: 2, borderColor: colors['surface-container'] }} />
+                  <View style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line }} />
                 )}
+                <T k="tag" color={i === TODAY ? p.text : p.sub}>
+                  {label}
+                </T>
               </View>
             );
           })}
-        </View>
+        </Row>
 
-        <View className="gap-2">
-          <View className="flex-row items-baseline justify-between">
-            <Text variant="label-md" weight="800">
-              {t('intro.streakGoal')}
-            </Text>
-            <Text variant="label-md" weight="800" className="text-on-surface-variant">
+        <Col gap={6}>
+          <Row between>
+            <T k="lbl">{t('intro.streakGoal')}</T>
+            <T k="sm" w="800">
               {done ? '20 / 20 XP' : '10 / 20 XP'}
-            </Text>
-          </View>
-          <ProgressBar value={done ? 100 : 50} height={12} />
-        </View>
+            </T>
+          </Row>
+          <Bar tone="gold" value={done ? 100 : 50} track={p.card} />
+        </Col>
+      </KCard>
 
-        <View className="flex-row items-center gap-2.5 rounded-[14px] bg-surface-container-low px-3 py-2.5">
-          <Icon name="ac_unit" size={20} color={colors.primary} />
-          <Text variant="body-sm" className="flex-1 text-on-surface-variant">
-            {t('intro.streakFreeze')}
-          </Text>
-        </View>
-      </View>
+      <Row gap={8} accessibilityLabel={t('intro.streakParties')}>
+        {[5, 10, 15].map((d) => {
+          const look = tint(d <= count + 1 && d === 5 ? 'gold' : 'grey');
+          return (
+            <View key={d} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 16, backgroundColor: look.bg }}>
+              <View style={{ opacity: d <= count + 1 && d === 5 ? 1 : 0.55 }}>
+                <GameIcon name="trophy" size={24} />
+              </View>
+              <T k="lbl" color={look.fg}>
+                {t('intro.streakDayN', { n: d })}
+              </T>
+            </View>
+          );
+        })}
+      </Row>
+
+      <Note picture icon="ac_unit" iconColor="#0EA5E9">
+        {t('intro.streakFreeze')}
+      </Note>
     </View>
   );
-
   return (
     <IntroShell
       header={<IntroHeader step={4} onBack={() => router.back()} />}
@@ -138,11 +134,11 @@ export default function IntroStreakScreen() {
   );
 }
 
-/** A finished day: an orange flame chip with a tick. */
+/** A finished day: an orange dot with a tick. */
 function DoneDay() {
   return (
-    <View className="h-[38px] w-[38px] items-center justify-center rounded-full" style={{ backgroundColor: game.orange, boxShadow: `0 3px 0 0 ${game['orange-edge']}` }}>
-      <Icon name="check" size={20} color={game.ink} />
+    <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: K.orange, boxShadow: '0 3px 0 0 #d96f00' }}>
+      <Ms name="check" fill size={18} color="#ffffff" />
     </View>
   );
 }

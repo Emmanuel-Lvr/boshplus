@@ -2,6 +2,7 @@ import { fetch as streamFetch } from 'expo/fetch';
 
 import type { AcademicProfile } from '@/academic';
 import { apiHeaders, postJson, serverUrl } from '@/lib/api';
+import type { LearningSnapshot } from '@/lib/learning-snapshot';
 import type { ChatMessage } from '@/store/tutor';
 
 export type TutorErrorCode = 'not_configured' | 'rate_limited' | 'offline' | 'unavailable' | 'server';
@@ -37,7 +38,7 @@ export async function askTutor(
   try {
     response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects, specialization: profile.specialization, examDate: profile.examDate }, messages, language, mode: options.mode, focus: options.focus });
   } catch {
-    throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }
   let data: { reply?: string; followUps?: unknown; error?: string; message?: string } = {};
   try {
@@ -72,6 +73,10 @@ export interface StreamOptions {
   onStatus?: (status: TutorStatus) => void;
   /** The answer so far, each time a piece arrives (follow-up suggestions never appear in it). */
   onText?: (soFar: string) => void;
+  /** The lesson the chat was opened from: Ollie reads its notes first. */
+  lessonId?: string;
+  /** Topic names and counts only (see learning-snapshot.ts); used for this answer, never stored on the server. */
+  progress?: LearningSnapshot | null;
 }
 
 /** A failure part-way: what had already arrived is kept, so the student does not lose it. */
@@ -131,6 +136,8 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
         mode: options.mode,
         focus: options.focus,
         level: options.level,
+        lessonId: options.lessonId,
+        progress: options.progress ?? undefined,
         math: 'latex',
         stream: true,
       }),
@@ -138,8 +145,7 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
     });
   } catch {
     if (options.signal?.aborted) return { reply: '', followUps: [], stopped: true };
-    if (stalled) throw new TutorStreamError('offline', "I can't reach my books. Check your internet connection and try again.", '');
-    throw new TutorStreamError('offline', "I can't reach my books. Check your internet connection and try again.", '');
+    throw new TutorStreamError('offline', "I can’t reach my books. Check your internet connection and try again.", '');
   }
   if (!response.ok || !response.body) {
     let data: { error?: string; message?: string } = {};
@@ -211,7 +217,7 @@ export async function makeCard(profile: AcademicProfile, question: string, answe
   try {
     response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects }, cardFrom: { question, answer } }, { timeoutMs: 60_000 });
   } catch {
-    throw new TutorError('offline', "I can't reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }
   const data = (await response.json().catch(() => ({}))) as { card?: CardDraft; error?: string; message?: string };
   if (response.ok && data.card) return data.card;

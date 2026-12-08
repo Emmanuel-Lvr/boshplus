@@ -23,7 +23,7 @@ export async function BlogPreview() {
           </h2>
         </div>
         <div className="flex items-center gap-2">
-          <span className="label rounded-full border-[1.5px] border-dashed border-line px-3 py-1.5 text-ink-muted">{blog.placeholderLabel}</span>
+          {blog.placeholderLabel ? <span className="label rounded-full border-[1.5px] border-dashed border-line px-3 py-1.5 text-ink-muted">{blog.placeholderLabel}</span> : null}
           <BlogArrows row="blog-row" />
         </div>
       </div>

@@ -40,6 +40,9 @@ export interface Mistake extends Partial<MistakeSnapshot> {
 export interface ReviewSummary {
   fixed: number;
   total: number;
+  /** One of the questions just fixed, for the "mistake fixed" moment; `played` once it has been shown. */
+  example?: { subject: string; question: string; was: string; now: string };
+  played?: boolean;
 }
 
 interface MistakesState {

@@ -1,42 +1,86 @@
-import { Modal, Pressable } from 'react-native';
+import { useState } from 'react';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { Btn, K, Ms, T, kp } from '@/components/kit';
+import { ArtIcon } from '@/components/ui/ArtIcon';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT, type StringKey } from '@/i18n';
 import type { ReportReason } from '@/community/api';
-import { colors } from '@/theme';
+import { haptic } from '@/lib/haptics';
 
-const REASONS: { id: ReportReason; label: StringKey; icon: string }[] = [
-  { id: 'unsafe', label: 'report.unsafe', icon: 'report' },
-  { id: 'personal_info', label: 'report.personal_info', icon: 'lock' },
-  { id: 'spam', label: 'report.spam', icon: 'block' },
-  { id: 'wrong', label: 'report.wrong', icon: 'error' },
-  { id: 'other', label: 'report.other', icon: 'flag' },
+const REASONS: { id: ReportReason; label: StringKey; icon: string; color: string | null }[] = [
+  { id: 'unsafe', label: 'sq.r.unsafe', icon: 'report', color: '#d92d3a' },
+  { id: 'personal_info', label: 'sq.r.personal', icon: 'lock', color: null },
+  { id: 'spam', label: 'sq.r.spam', icon: 'block', color: '#757688' },
+  { id: 'wrong', label: 'sq.r.wrong', icon: 'error', color: '#b85a00' },
+  { id: 'other', label: 'sq.r.other', icon: 'more_horiz', color: '#757688' },
 ];
 
-/** "Why are you reporting this?": a bottom sheet with the reasons a student can pick. */
+/** Board 11, "Why are you reporting this?": a bottom sheet where the student picks a reason, then sends it. */
 export function ReportSheet({ visible, onPick, onClose }: { visible: boolean; onPick: (reason: ReportReason) => void; onClose: () => void }) {
+  useSheetSound(visible);
   const insets = useSafeAreaInsets();
   const t = useT();
+  const p = kp();
+  const [reason, setReason] = useState<ReportReason | null>(null);
+  const close = () => {
+    setReason(null);
+    onClose();
+  };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close" onPress={onClose} className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+      <Pressable accessibilityLabel={t('sq.close')} onPress={close} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(25,25,48,0.45)' }}>
         {/* A tap on the sheet itself must not close it. */}
-        <Pressable accessible={false} className="gap-1 rounded-t-3xl bg-surface-container-lowest px-space-md pt-space-md" style={{ paddingBottom: insets.bottom + 16 }}>
-          <Text variant="headline-sm">{t('report.title')}</Text>
-          <Text variant="body-sm" className="mb-2 text-on-surface-variant">
-            {t('report.subtitle')}
-          </Text>
-          {REASONS.map((r) => (
-            <Pressable key={r.id} accessibilityRole="button" onPress={() => onPick(r.id)} className="h-12 flex-row items-center gap-3 rounded-xl px-2">
-              <Icon name={r.icon} size={22} color={colors['on-surface-variant']} />
-              <Text variant="body-md">{t(r.label)}</Text>
+        <Pressable accessible={false} accessibilityViewIsModal style={{ paddingTop: 10, paddingHorizontal: 20, paddingBottom: insets.bottom + 20, gap: 10, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: p.bg }}>
+          <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 999, backgroundColor: p.field }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <ArtIcon name="ui-flag" size={48} />
+            <T w="900" size={21} lh={27} accessibilityRole="header" style={{ flex: 1 }}>
+              {t('sq.reportTitle')}
+            </T>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('sq.close')} onPress={close} style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: p.halo, alignItems: 'center', justifyContent: 'center' }}>
+              <Ms name="close" size={22} color={p.text} />
             </Pressable>
-          ))}
-          <Pressable accessibilityRole="button" onPress={onClose} className="mt-1 h-12 items-center justify-center rounded-xl bg-surface-container">
-            <Text variant="label-md">{t('report.cancel')}</Text>
-          </Pressable>
+          </View>
+          <T size={14} lh={20} color={p.sub}>
+            {t('sq.reportBody')}
+          </T>
+          <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 4 }}>
+            {REASONS.map((r) => {
+              const on = reason === r.id;
+              return (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => {
+                    haptic.select();
+                    setReason(r.id);
+                  }}
+                  style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: on ? 2 : 1.5, borderColor: on ? K.blue : p.line, backgroundColor: on ? p.tint : p.card, boxShadow: `0 3px 0 0 ${on ? '#bbc3ff' : p.line}` }}
+                >
+                  <Ms name={r.icon} size={22} color={on ? p.primary : (r.color ?? p.sub)} />
+                  <T w={on ? '900' : '800'} size={15} lh={20} color={on ? p.primary : p.text} style={{ flex: 1 }}>
+                    {t(r.label)}
+                  </T>
+                  {on ? <Ms name="check_circle" size={22} color={p.primary} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={{ marginTop: 6 }}>
+            <Btn
+              label={t('sq.sendReport')}
+              disabled={reason === null}
+              onPress={() => {
+                if (!reason) return;
+                const picked = reason;
+                setReason(null);
+                onPick(picked);
+              }}
+            />
+          </View>
         </Pressable>
       </Pressable>
     </Modal>

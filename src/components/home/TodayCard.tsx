@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { Icon } from '@/components/ui/Icon';
 import { Pill } from '@/components/ui/Pill';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -26,7 +27,7 @@ function QuestsLine({ done, total }: { done: number; total: number }) {
   const [h, m] = useCountdown(secondsUntilMidnight()).split(':').map(Number);
   return (
     <Text variant="label-md" weight="700" className="text-on-surface-variant">
-      {t('today.quests', { done, total, time: resetLabel(h * 3600 + m * 60) })}
+      {t(total === 1 ? 'today.questOne' : 'today.quests', { done, total, time: resetLabel(h * 3600 + m * 60) })}
     </Text>
   );
 }
@@ -111,7 +112,9 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
   const last = reportLine(report, { up: t('today.up', { n: '{n}' }), down: t('today.down', { n: '{n}' }), same: t('today.same') });
   // With an exam date the link opens the study plan; without one, the study time.
   const planned = !!useExamPlan();
-  const done = tasks.filter((task) => task.status.kind === 'done').length;
+  // The streak has its own place at the top of Home, so its quest is not repeated here.
+  const quests = tasks.filter((task) => !task.flame);
+  const done = quests.filter((task) => task.status.kind === 'done').length;
 
   return (
     <Card radius={24} className="gap-3.5 p-space-md">
@@ -120,7 +123,7 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
           <Text variant="headline-sm" weight="800">
             {t('today.title')}
           </Text>
-          {tasks.length > 0 ? <QuestsLine done={done} total={tasks.length} /> : null}
+          {quests.length > 0 ? <QuestsLine done={done} total={quests.length} /> : null}
         </View>
         {xpToday !== undefined ? (
           <Pill
@@ -136,17 +139,6 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
         ) : null}
       </View>
 
-      {tasks.length > 0 ? (
-        <>
-          <View className="gap-2">
-            {tasks.map((task) => (
-              <QuestRow key={task.id} task={task} onPress={onTask ? () => onTask(task.id) : undefined} />
-            ))}
-          </View>
-          <View className="h-[1.5px] bg-surface-variant" />
-        </>
-      ) : null}
-
       <View className="gap-1.5">
         <View className="flex-row items-baseline gap-1.5">
           <Text variant="display-hero" weight="900" style={{ fontSize: 24, lineHeight: 28, letterSpacing: 0 }}>
@@ -155,16 +147,32 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
           <Text variant="body-md" className="text-on-surface-variant">
             {t('today.minutesOf', { n: plan.target })}
           </Text>
-          <Text variant="label-md" weight="800" className="ml-auto text-primary">
-            {plan.left === 0 ? t('today.met') : t('today.left', { n: plan.left })}
+        </View>
+        <ProgressBar value={plan.percent} height={10} />
+        <View className="flex-row items-center gap-1.5">
+          <Icon name="trophy" size={18} color={colors.primary} />
+          <Text variant="label-md" weight="800" className="flex-1 text-primary">
+            {plan.left === 0 ? t('today.met') : plan.done === 0 ? t('today.begin', { n: plan.target }) : plan.left <= 10 ? t('today.almost', { n: plan.left }) : t('today.left', { n: plan.left })}
           </Text>
         </View>
-        <ProgressBar value={plan.percent} height={8} />
       </View>
+      <View className="h-[1.5px] bg-surface-variant" />
+
+
+      {quests.length > 0 ? (
+        <>
+          <View className="gap-2">
+            {quests.map((task) => (
+              <QuestRow key={task.id} task={task} onPress={onTask ? () => onTask(task.id) : undefined} />
+            ))}
+          </View>
+          <View className="h-[1.5px] bg-surface-variant" />
+        </>
+      ) : null}
 
       {savedYesterday ? (
         <View className="flex-row items-center gap-2 rounded-lg bg-tertiary-fixed px-3 py-2">
-          <Icon name="ac_unit" size={18} color={colors.tertiary} />
+          <GameIcon name="ac_unit" size={18} />
           <Text variant="label-md" weight="700" className="flex-1" style={{ color: colors.tertiary }}>
             {t('freeze.saved')}
           </Text>
@@ -183,7 +191,7 @@ export function TodayCard({ tasks = [], xpToday, onTask }: TodayCardProps) {
           ) : null}
           {freezes > 0 ? (
             <View accessible accessibilityLabel={`${freezes === 1 ? t('freeze.held', { n: freezes }) : t('freeze.heldMany', { n: freezes })}. ${t('freeze.how')}`} className="flex-row items-center gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1">
-              <Icon name="ac_unit" size={14} color={colors.tertiary} />
+              <GameIcon name="ac_unit" size={14} />
               <Text variant="label-sm" weight="700" style={{ color: colors.tertiary }}>
                 {freezes === 1 ? t('freeze.held', { n: freezes }) : t('freeze.heldMany', { n: freezes })}
               </Text>

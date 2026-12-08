@@ -334,6 +334,8 @@ export interface Celebration {
   title: string;
   detail: string;
   icon: string;
+  /** What it is about, for its picture: `tool:<id>`, `element`, `formula`, `unit`, `badge:<id>` or `rank:<name>`. */
+  about?: string;
 }
 
 /** Everything worth a cheer between two states: new discoveries, finished quests, a badge, a new rank. */
@@ -341,21 +343,21 @@ export function celebrationsBetween(before: LabState, after: LabState, today: st
   const out: Celebration[] = [];
   const gained = dayFor(after, today).xp - dayFor(before, today).xp;
   const xpNote = gained > 0 ? ` · +${gained} XP` : '';
-  const push = (kind: CelebrationKind, title: string, detail: string, icon: string) => out.push({ id: `${kind}:${title}:${out.length}`, kind, title, detail, icon });
+  const push = (kind: CelebrationKind, title: string, detail: string, icon: string, about?: string) => out.push({ id: `${kind}:${title}:${out.length}`, kind, title, detail, icon, ...(about ? { about } : {}) });
 
   after.toolsOpened.filter((t) => !before.toolsOpened.includes(t)).forEach((t) => {
     const info = TOOLS.find((x) => x.id === t);
-    push('discovery', `New tool: ${info?.title ?? t}`, `${after.toolsOpened.length} of ${TOOLS.length} tools opened`, info?.icon ?? 'handyman');
+    push('discovery', `New tool: ${info?.title ?? t}`, `${after.toolsOpened.length} of ${TOOLS.length} tools opened`, info?.icon ?? 'handyman', `tool:${t}`);
   });
   after.seenElements.filter((n) => !before.seenElements.includes(n)).forEach((n) => {
-    push('discovery', `Element found: ${names.element(n) ?? `No. ${n}`}`, `${after.seenElements.length} of ${ELEMENTS.length} found${xpNote}`, 'grid_view');
+    push('discovery', `Element found: ${names.element(n) ?? `No. ${n}`}`, `${after.seenElements.length} of ${ELEMENTS.length} found${xpNote}`, 'grid_view', 'element');
   });
   after.seenFormulas.filter((f) => !before.seenFormulas.includes(f)).forEach((f) => {
-    push('discovery', `Formula read: ${names.formula(f) ?? f}`, `${after.seenFormulas.length} of ${FORMULAS.length} read${xpNote}`, 'functions');
+    push('discovery', `Formula read: ${names.formula(f) ?? f}`, `${after.seenFormulas.length} of ${FORMULAS.length} read${xpNote}`, 'functions', 'formula');
   });
   after.convertedCategories.filter((c) => !before.convertedCategories.includes(c)).forEach((c) => {
     const cat = UNIT_CATEGORIES.find((x) => x.id === c);
-    push('discovery', `New unit type: ${cat?.name ?? c}`, `${after.convertedCategories.length} of ${UNIT_CATEGORIES.length} tried`, cat?.icon ?? 'swap_horiz');
+    push('discovery', `New unit type: ${cat?.name ?? c}`, `${after.convertedCategories.length} of ${UNIT_CATEGORIES.length} tried`, cat?.icon ?? 'swap_horiz', 'unit');
   });
 
   const quests = questsFor(today);
@@ -368,10 +370,10 @@ export function celebrationsBetween(before: LabState, after: LabState, today: st
     push('chest-ready', 'All quests done!', `Open your chest for +${CHEST_XP} XP`, 'redeem');
   }
 
-  earnedBadges(after).forEach((b) => push('badge', `Badge unlocked: ${b.title}`, `${b.hint} · +${BADGE_XP} XP`, b.icon));
+  earnedBadges(after).forEach((b) => push('badge', `Badge unlocked: ${b.title}`, `${b.hint} · +${BADGE_XP} XP`, b.icon, `badge:${b.id}`));
 
   const rankBefore = rankFor(discoveries(before));
   const rankAfter = rankFor(discoveries(after));
-  if (rankAfter.index > rankBefore.index) push('rank', `New rank: ${rankAfter.rank.name}`, `${rankAfter.have} discoveries`, rankAfter.rank.icon);
+  if (rankAfter.index > rankBefore.index) push('rank', `New rank: ${rankAfter.rank.name}`, `${rankAfter.have} discoveries`, rankAfter.rank.icon, `rank:${rankAfter.rank.name}`);
   return out;
 }

@@ -5,6 +5,7 @@ import { SiteFrame } from '@/components/layout/SiteFrame';
 import { ToolHeader } from '@/components/tools/ToolHeader';
 import { Card, IconCircle } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { Img } from '@/components/ui/Img';
 import { currentLang, dict } from '@/lib/dict';
 import { alternatesFor } from '@/lib/seo';
 
@@ -32,9 +33,14 @@ export default async function SchoolsPage() {
           {p.today.map((t) => (
             <li key={t.title}>
               <Card tone={t.tone} tinted className="flex h-full flex-col gap-2.5 p-5">
-                <IconCircle tone={t.tone} size={44}>
-                  <Icon name={t.icon} fill size={22} />
-                </IconCircle>
+                {/* The app's own illustrated icon for the feature; the plain icon only if one is missing. */}
+                {'art' in t && t.art ? (
+                  <Img src={t.art} width={56} height={56} alt="" className="h-14 w-14 object-contain" />
+                ) : (
+                  <IconCircle tone={t.tone} size={44}>
+                    <Icon name={t.icon} fill size={22} />
+                  </IconCircle>
+                )}
                 <h3 className="text-lg leading-6 font-extrabold text-ink">{t.title}</h3>
                 <p className="text-[15px] leading-[22px] font-medium text-ink-muted">{t.body}</p>
               </Card>

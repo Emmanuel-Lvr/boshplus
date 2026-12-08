@@ -10,13 +10,14 @@ import { useSessionStore } from '@/store/session';
 export default function AccountSettings() {
   const t = useT();
   return (
-    <SettingsPage title={t('settings.rowAccount')}>
+    <SettingsPage title={t('settings.rowAccount')} crumb={t('settings.crumb')}>
       {accountsEnabled ? (
         <AccountCard />
       ) : (
         <Group label="Session" note="Your progress stays saved on this device. Log back in with the same email to continue.">
           <ActionRow
             icon="logout"
+            art="icon-logout"
             title="Log out"
             onPress={() => {
               haptic.warning();

@@ -71,7 +71,7 @@ export function Screen({
   const [footerHeight, setFooterHeight] = useState(0);
 
   const fallbackTop = header ? insets.top + HEADER_HEIGHT : insets.top;
-  const top = topHeight || fallbackTop;
+  const top = header ? topHeight || fallbackTop : fallbackTop;
   // Room taken by the floating pill: its height plus the gap below it (which already clears the home indicator).
   const navReserve = tabBar ? NAV_HEIGHT + navBottomOffset(insets.bottom) : 0;
   const bottom = footer ? footerHeight + footerOffset : tabBar ? navReserve + 12 : insets.bottom;
@@ -124,6 +124,9 @@ export function Screen({
           </View>
           {belowHeader}
         </BlurView>
+      ) : scroll && insets.top > 0 ? (
+        // No top bar: a frosted strip behind the clock and battery, so scrolled content does not run under them.
+        <BlurView pointerEvents="none" intensity={40} tint={blurTint()} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: glass(0.8) }} />
       ) : null}
       {overlay ? (
         <View

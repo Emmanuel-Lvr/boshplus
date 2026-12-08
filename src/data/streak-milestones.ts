@@ -178,12 +178,12 @@ export interface MilestoneCopy {
 }
 
 const NAMED: Record<number, MilestoneCopy> = {
-  5: { headline: 'Amazing!', title: "You've reached a 5-day streak!" },
+  5: { headline: 'Amazing!', title: "You’ve reached a 5-day streak!" },
   10: { headline: 'Incredible!', title: '10 days of consistency!' },
-  15: { headline: "You're on fire!", title: '15 days in a row!' },
+  15: { headline: "You’re on fire!", title: '15 days in a row!' },
   20: { headline: 'Unstoppable!', title: '20 days of dedication!' },
-  25: { headline: 'Legendary!', title: "You've reached 25 days!" },
-  30: { headline: '30 days strong!', title: "You're building a powerful habit!" },
+  25: { headline: 'Legendary!', title: "You’ve reached 25 days!" },
+  30: { headline: '30 days strong!', title: "You’re building a powerful habit!" },
   50: { headline: 'Half a century!', title: '50 days without a break!' },
   100: { headline: 'Triple digits!', title: '100 days of learning!' },
 };

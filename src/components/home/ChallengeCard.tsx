@@ -42,7 +42,9 @@ export function ChallengeCard({ title, xp, onAccept }: ChallengeCardProps) {
   return (
     <Card lip={colors['tertiary-fixed-dim']} radius={24} className="gap-3 px-space-md py-3.5">
       <View className="flex-row items-center gap-3">
-        <Image source={images.boss} contentFit="contain" style={{ width: 64, height: 58 }} accessibilityLabel={t('home.boss.art')} />
+        <View className="h-14 w-14 items-center justify-center rounded-2xl bg-tertiary-fixed">
+          <Image source={images.boss} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityLabel={t('home.boss.art')} />
+        </View>
         <View className="min-w-0 flex-1 gap-1">
           <View className="flex-row flex-wrap items-center justify-between gap-1.5">
             <Pill

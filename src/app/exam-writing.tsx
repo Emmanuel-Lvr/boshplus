@@ -5,14 +5,13 @@ import { View } from 'react-native';
 
 import { images } from '@/assets';
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
-import { HndHeader, StateCard } from '@/components/hnd/HndUi';
+import { StateCard } from '@/components/hnd/HndUi';
+import { Bar, Btn, Col, Foot, Hdr, Ico, K, KCard, KPill, LinkBtn, Note, Ring, Row, T, kp } from '@/components/kit';
+import { Pulse } from '@/components/kit/motion';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { cancelJob, newPaper, runJob, useExamJobs, type StepOutcome } from '@/exams/writer';
 import { useT } from '@/i18n';
-import { colors } from '@/theme';
 
 /**
  * Following Professor Ollie as he writes an exam: how many questions are ready, which step he is on, and how many questions
@@ -40,10 +39,12 @@ export default function ExamWritingScreen() {
     };
   }, [clientId, attempt]);
 
+  const p = kp();
   if (!job) {
     return (
-      <Screen tabBar={false} headerPadding={16} header={<HndHeader title={t('exams.writingTitle')} subtitle={t('exams.title')} onBack={back} />}>
-        <View className="px-margin pt-space-md">
+      <Screen tabBar={false}>
+        <Hdr inset={false} title={t('exams.writingTitle')} onBack={back} />
+        <View style={{ paddingHorizontal: 16 }}>
           <StateCard image={images.thinking} title={t('exams.jobGone')} action={t('exams.backToExams')} onAction={back} />
         </View>
       </Screen>
@@ -66,105 +67,117 @@ export default function ExamWritingScreen() {
     router.replace({ pathname: '/exam-writing', params: { job: next } });
   };
 
+  const live = !job.refusal && !isFailed;
+  const foot = isReady ? (
+    <Btn tone="gold" label={t('exams.startPaper')} trailingIcon="arrow_forward" onPress={() => router.replace({ pathname: '/exam', params: { paper: job.paperRef! } })} />
+  ) : job.refusal ? (
+    job.refusal.code === 'premium_required' ? (
+      <Btn tone="gold" label={t('exams.getPremium')} onPress={() => router.push('/premium')} />
+    ) : (
+      <Btn tone="soft" label={t('exams.backToExams')} onPress={back} />
+    )
+  ) : isFailed ? (
+    <Btn icon="replay" label={t('exams.tryAgain')} onPress={() => void retryAll()} />
+  ) : stalled ? (
+    <Btn tone="soft" label={t('library.tryAgain')} onPress={() => setAttempt((n) => n + 1)} />
+  ) : (
+    <Btn tone="off" disabled label={t('exams.startWhenReady')} onPress={() => undefined} />
+  );
+
   return (
-    <Screen tabBar={false} headerPadding={16} header={<HndHeader title={t('exams.writingTitle')} subtitle={job.subject} onBack={back} />} bottomPad={24}>
-      <View className="gap-space-md px-margin pt-space-md">
-        <View className="items-center gap-2">
-          <Image source={isReady ? images.celebrate : images.thinking} contentFit="contain" style={{ width: 128, height: 128 }} accessibilityLabel={t('papers.ollieThinking')} />
-          <Text variant="headline-md" className="text-center" accessibilityRole="header">
+    <Screen
+      tabBar={false}
+      bottomPad={24}
+      footer={
+        <Foot style={{ gap: 4 }}>
+          {foot}
+          {!isReady && !job.refusal ? (
+            <LinkBtn
+              center
+              color={p.roseInk}
+              label={t('exams.cancelPaper')}
+              onPress={() => {
+                open.current = false;
+                void cancelJob(job.clientId).then(back);
+              }}
+            />
+          ) : null}
+        </Foot>
+      }
+    >
+      <Hdr inset={false} title={`${job.subject}`} onBack={back} backLabel={t('exams.backToExams')} />
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <Col gap={10} style={{ alignItems: 'center' }}>
+          <Ring value={live ? pct : isReady ? 100 : 0} color={isReady ? K.mint : K.violet} style={{ width: 168, height: 168 }} accessibilityLabel={live ? t('exams.readyCount', { n: written, total }) : undefined}>
+            <Image source={isReady ? images.celebrate : images.thinking} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityLabel={t('papers.ollieThinking')} />
+          </Ring>
+          <T k="h1" center accessibilityRole="header">
             {job.refusal ? t('exams.cannotWrite') : isReady ? t('exams.paperReady') : isFailed ? t('exams.writeFailed') : t('exams.writingNow')}
-          </Text>
-          <Text variant="body-md" className="text-center text-on-surface-variant">
+          </T>
+          {live && !isReady ? (
+            <View>
+              <KPill lg tone="violet" icon="edit_note" label={t('exams.readyCount', { n: written, total })} />
+            </View>
+          ) : null}
+          <T k="b" center color={p.sub}>
             {job.refusal ? job.refusal.message : isFailed ? t('exams.writeFailedBody') : t('exams.writingBody', { n: total })}
-          </Text>
+          </T>
           <SourceBadge source="ai" />
-        </View>
+        </Col>
 
-        {!job.refusal && !isFailed ? (
-          <View className="gap-1.5" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: written }}>
-            <View className="flex-row justify-between">
-              <Text variant="label-lg" weight="900">
-                {t('exams.readyCount', { n: written, total })}
-              </Text>
-            </View>
-            <View className="h-3 overflow-hidden rounded-full bg-surface-container">
-              <View className="h-3 rounded-full bg-primary" style={{ width: `${Math.max(3, pct)}%` }} />
-            </View>
-          </View>
-        ) : null}
-
-        {!job.refusal && !isFailed ? (
-          <View className="rounded-[20px] bg-surface-container-lowest" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
+        {live ? (
+          <KCard style={{ gap: 14 }}>
             <Step state="done" title={t('exams.stepSyllabus')} />
             <Step state={planned ? 'done' : 'now'} title={t('exams.stepPlan')} detail={snap ? snap.topics.slice(0, 4).join(' · ') : undefined} />
-            <Step state={allIn ? 'done' : planned ? 'now' : 'todo'} title={t('exams.stepWrite')} detail={snap && snap.replaced > 0 ? t('exams.replaced', { n: snap.replaced }) : undefined} />
-            <Step state={isReady ? 'done' : allIn ? 'now' : 'todo'} title={t('exams.stepFinal')} last />
-          </View>
+            <Step state={allIn ? 'done' : planned ? 'now' : 'todo'} title={t('exams.stepWrite')} detail={snap && snap.replaced > 0 ? t('exams.replaced', { n: snap.replaced }) : undefined} progress={planned && !allIn ? pct : undefined} />
+            <Step state={isReady ? 'done' : allIn ? 'now' : 'todo'} title={t('exams.stepFinal')} />
+          </KCard>
         ) : null}
 
         {stalled ? (
-          <View className="flex-row items-start gap-2 rounded-2xl p-3" style={{ backgroundColor: '#fff7f5' }}>
-            <Icon name="wifi_off" size={20} color={colors.error} />
-            <Text variant="body-sm" className="min-w-0 flex-1">
+          <Note icon="wifi_off" iconColor={p.roseInk} style={{ backgroundColor: p.roseBg }}>
+            <T k="sm" color={p.roseInk}>
               {t('exams.writingStalled')}
-            </Text>
-          </View>
+            </T>
+          </Note>
         ) : null}
 
-        {!isReady && !isFailed && !job.refusal ? (
-          <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container-low p-3">
-            <Icon name="info" size={20} color={colors.primary} />
-            <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant">
-              {t('exams.canLeave')}
-            </Text>
-          </View>
-        ) : null}
-
-        {isReady ? (
-          <TactileButton label={t('exams.startPaper')} trailingIcon="arrow_forward" onPress={() => router.replace({ pathname: '/exam', params: { paper: job.paperRef! } })} />
-        ) : job.refusal ? (
-          job.refusal.code === 'premium_required' ? (
-            <TactileButton label={t('exams.getPremium')} tone="reward" onPress={() => router.push('/premium')} />
-          ) : (
-            <TactileButton label={t('exams.backToExams')} tone="soft" onPress={back} />
-          )
-        ) : isFailed ? (
-          <TactileButton label={t('exams.tryAgain')} leadingIcon="replay" onPress={() => void retryAll()} />
-        ) : stalled ? (
-          <TactileButton label={t('library.tryAgain')} tone="soft" onPress={() => setAttempt((n) => n + 1)} />
-        ) : (
-          <TactileButton label={t('exams.startWhenReady')} disabled onPress={() => undefined} />
-        )}
-        {!isReady && !job.refusal ? (
-          <TactileButton
-            label={t('exams.cancelPaper')}
-            tone="outline"
-            size="sm"
-            onPress={() => {
-              open.current = false;
-              void cancelJob(job.clientId).then(back);
-            }}
-          />
-        ) : null}
+        {!isReady && live ? <Note icon="info" iconColor={p.primary}>{t('exams.canLeave')}</Note> : null}
       </View>
     </Screen>
   );
 }
 
-function Step({ state, title, detail, last }: { state: 'done' | 'now' | 'todo'; title: string; detail?: string; last?: boolean }) {
+/** One step of the writing (board "Exam Writing"): a tick when done, a pulsing pen now, a quiet icon to come. */
+function Step({ state, title, detail, progress }: { state: 'done' | 'now' | 'todo'; title: string; detail?: string; progress?: number }) {
+  const t = useT();
+  const p = kp();
   return (
-    <View className="min-h-[52px] flex-row items-center gap-3 px-4 py-2" style={{ borderBottomWidth: last ? 0 : 1, borderColor: colors['surface-container'], backgroundColor: state === 'now' ? '#f5f3ff' : undefined }}>
-      <Icon name={state === 'done' ? 'check_circle' : state === 'now' ? 'progress_activity' : 'radio_button_unchecked'} size={22} color={state === 'done' ? '#15803d' : state === 'now' ? colors.primary : colors.outline} />
-      <View className="min-w-0 flex-1">
-        <Text variant="body-md" weight={state === 'now' ? '900' : '800'} style={{ color: state === 'todo' ? colors['on-surface-variant'] : colors['on-surface'] }}>
-          {title}
-        </Text>
-        {detail ? (
-          <Text variant="body-sm" className="text-on-surface-variant" numberOfLines={2}>
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-    </View>
+    <Col gap={8}>
+      <Row gap={12}>
+        {state === 'now' ? (
+          <View>
+            <Pulse size={36} color="rgba(124,77,255,0.35)" spread={8} style={{ position: 'absolute' }} />
+            <ArtIcon name="exam-ai-write" size={36} />
+          </View>
+        ) : (
+          <Ico size="sm" round fill={state === 'done' ? 'mint' : undefined} tone={state === 'todo' ? 'grey' : undefined} icon={state === 'done' ? 'check' : 'fact_check'} iconSize={20} iconFill={false} />
+        )}
+        <Col f1>
+          <T w={state === 'todo' ? '700' : '800'} color={state === 'todo' ? p.mute : p.text}>
+            {title}
+          </T>
+          {detail ? (
+            <T k="sm" color={p.sub} numberOfLines={2}>
+              {detail}
+            </T>
+          ) : null}
+        </Col>
+        <T k="tag" color={state === 'done' ? p.mintInk : state === 'now' ? p.violetInk : p.mute}>
+          {state === 'done' ? t('exams.stepDone') : state === 'now' ? t('exams.stepNow') : t('exams.stepNext')}
+        </T>
+      </Row>
+      {progress !== undefined ? <Bar tone="violet" value={progress} style={{ marginLeft: 48 }} /> : null}
+    </Col>
   );
 }

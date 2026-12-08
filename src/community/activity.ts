@@ -50,7 +50,8 @@ export function unreadFrom(items: readonly ActivityItem[], seen: Record<string, 
  * and when something in the forum changes; with no connection it simply shows nothing new.
  */
 export function useActivity(api: CommunityApi = communityApi) {
-  const [fetched, setFetched] = useState<ActivityItem[]>([]);
+  // null until the server has answered once (the bell only celebrates counts the server gave).
+  const [fetched, setFetched] = useState<ActivityItem[] | null>(null);
   const [round, setRound] = useState(0);
   const version = useForumSignal((s) => s.version);
   const seen = useSeenStore((s) => s.seen);
@@ -75,5 +76,5 @@ export function useActivity(api: CommunityApi = communityApi) {
     };
   }, [api, version, round]);
 
-  return useMemo(() => unreadFrom(fetched, seen), [fetched, seen]);
+  return useMemo(() => ({ ...unreadFrom(fetched ?? [], seen), loaded: fetched !== null }), [fetched, seen]);
 }

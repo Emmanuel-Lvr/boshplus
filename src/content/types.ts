@@ -17,7 +17,18 @@ export type LessonBlock =
   | { type: 'example'; title: string; question: Rich; steps: string[]; answer: string }
   | { type: 'takeaway'; text: Rich }
   /** One quick multiple-choice question inside the lesson. */
-  | { type: 'check'; prompt: Rich; options: string[]; correct: number; right: string; wrong: string };
+  | { type: 'check'; prompt: Rich; options: string[]; correct: number; right: string; wrong: string }
+  /** A section heading inside a long lesson. */
+  | { type: 'heading'; text: string }
+  /** A short list (objectives, key points, applications). */
+  | { type: 'list'; title: string; items: Rich[] }
+  | { type: 'table'; title: string; columns: string[]; rows: string[][] }
+  /** A diagram BoshPlus drew (server/diagrams): a self-contained SVG with escaped text, bundled so it works offline. */
+  | { type: 'diagram'; title: string; svg: string }
+  /** An openly licensed picture, always with its credit line (author, licence, source). */
+  | { type: 'figure'; caption: string; uri: string; width: number; height: number; credit: string }
+  /** Where the lesson's facts come from, one credit line each. */
+  | { type: 'sources'; items: string[] };
 
 export interface Lesson {
   id: string;
@@ -29,6 +40,11 @@ export interface Lesson {
   blocks: LessonBlock[];
   /** Practice questions tagged to this lesson; the lesson quiz asks all of them. */
   questions: QuizQuestion[];
+  /**
+   * A lesson approved after this app was built whose text is not on the phone yet (src/lessons/downloads.ts): only its
+   * title, time and XP are known, and opening it fetches the rest.
+   */
+  remote?: boolean;
 }
 
 export interface Unit {
@@ -52,4 +68,6 @@ export interface Course extends PathScoped {
   icon: string;
   theme: PathTheme;
   units: Unit[];
+  /** An HND/BTS programme's course (downloaded): only students of this specialty get it. */
+  specialty?: string;
 }

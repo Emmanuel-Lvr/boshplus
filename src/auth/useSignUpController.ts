@@ -21,11 +21,18 @@ export interface SignUpController {
   codeEmail: string;
   /** Set when an account is already signed in on this phone but its setup was never finished: the form only needs a name. */
   signedInEmail: string | null;
+  /** The first name the signed-in account already has (from Google or Apple), to fill in the name field. */
+  signedInName: string | null;
+  /** How the signed-in account signs in, when it was made with Google or Apple (for the "Signed in with" card). */
+  signedInVia: 'google' | 'apple' | null;
   submit: (input: { name: string; email: string; password: string }) => void;
   verify: (code: string) => void;
   resend: () => void;
   backToForm: () => void;
 }
+
+/** Signed up: the "You’re in" moment (the player card saved, the setup XP paid), then the app. */
+export const youreIn = (xp: number) => ({ pathname: '/you-are-in' as const, params: { xp: String(xp) } });
 
 /** Without accounts: fill in the form and you are in. */
 export function useDeviceSignUp(): SignUpController {
@@ -36,10 +43,12 @@ export function useDeviceSignUp(): SignUpController {
     error: null,
     codeEmail: '',
     signedInEmail: null,
+    signedInName: null,
+    signedInVia: null,
     submit: ({ name, email }) => {
-      finishSignUp({ name, email });
+      const xp = finishSignUp({ name, email });
       useSessionStore.getState().signIn();
-      router.replace('/(tabs)');
+      router.replace(youreIn(xp));
     },
     verify: () => {},
     resend: () => {},
@@ -70,12 +79,15 @@ export function useAccountSignUp(): SignUpController {
 
   // The account exists and is signed in: only the profile is left to save, then in we go.
   const complete = () => {
-    finishSignUp(who.current);
+    const xp = finishSignUp(who.current);
     useSessionStore.getState().signIn();
-    router.replace('/(tabs)');
+    router.replace(youreIn(xp));
   };
 
   const signedInEmail = isSignedIn ? (user?.primaryEmailAddress?.emailAddress ?? '') : null;
+  const signedInName = isSignedIn ? (user?.firstName?.trim() ?? '') : null;
+  const provider = isSignedIn ? String(user?.externalAccounts?.[0]?.provider ?? '') : '';
+  const signedInVia = provider.includes('google') ? 'google' : provider.includes('apple') ? 'apple' : null;
 
   return {
     step,
@@ -83,6 +95,8 @@ export function useAccountSignUp(): SignUpController {
     error,
     codeEmail,
     signedInEmail,
+    signedInName,
+    signedInVia,
     submit: ({ name, email, password }) => {
       if (busy) return;
       if (isSignedIn) {

@@ -1,27 +1,31 @@
 import { Image } from 'expo-image';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { images } from '@/assets';
-import { IntroShell, IntroTitle, StepDots } from '@/components/onboarding/IntroShell';
-import { Icon } from '@/components/ui/Icon';
-import { Float, Ping } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
+import { Bob, K, KPill, LinkBtn, Row, Seg, T, kp, type Tone } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
+import { IntroShell, IntroTitle } from '@/components/onboarding/IntroShell';
+import { Float } from '@/components/ui/motion';
 import { resumeRoutes } from '@/data/onboarding';
 import { useT } from '@/i18n';
 import { useOnboardingStore } from '@/store/onboarding';
 import { useSessionStore } from '@/store/session';
 import { useSettingsStore } from '@/store/settings';
-import { colors, game } from '@/theme';
 
-/** The exams BoshPlus covers, floating around Ollie: each in a soft tint with a tactile lip. */
-const EXAMS = [
-  { label: 'GCE O/L', bg: colors['secondary-fixed'], fg: colors['on-secondary-fixed'], edge: colors['secondary-fixed-dim'], pos: { top: 6, left: -14 }, tilt: -4, delay: 0 },
-  { label: 'GCE A/L', bg: colors['primary-fixed'], fg: colors['on-primary-fixed'], edge: colors['primary-fixed-dim'], pos: { top: 28, right: -18 }, tilt: 3, delay: 400 },
-  { label: 'HND', bg: colors['tertiary-fixed'], fg: colors['on-tertiary-fixed'], edge: colors['tertiary-fixed-dim'], pos: { bottom: 40, left: -22 }, tilt: -2, delay: 800 },
-  { label: 'BTS', bg: colors['surface-container-lowest'], fg: colors['on-surface'], edge: colors['surface-container-highest'], pos: { bottom: 14, right: -6 }, tilt: 2, delay: 1200 },
+const FLOATS = [
+  { key: 'xp', icon: 'bolt', label: '+10 XP', bg: K.xp, fg: K.onXp, edge: '#E0A800', pos: { left: 6, top: 58 }, delay: 0 },
+  { key: 'streak', icon: 'local_fire_department', label: '5', bg: K.orange, fg: '#2b1400', edge: '#d96f00', pos: { right: 4, top: 36 }, delay: 600 },
+  { key: 'right', icon: 'check_circle', label: 'right', bg: K.mint, fg: '#052e16', edge: '#15803d', pos: { right: 14, top: 206 }, delay: 300 },
+  { key: 'ollie', icon: 'auto_awesome', label: 'Ollie', bg: K.violet, fg: '#ffffff', edge: '#5a2fd6', pos: { left: 0, top: 214 }, delay: 900 },
 ] as const;
+const EXAMS: { label: string; tone: Tone }[] = [
+  { label: 'GCE O LEVEL', tone: 'blue' },
+  { label: 'GCE A LEVEL', tone: 'violet' },
+  { label: 'HND', tone: 'orange' },
+  { label: 'BTS', tone: 'teal' },
+];
 
 /** Intro 1 of 4: what BoshPlus is, in one line, with the language switch and a way in for students who have an account. */
 export default function WelcomeScreen() {
@@ -35,7 +39,7 @@ export default function WelcomeScreen() {
   const status = useOnboardingStore((s) => s.status);
   const at = useOnboardingStore((s) => s.at);
   const logInNext = useSessionStore((s) => s.logInNext);
-  // A student who left the setup part-way through skips the intro: "Hi, I'm Ollie" offers to pick up where they were.
+  // A student who left the setup part-way through skips the intro: "Hi, I’m Ollie" offers to pick up where they were.
   const resuming = resumeRoutes({ family, level, status }, at).length > 0;
 
   // Arrived here from "Sign in again": go straight on to Log In (back still returns to this screen).
@@ -47,86 +51,65 @@ export default function WelcomeScreen() {
 
   if (resuming) return <Redirect href="/(auth)/journey" />;
 
+  const p = kp();
   const header = (
     <>
-      <View className="flex-row items-center gap-space-sm">
-        <Image source={images.logo} contentFit="contain" style={{ width: 32, height: 32 }} accessibilityLabel={t('intro.logo')} />
-        <Text variant="headline-sm" weight="900" className="text-primary" style={{ letterSpacing: -0.3 }}>
-          BoshPlus
-        </Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
+      <Row gap={8}>
+        <Image source={images.logo} contentFit="cover" style={{ width: 40, height: 40, borderRadius: 12 }} accessibilityLabel={t('intro.logo')} />
+        <T k="h3">BoshPlus</T>
+      </Row>
+      <Seg
+        items={[
+          { key: 'en' as const, label: 'EN' },
+          { key: 'fr' as const, label: 'FR' },
+        ]}
+        value={language}
+        onChange={setLanguage}
+        style={{ width: 116 }}
         accessibilityLabel={t('intro.language', { lang: t('intro.langName') })}
-        onPress={() => setLanguage(language === 'en' ? 'fr' : 'en')}
-        className="h-9 flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
-      >
-        <Icon name="language" size={18} color={colors.primary} />
-        <Text variant="label-md" weight="800" style={{ color: language === 'en' ? colors.primary : colors['on-surface-variant'] }}>
-          EN
-        </Text>
-        <Text variant="label-md" weight="800" className="text-on-surface-variant">
-          ·
-        </Text>
-        <Text variant="label-md" weight="800" style={{ color: language === 'fr' ? colors.primary : colors['on-surface-variant'] }}>
-          FR
-        </Text>
-      </Pressable>
+      />
     </>
   );
 
-  // The circle is 300 wide and the floating tags reach about 34 beyond it on each side: shrink the whole picture on a phone
-  // narrower than that (a 360 dp Android leaves 328), instead of cutting the tags off at the screen edge.
-  const artScale = Math.min(1, (width - 32) / 368);
+  // The stage is 320 wide; shrink it on a phone narrower than that rather than cutting the tags off at the edge.
+  const artScale = Math.min(1, (width - 32) / 340);
   const art = (
-    <View className="items-center justify-center" style={{ width: 300, height: 300, transform: [{ scale: artScale }], marginVertical: -(300 * (1 - artScale)) / 2 }}>
-      <Ping color={colors['primary-fixed']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 9999 }} />
-      <View className="absolute rounded-full bg-surface-container" style={{ top: 0, left: 0, right: 0, bottom: 0 }} />
-      <View className="absolute rounded-full bg-surface-container-low" style={{ top: 22, left: 22, right: 22, bottom: 22 }} />
-      <View className="absolute rounded-full bg-surface-container-lowest" style={{ top: 52, left: 52, right: 52, bottom: 52, boxShadow: '0 1px 2px rgba(25,25,48,0.06)' }} />
-      <Image source={images.celebrate} contentFit="contain" style={{ width: 236, height: 236 }} accessibilityLabel={t('intro.welcomeArt')} />
-
-      {EXAMS.map((e) => (
-        <Float key={e.label} style={{ position: 'absolute', ...e.pos }} tilt={e.tilt} delay={e.delay} duration={3400} amplitude={6}>
-          <View className="rounded-full px-3 py-[7px]" style={{ backgroundColor: e.bg, boxShadow: `0 3px 0 0 ${e.edge}` }}>
-            <Text variant="label-sm" weight="900" style={{ color: e.fg, letterSpacing: 0.6 }}>
-              {e.label}
-            </Text>
+    <View accessible accessibilityLabel={t('intro.welcomeArt')} style={{ width: 320, height: 316, transform: [{ scale: artScale }], marginVertical: -(316 * (1 - artScale)) / 2, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ position: 'absolute', width: 312, height: 312, left: 4, top: 10, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: p.tintEdge, opacity: 0.7 }} />
+      <View style={{ position: 'absolute', width: 264, height: 264, left: 28, top: 34, borderRadius: 999, backgroundColor: p.tint }} />
+      <Bob>
+        <Image source={images.celebrate} contentFit="contain" style={{ width: 248, height: 248 }} />
+      </Bob>
+      {FLOATS.map((f) => (
+        <Float key={f.key} style={{ position: 'absolute', ...f.pos }} delay={f.delay} duration={3000} amplitude={5} tilt={f.key === 'ollie' ? -3 : 3}>
+          <View style={{ height: 38, paddingHorizontal: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: f.bg, boxShadow: `0 3px 0 0 ${f.edge}` }}>
+            <GameIcon name={f.icon} size={18} />
+            <T k="lbl" size={14} lh={18} color={f.fg} maxFontSizeMultiplier={1}>
+              {f.key === 'right' ? t('intro.welcomeRight') : f.label}
+            </T>
           </View>
         </Float>
       ))}
-      <Float style={{ position: 'absolute', top: 132, right: -30 }} tilt={4} delay={600} duration={3400}>
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-container-lowest" style={{ boxShadow: `0 3px 0 0 ${colors['surface-container-highest']}` }}>
-          <Icon name="local_fire_department" size={22} color={game.orange} />
-        </View>
-      </Float>
-      <Float style={{ position: 'absolute', top: 120, left: -34 }} tilt={-3} delay={1000} duration={3400}>
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-container-lowest" style={{ boxShadow: `0 3px 0 0 ${colors['surface-container-highest']}` }}>
-          <Icon name="bolt" size={22} color={game['yellow-edge']} />
-        </View>
-      </Float>
     </View>
   );
 
   return (
     <IntroShell
+      center
       header={header}
       art={art}
-      aboveTitle={<StepDots step={1} />}
       title={<IntroTitle title={t('intro.welcomeTitle')} accent={t('intro.welcomeAccent')} size={32} />}
       body={t('intro.welcomeBody')}
       cta={t('intro.getStarted')}
       onCta={() => router.push('/(auth)/intro-path')}
-      below={
-        <Pressable accessibilityRole="link" onPress={() => router.push('/(auth)/log-in')} className="items-center justify-center" style={{ minHeight: 44 }}>
-          <Text variant="label-md" weight="700" className="text-on-surface-variant">
-            {t('intro.haveAccount')}{' '}
-            <Text variant="label-md" weight="900" className="text-primary">
-              {t('intro.logIn')}
-            </Text>
-          </Text>
-        </Pressable>
+      afterBody={
+        <Row gap={6} wrap center style={{ marginTop: 8 }} accessibilityLabel="Exams">
+          {EXAMS.map((e) => (
+            <KPill key={e.label} tone={e.tone} label={e.label} />
+          ))}
+        </Row>
       }
+      below={<LinkBtn center label={`${t('intro.haveAccount')} · ${t('intro.logIn')}`} onPress={() => router.push('/(auth)/log-in')} accessibilityLabel={t('intro.logIn')} />}
     />
   );
 }

@@ -37,7 +37,7 @@ jest.mock('@/lib/consent', () => ({ ensureAiConsent: async () => true }));
 jest.mock('@/lib/haptics', () => ({ haptic: { select: () => {}, tap: () => {} } }));
 jest.mock('@/lib/analytics', () => ({ track: () => {} }));
 const mockSound = jest.fn<(name: string) => void>();
-jest.mock('@/lib/sounds', () => ({ playSound: (name: string) => mockSound(name) }));
+jest.mock('@/lib/sounds', () => ({ playSound: (name: string) => mockSound(name), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 
 type Voice = ReturnType<typeof useVoiceInput>;
 

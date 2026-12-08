@@ -1,17 +1,18 @@
+import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 
 import { getSubject } from '@/academic';
-import { MetaRow } from '@/components/hnd/HndUi';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { subjectArt } from '@/academic/subject-art';
+import { artForSubjectName } from '@/components/hnd/HndUi';
+import { Bar, Col, Ico, KCard, Ms, Row, T, kp } from '@/components/kit';
 import { useT, type StringKey, type Translate } from '@/i18n';
 import { formatSize, KIND_KEY, paperLine, type LibraryPaper } from '@/library/api';
 import type { RowState } from '@/library/state';
-import { colors } from '@/theme';
 
 /**
- * Pieces of the past-paper library screens, in the same style as the HND papers screens (components/hnd/HndUi.tsx).
+ * Pieces of the past-paper library screens (board "Past Papers"): a row for each paper with its subject, what it is, and the
+ * one button that downloads it, opens it or retries.
  */
 
 const KIND_ICON: Record<LibraryPaper['kind'], string> = {
@@ -24,34 +25,31 @@ const KIND_ICON: Record<LibraryPaper['kind'], string> = {
 export function PaperTile({ paper }: { paper: LibraryPaper }) {
   const icon = (paper.subjectId ? getSubject(paper.subjectId)?.icon : null) ?? KIND_ICON[paper.kind];
   const scheme = paper.kind !== 'question_paper';
-  return (
-    <View className={`h-12 w-12 items-center justify-center rounded-2xl ${scheme ? 'bg-secondary-container' : 'bg-primary-fixed'}`} style={{ boxShadow: `0 3px 0 0 ${scheme ? '#e8b600' : '#bbc3ff'}` }}>
-      <Icon name={icon} size={26} color={scheme ? colors['on-secondary-container'] : colors.primary} />
-    </View>
-  );
+  // The subject's picture when it has one; a marking scheme or report keeps its own tile so the kind still shows.
+  const art = scheme ? undefined : (paper.subjectId ? subjectArt(paper.subjectId) : undefined) ?? artForSubjectName(paper.subject);
+  if (art) return <Image source={art} contentFit="contain" style={{ width: 48, height: 48 }} accessibilityIgnoresInvertColors />;
+  return <Ico tone={scheme ? 'gold' : 'blue'} icon={icon} iconFill={false} />;
 }
 
+/** The round control at the end of a row: download, lock, read, update, cancel or retry. */
 function StateButton({ state, onPress, label }: { state: RowState; onPress: () => void; label: string }) {
+  const p = kp();
   const look: Record<RowState['kind'], { icon: string; bg: string; fg: string }> = {
-    download: { icon: 'download', bg: colors['primary-container'], fg: '#ffffff' },
-    locked: { icon: 'lock', bg: colors['secondary-container'], fg: colors['on-secondary-container'] },
-    read: { icon: 'menu_book', bg: colors['surface-container'], fg: colors.primary },
-    update: { icon: 'sync', bg: colors['surface-container'], fg: colors.primary },
-    expired: { icon: 'lock_clock', bg: colors['surface-container'], fg: colors['on-surface-variant'] },
-    downloading: { icon: 'close', bg: colors['surface-container'], fg: colors['on-surface'] },
-    waiting: { icon: 'schedule', bg: colors['surface-container'], fg: colors['on-surface-variant'] },
-    failed: { icon: 'refresh', bg: colors['error-container'], fg: colors.error },
+    download: { icon: 'download', bg: p.tint, fg: p.primary },
+    locked: { icon: 'lock', bg: p.goldBg, fg: p.goldInk },
+    read: { icon: 'download_done', bg: p.mintBg, fg: p.mintInk },
+    update: { icon: 'sync', bg: p.tint, fg: p.primary },
+    expired: { icon: 'lock_clock', bg: p.track, fg: p.sub },
+    downloading: { icon: 'close', bg: p.track, fg: p.text },
+    waiting: { icon: 'schedule', bg: p.track, fg: p.sub },
+    failed: { icon: 'refresh', bg: p.roseBg, fg: p.roseInk },
   };
   const l = look[state.kind];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} className="h-11 w-11 items-center justify-center rounded-full active:opacity-70" style={{ backgroundColor: l.bg }}>
-      {state.kind === 'downloading' ? (
-        <View className="items-center justify-center">
-          <ActivityIndicator size="small" color={colors.primary} />
-        </View>
-      ) : (
-        <Icon name={l.icon} size={22} color={l.fg} />
-      )}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Ico size="sm" round bg={l.bg} fg={l.fg} icon={state.kind === 'downloading' ? undefined : l.icon} iconFill={state.kind === 'read'}>
+        {state.kind === 'downloading' ? <ActivityIndicator size="small" color={p.primary} /> : null}
+      </Ico>
     </Pressable>
   );
 }
@@ -92,43 +90,35 @@ export function statusLine(state: RowState, t: Translate): { text: string; tone:
 
 export function LibraryPaperRow({ paper, state, onPress, onAction, onLongPress, badge }: { paper: LibraryPaper; state: RowState; onPress: () => void; onAction: () => void; onLongPress?: () => void; /** Shown above the paper (the Exam Centre's source badge). */ badge?: ReactNode }) {
   const t = useT();
+  const p = kp();
   const status = statusLine(state, t);
   const button = t(BUTTON_LABEL[state.kind]);
   const pct = state.kind === 'downloading' ? state.pct : null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${paper.title}. ${button}`}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      className="rounded-[20px] bg-surface-container-lowest p-space-md active:translate-y-[3px]"
-      style={{ boxShadow: '0 4px 0 0 #e2dfff' }}
-    >
-      {badge ? <View className="mb-2">{badge}</View> : null}
-      <View className="flex-row items-center gap-3">
+    <KCard onPress={onPress} onLongPress={onLongPress} accessibilityLabel={`${paper.title}. ${button}`} style={{ gap: 10 }}>
+      {badge}
+      <Row gap={12}>
         <PaperTile paper={paper} />
-        <View className="min-w-0 flex-1">
-          <Text variant="body-lg" weight="800" className="text-on-surface" numberOfLines={2}>
+        <Col f1>
+          <T w="800" numberOfLines={2}>
             {paper.title}
-          </Text>
-          <MetaRow items={[paperLine(paper, t), paper.kind !== 'question_paper' ? t(KIND_KEY[paper.kind]) : null, paper.pages ? (paper.pages === 1 ? t('library.pageOne') : t('library.pages', { n: paper.pages })) : null, formatSize(paper.bytes)]} />
+          </T>
+          <T k="sm" color={p.sub}>
+            {[paperLine(paper, t), paper.kind !== 'question_paper' ? t(KIND_KEY[paper.kind]) : null, paper.pages ? (paper.pages === 1 ? t('library.pageOne') : t('library.pages', { n: paper.pages })) : null, formatSize(paper.bytes)].filter(Boolean).join(' · ')}
+          </T>
           {status ? (
-            <View className="mt-1 flex-row items-center gap-1">
-              {state.kind === 'locked' ? <Icon name="workspace_premium" size={14} color={colors.secondary} /> : null}
-              {state.kind === 'read' ? <Icon name="offline_pin" size={14} color={colors.primary} /> : null}
-              <Text variant="label-sm" weight="700" numberOfLines={2} style={{ color: status.tone === 'good' ? colors.primary : status.tone === 'warn' ? colors.error : colors['on-surface-variant'] }}>
+            <Row gap={4} style={{ marginTop: 2 }}>
+              {state.kind === 'locked' ? <Ms name="workspace_premium" size={14} color={p.goldInk} /> : null}
+              {state.kind === 'read' ? <Ms name="offline_pin" size={14} color={p.mintInk} /> : null}
+              <T k="tag" numberOfLines={2} color={status.tone === 'good' ? p.mintInk : status.tone === 'warn' ? p.roseInk : p.sub} style={{ flexShrink: 1 }}>
                 {status.text}
-              </Text>
-            </View>
+              </T>
+            </Row>
           ) : null}
-        </View>
+        </Col>
         <StateButton state={state} onPress={onAction} label={button} />
-      </View>
-      {pct !== null ? (
-        <View className="mt-3 h-2 overflow-hidden rounded-full bg-surface-container" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>
-          <View className="h-2 rounded-full bg-primary" style={{ width: `${Math.max(3, pct)}%` }} />
-        </View>
-      ) : null}
-    </Pressable>
+      </Row>
+      {pct !== null ? <Bar thin value={pct} accessibilityLabel={`${pct}%`} /> : null}
+    </KCard>
   );
 }

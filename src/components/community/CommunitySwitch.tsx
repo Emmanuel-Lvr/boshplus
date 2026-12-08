@@ -1,43 +1,43 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { T, kp } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { colors, glass, shadowSm } from '@/theme';
 
 export type CommunityTab = 'league' | 'forum';
 
-/** The Weekly League / Student Forum switcher. One component, so it looks the same on both tabs. */
+/** The Student Forum / Weekly League switcher (boards "Forum" and "League"). One component, so it looks the same on both tabs. */
 export function CommunitySwitch({ active, onChange }: { active: CommunityTab; onChange: (v: CommunityTab) => void }) {
   const t = useT();
+  const p = kp();
+  const tabs: { key: CommunityTab; label: string; art: ArtName }[] = [
+    { key: 'forum', label: t('community.forum'), art: 'alert-reply' },
+    { key: 'league', label: t('community.league'), art: 'alert-league' },
+  ];
   return (
-    <View accessibilityRole="tablist" className="flex-row gap-1 rounded-full bg-surface-container p-1">
-      {(
-        [
-          ['league', 'leaderboard', t('community.league')],
-          ['forum', 'forum', t('community.forum')],
-        ] as const
-      ).map(([id, icon, label]) => {
-        const on = active === id;
+    <View accessibilityRole="tablist" accessibilityLabel={t('fo.title')} style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: p.halo }}>
+      {tabs.map((tab) => {
+        const on = tab.key === active;
         return (
           <Pressable
-            key={id}
+            key={tab.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
+            accessibilityLabel={tab.label}
             onPress={() => {
-              if (on) return;
-              haptic.select();
-              onChange(id);
+              if (!on) {
+                haptic.select();
+                onChange(tab.key);
+              }
             }}
-            className="h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-full"
-            style={{ backgroundColor: on ? colors['surface-container-lowest'] : 'transparent', boxShadow: on ? shadowSm : undefined }}
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 999, backgroundColor: on ? p.card : 'transparent', boxShadow: on ? '0 3px 0 0 #c3c7ff' : undefined }}
           >
-            <Icon name={icon} size={18} color={on ? colors.primary : colors['on-surface-variant']} />
-            <Text variant="label-md" numberOfLines={1} style={{ color: on ? colors.primary : colors['on-surface-variant'] }}>
-              {label}
-            </Text>
+            <ArtIcon name={tab.art} size={28} />
+            <T w="900" size={15} color={on ? p.text : p.sub}>
+              {tab.label}
+            </T>
           </Pressable>
         );
       })}
@@ -45,13 +45,10 @@ export function CommunitySwitch({ active, onChange }: { active: CommunityTab; on
   );
 }
 
-/**
- * The strip pinned under the Community header on both tabs: the switcher first, in the same place, then anything the
- * tab adds below it (the forum's search and topics). Switching tabs therefore never moves the switcher.
- */
+/** The top of both tabs: the switcher first, in the same place, then anything the tab adds below it (the forum's search and topics). */
 export function CommunityBar({ active, onChange, children }: { active: CommunityTab; onChange: (v: CommunityTab) => void; children?: ReactNode }) {
   return (
-    <View className="gap-space-sm px-gutter pb-space-sm pt-space-xs" style={{ backgroundColor: glass(0.95), boxShadow: shadowSm }}>
+    <View style={{ gap: 14 }}>
       <CommunitySwitch active={active} onChange={onChange} />
       {children}
     </View>

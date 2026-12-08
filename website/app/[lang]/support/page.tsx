@@ -7,7 +7,9 @@ import { CancelledNotice } from '@/components/support/CancelledNotice';
 import { DonationCard } from '@/components/support/DonationCard';
 import { OtherWays, SupportArt, SupportersWall, SupportIntro, unfilled, WhereMoneyGoes } from '@/components/support/SupportBlocks';
 import { Card } from '@/components/ui/Card';
+import { artFor } from '@/components/ui/FeatureIcon';
 import { Icon } from '@/components/ui/Icon';
+import { Img } from '@/components/ui/Img';
 import { currentLang, dict } from '@/lib/dict';
 import { alternatesFor } from '@/lib/seo';
 
@@ -52,7 +54,7 @@ export default async function SupportPage() {
             <ul className="flex flex-col gap-3">
               {support.freeHelp.map((h) => (
                 <li key={h.label} className="flex items-start gap-2.5 text-[15px] leading-[22px] font-semibold text-ink">
-                  <Icon name={h.icon} fill className="text-primary" />
+                  {artFor(h.icon) ? <Img src={artFor(h.icon)!} width={28} height={28} alt="" className="h-7 w-7 shrink-0 object-contain" /> : <Icon name={h.icon} fill className="text-primary" />}
                   {h.label}
                 </li>
               ))}

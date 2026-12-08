@@ -10,12 +10,11 @@ import { ActionMenu, LanguageLogo, SymbolBar, TextPrompt, type MenuItem } from '
 import { InputBox, OutputBody, ResultPanel, type Phase } from '@/components/code/ResultPanel';
 import { useAutosave } from '@/components/code/useAutosave';
 import { useCodeRunner } from '@/components/code/useCodeRunner';
+import { Btn, Foot, IconBtn, K, Ms, Row, Seg, T, kp } from '@/components/kit';
 import { EmptyState } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
 import { haptic } from '@/lib/haptics';
+import { playEvent } from '@/lib/sounds';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { normalizeTyped, symbolKeys } from '@/studytools/code/edit';
 import { prepareCpp } from '@/studytools/code/cppCheck';
@@ -25,7 +24,6 @@ import { errorPrompt, explainPrompt } from '@/studytools/code/ollie';
 import { composeWebPage, parseMessage, PYTHON_DOWNLOAD_MB, type RunResult } from '@/studytools/code/runner';
 import { TEXT_SIZES, useCodeStore, type Program, type TextSize } from '@/studytools/code/store';
 import { recordLab } from '@/studytools/game/store';
-import { colors } from '@/theme';
 
 const SIZE_LABEL: Record<TextSize, string> = { small: 'Small', medium: 'Medium', large: 'Large' };
 
@@ -43,12 +41,11 @@ export default function CodeEditorRoute() {
   const program = useCodeStore((s) => (id ? s.programs[id] : undefined));
   if (!program) {
     return (
-      <View className="flex-1 justify-center bg-surface p-gutter">
+      <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
-          icon="code_off"
           title="Program not found"
           body="It may have been deleted. Start a new one from BoshPlus Codes."
-          action={<TactileButton label="Back to BoshPlus Codes" tone="soft" size="sm" onPress={() => router.replace('/study-tools/code')} />}
+          action={<Btn sm tone="soft" label="Back to BoshPlus Codes" onPress={() => router.replace('/study-tools/code')} />}
         />
       </View>
     );
@@ -281,6 +278,7 @@ function Editor({ program }: { program: Program }) {
     } else if (id === 'copy') {
       await Clipboard.setStringAsync(isWeb ? allFilesText() : code);
       haptic.success();
+      playEvent('clipboard.copy');
     } else if (id === 'share') await Share.share({ message: isWeb ? allFilesText() : code, title: program.name }).catch(() => {});
     else if (id === 'delete') {
       Alert.alert('Delete this program?', 'It will be removed from this phone.', [
@@ -300,72 +298,48 @@ function Editor({ program }: { program: Program }) {
   const stale = isWeb && builtFrom !== draftSignature;
 
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard : insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: kp().bg, paddingTop: insets.top, paddingBottom: keyboard > 0 ? keyboard : 0 }}>
       {runner.host}
-
-      {/* Header: back, name, menu */}
-      <View className="flex-row items-center gap-space-xs px-2" style={{ height: 56 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
+      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 }}>
+        <IconBtn
+          icon="arrow_back"
+          label="Go back"
           onPress={() => {
             files.flush();
             if (router.canGoBack()) router.back();
             else router.replace('/study-tools/code');
           }}
-          className="h-11 w-11 items-center justify-center rounded-xl"
-          style={{ backgroundColor: colors['surface-container'] }}
-        >
-          <Icon name="arrow_back_ios_new" size={20} color={colors['on-surface']} />
+        />
+        <LanguageLogo language={program.language} size={36} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`${program.name}. ${files.saved ? 'Saved' : 'Saving'}. Rename`} onPress={() => setRenaming(true)} style={{ flex: 1, minWidth: 0, marginLeft: 8, minHeight: 44, justifyContent: 'center' }}>
+          <RNText numberOfLines={1} maxFontSizeMultiplier={1.3} accessibilityRole="header" style={{ fontFamily: MONO, fontWeight: '800', fontSize: 13, lineHeight: 16, color: kp().text }}>
+            {program.name}
+          </RNText>
+          <T k="tag" color={files.saved ? kp().mintInk : kp().sub}>
+            {files.saved ? 'Saved' : 'Saving…'}
+          </T>
         </Pressable>
-        <LanguageLogo language={program.language} size={34} />
-        <Pressable accessibilityRole="button" accessibilityLabel={`${program.name}. Rename`} onPress={() => setRenaming(true)} className="min-w-0 flex-1">
-          <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary" numberOfLines={1}>
-            {language.name}
-            {files.saved ? ' · Saved' : ' · Saving...'}
-          </Text>
-          <View className="flex-row items-center gap-1.5">
-            <Text variant="headline-sm" numberOfLines={1} accessibilityRole="header" className="shrink">
-              {program.name}
-            </Text>
-            <Icon name="edit" size={16} color={colors.outline} />
-          </View>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setMenu('main')} className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: colors['surface-container'] }}>
-          <Icon name="more_vert" size={22} color={colors['on-surface']} />
-        </Pressable>
+        <IconBtn icon="undo" label="Undo the last change" onPress={() => files.undo(current)} color={files.canUndo(current) ? kp().text : kp().field} />
+        <IconBtn icon="more_vert" label="More options" onPress={() => setMenu('main')} />
       </View>
 
       {/* A web page has three files: pick which one to edit. */}
       {isWeb ? (
-        <View className="flex-row gap-space-xs px-gutter pb-2">
-          {fileNames.map((n) => {
-            const selected = n === current;
-            return (
-              <Pressable
-                key={n}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${fileLabel(n)} file`}
-                onPress={() => {
-                  haptic.select();
-                  setActive(n);
-                }}
-                className="flex-1 items-center justify-center rounded-xl"
-                style={{ height: 40, backgroundColor: selected ? colors['primary-container'] : colors['surface-container-lowest'], boxShadow: selected ? undefined : `0 2px 0 0 ${colors['outline-variant']}` }}
-              >
-                <Text variant="label-md" weight="800" style={{ color: selected ? colors['on-primary'] : colors['on-surface'] }}>
-                  {fileLabel(n)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Seg
+          items={fileNames.map((n) => ({ key: n, label: fileLabel(n) }))}
+          value={current}
+          onChange={(n) => {
+            haptic.select();
+            setActive(n);
+          }}
+          accessibilityLabel="File"
+          style={{ marginHorizontal: 16, marginBottom: 8 }}
+        />
       ) : null}
 
       {/* Code, a few symbol keys, and what came out */}
-      <View className="flex-1" onLayout={(e) => setArea(Math.round(e.nativeEvent.layout.height))}>
-        <View className="flex-1" style={{ minHeight: 120 }}>
+      <View style={{ flex: 1 }} onLayout={(e) => setArea(Math.round(e.nativeEvent.layout.height))}>
+        <View style={{ flex: 1, minHeight: 120 }}>
           <CodeEditor ref={editor} value={code} onChangeText={(t) => files.edit(current, t)} errorLine={markedLine} grammar={grammar} fontSize={TEXT_SIZES[textSize]} accessibilityLabel={`Code editor, ${current}`} />
         </View>
         {keyboard > 0 ? (
@@ -424,30 +398,19 @@ function Editor({ program }: { program: Program }) {
         ) : null}
       </View>
 
-      {/* Two buttons: ask for help, and run */}
-      <View className="flex-row items-center gap-space-sm px-gutter pt-2 pb-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Ask Ollie about this code"
-          onPress={ask}
-          className="items-center justify-center rounded-2xl"
-          style={{ width: 72, height: 52, gap: 1, backgroundColor: colors['tertiary-fixed'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-        >
-          <Icon name="psychology" size={24} color={colors.tertiary} />
-          <Text variant="label-sm" weight="900" style={{ color: colors['on-tertiary-fixed'], fontSize: 11 }}>
-            Ollie
-          </Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <TactileButton label={running ? 'Running...' : 'Run'} tone="success" size="lg" leadingIcon={running ? undefined : 'play_arrow'} labelWeight="900" disabled={running} onPress={onRun} />
-        </View>
-        {running ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Stop the program" onPress={runner.stop} className="items-center justify-center rounded-2xl" style={{ width: 52, height: 52, backgroundColor: colors['error-container'] }}>
-            <Icon name="stop" size={24} color={colors.error} />
+      <Foot style={{ paddingBottom: keyboard > 0 ? 8 : insets.bottom + 8 }}>
+        <Row gap={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Ask Ollie about this code" onPress={ask} style={{ width: 56, height: 56, marginBottom: 5, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: kp().violetBg, borderWidth: 1.5, borderColor: K.violet }}>
+            <Ms name="psychology" fill color={kp().violetInk} />
           </Pressable>
-        ) : null}
-      </View>
-
+          <Btn flex tone={running ? 'off' : 'mint'} icon={running ? undefined : 'play_arrow'} label={running ? 'Running…' : 'Run'} disabled={running} onPress={onRun} />
+          {running ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Stop the program" onPress={runner.stop} style={{ width: 56, height: 56, marginBottom: 5, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: kp().roseBg }}>
+              <Ms name="stop" fill color={kp().roseInk} />
+            </Pressable>
+          ) : null}
+        </Row>
+      </Foot>
       <ActionMenu
         visible={menu !== null}
         title={menu === 'examples' ? 'Start from an example' : menu === 'size' ? 'Text size' : program.name}

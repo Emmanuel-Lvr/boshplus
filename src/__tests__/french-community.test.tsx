@@ -14,7 +14,7 @@ import { useSettingsStore } from '@/store/settings';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn() } }));
 jest.mock('@/premium/refresh', () => ({ refreshPremium: async () => 'kept', usePremiumRefresh: () => undefined }));
 jest.mock('@/sync/auth', () => ({ getAuthProvider: () => ({ userId: () => 'user_abc123', getToken: async () => 'tok' }), currentToken: async () => 'tok', onAuthChange: () => () => undefined }));
@@ -33,7 +33,7 @@ describe('French in the forum helpers', () => {
   const ago = (ms: number) => new Date(now - ms).toISOString();
 
   it('says how long ago in French', () => {
-    expect(timeAgo(ago(5_000), now)).toBe("à l'instant");
+    expect(timeAgo(ago(5_000), now)).toBe("à l’instant");
     expect(timeAgo(ago(3 * 60_000), now)).toBe('il y a 3 min');
     expect(timeAgo(ago(5 * 3600_000), now)).toBe('il y a 5 h');
     expect(timeAgo(ago(2 * 86400_000), now)).toBe('il y a 2 j');
@@ -43,7 +43,7 @@ describe('French in the forum helpers', () => {
   it('names the topics in French', () => {
     expect(feedFilters('GCE_AL')[0].label).toBe('Tous les sujets');
     expect(topicLook('general').label).toBe('Général');
-    expect(topicLook('papers').label).toBe("Sujets d'examen");
+    expect(topicLook('papers').label).toBe("Sujets d’examen");
   });
 
   it('words the safety refusals in French from the reason code, and falls back to the server for an unknown one', () => {
@@ -87,8 +87,8 @@ describe('French on the Premium screen', () => {
 
   it('speaks French, and only French, for a free student', () => {
     const text = textOf(render().root);
-    expect(text).toContain("Premium n'est pas encore en vente");
-    expect(text).toContain("Plus de sujets d'entraînement IA");
+    expect(text).toContain("Premium n’est pas encore en vente");
+    expect(text).toContain("Plus de sujets d’entraînement IA");
     expect(text).toContain('Téléchargements PDF');
     expect(text).toContain('Gratuit pour tous');
     for (const english of ['not on sale yet', 'What Premium includes', 'Free for everyone', 'Ask for early access']) expect(text).not.toContain(english);
@@ -98,7 +98,7 @@ describe('French on the Premium screen', () => {
     usePremiumStore.getState().setFromServer({ premium: true, source: 'manual', expiresAt: '2099-03-04T00:00:00Z' });
     const text = textOf(render().root);
     expect(text).toContain('Tu as Premium');
-    expect(text).toMatch(/Actif jusqu'au 4 mars 2099\./);
+    expect(text).toMatch(/Actif jusqu’au 4 mars 2099\./);
   });
 
   it('writes the early-access e-mail in French, with the account id', () => {

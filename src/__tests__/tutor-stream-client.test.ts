@@ -189,3 +189,19 @@ describe('chat settings', () => {
     expect(threadOf(useTutorStore.getState(), 'GCE_AL').map((m) => m.text)).toEqual(['Q']);
   });
 });
+
+describe("Ollie's starters", () => {
+  const { tutorChipsFor } = jest.requireActual<typeof import('@/data/tutor')>('@/data/tutor');
+  const hnd = { path: 'HND' as const, subjects: ['hnd-swe-information-systems', 'hnd-swe-discrete-math'] };
+
+  it('never pairs a chosen subject with a sample topic from another subject', () => {
+    const prompts = tutorChipsFor(hnd, 'en', 'Discrete Mathematics').map((c) => c.prompt);
+    expect(prompts.join(' ')).not.toMatch(/normalisation/i);
+    expect(prompts[1]).toBe('Quiz me with 3 HND Discrete Mathematics questions, one at a time.');
+  });
+
+  it("uses the topic the student practised in that subject, and the path's sample with no subject chosen", () => {
+    expect(tutorChipsFor(hnd, 'en', 'Discrete Mathematics', 'Graph theory')[0].prompt).toBe('Explain graph theory for HND Discrete Mathematics, step by step.');
+    expect(tutorChipsFor(hnd, 'en')[0].prompt).toMatch(/database normalisation/);
+  });
+});

@@ -46,16 +46,19 @@ describe('the board the app receives', () => {
       week,
     );
     expect(board.rows).toEqual([
-      { rank: 1, name: 'Ben', level: 6, xp: 400, mine: false },
-      { rank: 2, name: 'Student', level: 1, xp: 150, mine: true },
+      { rank: 1, name: 'Ben', avatar: null, level: 6, xp: 400, mine: false },
+      { rank: 2, name: 'Student', avatar: null, level: 1, xp: 150, mine: true },
     ]);
-    expect(board.you).toEqual({ name: 'Ada', level: 2, xp: 150, rank: 2, above: { rank: 1, name: 'Ben', xp: 400 } });
+    expect(board.you).toEqual({ name: 'Ada', avatar: null, level: 2, xp: 150, rank: 2, above: { rank: 1, name: 'Ben', avatar: null, xp: 400 } });
     expect(board.week).toBe(week);
     expect(JSON.stringify(board)).not.toContain('totalXp');
   });
 
   it('keeps "not ranked yet" and "not joined" apart', () => {
     expect(shapeBoard({ total: 0, rows: [], you: { name: 'Vee', xp: 0, totalXp: 0, rank: null, above: null } }, week).you).toMatchObject({ rank: null, xp: 0 });
+    // Migration 0030: the avatar id a student chose passes through; anything that is not an id is dropped.
+    const withAvatars = shapeBoard({ total: 1, rows: [{ rank: 1, name: 'Ben', avatar: 'avatar-coder', xp: 5, totalXp: 5, mine: false }, { rank: 2, name: 'Eve', avatar: '<img src=x>', xp: 4, totalXp: 4, mine: false }], you: null }, week);
+    expect(withAvatars.rows.map((r) => r.avatar)).toEqual(['avatar-coder', null]);
     expect(shapeBoard({ total: 0, rows: [], you: null }, week).you).toBeNull();
   });
 
@@ -74,7 +77,9 @@ describe('the board the app receives', () => {
   });
 
   it('only accepts a real course', () => {
-    expect(parseLeagueQuery(new URLSearchParams('path=HND'))).toEqual({ path: 'HND' });
+    expect(parseLeagueQuery(new URLSearchParams('path=HND'))).toEqual({ path: 'HND', last: false });
+    expect(parseLeagueQuery(new URLSearchParams('path=HND&week=last'))).toEqual({ path: 'HND', last: true });
+    expect(parseLeagueQuery(new URLSearchParams('path=HND&week=next'))).toHaveProperty('error');
     expect(parseLeagueQuery(new URLSearchParams('path=MBA'))).toHaveProperty('error');
     expect(parseLeagueQuery(new URLSearchParams(''))).toHaveProperty('error');
   });
@@ -154,7 +159,7 @@ describe('GET /api/league', () => {
     const who = newUser();
     const r = await get(who, 'path=HND&p_user=user_someone_else');
     expect(r.status).toBe(200);
-    expect(r.body.rows).toEqual([{ rank: 1, name: 'Ben', level: 6, xp: 400, mine: false }]);
+    expect(r.body.rows).toEqual([{ rank: 1, name: 'Ben', avatar: null, level: 6, xp: 400, mine: false }]);
     expect(r.body.you).toBeNull();
     expect(r.body.week.from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const [call] = dbCalls;

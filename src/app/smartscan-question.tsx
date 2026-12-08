@@ -2,14 +2,13 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
+import { Btn, Col, Hdr, Ico, IconBtn, KCard, KPill, LinkBtn, Ms, Row, T, kp } from '@/components/kit';
 import { MathText } from '@/components/smartscan/MathText';
 import { ReportSheet } from '@/components/smartscan/ReportSheet';
 import { marksLabel, ScanState, StatusLine } from '@/components/smartscan/ScanParts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
+import { ArtIcon, type ArtName, ICON_ART } from '@/components/ui/ArtIcon';
 import { Text } from '@/components/ui/Text';
 import { useScanFavourites } from '@/smartscan/favourites';
 import { questionTitle, smartScanApi, SmartScanError, type ScanMeta, type ScanPaper, type ScanQuestion, type SearchHit } from '@/smartscan/api';
@@ -19,27 +18,17 @@ import { colors } from '@/theme';
 
 const LEVEL: Record<string, string> = { GCE_OL: 'O Level', GCE_AL: 'A Level', HND: 'HND', BTS: 'BTS' };
 
-function Chip({ label, icon, tone = 'plain' }: { label: string; icon?: string; tone?: 'plain' | 'official' }) {
-  const official = tone === 'official';
+function Action({ icon, art, tone, label, hint, onPress }: { icon: string; art?: ArtName; tone: 'gold' | 'violet' | 'blue' | 'mint'; label: string; hint: string; onPress: () => void }) {
+  const p = kp();
   return (
-    <View className="h-7 flex-row items-center gap-1 rounded-full px-2.5" style={{ backgroundColor: official ? '#FFF1C9' : colors['surface-container'] }}>
-      {icon ? <Icon name={icon} size={16} color={official ? '#4a3800' : colors['on-surface']} /> : null}
-      <Text variant="label-md" weight={official ? '900' : '800'} style={{ color: official ? '#4a3800' : colors['on-surface'] }}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-function Action({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
-  return (
-    <View style={{ width: '50%', padding: 4 }}>
-      <Pressable accessibilityRole="button" onPress={onPress} className="min-h-14 flex-row items-center gap-2 rounded-2xl border border-outline-variant bg-surface-container-lowest px-3 active:opacity-90">
-        <Icon name={icon} size={22} color={colors.tertiary} />
-        <Text variant="body-md" weight="900" className="flex-1 text-on-surface">
-          {label}
-        </Text>
-      </Pressable>
+    <View style={{ width: '50%', padding: 6 }}>
+      <KCard tight onPress={onPress} accessibilityLabel={label} style={{ gap: 6, minHeight: 104 }}>
+        {art ? <ArtIcon name={art} size={40} /> : <Ico size="sm" tone={tone} icon={icon} />}
+        <T w="800">{label}</T>
+        <T k="sm" color={p.sub}>
+          {hint}
+        </T>
+      </KCard>
     </View>
   );
 }
@@ -50,7 +39,7 @@ function Action({ icon, label, onPress }: { icon: string; label: string; onPress
  */
 export default function SmartScanQuestionScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const p = kp();
   const params = useLocalSearchParams<{ id?: string; paper?: string; from?: string }>();
   const id = Number.parseInt(params.id ?? '', 10);
   const path = useAcademicProfile().path;
@@ -114,15 +103,15 @@ export default function SmartScanQuestionScreen() {
     const { question: q, paper } = data;
     const years = related ? [...new Set(related.map((h) => h.paper.year).filter((y): y is number => !!y))] : [];
     return (
-      <ScrollView contentContainerClassName="gap-3.5 px-4 pb-8 pt-1">
-        <View className="flex-row flex-wrap gap-1.5">
-          <Chip label="Official" icon="verified" tone="official" />
-          <Chip label={paper.subject} />
-          <Chip label={marksLabel(q.marks)} />
-          <Chip label={q.pageEnd > q.pageStart ? `Pages ${q.pageStart}–${q.pageEnd}` : `Page ${q.pageStart}`} />
-        </View>
+      <ScrollView contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingBottom: 32, paddingTop: 4 }}>
+        <Row gap={6} wrap>
+          <KPill tone="mint" icon="verified" art={ICON_ART['ui-official']} label="Official" upper />
+          <KPill tone="blue" label={paper.subject} upper />
+          <KPill label={marksLabel(q.marks)} upper />
+          <KPill label={q.pageEnd > q.pageStart ? `Pages ${q.pageStart}–${q.pageEnd}` : `Page ${q.pageStart}`} upper />
+        </Row>
 
-        <View className="gap-3 rounded-[20px] border border-outline-variant bg-surface-container-lowest p-4">
+        <KCard style={{ gap: 12 }}>
           <MathText text={q.text} math={q.hasMath} variant="body-lg" color={colors['on-surface']} />
           {q.parts.length ? (
             <View className="gap-2.5 border-l-[3px] border-primary-fixed pl-2.5">
@@ -161,71 +150,60 @@ export default function SmartScanQuestionScreen() {
                 </View>
               )}
               <View className="flex-row items-center gap-1.5 px-3 py-2">
-                <Icon name="image" size={18} color={colors.primary} />
+                <Ms name="image" size={18} color={colors.primary} />
                 <Text variant="label-md" weight="800" className="flex-1 text-on-surface">
                   {a.caption ?? (a.kind === 'table' ? 'Table' : 'Diagram')} · cropped from page {a.page}
                 </Text>
-                <Icon name="open_in_full" size={20} color={colors.primary} />
+                <Ms name="open_in_full" size={20} color={colors.primary} />
               </View>
             </Pressable>
           ))}
           <StatusLine status={q.status} />
-        </View>
+          <LinkBtn icon="picture_as_pdf" label={`Open on page ${q.pageStart}`} onPress={() => openPage(q.pageStart)} />
+        </KCard>
 
-        <TactileButton label={`Open on page ${q.pageStart}`} tone="soft" leadingIcon="picture_as_pdf" onPress={() => openPage(q.pageStart)} fullWidth size="md" />
-
-        <Text variant="label-md" weight="900" className="tracking-widest text-on-surface-variant">
-          WORK ON THIS QUESTION
-        </Text>
-        <View className="flex-row flex-wrap" style={{ marginHorizontal: -4 }}>
-          <Action icon="lightbulb" label="Give me a hint" onPress={() => ask('hint')} />
-          <Action icon="menu_book" label="Explain it" onPress={() => ask('explain')} />
-          <Action icon="account_tree" label="Break it down" onPress={() => ask('breakdown')} />
-          <Action icon="calculate" label="Show a solution" onPress={() => ask('solve')} />
+        <Row gap={8}>
+          <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 32, height: 32, borderRadius: 16 }} accessibilityIgnoresInvertColors />
+          <T k="tag" color={p.violetInk}>
+            WORK ON THIS QUESTION
+          </T>
+        </Row>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6, marginTop: -8 }}>
+          <Action icon="lightbulb" art="ui-hint" tone="gold" label="Give me a hint" hint="A nudge, not the answer." onPress={() => ask('hint')} />
+          <Action icon="menu_book" art="icon-explain" tone="violet" label="Explain it" hint="The idea behind it." onPress={() => ask('explain')} />
+          <Action icon="format_list_numbered" art="ask-breakdown" tone="blue" label="Break it down" hint="Small steps to follow." onPress={() => ask('breakdown')} />
+          <Action icon="task_alt" art="ask-solve" tone="mint" label="Show a solution" hint="The full working." onPress={() => ask('solve')} />
         </View>
-        <TactileButton label="Practise this question" leadingIcon="edit_note" onPress={() => ask('practise')} fullWidth />
+        <Btn tone="gold" icon="edit_note" label="Practise this question" onPress={() => ask('practise')} />
 
         {related && related.length ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => ask('related')}
-            className="flex-row items-center gap-2.5 rounded-2xl bg-surface-container px-3.5 py-3"
-          >
-            <Icon name="history" size={22} color={colors.primary} />
-            <View className="flex-1">
-              <Text variant="body-md" weight="900" className="text-on-surface">
-                Similar questions in {related.length} other paper{related.length === 1 ? '' : 's'}
-              </Text>
-              <Text variant="body-sm" className="text-on-surface-variant">
-                {years.length ? `From ${years.sort((a, b) => b - a).join(', ')}` : 'From other scanned papers'}
-              </Text>
-            </View>
-            <Icon name="chevron_right" size={20} color={colors.primary} />
-          </Pressable>
+          <KCard tight onPress={() => ask('related')} accessibilityLabel={`Similar questions in ${related.length} other paper${related.length === 1 ? '' : 's'}`}>
+            <Row gap={12}>
+              <Ms name="history" color={p.primary} />
+              <Col f1>
+                <T w="800">
+                  Similar questions in {related.length} other paper{related.length === 1 ? '' : 's'}
+                </T>
+                <T k="sm" color={p.sub}>
+                  {years.length ? `From ${years.sort((a, b) => b - a).join(', ')}` : 'From other scanned papers'}
+                </T>
+              </Col>
+              <Ms name="chevron_right" color={p.mute} />
+            </Row>
+          </KCard>
         ) : null}
 
-        <Pressable accessibilityRole="button" onPress={() => setReport(true)} className="h-11 flex-row items-center justify-center gap-1.5">
-          <Icon name="flag" size={18} color={colors['on-surface-variant']} />
-          <Text variant="label-md" weight="800" className="text-on-surface-variant">
-            Something wrong with this question? Tell us
-          </Text>
-        </Pressable>
+        <LinkBtn center icon="flag" color={p.sub} label="Something wrong with this question? Tell us" onPress={() => setReport(true)} />
 
         {siblings.length > 1 && at >= 0 ? (
-          <View className="flex-row gap-2">
-            <Pressable accessibilityRole="button" disabled={!prev} onPress={() => prev && go(prev)} className="h-12 flex-1 flex-row items-center justify-center gap-1 rounded-2xl border border-outline-variant bg-surface-container-lowest" style={{ opacity: prev ? 1 : 0.4 }}>
-              <Icon name="chevron_left" size={20} color={colors['on-surface']} />
-              <Text variant="label-lg" weight="900" className="text-on-surface">
-                {prev ? questionTitle(prev) : 'First'}
-              </Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" disabled={!next} onPress={() => next && go(next)} className="h-12 flex-1 flex-row items-center justify-center gap-1 rounded-2xl border border-outline-variant bg-surface-container-lowest" style={{ opacity: next ? 1 : 0.4 }}>
-              <Text variant="label-lg" weight="900" className="text-on-surface">
-                {next ? questionTitle(next) : 'Last'}
-              </Text>
-              <Icon name="chevron_right" size={20} color={colors['on-surface']} />
-            </Pressable>
-          </View>
+          <Row gap={8}>
+            <View style={{ flex: 1 }}>
+              <Btn tone="ghost" icon="chevron_left" disabled={!prev} label={prev ? questionTitle(prev) : 'First'} onPress={() => prev && go(prev)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Btn tone="ghost" trailingIcon="chevron_right" disabled={!next} label={next ? questionTitle(next) : 'Last'} onPress={() => next && go(next)} />
+            </View>
+          </Row>
         ) : null}
         <ReportSheet path={path} questionId={q.id} visible={report} onClose={() => setReport(false)} />
       </ScrollView>
@@ -234,33 +212,34 @@ export default function SmartScanQuestionScreen() {
 
   const q = data?.question;
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-      <View className="flex-row items-center gap-2 px-4 pb-2 pt-1">
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} className="h-12 w-12 items-center justify-center rounded-2xl bg-surface-container">
-          <Icon name="arrow_back_ios_new" size={22} color={colors['on-surface']} />
-        </Pressable>
-        <View className="min-w-0 flex-1">
-          {data ? (
-            <Text variant="label-md" weight="900" className="tracking-widest text-on-surface-variant" numberOfLines={1}>
-              {[q?.section ? `SECTION ${q.section.toUpperCase()}` : null, data.paper.year, LEVEL[data.paper.academicPath], data.paper.paperNumber ? `PAPER ${data.paper.paperNumber}` : null].filter(Boolean).join(' · ')}
-            </Text>
-          ) : null}
-          <Text variant="headline-sm" className="text-on-surface" accessibilityRole="header" numberOfLines={1}>
-            {q ? questionTitle(q) : 'Question'}
-          </Text>
-        </View>
-        {data ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={favourite ? 'Remove from favourites' : 'Add to favourites'}
-            accessibilityState={{ selected: favourite }}
-            onPress={() => toggle({ id: data.question.id, paperId: data.paper.id, paperTitle: data.paper.title, number: data.question.number, text: data.question.text })}
-            className="h-12 w-12 items-center justify-center rounded-2xl bg-surface-container"
-          >
-            <Icon name={favourite ? 'star_rate' : 'star'} size={22} color={favourite ? '#c98a00' : colors.primary} />
-          </Pressable>
-        ) : null}
-      </View>
+    <View style={{ flex: 1, backgroundColor: p.bg }}>
+      <Hdr
+        onBack={back}
+        backLabel="Back"
+        right={
+          <Row gap={4} f1 style={{ flex: 1 }}>
+            <Col f1 style={{ paddingLeft: 4 }}>
+              <T k="h3" accessibilityRole="header" numberOfLines={1}>
+                {q ? questionTitle(q) : 'Question'}
+              </T>
+              {data ? (
+                <T k="tag" color={p.sub} numberOfLines={1}>
+                  {[q?.section ? `SECTION ${q.section.toUpperCase()}` : null, data.paper.year, LEVEL[data.paper.academicPath], data.paper.paperNumber ? `PAPER ${data.paper.paperNumber}` : null].filter(Boolean).join(' · ')}
+                </T>
+              ) : null}
+            </Col>
+            {data ? (
+              <IconBtn
+                icon="star"
+                fill={favourite}
+                color={favourite ? '#FFC93C' : p.mute}
+                label={favourite ? 'Remove from favourites' : 'Add to favourites'}
+                onPress={() => toggle({ id: data.question.id, paperId: data.paper.id, paperTitle: data.paper.title, number: data.question.number, text: data.question.text })}
+              />
+            ) : null}
+          </Row>
+        }
+      />
       {body()}
     </View>
   );

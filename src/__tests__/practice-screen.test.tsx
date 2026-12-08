@@ -6,7 +6,7 @@ import { useAcademicStore } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockPush }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
@@ -15,7 +15,7 @@ jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { childr
 // What is due is decided elsewhere (the review schedule and the mistake bank, both tested on their own): set it directly here.
 const mockDue = { cards: 0, due: 0, fresh: 0, mistakes: [] as { subject: { name: string } }[] };
 jest.mock('@/srs/deck', () => ({ revisionDeck: () => Array.from({ length: mockDue.cards }, (_, i) => ({ id: `c${i}` })) }));
-jest.mock('@/srs/schedule', () => ({ buildQueue: () => ({ dueTotal: mockDue.due, fresh: Array.from({ length: mockDue.fresh }) }) }));
+jest.mock('@/srs/schedule', () => ({ buildQueue: () => ({ due: [], dueTotal: mockDue.due, fresh: Array.from({ length: mockDue.fresh }) }) }));
 jest.mock('@/data/mistakes', () => ({ resolveMistakes: () => mockDue.mistakes }));
 
 const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
@@ -36,7 +36,7 @@ const press = (r: ReactTestRenderer, match: (n: ReactTestInstance) => boolean) =
   });
 };
 const label = (start: string) => (n: ReactTestInstance) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(start);
-const button = (text: string) => (n: ReactTestInstance) => n.props.accessibilityRole === 'button' && !n.props.accessibilityLabel && textOf(n).startsWith(text);
+const button = (text: string) => (n: ReactTestInstance) => n.props.accessibilityRole === 'button' && (n.props.accessibilityLabel ?? textOf(n)) === text;
 
 beforeEach(() => {
   mockPush.mockClear();
@@ -55,49 +55,59 @@ afterEach(() => {
 describe('Practice', () => {
   it('leaves the boss quiz, the exam countdown and the week chart to Home and Profile', () => {
     const text = textOf(render().root);
-    expect(text).toContain('Due now');
+    expect(text).toContain("Today’s practice");
     expect(text).not.toContain('Daily Boss Quiz');
     expect(text).not.toContain('Days Left');
     expect(text).not.toContain('Weekly Drill');
   });
 
-  it('says nothing is due, with no button, when there is nothing to review or fix', () => {
+  it('starts the day with a quick drill, never "all caught up" beside 0 of 30, when nothing is waiting', () => {
     const r = render();
     const text = textOf(r.root);
+    expect(text).toContain('Start today with a quick drill');
+    expect(text).not.toContain('All caught up');
     expect(text).toContain('Learn first');
     expect(text).toContain('All clear');
-    expect(text).toContain('Nothing due right now');
-    expect(r.root.findAll(button('Start review'))).toHaveLength(0);
+    press(r, button('Start a drill'));
+    expect(mockPush).toHaveBeenCalledWith('/practice-topic');
   });
 
   it('puts due review cards first, with one button that starts the review', () => {
     Object.assign(mockDue, { cards: 20, due: 12, mistakes: [{ subject: { name: 'Physics' } }] });
     const r = render();
     const text = textOf(r.root);
+    expect(text).toContain('Review 12 cards');
+    expect(text).toContain('NEXT UP');
     expect(text).toContain('12 due');
+    expect(text).toContain('Fix 1 mistakes');
     expect(text).toContain('1 to fix');
-    expect(text).toContain('Weakest subject: Physics');
-    press(r, button('Start review'));
+    expect(text).toContain('30 questions to today’s goal');
+    press(r, button('Start with the cards'));
     expect(mockPush).toHaveBeenCalledWith('/revise');
   });
 
   it('turns the button to the mistakes once no cards are waiting', () => {
     Object.assign(mockDue, { cards: 20, mistakes: [{ subject: { name: 'Physics' } }, { subject: { name: 'Physics' } }] });
     const r = render();
-    expect(textOf(r.root)).toContain('Caught up');
-    press(r, button('Fix mistakes'));
+    const text = textOf(r.root);
+    expect(text).toContain('Caught up');
+    expect(text).toContain('Fix 2 mistakes');
+    press(r, button('Start with your mistakes'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/quiz', params: { mode: 'mistakes' } });
+  });
+
+  it('counts today against the daily goal', () => {
+    expect(textOf(render().root)).toContain('of 30');
   });
 
   it('opens each way to practise and to get help', () => {
     const r = render();
     const cases: [string, unknown][] = [
       ['Review cards', '/revise'],
-      ['Fix your mistakes', '/mistakes'],
-      ['Practice Papers', '/past-questions'],
+      ['Mistakes', '/mistakes'],
       ['Topic Practice', '/practice-topic'],
-      ['Scan Question', '/scanner'],
       ['Ask Prof. Ollie', '/tutor'],
+      ['Ready for a full paper?', '/past-questions'],
     ];
     for (const [name, href] of cases) {
       press(r, label(name));
@@ -108,8 +118,8 @@ describe('Practice', () => {
   it('is in French for a student who chose French', () => {
     useSettingsStore.setState({ language: 'fr' });
     const text = textOf(render().root);
-    expect(text).toContain("S'entraîner");
-    expect(text).toContain('À faire maintenant');
-    expect(text).toContain("Besoin d'aide");
+    expect(text).toContain("S’entraîner");
+    expect(text).toContain('Coups de pouce rapides');
+    expect(text).toContain('Bloqué ? Appelle Ollie');
   });
 });

@@ -1,24 +1,25 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import { Alert, Linking, Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Linking, View } from 'react-native';
 
 import { images } from '@/assets';
+import { Btn, Col, Hdr, Hero, Ico, K, KCard, KPill, List, Ms, Rise, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { Glow, Reveal } from '@/components/ui/motion';
-import { Surface } from '@/components/ui/Surface';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { MomoPay } from '@/components/premium/MomoPay';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { alwaysFree, premiumPerks } from '@/data/premium';
 import { t as tNow, useT } from '@/i18n';
 import { LEGAL } from '@/legal/documents';
+import { payApi, type PremiumOffer } from '@/premium/pay';
 import { refreshPremium } from '@/premium/refresh';
-import { useSettingsStore } from '@/store/settings';
 import { isPremiumNow, usePremiumStore } from '@/premium/store';
+import { useSettingsStore } from '@/store/settings';
 import { getAuthProvider } from '@/sync/auth';
-import { colors, liftOnDark, shadowMd, shadowSm } from '@/theme';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+
+/** The perks' illustrated icons, in the order of `premiumPerks`. */
+const PERK_ART: (ArtName | undefined)[] = ['premium-papers', 'premium-download'];
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString(useSettingsStore.getState().language === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -35,113 +36,111 @@ export default function PremiumScreen() {
   const t = useT();
   const state = usePremiumStore();
   const active = isPremiumNow(state);
+  const p = kp();
+
+  // Is Premium on sale? Our server says, with the price; until it does (or with no signal) the early-access card shows.
+  const [offer, setOffer] = useState<PremiumOffer | null>(null);
 
   // Opening this screen asks the server again, so a Premium granted a minute ago shows at once.
   useEffect(() => {
     void refreshPremium();
+    let live = true;
+    payApi
+      .offer()
+      .then((o) => live && setOffer(o))
+      .catch(() => live && setOffer({ available: false }));
+    return () => {
+      live = false;
+    };
   }, []);
 
   return (
-    <Screen
-      tabBar={false}
-      headerPadding={16}
-      header={
-        <>
-          <View className="flex-row items-center gap-space-sm">
-            <Pressable accessibilityRole="button" accessibilityLabel={t('premium.close')} onPress={() => router.back()} className="h-11 w-11 items-center justify-center rounded-full">
-              <Icon name="close" size={24} color={colors['on-surface-variant']} />
-            </Pressable>
-            <Image source={images.logo} contentFit="contain" style={{ height: 30, width: 30 }} />
-            <Text variant="headline-sm" className="ml-space-xs tracking-tight">
-              BoshPlus
-            </Text>
-          </View>
-        </>
-      }
-      bottomPad={24}
-    >
-      <View className="gap-space-lg px-margin pb-space-md pt-space-md">
-        <Reveal index={0}>
-        <View className="overflow-hidden rounded-2xl p-space-lg" style={{ boxShadow: shadowMd }}>
-          <LinearGradient colors={[colors.hero, colors['hero-edge']]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          <Glow color="rgba(253,199,58,0.2)" size={120} style={{ position: 'absolute', right: -40, bottom: -40 }} />
-          <View className="flex-row items-center justify-between gap-space-md">
-            <View className="min-w-0 flex-1">
-              <Text variant="headline-md" className="text-white">
-                {t('premium.name')}
-              </Text>
-              <Text variant="body-md" className="mt-1 text-on-primary-container" style={{ opacity: 0.95 }}>
-                {t('premium.tagline')}
-              </Text>
-            </View>
-            <View className="h-20 w-20 items-center justify-center rounded-full p-1.5" style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
-              <Image source={images.premium} contentFit="contain" style={{ width: '100%', height: '100%' }} />
-            </View>
-          </View>
-        </View>
-        </Reveal>
+    <Screen tabBar={false} bottomPad={24}>
+      <Hdr inset={false} title="Premium" onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} backIcon="close" backLabel={t('premium.close')} />
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <Rise>
+          <Hero>
+            <Row gap={12}>
+              <Col gap={6} f1>
+                <Row gap={6}>
+                  <Ms name="workspace_premium" size={16} color={K.gold} fill />
+                  <T k="tag" color={K.gold}>
+                    Premium
+                  </T>
+                </Row>
+                <T k="h1" color="#ffffff" accessibilityRole="header">
+                  {t('premium.name')}
+                </T>
+                <T k="sm" color={p.heroSub}>
+                  {t('premium.tagline')}
+                </T>
+              </Col>
+              <Image source={images.premium} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityIgnoresInvertColors />
+            </Row>
+          </Hero>
+        </Rise>
 
-        <Reveal index={1}>
-        {active ? (
-          <Surface elevation="sm" className="gap-1.5 rounded-2xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 2, borderColor: '#34d399' }}>
-            <View className="flex-row items-center gap-2">
-              <Icon name="verified" size={22} color={liftOnDark('#065f46', 0.65)} />
-              <Text variant="headline-sm" style={{ color: liftOnDark('#065f46', 0.65) }}>
-                {t('premium.have')}
-              </Text>
-            </View>
-            <Text variant="body-md" className="text-on-surface-variant">
-              {state.expiresAt ? t('premium.until', { date: dateText(state.expiresAt) }) : t('premium.noEnd')}
-            </Text>
-          </Surface>
-        ) : (
-          <Surface elevation="sm" className="gap-2 rounded-2xl bg-surface-container-lowest p-space-md">
-            <View className="flex-row items-center gap-2">
-              <Icon name="schedule" size={22} color={colors.secondary} />
-              <Text variant="headline-sm">{t('premium.notOnSale')}</Text>
-            </View>
-            <Text variant="body-md" className="text-on-surface-variant">
-              {t('premium.notOnSaleBody')}
-            </Text>
-            <View className="pt-1">
-              <TactileButton label={t('premium.ask')} tone="reward" radius={14} labelWeight="900" trailingIcon="mail" onPress={askForEarlyAccess} />
-            </View>
-          </Surface>
-        )}
-        </Reveal>
+        <Rise delay={60}>
+          {active ? (
+            <KCard borderColor={K.mint} lipColor={K.mint} bg={p.mintBg} style={{ gap: 6 }}>
+              <Row gap={8}>
+                <Ms name="verified" color={p.mintInk} fill />
+                <T k="h3" color={p.mintInk}>
+                  {t('premium.have')}
+                </T>
+              </Row>
+              <T k="sm" color={p.mintInk}>
+                {state.expiresAt ? t('premium.until', { date: dateText(state.expiresAt) }) : t('premium.noEnd')}
+              </T>
+            </KCard>
+          ) : offer?.available ? (
+            <MomoPay amount={offer.amount} days={offer.days} />
+          ) : (
+            <KCard bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800" style={{ gap: 10 }}>
+              <Row gap={10} top>
+                <GameIcon name="timer" size={34} />
+                <Col gap={4} f1>
+                  <T k="h3">{t('premium.notOnSale')}</T>
+                  <T k="sm" color={p.goldInk}>
+                    {t('premium.notOnSaleBody')}
+                  </T>
+                </Col>
+              </Row>
+              <Btn tone="gold" icon="mail" iconFill label={t('premium.ask')} onPress={askForEarlyAccess} />
+            </KCard>
+          )}
+        </Rise>
 
-        <Reveal index={2} className="gap-space-sm">
-          <Text variant="headline-sm" className="px-1">
-            {t('premium.includes')}
-          </Text>
-          <View className="gap-space-xs">
-            {premiumPerks.map((perk) => (
-              <Surface key={perk.title} elevation="sm" className="flex-row items-start gap-space-md rounded-xl bg-surface-container-lowest p-space-md">
-                <View className="h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: perk.bg }}>
-                  <Icon name={perk.icon} size={24} color={liftOnDark(perk.fg)} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text variant="label-lg">{t(perk.title)}</Text>
-                  <Text variant="body-sm" className="text-on-surface-variant">
+        <Col gap={10}>
+          <Sect title={t('premium.includes')} />
+          {premiumPerks.map((perk, i) => (
+            <KCard key={perk.title} tight style={{ gap: 0 }}>
+              <Row gap={12} top>
+                {PERK_ART[i] ? <ArtIcon name={PERK_ART[i]!} size={56} /> : <Ico size="lg" tone={i % 2 === 0 ? 'violet' : 'rose'} icon={perk.icon} />}
+                <Col gap={4} f1>
+                  <T w="800">{t(perk.title)}</T>
+                  <T k="sm" color={p.sub}>
                     {t(perk.text)}
-                  </Text>
-                </View>
-              </Surface>
-            ))}
-          </View>
-        </Reveal>
-
-        <Reveal index={3} className="gap-2 rounded-2xl bg-surface-container-low p-space-md" style={{ boxShadow: shadowSm }}>
-          <Text variant="label-lg">{t('premium.free')}</Text>
-          {alwaysFree.map((item) => (
-            <View key={item} className="flex-row items-center gap-2">
-              <Icon name="check_circle" size={18} color={colors.primary} />
-              <Text variant="body-md" className="flex-1">
-                {t(item)}
-              </Text>
-            </View>
+                  </T>
+                </Col>
+              </Row>
+            </KCard>
           ))}
-        </Reveal>
+        </Col>
+
+        <Col gap={8}>
+          <Sect title={t('premium.free')} right={<KPill tone="mint" label={t('pm.always')} />} />
+          <List>
+            {alwaysFree.map((item, i) => (
+              <RowI key={item} last={i === alwaysFree.length - 1} minHeight={52}>
+                <Ms name="check_circle" color={K.mint} fill />
+                <T w="700" style={{ flex: 1 }}>
+                  {t(item)}
+                </T>
+              </RowI>
+            ))}
+          </List>
+        </Col>
       </View>
     </Screen>
   );

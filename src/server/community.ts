@@ -121,6 +121,8 @@ export interface ForumPostJson {
   id: string;
   authorName: string;
   authorLevel: number;
+  /** The avatar id the author chose in the app, or null (and missing before migration 0030). The app shows only ids it knows. */
+  authorAvatar?: string | null;
   topic: string;
   title: string;
   body: string;
@@ -137,6 +139,7 @@ export interface ForumReplyJson {
   id: string;
   authorName: string;
   authorLevel: number;
+  authorAvatar?: string | null;
   body: string;
   likes: number;
   createdAt: string;
@@ -202,6 +205,39 @@ export async function myActivity(userId: string, config?: DbConfig | null): Prom
   return raw.flatMap((r: any): ActivityItem[] =>
     isId(r?.id) && typeof r.title === 'string' && Number.isFinite(r.replies) && r.replies > 0
       ? [{ id: r.id, title: r.title.slice(0, 140), replies: Math.floor(r.replies), latestAt: typeof r.latestAt === 'string' ? r.latestAt : '' }]
+      : [],
+  );
+}
+
+export interface MyQuestion {
+  id: string;
+  title: string;
+  topic: string;
+  /** Replies from other students. */
+  replies: number;
+  solved: boolean;
+  createdAt: string;
+  /** The newest of those replies, or null. */
+  latestAt: string | null;
+}
+
+/** All of the student's own questions for "Your questions" (migration 0030), newest activity first. */
+export async function myQuestions(userId: string, config?: DbConfig | null): Promise<MyQuestion[]> {
+  const raw = await rpc<unknown>('forum_my_questions', { p_user: userId, p_limit: 50 }, config);
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r: any): MyQuestion[] =>
+    isId(r?.id) && typeof r.title === 'string'
+      ? [
+          {
+            id: r.id,
+            title: r.title.slice(0, 140),
+            topic: typeof r.topic === 'string' ? r.topic.slice(0, 40) : 'general',
+            replies: Number.isFinite(r.replies) && r.replies > 0 ? Math.floor(r.replies) : 0,
+            solved: r.solved === true,
+            createdAt: typeof r.createdAt === 'string' ? r.createdAt : '',
+            latestAt: typeof r.latestAt === 'string' ? r.latestAt : null,
+          },
+        ]
       : [],
   );
 }

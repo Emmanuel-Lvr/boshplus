@@ -1,202 +1,168 @@
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
-import { band, MIN_SESSIONS, type Evidence, type Readiness, type SmartPick } from '@/exam-centre/readiness';
+import { SubjectTile } from '@/components/exam-centre/SubjectTile';
+import { Btn, Col, K, KCard, KPill, List, Note, Ring, Row, RowI, T, kp, type Tone } from '@/components/kit';
+import { band, MIN_SESSIONS, type Evidence, type Readiness } from '@/exam-centre/readiness';
 import { useT } from '@/i18n';
-import { colors } from '@/theme';
 
-/** Progress pieces: readiness, the week's activity and recent exams (Exam Centre), and Smart Revision (Practice tab). */
+/** Progress pieces of the Exam Centre (boards "Exam Centre" and "Exam Progress"): readiness, the week, scores and recent exams. */
 
-const BAND_COLOR = { strong: '#16A34A', getting: '#3d5afe', weak: '#D66C00' } as const;
+const BAND_COLOR = { strong: K.mint, getting: K.blue, weak: K.orange } as const;
+const BAND_TONE = { strong: 'mint', getting: 'gold', weak: 'rose' } as const;
+const SUBJECT_TONES: Tone[] = ['blue', 'violet', 'pink', 'orange', 'teal', 'lime'];
 
-function Bar({ pct, color, height = 10 }: { pct: number; color: string; height?: number }) {
-  return (
-    <View className="overflow-hidden rounded-full bg-surface-container" style={{ height }}>
-      <View className="rounded-full" style={{ height, width: `${Math.max(2, Math.min(100, pct))}%`, backgroundColor: color }} />
-    </View>
-  );
-}
-
-/** Home's summary: the average readiness of the subjects that have one. */
-export function ReadinessSummary({ score, onOpen }: { score: number | null; onOpen: () => void }) {
+/** Home's summary: the average readiness of the subjects that have one, and how long is left. */
+export function ReadinessSummary({ score, daysLine, strongest, onOpen }: { score: number | null; daysLine: string | null; strongest: string | null; onOpen: () => void }) {
   const t = useT();
+  const label = score === null ? t('progress.readinessNone') : t('ec.readinessA11y', { n: score, days: daysLine ?? '' }).replace('  ', ' ');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={score === null ? t('progress.readinessNone') : t('progress.readinessA11y', { n: score })}
-      onPress={onOpen}
-      className="flex-row items-center gap-4 rounded-3xl p-space-md"
-      style={{ backgroundColor: '#2f3a85', boxShadow: '0 5px 0 0 #1f2660' }}
-    >
-      <View className="h-20 w-20 items-center justify-center rounded-full" style={{ borderWidth: 7, borderColor: score === null ? 'rgba(255,255,255,0.25)' : BAND_COLOR[band(score)] }}>
-        <Text variant="headline-md" weight="900" style={{ color: '#ffffff' }}>
-          {score === null ? '–' : score}
-        </Text>
-      </View>
-      <View className="min-w-0 flex-1 gap-0.5">
-        <Text variant="label-md" weight="900" className="uppercase" style={{ color: 'rgba(255,255,255,0.85)', letterSpacing: 1 }}>
-          {t('progress.readiness')}
-        </Text>
-        <Text variant="body-lg" weight="900" style={{ color: '#ffffff' }}>
-          {score === null ? t('progress.readinessNone') : score >= 70 ? t('progress.readinessStrong') : score >= 50 ? t('progress.readinessGetting') : t('progress.readinessWeak')}
-        </Text>
-        <Text variant="body-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
-          {score === null ? t('progress.readinessNoneBody', { n: MIN_SESSIONS }) : t('progress.readinessGuide')}
-        </Text>
-      </View>
-      <Icon name="chevron_right" size={24} color="#ffffff" />
-    </Pressable>
+    <KCard onPress={onOpen} accessibilityLabel={label}>
+      <Row gap={14}>
+        <Ring size="md" value={score ?? 0} color={score === null ? K.blue : BAND_COLOR[band(score)]}>
+          <T k="num">{score === null ? '–' : `${score}%`}</T>
+          <T k="tag" color={kp().sub}>
+            {t('ec.ready')}
+          </T>
+        </Ring>
+        <Col gap={4} f1>
+          <T k="tag" color={kp().primary}>
+            {t('ec.yourReadiness')}
+          </T>
+          <T k="h3">{daysLine ?? (score === null ? t('progress.readinessNone') : t('progress.readinessGuide'))}</T>
+          <T k="sm" color={kp().sub}>
+            {score === null ? t('progress.readinessNoneBody', { n: MIN_SESSIONS }) : strongest ? t('ec.strongest', { subject: strongest }) : t('progress.readinessGuide')}
+          </T>
+        </Col>
+      </Row>
+    </KCard>
   );
 }
 
-export function SmartRevisionCard({ pick }: { pick: SmartPick | null }) {
-  const t = useT();
-  const router = useRouter();
-  if (!pick) {
-    return (
-      <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container-low p-space-md">
-        <Icon name="lightbulb" size={20} color={colors.primary} />
-        <Text variant="body-sm" className="min-w-0 flex-1 text-on-surface-variant">
-          {t('progress.smartLater')}
-        </Text>
-      </View>
-    );
-  }
-  const why = [t('progress.whyMissed', { n: pick.missed, total: pick.asked, topic: pick.topic }), pick.daysSince >= 3 ? t('progress.whyDays', { n: pick.daysSince }) : null].filter(Boolean).join(' ');
-  return (
-    <View className="gap-2.5 rounded-3xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 2, borderColor: colors['primary-container'], boxShadow: `0 4px 0 0 ${colors.primary}` }}>
-      <View className="flex-row items-center gap-2">
-        <View className="rounded-lg px-2 py-1" style={{ backgroundColor: colors['primary-fixed'] }}>
-          <Text variant="label-sm" weight="900" style={{ color: colors.primary, letterSpacing: 0.6 }}>
-            {t('progress.smartBadge')}
-          </Text>
-        </View>
-        <Text variant="body-sm" className="text-on-surface-variant" numberOfLines={1}>
-          {pick.subject}
-        </Text>
-      </View>
-      <Text variant="headline-sm">{pick.topic}</Text>
-      <View className="flex-row items-start gap-2 rounded-2xl bg-surface-container-low p-3">
-        <Icon name="lightbulb" size={20} color={colors.primary} />
-        <Text variant="body-sm" className="min-w-0 flex-1">
-          <Text variant="body-sm" weight="900">
-            {t('progress.whyThis')}{' '}
-          </Text>
-          {why}
-        </Text>
-      </View>
-      <TactileButton label={t('progress.startRevision')} leadingIcon="play_arrow" onPress={() => router.push({ pathname: '/practice-topic', params: { subject: pick.subjectId, topic: pick.topic } })} />
-      <Text variant="body-sm" className="text-center text-on-surface-variant">
-        {t('progress.newQuestions')}
-      </Text>
-    </View>
-  );
-}
-
+/** The last seven days of questions answered. */
 export function WeekChart({ days }: { days: { day: string; questions: number }[] }) {
   const t = useT();
+  const p = kp();
   const max = Math.max(10, ...days.map((d) => d.questions));
   const total = days.reduce((n, d) => n + d.questions, 0);
+  const best = days.reduce((a, d) => (d.questions > a.questions ? d : a), days[0]);
+  const at = (d: { day: string }) => new Date(`${d.day}T12:00:00`);
   return (
-    <View className="gap-2 rounded-[20px] bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-      <View className="flex-row items-baseline justify-between">
-        <Text variant="headline-sm">{t('progress.thisWeek')}</Text>
-        <Text variant="body-sm" className="text-on-surface-variant">
-          {t('progress.weekQuestions', { n: total })}
-        </Text>
+    <KCard flat style={{ gap: 12, borderWidth: 1.5 }}>
+      <T k="h3" accessibilityRole="header">
+        {t('progress.thisWeek')}
+      </T>
+      <View accessible accessibilityRole="image" accessibilityLabel={t('progress.weekA11y', { list: days.map((d) => d.questions).join(', ') })} style={{ height: 96, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        {days.map((d, i) => {
+          const today = i === days.length - 1;
+          return (
+            <View key={d.day} style={{ flex: 1, gap: 4, alignItems: 'stretch' }}>
+              <View style={{ height: d.questions ? Math.max(8, Math.round((d.questions / max) * 72)) : 6, borderRadius: 8, backgroundColor: today ? (d.questions ? K.blue : p.track) : d.questions ? p.tintEdge : p.track }} />
+              <T k="tag" center color={today ? p.primary : p.sub}>
+                {at(d).toLocaleDateString(undefined, { weekday: 'narrow' })}
+              </T>
+            </View>
+          );
+        })}
       </View>
-      <View accessibilityRole="image" accessibilityLabel={t('progress.weekA11y', { list: days.map((d) => d.questions).join(', ') })} className="h-24 flex-row items-end gap-2">
-        {days.map((d, i) => (
-          <View key={d.day} className="flex-1 items-center gap-1">
-            <View className="w-full rounded-md" style={{ height: Math.max(4, Math.round((d.questions / max) * 72)), backgroundColor: i === days.length - 1 ? colors['primary-container'] : colors['outline-variant'] }} />
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {new Date(`${d.day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </View>
+      <T k="sm" color={p.sub}>
+        {t('ec.weekTotal', { n: total })}
+        {best && best.questions > 0 ? ` ${t('ec.weekBest', { day: at(best).toLocaleDateString(undefined, { weekday: 'long' }) })}` : ''}
+      </T>
+    </KCard>
   );
 }
 
-export function ReadinessCard({ r, onTakeExam }: { r: Readiness; onTakeExam: () => void }) {
+/** One subject: a small ring with its score, the exams behind it, and where it stands. */
+export function ReadinessCard({ r, index, onTakeExam }: { r: Readiness; index: number; onTakeExam: () => void }) {
   const t = useT();
+  const p = kp();
+  const tone = SUBJECT_TONES[index % SUBJECT_TONES.length];
   if (r.score === null) {
     const left = Math.max(1, MIN_SESSIONS - r.sessions);
     return (
-      <View className="gap-2 rounded-[20px] bg-surface-container-lowest p-space-md" style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors['outline-variant'] }}>
-        <View className="flex-row items-center gap-2">
-          <Text variant="body-lg" weight="900" className="min-w-0 flex-1" numberOfLines={2}>
-            {r.name}
-          </Text>
-          <View className="rounded-lg bg-surface-container px-2 py-1">
-            <Text variant="label-sm" weight="800" className="text-on-surface-variant">
-              {t('progress.notEnough')}
-            </Text>
-          </View>
-        </View>
-        <Text variant="body-sm" className="text-on-surface-variant">
-          {r.sessions === 0 ? t('progress.noneYet') : left === 1 ? t('progress.oneMore') : t('progress.moreNeeded', { n: left })}
-        </Text>
-        <View className="self-start">
-          <TactileButton label={t('progress.takeExam')} tone="soft" size="sm" onPress={onTakeExam} />
-        </View>
-      </View>
+      <KCard lock onPress={onTakeExam} accessibilityLabel={`${r.name}. ${t('progress.takeExam')}`}>
+        <Row gap={12}>
+          <SubjectTile subjectId={r.subjectId} tone="grey" fallback="target" />
+          <Col f1>
+            <T w="800" numberOfLines={2}>
+              {r.name}
+            </T>
+            <T k="sm" color={p.sub}>
+              {r.sessions === 0 ? t('progress.noneYet') : left === 1 ? t('progress.oneMore') : t('progress.moreNeeded', { n: left })}
+            </T>
+          </Col>
+          <KPill label={t('progress.notEnough')} />
+        </Row>
+      </KCard>
     );
   }
-  const color = BAND_COLOR[band(r.score)];
-  const line = [
-    r.sessions === 1 ? t('progress.sittingOne') : t('progress.sittings', { n: r.sessions }),
-    r.trend ? t(`progress.trend.${r.trend}`) : null,
-    r.weakest ? t('progress.weakest', { topic: r.weakest.topic }) : null,
-  ].filter(Boolean).join(' · ');
+  const b = band(r.score);
+  const line = [r.sessions === 1 ? t('ec.examsOne') : t('progress.sittings', { n: r.sessions }), r.trend ? t(`progress.trend.${r.trend}`) : null, r.weakest ? t('progress.weakest', { topic: r.weakest.topic }) : null].filter(Boolean).join(' · ');
   return (
-    <View className="gap-2 rounded-[20px] bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-      <View className="flex-row items-baseline gap-2">
-        <Text variant="body-lg" weight="900" className="min-w-0 flex-1" numberOfLines={2}>
-          {r.name}
-        </Text>
-        <Text variant="headline-sm" accessibilityLabel={t('progress.readinessA11y', { n: r.score })}>
-          {r.score}
-        </Text>
-      </View>
-      <Bar pct={r.score} color={color} />
-      <Text variant="body-sm" className="text-on-surface-variant">
-        {line}
-      </Text>
-    </View>
+    <KCard onPress={onTakeExam} accessibilityLabel={`${r.name}. ${t('progress.readinessA11y', { n: r.score })}. ${line}`}>
+      <Row gap={12}>
+        <Ring size="sm" value={r.score} color={tintInk(tone)}>
+          <T k="lbl">{r.score}</T>
+        </Ring>
+        <Col gap={2} f1>
+          <T w="800" numberOfLines={2}>
+            {r.name}
+          </T>
+          <T k="sm" color={p.sub}>
+            {line}
+          </T>
+        </Col>
+        <KPill tone={BAND_TONE[b]} label={t(`ec.band.${b}`)} />
+      </Row>
+    </KCard>
   );
 }
 
-const pctOf = (e: Evidence) => Math.round((e.right / Math.max(1, e.total)) * 100);
+const TONE_INK: Record<string, string> = { blue: K.blue, violet: K.violet, pink: '#EC4899', orange: K.orange, teal: '#14B8A6', lime: '#84CC16' };
+const tintInk = (tone: Tone) => TONE_INK[tone] ?? K.blue;
 
+const pctOf = (e: Evidence) => Math.round((e.right / Math.max(1, e.total)) * 100);
+const nameOf = (e: Evidence) => (e.label ?? '').split(' · ')[0];
+
+/** The last exams as bars, oldest to newest. */
 export function ScoresChart({ exams }: { exams: Evidence[] }) {
   const t = useT();
+  const p = kp();
   const shown = exams.slice(0, 6).reverse();
   if (shown.length < 2) return null;
+  const change = pctOf(shown[shown.length - 1]) - pctOf(shown[0]);
   return (
-    <View className="gap-2">
-      <Text variant="headline-sm" accessibilityRole="header">
-        {t('progress.overTime')}
-      </Text>
-      <View accessibilityRole="image" accessibilityLabel={t('progress.overTimeA11y', { list: shown.map((e) => `${pctOf(e)}%`).join(', ') })} className="h-32 flex-row items-end gap-3 rounded-[20px] bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
+    <KCard flat style={{ gap: 12, borderWidth: 1.5 }}>
+      <Row between>
+        <T k="h3" accessibilityRole="header">
+          {t('ec.yourScores')}
+        </T>
+        {change !== 0 ? (
+          <T k="tag" color={change > 0 ? p.mintInk : p.roseInk}>
+            {t(change > 0 ? 'ec.up' : 'ec.down', { n: Math.abs(change) })}
+          </T>
+        ) : null}
+      </Row>
+      <View accessible accessibilityRole="image" accessibilityLabel={t('progress.overTimeA11y', { list: shown.map((e) => `${pctOf(e)}%`).join(', ') })} style={{ height: 120, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
         {shown.map((e, i) => (
-          <View key={e.clientId ?? i} className="h-full flex-1 items-center justify-end gap-1">
-            <Text variant="label-md" weight="800">
+          <View key={e.clientId ?? i} style={{ flex: 1, gap: 4, alignItems: 'stretch' }}>
+            <T k="lbl" center>
               {pctOf(e)}%
-            </Text>
-            <View className="w-full rounded-md" style={{ height: `${Math.max(4, pctOf(e))}%`, backgroundColor: i === shown.length - 1 ? colors['primary-container'] : colors['outline-variant'] }} />
+            </T>
+            <View style={{ height: Math.max(8, Math.round((pctOf(e) / 100) * 70)), borderRadius: 10, backgroundColor: i === shown.length - 1 ? K.blue : p.tintEdge }} />
+            <T k="tag" center color={p.sub} numberOfLines={1}>
+              {nameOf(e).slice(0, 6)}
+            </T>
           </View>
         ))}
       </View>
-    </View>
+    </KCard>
   );
 }
 
-export function RecentExams({ exams, now }: { exams: Evidence[]; now: number }) {
+/** The exams handed in, newest first, each opening its results. */
+export function RecentExams({ exams, now, onSitAnother }: { exams: Evidence[]; now: number; onSitAnother: () => void }) {
   const t = useT();
   const router = useRouter();
   if (!exams.length) return null;
@@ -205,29 +171,36 @@ export function RecentExams({ exams, now }: { exams: Evidence[]; now: number }) 
     return days <= 0 ? t('progress.today') : days === 1 ? t('progress.yesterday') : t('progress.daysAgo', { n: days });
   };
   return (
-    <View className="gap-2">
-      <Text variant="headline-sm" accessibilityRole="header">
-        {t('progress.recent')}
-      </Text>
-      {exams.slice(0, 5).map((e) => (
-        <Pressable
-          key={e.clientId}
-          accessibilityRole="button"
-          onPress={() => e.clientId && router.push({ pathname: '/exam-results', params: { attempt: e.clientId } })}
-          className="min-h-[60px] flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest px-3 py-2"
-          style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}
-        >
-          <View className="min-w-0 flex-1">
-            <Text variant="body-md" weight="900" numberOfLines={1}>
-              {e.label}
-            </Text>
-            <Text variant="body-sm" className="text-on-surface-variant">
-              {t('exams.sourceAi')} · {when(e.at)}
-            </Text>
-          </View>
-          <Text variant="headline-sm">{pctOf(e)}%</Text>
-        </Pressable>
-      ))}
-    </View>
+    <Col gap={10}>
+      <T k="h3" accessibilityRole="header">
+        {t('ec.recent')}
+      </T>
+      <List>
+        {exams.slice(0, 5).map((e, i, all) => {
+          const pct = pctOf(e);
+          return (
+            <RowI key={e.clientId} last={i === all.length - 1} onPress={() => e.clientId && router.push({ pathname: '/exam-results', params: { attempt: e.clientId } })} accessibilityLabel={`${e.label}. ${pct}%`}>
+              <SubjectTile size="sm" subjectId={e.subjectId} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} fallback="target" />
+              <Col f1>
+                <T w="800" numberOfLines={1}>
+                  {e.label}
+                </T>
+                <T k="sm" color={kp().sub}>
+                  {t('ec.marks', { right: e.right, total: e.total, when: when(e.at) })}
+                </T>
+              </Col>
+              <KPill tone={BAND_TONE[band(pct)]} label={`${pct}%`} />
+            </RowI>
+          );
+        })}
+      </List>
+      <Btn tone="soft" label={t('ec.sitAnother')} trailingIcon="arrow_forward" onPress={onSitAnother} />
+    </Col>
   );
+}
+
+/** The honest note under the readiness list. */
+export function GuideNote() {
+  const t = useT();
+  return <Note icon="info">{t('progress.guideNote')}</Note>;
 }

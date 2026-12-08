@@ -28,10 +28,10 @@ jest.mock('expo-router', () => {
     useFocusEffect: (cb: () => void | (() => void)) => useEffect(cb, [cb]),
   };
 });
-jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, children }: { header?: unknown; children?: unknown }) => <>{header as never}{children as never}</> }));
+jest.mock('@/components/layout/Screen', () => ({ Screen: ({ header, footer, children }: { header?: unknown; footer?: unknown; children?: unknown }) => <>{header as never}{children as never}{footer as never}</> }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 jest.mock('@/lib/useStudyTimer', () => ({ useStudyTimer: () => undefined }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/hooks/use-keyboard-height', () => ({ useKeyboardHeight: () => 0 }));
@@ -111,7 +111,7 @@ describe('the Study Rooms home', () => {
     await flush();
     const text = screenText(r);
     for (const s of ['Explore Rooms', 'Quick Match', 'Create Room', 'Join with Code', '12 students in rooms now', '3 open rooms', '2 countries', 'Focus Together']) expect(text).toContain(s);
-    await press(byLabel(r, 'Quick Match'));
+    await press(byLabel(r, /^Quick Match\./));
     expect(mockPush).toHaveBeenCalledWith('/study-tools/rooms/quick');
   });
 
@@ -120,7 +120,7 @@ describe('the Study Rooms home', () => {
     const r = render(<StudyRoomsHome />);
     await flush();
     expect(screenText(r)).toContain('Sign in to your BoshPlus account');
-    expect(byLabel(r, 'Explore Rooms').props.disabled).toBe(true);
+    expect(byLabel(r, /^Explore Rooms\./).props.disabled).toBe(true);
     expect(mockApi.live).not.toHaveBeenCalled();
   });
 
@@ -146,7 +146,7 @@ describe('Explore', () => {
     const r = render(<ExploreRooms />);
     await flush();
     expect(screenText(r)).toContain('Algebra sprint');
-    expect(screenText(r)).toContain('3 of 8 players');
+    expect(screenText(r)).toContain('3 of 8');
     await press(r.root.find((n) => n.props.label === 'Join' && typeof n.props.onPress === 'function'));
     expect(mockApi.join).toHaveBeenCalledWith({ room: ID }, { spectate: false, country: null });
     expect(mockPush).toHaveBeenCalledWith(`/study-tools/rooms/${ID}`);
@@ -257,7 +257,7 @@ describe('a quiz room', () => {
     const r = render(<RoomScreen />);
     await flush();
     const text = screenText(r);
-    for (const s of ['You got it', 'B · 2', 'Divide both sides by 2.', '+38', 'Leaderboard', 'Up 1', 'Down 1']) expect(text).toContain(s);
+    for (const s of ['You got it', '2 of 2 players chose B.', 'Divide both sides by 2.', '+38', 'Leaderboard', 'Up 1', 'Down 1']) expect(text).toContain(s);
   });
 
   it('ends on a podium, adds the rewards once, and offers the host a rematch', async () => {
@@ -283,7 +283,7 @@ describe('a quiz room', () => {
     await flush();
     await flush();
     const text = screenText(r);
-    for (const s of ['You won!', '+31 XP · +40 coins', 'Brain Master', 'Full ranking', 'Play again with this group']) expect(text).toContain(s);
+    for (const s of ['You won!', '+31 XP', '+40 coins', 'Brain Master', 'Your Game', 'Play again with this group']) expect(text).toContain(s);
     expect(useUserStore.getState().totalXp).toBe(31);
     await press(r.root.find((n) => n.props.label === 'Play again with this group'));
     expect(screenText(r)).toContain('Same topic, new questions');

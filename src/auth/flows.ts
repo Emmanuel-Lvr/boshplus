@@ -40,7 +40,7 @@ export type FlowResult<Next extends string = 'done'> = { ok: true; next: Next } 
 
 /* ------------------------------------------------------------------ what the student is told */
 
-const UNSUPPORTED = "This account needs an extra security step that the app can't do yet. Please contact support.";
+const UNSUPPORTED = "This account needs an extra security step that the app can’t do yet. Please contact support.";
 
 /**
  * A failure for the screen to show. The wording comes from errors.ts, which keeps every failed log-in sounding the same

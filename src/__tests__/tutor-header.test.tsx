@@ -5,7 +5,9 @@ import { TutorHeader } from '@/components/tutor/TutorHeader';
 import { useSettingsStore } from '@/store/settings';
 
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, replace: mockReplace, canGoBack: () => mockCanGoBack }) }));
 jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -62,6 +64,16 @@ describe('TutorHeader', () => {
     expect(onHistory).toHaveBeenCalledTimes(1);
     expect(onNewChat).toHaveBeenCalledTimes(1);
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes Home when there is nothing to go back to (opened from the widget or a notification)', () => {
+    mockCanGoBack = false;
+    mockBack.mockClear();
+    const { labelled } = render();
+    act(() => labelled('Go back')[0].props.onPress());
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/');
+    mockCanGoBack = true;
   });
 
   it('speaks French when the app is in French', () => {

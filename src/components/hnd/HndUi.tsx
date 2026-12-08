@@ -1,121 +1,57 @@
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { getSubjectsForAcademicPath } from '@/academic';
 import { HND_SWE_SPECIALTY } from '@/academic/subjects';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
+import { SUBJECT_ART, subjectArt } from '@/academic/subject-art';
+import { Btn, Col, Foot, Ico, KCard, KPill, LinkBtn, Ms, Row, T, kp, type Tone } from '@/components/kit';
+import { MascotImage } from '@/components/ollie/MascotImage';
 import { Text } from '@/components/ui/Text';
 import type { HndQuestion, PaperSummary } from '@/hnd/api';
 import { useT, type Translate } from '@/i18n';
 import { plainMaths } from '@/lib/maths-text';
-import { usePremium } from '@/premium/store';
-import { colors } from '@/theme';
 
 /**
- * Building blocks of the HND past-papers screens, ported from the Stitch designs in docs/stitch/hnd-papers/
- * (Browse & Search, Paper Detail, Loading/Empty/Offline). Classes follow the Stitch HTML.
+ * Building blocks of the HND past-papers screens and the paper library (boards "HND Papers", "HND Paper" and "Past Papers"):
+ * a paper card, a question with its tick box, the bar of chosen questions, and the loading and empty states.
  */
 
-/* ------------------------------------------------------------------------------------------------ header */
-
-/** Stitch flow header: a square back button, title and subtitle, and the Premium pill when the student has it. */
-export function HndHeader({ title, subtitle, onBack }: { title: string; subtitle: string; onBack: () => void }) {
-  const premium = usePremium();
-  const t = useT();
-  return (
-    <View className="flex-row items-center justify-between gap-2">
-      <View className="min-w-0 flex-1 flex-row items-center gap-space-sm">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('tutor.back')}
-          onPress={onBack}
-          className="h-10 w-10 items-center justify-center rounded-xl bg-surface-container active:translate-y-[3px]"
-          style={{ boxShadow: '0 3px 0 0 #c5c5d9' }}
-        >
-          <Icon name="arrow_back" size={20} color={colors['on-surface']} />
-        </Pressable>
-        <View className="min-w-0 flex-1">
-          <Text variant="headline-sm" numberOfLines={1}>
-            {title}
-          </Text>
-          <Text variant="label-sm" className="uppercase tracking-wider text-on-surface-variant" numberOfLines={1}>
-            {subtitle}
-          </Text>
-        </View>
-      </View>
-      {premium ? (
-        <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1.5" style={{ boxShadow: '0 3px 0 0 #5a4300' }}>
-          <Icon name="stars" size={16} color={colors['on-secondary-container']} />
-          <Text variant="label-sm" weight="800" className="tracking-wide text-on-secondary-container">
-            PREMIUM
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/* ------------------------------------------------------------------------------------------------ chips */
-
-export function Chip({ label, on, onPress, small }: { label: string; on: boolean; onPress: () => void; small?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      className={`flex-row items-center gap-1 rounded-full ${small ? 'px-3 py-1' : 'px-3.5 py-1.5'} ${on ? 'bg-tertiary-container' : 'bg-surface-container-low'}`}
-      style={{ boxShadow: `0 3px 0 0 ${on ? '#4f00d0' : '#e2dfff'}` }}
-    >
-      {on && !small ? <Icon name="tune" size={15} color={colors['on-tertiary-container']} /> : null}
-      <Text variant={small ? 'label-sm' : 'label-md'} weight={on ? '800' : '600'} className={on ? 'text-on-tertiary-container' : 'text-on-surface-variant'} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-export function ChipRow({ label, children }: { label?: string; children: ReactNode }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 4, gap: 8, alignItems: 'center' }}>
-      {label ? (
-        <Text variant="label-sm" weight="800" className="mr-1 uppercase tracking-wider text-on-surface-variant">
-          {label}
-        </Text>
-      ) : null}
-      {children}
-    </ScrollView>
-  );
-}
-
-/* ------------------------------------------------------------------------------------------------ subject tile */
-
 const SWE_SUBJECTS = getSubjectsForAcademicPath('HND', HND_SWE_SPECIALTY);
+const ALL_SUBJECTS = (['GCE_OL', 'GCE_AL', 'HND', 'BTS'] as const).flatMap((p) => getSubjectsForAcademicPath(p));
 const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
 
-const TILE: Record<string, { bg: string; fg: string; edge: string }> = {
-  compsci: { bg: 'bg-primary-fixed', fg: colors.primary, edge: '#bbc3ff' },
-  math: { bg: 'bg-tertiary-fixed', fg: colors.tertiary, edge: '#cdbdff' },
-  physics: { bg: 'bg-tertiary-fixed', fg: colors.tertiary, edge: '#cdbdff' },
-  english: { bg: 'bg-secondary-container', fg: colors['on-secondary-container'], edge: '#e8b600' },
-  economics: { bg: 'bg-secondary-container', fg: colors['on-secondary-container'], edge: '#e8b600' },
+const TILE: Record<string, Tone> = { compsci: 'cyan', math: 'violet', physics: 'violet', english: 'orange', economics: 'gold' };
+
+/** The icon and tone of a paper's subject (falls back to a document icon for subjects outside the SWE list). */
+export function subjectLook(subject: string | null): { icon: string; tone: Tone } {
+  const s = SWE_SUBJECTS.find((x) => norm(x.name) === norm(subject));
+  if (norm(subject) === 'engineering mathematics') return { icon: 'functions', tone: 'violet' };
+  return { icon: s?.icon ?? 'description', tone: TILE[s?.key ?? 'compsci'] ?? 'cyan' };
+}
+
+/** The picture of the subject with this name (a paper that carries only a subject name, not its id), if it has one. */
+/** Other spellings found on the papers themselves (a singular, a typo, a short name) and the picture each one means. */
+const NAME_ALIASES: Record<string, keyof typeof SUBJECT_ART> = {
+  'engineering mathematics': 'engineering',
+  'information system': 'information-systems',
+  'cass study': 'case-study',
+  english: 'english',
 };
 
-/** The icon and colours of a paper's subject (falls back to a document icon for subjects outside the SWE list). */
-export function subjectLook(subject: string | null) {
-  const s = SWE_SUBJECTS.find((x) => norm(x.name) === norm(subject));
-  if (norm(subject) === 'engineering mathematics') return { icon: 'functions', ...TILE.math };
-  return { icon: s?.icon ?? 'description', ...(TILE[s?.key ?? 'compsci'] ?? TILE.compsci) };
+export function artForSubjectName(subject: string | null | undefined) {
+  const alias = NAME_ALIASES[norm(subject)];
+  if (alias) return SUBJECT_ART[alias];
+  const match = SWE_SUBJECTS.find((x) => norm(x.name) === norm(subject)) ?? ALL_SUBJECTS.find((x) => norm(x.name) === norm(subject));
+  return match ? subjectArt(match.id) : undefined;
 }
 
 export function SubjectTile({ subject, size = 48 }: { subject: string | null; size?: number }) {
   const look = subjectLook(subject);
-  return (
-    <View className={`items-center justify-center rounded-2xl ${look.bg}`} style={{ width: size, height: size, boxShadow: `0 3px 0 0 ${look.edge}` }}>
-      <Icon name={look.icon} size={Math.round(size * 0.54)} color={look.fg} />
-    </View>
-  );
+  // The subject's own picture when it has one (the same pictures as Learn and Papers), else its icon on a coloured tile.
+  const art = artForSubjectName(subject);
+  if (art) return <Image source={art} contentFit="contain" style={{ width: size, height: size }} accessibilityIgnoresInvertColors />;
+  return <Ico tone={look.tone} icon={look.icon} iconFill={false} />;
 }
 
 /* ------------------------------------------------------------------------------------------------ paper card */
@@ -129,51 +65,41 @@ const hours = (p: Pick<PaperSummary, 'duration' | 'durationMinutes'>, t: Transla
   return p.duration;
 };
 
-function Dot() {
-  return <View className="h-1 w-1 rounded-full bg-outline-variant" />;
-}
-
+/** A line of small facts ("10 questions · 2 hours"), dots between them. */
 export function MetaRow({ items }: { items: (string | null | undefined)[] }) {
   const shown = items.filter(Boolean) as string[];
   return (
-    <View className="mt-1 flex-row flex-wrap items-center gap-x-1.5 gap-y-0.5">
-      {shown.map((t, i) => (
-        <View key={i} className="flex-row items-center gap-1.5">
-          {i > 0 ? <Dot /> : null}
-          <Text variant="body-sm" className="text-on-surface-variant">
-            {t}
-          </Text>
-        </View>
-      ))}
-    </View>
+    <T k="sm" color={kp().sub}>
+      {shown.join(' · ')}
+    </T>
   );
 }
 
-export function PaperCard({ paper, onPress, badge }: { paper: PaperSummary; onPress: () => void; /** Shown above the paper (the Exam Centre's source badge). */ badge?: ReactNode }) {
+/** One typed HND paper (board "HND Papers"): its subject, year, and how big it is. */
+export function PaperCard({ paper, onPress, badge, picked }: { paper: PaperSummary; onPress: () => void; /** Shown above the paper (the Exam Centre's source badge). */ badge?: ReactNode; /** How many of its questions are chosen. */ picked?: number }) {
   const t = useT();
+  const p = kp();
   const subject = paper.subject ?? t('hnd.paper');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('hnd.cardA11y', { year: paper.year ?? '', subject, n: paper.questionCount })}
-      onPress={onPress}
-      className="rounded-[20px] bg-surface-container-lowest p-space-md active:translate-y-[3px]"
-      style={{ boxShadow: '0 4px 0 0 #e2dfff' }}
-    >
-      {badge ? <View className="mb-2">{badge}</View> : null}
-      <View className="flex-row items-center gap-3">
+    <KCard onPress={onPress} accessibilityLabel={t('hnd.cardA11y', { year: paper.year ?? '', subject, n: paper.questionCount })} style={{ gap: 10 }}>
+      {badge}
+      <Row gap={12}>
         <SubjectTile subject={paper.subject} />
-        <View className="min-w-0 flex-1">
-          <Text variant="headline-sm" className="text-on-surface" numberOfLines={2}>
+        <Col f1>
+          <T w="800" numberOfLines={2}>
             HND {paper.year ?? ''} · {subject}
-          </Text>
-          <MetaRow items={[t('hnd.questionCount', { n: paper.questionCount }), hours(paper, t), paper.paperNumber ? t('library.paperN', { n: paper.paperNumber }) : null]} />
-        </View>
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-surface-container-low">
-          <Icon name="chevron_right" size={20} color={colors['on-surface-variant']} />
-        </View>
-      </View>
-    </Pressable>
+          </T>
+          <T k="sm" color={p.sub}>
+            {paper.paperNumber ? t('library.paperN', { n: paper.paperNumber }) : t('hnd.paper')}
+          </T>
+        </Col>
+        {picked ? <KPill tone="mint" icon="check" label={`${picked}`} /> : <Ms name="chevron_right" color={p.mute} />}
+      </Row>
+      <Row gap={6} wrap>
+        {hours(paper, t) ? <KPill label={hours(paper, t) as string} upper /> : null}
+        <KPill label={t('hnd.questionCount', { n: paper.questionCount })} upper />
+      </Row>
+    </KCard>
   );
 }
 
@@ -274,66 +200,61 @@ function Body({ part }: { part: Part }) {
   );
 }
 
-/** A question as a card with its tick box (Stitch Paper Detail). `source` adds where it comes from (search results). */
+/** A question as a card with its tick box (board "HND Paper"). `source` adds where it comes from (search results). */
 export function QuestionCard({ q, checked, onToggle, source }: { q: HndQuestion; checked: boolean; onToggle: () => void; source?: string }) {
   const t = useT();
+  const p = kp();
   return (
-    <View className="flex-row items-start gap-space-sm rounded-xl bg-surface-container-lowest p-space-md" style={{ boxShadow: '0 3px 0 0 #e2dfff' }}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={t('hnd.choose', { n: q.number })} onPress={onToggle} hitSlop={10} className="h-12 w-10 items-center pt-0.5">
-        <View
-          className={`h-7 w-7 items-center justify-center rounded-lg ${checked ? 'bg-tertiary' : 'bg-surface-container-high'}`}
-          style={{ boxShadow: `0 2px 0 0 ${checked ? '#4f00d0' : '#c5c5d9'}` }}
-        >
-          {checked ? <Icon name="check" size={18} color={colors['on-tertiary']} /> : null}
+    <KCard sel={checked} style={{ gap: 0 }}>
+      <Row gap={12} top>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={t('hnd.choose', { n: q.number })} onPress={onToggle} hitSlop={10} style={{ minHeight: 44, minWidth: 32, paddingTop: 2 }}>
+          <View style={{ width: 28, height: 28, borderRadius: 9, borderWidth: 2, borderColor: checked ? '#3d5afe' : p.field, backgroundColor: checked ? '#3d5afe' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            {checked ? <Ms name="check" size={18} color="#ffffff" /> : null}
+          </View>
+        </Pressable>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {source ? (
+            <T k="tag" color={p.primary} numberOfLines={1} style={{ marginBottom: 4 }}>
+              {source}
+            </T>
+          ) : null}
+          <View className="flex-row items-start justify-between gap-space-xs">
+            <Text variant="body-lg" weight="700" className="min-w-0 flex-1 text-on-surface">
+              {q.label ? `${q.label.replace(/[.)]$/, '')}. ` : ''}
+              {plainMaths(q.text)}
+            </Text>
+            {longMarks(q) ? null : <Marks part={q} />}
+          </View>
+          {longMarks(q) ? (
+            <Text variant="body-sm" weight="700" className="mt-1 text-on-surface-variant">
+              {marksText(q.marksText ?? '')}
+            </Text>
+          ) : null}
+          <Body part={q} />
         </View>
-      </Pressable>
-      <View className="min-w-0 flex-1">
-        {source ? (
-          <Text variant="label-sm" weight="700" className="mb-1 uppercase tracking-wide text-primary" numberOfLines={1}>
-            {source}
-          </Text>
-        ) : null}
-        <View className="flex-row items-start justify-between gap-space-xs">
-          <Text variant="body-lg" weight="700" className="min-w-0 flex-1 text-on-surface">
-            {q.label ? `${q.label.replace(/[.)]$/, '')}. ` : ''}
-            {plainMaths(q.text)}
-          </Text>
-          {longMarks(q) ? null : <Marks part={q} />}
-        </View>
-        {longMarks(q) ? (
-          <Text variant="body-sm" weight="700" className="mt-1 text-on-surface-variant">
-            {marksText(q.marksText ?? '')}
-          </Text>
-        ) : null}
-        <Body part={q} />
-      </View>
-    </View>
+      </Row>
+    </KCard>
   );
 }
 
 /* ------------------------------------------------------------------------------------------------ selection bar */
 
+/** The bar of chosen questions (board "HND Papers"): how many, from how many papers, and the button that builds the PDF. */
 export function SelectionBar({ count, papers, onClear, onMake }: { count: number; papers: number; onClear: () => void; onMake: () => void }) {
   const t = useT();
+  const p = kp();
   return (
-    <View className="mx-margin flex-row items-center justify-between gap-space-sm rounded-2xl bg-surface-container-lowest px-space-md py-space-sm" style={{ boxShadow: '0 -8px 20px rgba(25,25,48,0.08), 0 3px 0 0 #e2dfff' }}>
-      <View className="min-w-0 flex-1 flex-row items-center gap-space-xs">
-        <View className="h-8 w-8 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(61,90,254,0.1)' }}>
-          <Icon name="checklist" size={18} color={colors.primary} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text variant="label-md" weight="700" className="text-on-surface" numberOfLines={1}>
+    <Foot>
+      <Row gap={12}>
+        <Col f1>
+          <T w="800" numberOfLines={1}>
             {count === 1 ? t('hnd.chosenOne') : papers > 1 ? t('hnd.chosenFrom', { n: count, papers }) : t('hnd.chosen', { n: count })}
-          </Text>
-          <Pressable accessibilityRole="button" onPress={onClear} hitSlop={8}>
-            <Text variant="label-sm" weight="700" className="text-primary">
-              {t('hnd.clear')}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-      <TactileButton label={t('hnd.makePdf', { n: count })} size="sm" bgColor={colors.tertiary} edgeColor="#4f00d0" flex onPress={onMake} />
-    </View>
+          </T>
+          <LinkBtn label={t('hnd.clear')} color={p.sub} onPress={onClear} />
+        </Col>
+        <Btn sm tone="gold" icon="picture_as_pdf" label={t('hnd.makePdf', { n: count })} onPress={onMake} />
+      </Row>
+    </Foot>
   );
 }
 
@@ -341,18 +262,19 @@ export function SelectionBar({ count, papers, onClear, onMake }: { count: number
 
 export function SkeletonCards() {
   const t = useT();
+  const p = kp();
   return (
-    <View className="gap-3" accessibilityLabel={t('hnd.loadingPapers')}>
+    <View style={{ gap: 12 }} accessibilityLabel={t('hnd.loadingPapers')}>
       {[0, 1, 2].map((i) => (
-        <View key={i} className="rounded-[20px] bg-surface-container-lowest p-space-md" style={{ boxShadow: '0 4px 0 0 #e2dfff' }}>
-          <View className="flex-row items-center gap-3">
-            <View className="h-12 w-12 rounded-2xl bg-surface-container" />
-            <View className="flex-1 gap-2">
-              <View className="h-4 w-3/4 rounded-full bg-surface-container" />
-              <View className="h-3 w-1/2 rounded-full bg-surface-container-low" />
+        <KCard key={i}>
+          <Row gap={12}>
+            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: p.track }} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <View style={{ height: 16, width: '75%', borderRadius: 8, backgroundColor: p.track }} />
+              <View style={{ height: 12, width: '50%', borderRadius: 6, backgroundColor: p.track }} />
             </View>
-          </View>
-        </View>
+          </Row>
+        </KCard>
       ))}
     </View>
   );
@@ -360,12 +282,12 @@ export function SkeletonCards() {
 
 export function StateCard({ image, title, action, onAction }: { image: number; title: string; action?: string; onAction?: () => void }) {
   return (
-    <View className="items-center gap-space-sm rounded-2xl bg-surface-container-low px-space-md py-space-lg" style={{ boxShadow: '0 4px 0 0 #e2dfff' }}>
-      <Image source={image} contentFit="contain" style={{ width: 110, height: 110 }} />
-      <Text variant="body-lg" weight="700" className="text-center text-on-surface">
+    <KCard flat style={{ alignItems: 'center', gap: 12 }}>
+      <MascotImage source={image} contentFit="contain" style={{ width: 110, height: 110 }} />
+      <T k="b" w="700" center>
         {title}
-      </Text>
-      {action && onAction ? <TactileButton label={action} tone="outline" size="sm" onPress={onAction} /> : null}
-    </View>
+      </T>
+      {action && onAction ? <Btn sm tone="soft" label={action} onPress={onAction} /> : null}
+    </KCard>
   );
 }

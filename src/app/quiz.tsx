@@ -1,40 +1,34 @@
 import { Image } from 'expo-image';
 import { Redirect, useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
-import { useListen } from '@/hooks/use-listen';
-import { haptic } from '@/lib/haptics';
-import { explanationForSpeech, questionForSpeech } from '@/lib/speech-text';
-import { playSound } from '@/lib/sounds';
+import { pathInfo } from '@/academic';
 import { images } from '@/assets';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
 import { QuizFeedbackBar, type FeedbackState } from '@/components/game/QuizFeedbackBar';
-import { FlowHeader } from '@/components/layout/FlowHeader';
-import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { PopIn, SwapIn, Reveal } from '@/components/ui/motion';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
-import { pathInfo } from '@/academic';
 import { QuizPreparing, SourceChip } from '@/components/game/QuizPreparing';
-import { ListenButton } from '@/components/game/ListenButton';
-import { SegmentedProgress } from '@/components/game/SegmentedProgress';
-import { MAX_SEGMENTS, runOfCorrect } from '@/data/quiz-progress';
+import { Bar, Btn, Col, Hdr, IconBtn, KPill, LinkBtn, Row, Segs, T, kp, type SegState } from '@/components/kit';
+import { Screen } from '@/components/layout/Screen';
+import { PopIn, Reveal, SwapIn } from '@/components/ui/motion';
+import { isComboRun, MAX_SEGMENTS, runOfCorrect, segmentStates } from '@/data/quiz-progress';
 import { reviewBatch, snapshotOf } from '@/data/mistakes';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { quizSession, type QuizQuestion } from '@/data/quiz';
+import { useListen } from '@/hooks/use-listen';
+import { useT } from '@/i18n';
+import { ensureAiConsent } from '@/lib/consent';
+import { haptic } from '@/lib/haptics';
+import { playSound } from '@/lib/sounds';
+import { explanationForSpeech, questionForSpeech } from '@/lib/speech-text';
+import { useStudyTimer } from '@/lib/useStudyTimer';
 import type { EnsureStatus } from '@/questions/service';
 import { useStudySet } from '@/questions/useStudySet';
-import { ensureAiConsent } from '@/lib/consent';
-import { useQuestionBank } from '@/store/question-bank';
 import { useAcademicProfile } from '@/store/academic';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
-import { useStreak, useUserStore } from '@/store/user';
-import { colors, glass } from '@/theme';
-import { useStudyTimer } from '@/lib/useStudyTimer';
+import { useQuestionBank } from '@/store/question-bank';
+import { useUserStore } from '@/store/user';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
@@ -44,7 +38,8 @@ export default function QuizScreen() {
   // Time spent here counts towards the student's study time.
   useStudyTimer();
   const router = useRouter();
-  const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string }>();
+  const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam, quick: quickParam } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string; quick?: string }>();
+  const quick = Math.max(0, Math.min(10, Number(quickParam) || 0));
   const profile = useAcademicProfile();
   const path = profile.path;
   const reviewMode = mode === 'mistakes';
@@ -52,7 +47,7 @@ export default function QuizScreen() {
   const paper = reviewMode ? undefined : getPaper(path, paperId);
   const finishPaper = usePapersStore((s) => s.finish);
   const { record, clear, setLastReview } = useMistakesStore.getState();
-  const streak = useStreak();
+  const t = useT();
   const completeSession = useUserStore((s) => s.completeSession);
 
   // The review batch is fixed when the session starts, so clearing a question mid-session
@@ -61,7 +56,7 @@ export default function QuizScreen() {
 
   // Lesson quiz, unit test or daily practice. The questions are AI-written for this student's lesson or syllabus (saved ones first,
   // new ones written when needed), and fixed when the session starts so they cannot reshuffle mid-quiz.
-  const prepared = useStudySet({ enabled: !reviewMode && !paper && !paperId, lessonParam, unitParam });
+  const prepared = useStudySet({ enabled: !reviewMode && !paper && !paperId, lessonParam, unitParam, quick });
   const study = prepared.study;
 
   const questions: QuizQuestion[] = reviewMode ? reviewItems.map((e) => e.question) : paper ? paper.questions : (study?.questions ?? []);
@@ -149,7 +144,7 @@ export default function QuizScreen() {
   // No questions to ask: a paper that is not part of this academic path (stale link), or a quiz whose questions could not be
   // written (offline, AI not allowed, server busy). Say why and offer a way on, instead of silently dropping the student on Practice.
   if (!reviewMode && questions.length === 0) {
-    const retry = () => router.replace({ pathname: '/quiz', params: { ...(lessonParam ? { lesson: lessonParam } : {}), ...(unitParam ? { unit: unitParam } : {}) } });
+    const retry = () => router.replace({ pathname: '/quiz', params: { ...(lessonParam ? { lesson: lessonParam } : {}), ...(unitParam ? { unit: unitParam } : {}), ...(quick ? { quick: String(quick) } : {}) } });
     return (
       <QuizUnavailable
         title={session.title}
@@ -174,7 +169,6 @@ export default function QuizScreen() {
   const progressPct = Math.round((answered / session.total) * 100);
   const remaining = paper ? Math.max(0, paper.durationMin * 60 - elapsed) : 0;
   const timerText = paper ? mmss(remaining) : mmss(elapsed);
-  const speedText = answered ? `${Math.max(1, Math.round(elapsed / answered))}s` : '—';
   const tip = question.tip ?? session.tutor.quote.replace(/^"|"$/g, '');
 
   const tileState = (i: number): AnswerState => {
@@ -191,7 +185,9 @@ export default function QuizScreen() {
     // The answer lands with a feel: a bright tick for right, a firmer knock for wrong.
     if (right) haptic.success();
     else haptic.error();
-    playSound(right ? 'correct' : 'wrong');
+    // A run of right answers (3, 5, 10 … in a row) gets a brighter sound of its own.
+    const runNow = right ? runOfCorrect([...answers.map((a, i) => a === questions[i].correct), true]) : 0;
+    playSound(!right ? 'wrong' : isComboRun(runNow) ? 'combo' : 'correct');
     if (right) setEarnedXp((xp) => xp + question.xp);
     // Wrong answers go into the mistake bank; a right answer in review clears the question.
     if (reviewMode) {
@@ -220,7 +216,13 @@ export default function QuizScreen() {
       if (reviewMode) {
         const fixed = nextAnswers.filter((a, i) => a === questions[i].correct).length;
         completeSession({ academicPath: path, xp: fixed * 10, answered: questions.length, correct: fixed, source: 'review' });
-        setLastReview({ fixed, total: questions.length });
+        const fixedAt = nextAnswers.findIndex((a, i) => a === questions[i].correct);
+        const fixedEntry = fixedAt >= 0 ? reviewItems[fixedAt] : undefined;
+        setLastReview({
+          fixed,
+          total: questions.length,
+          ...(fixedEntry ? { example: { subject: fixedEntry.subject.name, question: fixedEntry.question.prompt, was: fixedEntry.question.options[fixedEntry.mistake.lastPicked] ?? '', now: fixedEntry.question.options[fixedEntry.question.correct] ?? '' } } : {}),
+        });
         router.replace('/mistakes');
       } else if (paper) {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
@@ -243,53 +245,14 @@ export default function QuizScreen() {
     setHintShown(false);
   };
 
+  const p = kp();
+  const segStates = segmentStates(results, session.total, !checked);
+  const segMap: Record<string, SegState> = { correct: 'ok', wrong: 'no', current: 'now', todo: 'off' };
+  const xpNow = session.runningXp + earnedXp;
+
   return (
     <Screen
       tabBar={false}
-      headerPadding={8}
-      header={<FlowHeader title={session.title} />}
-      belowHeader={
-        <View className="gap-space-xs px-gutter py-space-sm" style={{ backgroundColor: glass(0.95), boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-          <View className="flex-row items-center justify-between gap-space-xs">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Exit quiz"
-              onPress={() => router.back()}
-              className="h-10 w-10 items-center justify-center rounded-full bg-surface-container"
-            >
-              <Icon name="close" size={20} color={colors['on-surface']} />
-            </Pressable>
-            <View className="flex-1 flex-row items-baseline justify-between px-space-xs">
-              <Text variant="label-md" weight="800" className="text-on-surface">
-                {`Question ${number} of ${session.total}`}
-              </Text>
-              <Text variant="label-sm" weight="700" className="text-on-surface-variant">
-                {answered ? `${correctSoFar} of ${answered} right` : ''}
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-space-xs">
-              <View className="flex-row items-center gap-1 rounded-full bg-secondary-container/20 px-2.5 py-1">
-                <Icon name="bolt" size={16} color={colors['secondary-container']} />
-                <Text variant="stats-counter" className="text-secondary" style={{ fontSize: 12, lineHeight: 16 }}>
-                  {`+${session.runningXp + earnedXp}`}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1 rounded-full bg-surface-container px-2 py-1">
-                <Icon name="timer" size={15} color={colors['on-surface-variant']} />
-                <Text variant="label-sm" weight="600" className="text-on-surface-variant" style={{ fontSize: 12 }}>
-                  {timerText}
-                </Text>
-              </View>
-            </View>
-          </View>
-          {/* One segment per question, so the whole session reads at a glance; a long paper keeps a plain bar. */}
-          {session.total <= MAX_SEGMENTS ? (
-            <SegmentedProgress results={results} total={session.total} showCurrent={!checked} />
-          ) : (
-            <ProgressBar value={progressPct} height={10} inset={2} trackColor={colors['surface-container-high']} />
-          )}
-        </View>
-      }
       footer={
         <QuizFeedbackBar
           state={feedback}
@@ -298,10 +261,7 @@ export default function QuizScreen() {
           isLast={isLast}
           hintShown={hintShown}
           run={run}
-          onHint={() => {
-            haptic.success();
-            setHintShown(true);
-          }}
+          onHint={() => undefined}
           onCheck={onCheck}
           onContinue={onContinue}
           onFlag={() => Alert.alert('Thanks', 'We flagged this question for review.')}
@@ -310,80 +270,91 @@ export default function QuizScreen() {
         />
       }
     >
-      {/* Keyed by question: each new question slides in, and its answers follow one after another. */}
-      <SwapIn key={index} className="w-full max-w-[640px] gap-space-md self-center px-gutter pt-space-md">
-        <View className="flex-row flex-wrap items-center gap-space-xs">
-          <View className="rounded-full bg-primary-fixed px-3 py-1">
-            <Text variant="label-sm" weight="800" className="tracking-wide text-on-primary-fixed">
-              {session.subjectLabel}
-            </Text>
-          </View>
-          {study ? <SourceChip source={study.source} status={study.status} /> : null}
-          {/* The streak chip makes way for the run of right answers, so the row never grows a second line. */}
-          {run >= 2 ? (
-            <PopIn key={run}>
-              <View className="flex-row items-center gap-0.5 rounded-full bg-primary-fixed px-2 py-0.5">
-                <Icon name="bolt" size={14} color={colors.primary} />
-                <Text variant="label-sm" weight="800" className="text-on-primary-fixed">
-                  {` ${run} IN A ROW`}
-                </Text>
-              </View>
-            </PopIn>
-          ) : (
-            <View className="flex-row items-center gap-0.5 rounded-full bg-secondary-fixed/50 px-2 py-0.5">
-              <Icon name="local_fire_department" size={14} color={colors.secondary} />
-              <Text variant="label-sm" weight="700" className="text-secondary">
-                {` ${streak} STREAK`}
-              </Text>
-            </View>
-          )}
-        </View>
+      <Hdr
+        inset={false}
+        title={t('qz.qOf', { n: number, total: session.total })}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        backIcon="close"
+        backLabel={t('qz.close')}
+        right={
+          <Row gap={8} style={{ paddingRight: 10 }}>
+            <KPill lg icon="timer" iconFill={false} label={timerText} accessibilityLabel={t('qz.timeA11y', { time: timerText })} />
+            <KPill lg xp icon="bolt" label={String(xpNow)} accessibilityLabel={t('qz.xpSoFar', { xp: xpNow })} />
+          </Row>
+        }
+      />
+      <View style={{ paddingHorizontal: 16, gap: 14, paddingBottom: 24 }}>
+        {/* One segment per question, so the whole session reads at a glance; a long paper keeps a plain bar. */}
+        {session.total <= MAX_SEGMENTS ? (
+          <Segs items={segStates.map((s) => segMap[s])} accessibilityLabel={`${t('qz.qOf', { n: Math.min(answered + 1, session.total), total: session.total })}. ${correctSoFar}/${answered}`} />
+        ) : (
+          <Bar thick value={progressPct} />
+        )}
 
-        <View className="flex-row items-start gap-space-sm">
-          <Text variant="headline-md" className="min-w-0 flex-1">
+        {/* Keyed by question: each new question slides in, and its answers follow one after another. */}
+        <SwapIn key={index} style={{ gap: 14 }}>
+          <Row gap={8} wrap>
+            {run >= 2 ? (
+              <PopIn key={run}>
+                <KPill fill="orange" icon="local_fire_department" label={t('qz.inRow', { n: run })} />
+              </PopIn>
+            ) : null}
+            <KPill label={session.subjectLabel} style={{ maxWidth: 220 }} />
+            {study ? <SourceChip source={study.source} status={study.status} /> : null}
+            <View style={{ flex: 1 }} />
+            <IconBtn solid icon="volume_up" color={p.primary} label={t('qz.listenQ')} onPress={() => listen.toggle(questionForSpeech(question.prompt, question.options))} />
+          </Row>
+
+          <T k="h2" accessibilityRole="header">
             {question.prompt}
-          </Text>
-          <ListenButton state={listen.state} onPress={() => listen.toggle(questionForSpeech(question.prompt, question.options))} />
-        </View>
+          </T>
 
-        <View className="flex-row items-center gap-space-md rounded-xl bg-surface-container-low p-space-sm">
-          <Image source={images.hint} contentFit="contain" style={{ height: 62, width: 55 }} accessibilityLabel="Ollie with a tip" />
-          <View className="min-w-0 flex-1">
-            <Text variant="label-md" weight="700" className="text-primary">
-              {hintShown || checked ? 'Professor Ollie says:' : 'Professor Ollie'}
-            </Text>
-            <Text variant="body-sm" numberOfLines={hintShown || checked ? 3 : 1} className="text-on-surface-variant">
-              {hintShown || checked ? `"${tip}"` : 'Stuck? Tap Hint and I’ll give you a nudge.'}
-            </Text>
-          </View>
-          <View className="items-center rounded-lg bg-surface-bright px-2.5 py-1">
-            <Text variant="stats-counter" className="text-secondary-container" style={{ fontSize: 12, lineHeight: 16 }}>
-              {speedText}
-            </Text>
-            <Text variant="label-sm" weight="800" className="text-outline" style={{ fontSize: 10, lineHeight: 12 }}>
-              SPEED
-            </Text>
-          </View>
-        </View>
+          {hintShown ? (
+            <PopIn>
+              <Row gap={10} top>
+                <Image source={images.hint} contentFit="contain" style={{ width: 55, height: 62 }} accessibilityLabel={t('qz.ollieHint')} />
+                <View style={{ flex: 1, padding: 12, borderRadius: 18, backgroundColor: p.violetBg }}>
+                  <T k="b" color={p.violetInk}>
+                    <T k="b" w="900" color={p.violetInk}>
+                      {t('qz.hint')}{' '}
+                    </T>
+                    {tip}
+                  </T>
+                </View>
+              </Row>
+            </PopIn>
+          ) : !checked ? (
+            <LinkBtn
+              icon="lightbulb"
+              color={p.violetInk}
+              label={t('qz.needHint')}
+              onPress={() => {
+                haptic.success();
+                playSound('reply');
+                setHintShown(true);
+              }}
+            />
+          ) : null}
 
-        <View className="gap-space-sm pt-space-xs">
-          {question.options.map((text, i) => (
-            <Reveal key={`${index}-${i}`} index={i} step={70}>
-              <AnswerTile
-                letter={LETTERS[i]}
-                text={text}
-                state={tileState(i)}
-                xp={question.xp}
-                disabled={checked}
-                onPress={() => {
-                  playSound('select');
-                  setSelected(i);
-                }}
-              />
-            </Reveal>
-          ))}
-        </View>
-      </SwapIn>
+          <Col gap={10}>
+            {question.options.map((text, i) => (
+              <Reveal key={`${index}-${i}`} index={i} step={70}>
+                <AnswerTile
+                  letter={LETTERS[i]}
+                  text={text}
+                  state={tileState(i)}
+                  xp={question.xp}
+                  disabled={checked}
+                  onPress={() => {
+                    playSound('select');
+                    setSelected(i);
+                  }}
+                />
+              </Reveal>
+            ))}
+          </Col>
+        </SwapIn>
+      </View>
     </Screen>
   );
 }
@@ -401,23 +372,22 @@ const UNAVAILABLE: Record<'missing-paper' | EnsureStatus, { title: string; body:
 /** Shown in place of the quiz when there are no questions to ask, with the reason and a way on. */
 function QuizUnavailable({ title, reason, onRetry, onAllow, onLeave }: { title: string; reason: 'missing-paper' | EnsureStatus; onRetry?: () => void; onAllow: () => void; onLeave: () => void }) {
   const copy = UNAVAILABLE[reason];
+  const p = kp();
+  const router = useRouter();
   return (
-    <Screen tabBar={false} headerPadding={8} header={<FlowHeader title={title} />} bottomPad={24}>
-      <View className="w-full max-w-xl items-center gap-space-md self-center px-margin pt-space-xl">
+    <Screen tabBar={false} bottomPad={24}>
+      <Hdr inset={false} title={title} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} backIcon="close" />
+      <View style={{ paddingHorizontal: 16, paddingTop: 32, gap: 14, alignItems: 'center' }}>
         <Image source={images[copy.image]} contentFit="contain" style={{ width: 140, height: 140 }} accessibilityLabel="Professor Ollie" />
-        <Text variant="headline-sm" className="text-center" accessibilityRole="header">
+        <T k="h3" center accessibilityRole="header">
           {copy.title}
-        </Text>
-        <Text variant="body-md" className="text-center text-on-surface-variant">
+        </T>
+        <T k="b" center color={p.sub}>
           {copy.body}
-        </Text>
-        <View className="mt-space-sm w-full gap-space-sm">
-          {reason === 'no-consent' ? (
-            <TactileButton label="Allow and try again" leadingIcon="check" radius={12} labelWeight="800" onPress={onAllow} />
-          ) : onRetry ? (
-            <TactileButton label="Try again" leadingIcon="refresh" radius={12} labelWeight="800" onPress={onRetry} />
-          ) : null}
-          <TactileButton label={reason === 'missing-paper' ? 'Go to Papers' : 'Back to Practice'} tone="soft" size="md" labelWeight="700" onPress={onLeave} />
+        </T>
+        <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 8 }}>
+          {reason === 'no-consent' ? <Btn label="Allow and try again" icon="check" onPress={onAllow} /> : onRetry ? <Btn label="Try again" icon="refresh" onPress={onRetry} /> : null}
+          <Btn tone="soft" label={reason === 'missing-paper' ? 'Go to Papers' : 'Back to Practice'} onPress={onLeave} />
         </View>
       </View>
     </Screen>

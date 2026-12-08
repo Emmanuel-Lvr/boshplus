@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { Modal, Pressable, TextInput, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { Btn, Col, Field, IconBtn, K, KCard, Ms, Row, T, kp } from '@/components/kit';
 import { examsApi, ExamError } from '@/exams/api';
 import type { ReportReason, ReportSource } from '@/exams/types';
+import { useSheetSound } from '@/hooks/use-sound';
 import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { colors, FONT_SCALE_CAP } from '@/theme';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 
 /**
  * "Report a problem": what is wrong with a paper (or one of Ollie's questions), and a short note if the student wants. The
@@ -41,6 +40,7 @@ export interface ReportTarget {
 type Phase = { kind: 'choosing' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string };
 
 export function ReportSheet({ target, onClose }: { target: ReportTarget | null; onClose: () => void }) {
+  useSheetSound(!!target);
   return (
     <Modal visible={!!target} transparent animationType="slide" onRequestClose={onClose}>
       {/* Remounted for each report, so it always starts empty. */}
@@ -68,79 +68,71 @@ function ReportBody({ target, onClose }: { target: ReportTarget; onClose: () => 
     }
   };
 
+  const p = kp();
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('exams.close')} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(25,25,48,0.45)' }} />
-      <View accessibilityViewIsModal className="gap-space-md rounded-t-[28px] bg-surface px-margin pt-space-md" style={{ paddingBottom: insets.bottom + 16 }}>
-        <View className="flex-row items-center">
-          <View className="min-w-0 flex-1">
-            <Text variant="headline-sm" accessibilityRole="header">
+      <Pressable accessibilityRole="button" accessibilityLabel={t('exams.close')} onPress={onClose} style={{ flex: 1, backgroundColor: p.scrim }} />
+      <View accessibilityViewIsModal style={{ gap: 16, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: p.card, paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 16 }}>
+        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: p.field }} />
+        <Row gap={10}>
+          <ArtIcon name="ui-flag" size={44} />
+          <Col f1>
+            <T k="h3" accessibilityRole="header">
               {target.what === 'question' ? t('paperReport.titleQuestion') : t('paperReport.title')}
-            </Text>
-            <Text variant="body-sm" className="text-on-surface-variant" numberOfLines={1}>
+            </T>
+            <T k="sm" color={p.sub} numberOfLines={1}>
               {target.title}
-            </Text>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('exams.close')} onPress={onClose} className="h-12 w-12 items-center justify-center rounded-full bg-surface-container">
-            <Icon name="close" size={22} color={colors['on-surface']} />
-          </Pressable>
-        </View>
-
+            </T>
+          </Col>
+          <IconBtn solid icon="close" label={t('exams.close')} onPress={onClose} />
+        </Row>
         {phase.kind === 'sent' ? (
-          <View className="items-center gap-2 py-space-md">
-            <Icon name="task_alt" size={40} color={colors.primary} />
-            <Text variant="headline-sm" className="text-center">
+          <View style={{ alignItems: 'center', gap: 8, paddingVertical: 16 }}>
+            <ArtIcon name="quest-done" size={60} />
+            <T k="h3" center>
               {t('paperReport.thanks')}
-            </Text>
-            <Text variant="body-md" className="text-center text-on-surface-variant">
+            </T>
+            <T center color={p.sub}>
               {t('paperReport.thanksBody')}
-            </Text>
-            <View className="mt-2 self-stretch">
-              <TactileButton label={t('exams.close')} onPress={onClose} />
+            </T>
+            <View style={{ marginTop: 8, alignSelf: 'stretch' }}>
+              <Btn label={t('exams.close')} onPress={onClose} />
             </View>
           </View>
         ) : (
           <>
-            <View accessibilityRole="radiogroup" className="gap-2">
+            <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
               {REASONS[target.what].map((r) => {
                 const on = r === reason;
                 return (
-                  <Pressable
+                  <KCard
                     key={r}
+                    tight
+                    sel={on}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
                     onPress={() => {
                       haptic.select();
                       setReason(r);
                     }}
-                    className="min-h-12 flex-row items-center gap-3 rounded-2xl px-4 py-3"
-                    style={{ backgroundColor: on ? colors['primary-fixed'] : colors['surface-container-low'] }}
                   >
-                    <Icon name={on ? 'radio_button_checked' : 'radio_button_unchecked'} size={22} color={on ? colors.primary : colors.outline} />
-                    <Text variant="body-md" weight="800" className="min-w-0 flex-1">
-                      {t(LABEL[r])}
-                    </Text>
-                  </Pressable>
+                    <Row gap={12}>
+                      <Ms name={on ? 'radio_button_checked' : 'radio_button_unchecked'} size={22} color={on ? K.blue : p.mute} />
+                      <T w="800" style={{ flex: 1, minWidth: 0 }}>
+                        {t(LABEL[r])}
+                      </T>
+                    </Row>
+                  </KCard>
                 );
               })}
             </View>
-            <TextInput
-              maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-              value={note}
-              onChangeText={(v) => setNote(v.slice(0, 500))}
-              placeholder={t('paperReport.notePlaceholder')}
-              placeholderTextColor={colors.outline}
-              multiline
-              accessibilityLabel={t('paperReport.noteLabel')}
-              className="min-h-20 rounded-2xl bg-surface-container-lowest px-4 py-3 text-on-surface"
-              style={{ borderWidth: 1, borderColor: colors['outline-variant'], fontSize: 16, textAlignVertical: 'top' }}
-            />
+            <Field value={note} onChangeText={(v) => setNote(v.slice(0, 500))} placeholder={t('paperReport.notePlaceholder')} multiline accessibilityLabel={t('paperReport.noteLabel')} style={{ minHeight: 80 }} />
             {phase.kind === 'error' ? (
-              <Text variant="body-sm" style={{ color: colors.error }}>
+              <T k="sm" color={K.rose}>
                 {phase.message}
-              </Text>
+              </T>
             ) : null}
-            <TactileButton label={phase.kind === 'sending' ? t('library.loading') : t('paperReport.send')} disabled={!reason || phase.kind === 'sending'} onPress={() => void send()} />
+            <Btn tone={reason ? 'primary' : 'off'} label={phase.kind === 'sending' ? t('library.loading') : t('paperReport.send')} disabled={!reason || phase.kind === 'sending'} onPress={() => void send()} />
           </>
         )}
       </View>

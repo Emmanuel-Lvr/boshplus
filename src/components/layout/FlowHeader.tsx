@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { images } from '@/assets';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { playEvent } from '@/lib/sounds';
 import { useStreak } from '@/store/user';
 import { colors } from '@/theme';
 
@@ -26,7 +27,12 @@ export function FlowHeader({ title }: FlowHeaderProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          onPress={() => router.back()}
+          // Opened straight from the widget or a notification there is nothing behind: go Home instead.
+          onPress={() => {
+            playEvent('nav.back');
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
           className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full"
         >
           <Icon name="arrow_back" size={24} color={colors['on-surface']} />

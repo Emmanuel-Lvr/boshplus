@@ -1,10 +1,11 @@
 import Link from 'next/link';
 
-import { Card, IconCircle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { dict } from '@/lib/dict';
+import { FeatureIcon } from '@/components/ui/FeatureIcon';
 
 export async function WhyBoshPlus() {
   const { images, why } = await dict();
@@ -27,9 +28,7 @@ export async function WhyBoshPlus() {
       <div data-reveal-group className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {why.items.map((w) => (
           <Card key={w.title} tone={w.tone} lift className="flex flex-col gap-3 p-4 sm:p-6">
-            <IconCircle tone={w.tone}>
-              <Icon name={w.icon} fill />
-            </IconCircle>
+            <FeatureIcon icon={w.icon} title={w.title} tone={w.tone} />
             <h3 className="text-base leading-5 font-extrabold text-ink sm:text-lg sm:leading-6">{w.title}</h3>
             <p className="text-[13px] leading-[19px] font-medium text-ink-muted sm:text-[15px] sm:leading-[22px]">{w.body}</p>
           </Card>

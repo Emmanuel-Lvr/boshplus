@@ -5,12 +5,13 @@ import { notFound } from 'next/navigation';
 import { SiteFrame } from '@/components/layout/SiteFrame';
 import { CtaBanner } from '@/components/sections/CtaBanner';
 import { ToolHeader } from '@/components/tools/ToolHeader';
-import { Card, IconCircle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { currentLang, dict } from '@/lib/dict';
 import { examData, examSlugs } from '@/lib/exams';
 import { fill, localize } from '@/lib/i18n';
 import { alternatesFor } from '@/lib/seo';
+import { FeatureIcon } from '@/components/ui/FeatureIcon';
 
 type Params = { params: Promise<{ level: string }> };
 
@@ -25,6 +26,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!words) return {};
   return { title: words.metaTitle, description: words.metaDescription, alternates: alternatesFor(await currentLang(), `/exams/${level}`) };
 }
+
+/** Each exam's own Ollie (the shared exam picture for any exam added later). */
+const EXAM_ART: Record<string, 'olevel' | 'alevel' | 'hnd' | 'bts' | undefined> = { 'o-level': 'olevel', 'a-level': 'alevel', hnd: 'hnd', bts: 'bts' };
 
 const chip = 'inline-flex items-center rounded-full bg-tint px-3 py-1.5 text-[13px] font-bold text-ink';
 
@@ -44,7 +48,7 @@ export default async function ExamPage({ params }: Params) {
 
   return (
     <SiteFrame>
-      <ToolHeader crumbs={[]} pill={words.pill} icon="school" tone="primary" title={words.title} intro={words.intro} art={images.mascot.exam} artOnPhones={false} />
+      <ToolHeader crumbs={[]} pill={words.pill} icon="school" tone="primary" title={words.title} intro={words.intro} art={EXAM_ART[level] ? images.mascot[EXAM_ART[level]] : images.mascot.exam} artOnPhones={false} />
 
       <section aria-labelledby="choose" className="flex flex-col gap-5 px-4 py-12 sm:px-14">
         {data.programmes > 0 ? (
@@ -102,9 +106,7 @@ export default async function ExamPage({ params }: Params) {
           {words.gets.map((g) => (
             <li key={g.title}>
               <Card tone={g.tone} tinted className="flex h-full flex-col gap-2.5 p-5">
-                <IconCircle tone={g.tone} size={44}>
-                  <Icon name={g.icon} fill size={22} />
-                </IconCircle>
+                <FeatureIcon icon={g.icon} title={g.title} tone={g.tone} size={44} iconSize={22} />
                 <h3 className="text-lg leading-6 font-extrabold text-ink">{g.title}</h3>
                 <p className="text-[15px] leading-[22px] font-medium text-ink-muted">{g.body}</p>
               </Card>

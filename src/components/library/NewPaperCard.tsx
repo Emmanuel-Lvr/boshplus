@@ -1,10 +1,10 @@
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
-import { Card } from '@/components/ui/Card';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { images } from '@/assets';
+import { Chip, Col, K, KCard, Ms, Row, T, kp } from '@/components/kit';
 import { useT } from '@/i18n';
-import { colors } from '@/theme';
 
 export interface NewPaperOption {
   subjectId: string;
@@ -22,52 +22,47 @@ export interface NewPaperCardProps {
   onWrite: (option: NewPaperOption) => void;
 }
 
-/** Asks Ollie to write a new exam-style paper for one of the student's subjects. */
+/** Asks Ollie to write a new exam-style paper (board "Papers"): a violet card that opens the student's subjects to pick from. */
 export function NewPaperCard({ options, writing, onWrite }: NewPaperCardProps) {
   const t = useT();
-  const busy = writing !== null;
+  const p = kp();
+  const [open, setOpen] = useState(false);
   const active = options.find((o) => o.subjectId === writing);
+  const busy = writing !== null;
   return (
-    <Card lip={colors['tertiary-fixed-dim']} radius={20} className="gap-3 p-space-md">
-      <View className="flex-row items-center gap-3">
-        <View className="h-11 w-11 items-center justify-center rounded-xl bg-tertiary-fixed">
-          <Icon name="auto_awesome" size={24} color={colors.tertiary} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text variant="headline-sm" weight="800">
-            {t('papers.newTitle')}
-          </Text>
-          <Text variant="body-sm" className="text-on-surface-variant">
-            {t('papers.newBody')}
-          </Text>
-        </View>
-      </View>
-
+    <KCard onPress={() => setOpen((v) => !v)} accessibilityLabel={`${t('ec.askOllie')}. ${t('ec.askOllieBody')}`} accessibilityState={{ expanded: open }} borderColor={K.violet} lipColor={K.violet} style={{ gap: 12 }}>
+      <Row gap={12}>
+        <Image source={images.thinking} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityLabel={t('papers.ollieThinking')} />
+        <Col gap={2} f1>
+          <T k="tag" color={p.violetInk}>
+            {t('ec.newPaper')}
+          </T>
+          <T w="800">{t('ec.askOllie')}</T>
+          <T k="sm" color={p.sub}>
+            {t('ec.askOllieBody')}
+          </T>
+        </Col>
+        <Ms name={open ? 'expand_less' : 'auto_awesome'} color={K.violet} />
+      </Row>
       {busy ? (
-        <View accessibilityRole="progressbar" accessibilityLabel={t('papers.writingA11y', { subject: active?.name ?? '' })} className="flex-row items-center gap-3 rounded-2xl bg-surface-container-low p-3">
-          <ActivityIndicator color={colors.tertiary} />
-          <Text variant="label-md" weight="700" className="min-w-0 flex-1">
+        <View accessibilityRole="progressbar" accessibilityLabel={t('papers.writingA11y', { subject: active?.name ?? '' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: p.halo }}>
+          <ActivityIndicator color={K.violet} />
+          <T w="700" style={{ flex: 1 }}>
             {t('papers.writing', { subject: active?.name ?? '' })}
-          </Text>
+          </T>
         </View>
-      ) : (
-        <View className="flex-row flex-wrap gap-2">
-          {options.map((o) => (
-            <Pressable
-              key={o.subjectId}
-              accessibilityRole="button"
-              accessibilityLabel={t(o.locked ? 'papers.writeA11yLocked' : 'papers.writeA11y', { subject: o.name, n: o.number })}
-              onPress={() => onWrite(o)}
-              className="flex-row items-center gap-1.5 rounded-full bg-tertiary-fixed px-3.5 py-2"
-            >
-              <Icon name={o.locked ? 'lock' : 'add'} size={16} color={colors.tertiary} />
-              <Text variant="label-md" weight="800" numberOfLines={1} className="shrink text-tertiary">
-                {t('papers.paperN', { subject: o.name, n: o.number })}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
-    </Card>
+      ) : open ? (
+        <Col gap={8}>
+          <T k="lbl" color={p.sub}>
+            {t('ec.pickSubject')}
+          </T>
+          <Row gap={8} wrap>
+            {options.map((o) => (
+              <Chip key={o.subjectId} icon={o.locked ? 'lock' : 'add'} label={t('papers.paperN', { subject: o.name, n: o.number })} accessibilityLabel={t(o.locked ? 'papers.writeA11yLocked' : 'papers.writeA11y', { subject: o.name, n: o.number })} onPress={() => onWrite(o)} />
+            ))}
+          </Row>
+        </Col>
+      ) : null}
+    </KCard>
   );
 }

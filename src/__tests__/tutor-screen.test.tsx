@@ -24,7 +24,7 @@ jest.mock('@/hooks/use-keyboard-height', () => ({ useKeyboardHeight: () => 0 }))
 jest.mock('@/lib/useStudyTimer', () => ({ useStudyTimer: () => undefined }));
 jest.mock('@/lib/consent', () => ({ ensureAiConsent: async () => true }));
 jest.mock('@/lib/speech', () => ({ stopSpeaking: jest.fn(), speak: jest.fn(), prefetchSpeech: jest.fn() }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), success: jest.fn(), warning: jest.fn() } }));
 
 type StreamOptions = { onStatus?: (s: string) => void; onText?: (t: string) => void; signal?: AbortSignal; focus?: string; mode?: string };
@@ -74,15 +74,31 @@ afterEach(() => {
 });
 
 describe('the tutor home', () => {
-  it("shows the exam countdown, today's mission from real practice, and the student's subjects", async () => {
+  it("shows the exam countdown, today’s mission from real practice, and the student’s subjects", async () => {
     const root = await render();
-    expect(has(root, 'days to your exam')).toBe(true);
+    expect(has(root, 'days to your GCE A/L exam')).toBe(true);
     expect(has(root, "TODAY'S LEARNING MISSION")).toBe(true);
     expect(has(root, 'Integration')).toBe(true);
+    // The reason is shown from the start, and can be hidden.
+    expect(has(root, '2 out of 5')).toBe(true);
+    await press(root, 'Hide');
+    expect(has(root, '2 out of 5')).toBe(false);
     await press(root, 'Why this?');
     expect(has(root, '2 out of 5')).toBe(true);
-    expect(has(root, 'Your subjects')).toBe(true);
-    expect(has(root, 'Last: Integration')).toBe(true);
+    // One calm home: no subject tiles (the subject chip changes subject); a teaching switch and starters that fill the box.
+    expect(has(root, 'Your subjects')).toBe(false);
+    expect(has(root, 'Explain')).toBe(true);
+    expect(has(root, 'Guide me')).toBe(true);
+    await press(root, 'Quiz me. 5 quick questions');
+    expect(root.findAll((n) => n.props.accessibilityLabel === 'Your question' && typeof n.props.value === 'string' && n.props.value.startsWith('Quiz me with 5 quick')).length).toBeGreaterThan(0);
+    await press(root, 'Something else');
+    expect(has(root, "TODAY'S LEARNING MISSION")).toBe(false);
+  });
+
+  it('switches how Ollie teaches from the home', async () => {
+    const root = await render();
+    await press(root, 'Explain. Ollie explains it clearly, start to finish.');
+    expect(useTutorStore.getState().nextOptions.GCE_AL?.mode).toBe('direct');
   });
 });
 
@@ -102,11 +118,16 @@ describe('asking Ollie', () => {
     await flush();
     expect(mockStream.mock.calls[0][3]).toMatchObject({ focus: 'al-math', mode: 'guided' });
     expect(has(root, 'The derivative is')).toBe(true);
+    // What Ollie is really doing, as stages: the ones he has been through, then the one he is in.
+    expect(has(root, 'Reading')).toBe(true);
+    expect(has(root, 'Checking your syllabus')).toBe(true);
+    expect(has(root, 'Writing')).toBe(true);
     await act(async () => finish({ reply: 'The derivative of $x^3$ is $3x^2$.', followUps: ['Why times 3?'], stopped: false }));
     await flush();
     expect(has(root, 'KATEX:')).toBe(true);
     expect(has(root, 'Why times 3?')).toBe(true);
     expect(has(root, 'Explain simpler')).toBe(true);
+    expect(has(root, 'Short summary')).toBe(false);
     expect(threadOf(useTutorStore.getState(), 'GCE_AL').map((m) => m.role)).toEqual(['user', 'assistant']);
   });
 
@@ -119,7 +140,7 @@ describe('asking Ollie', () => {
     await press(root, 'Save as a revision card');
     await flush();
     expect(useSavedCards.getState().cards.GCE_AL).toEqual([expect.objectContaining({ front: 'Power rule', subjectId: 'al-math', subjectName: 'Pure Mathematics with Mechanics' })]);
-    expect(has(root, 'Saved')).toBe(true);
+    expect(root.findAll((n) => n.props.accessibilityLabel === 'Saved to revision cards').length).toBeGreaterThan(0);
   });
 
   it('keeps what had arrived when the student stops, and offers to continue', async () => {
@@ -139,11 +160,11 @@ describe('asking Ollie', () => {
 
   it('says plainly when the phone is offline, and lets the question be edited', async () => {
     const { TutorStreamError } = jest.requireActual<typeof import('@/lib/tutor')>('@/lib/tutor');
-    mockStream.mockRejectedValue(new TutorStreamError('offline', "I can't reach my books.", ''));
+    mockStream.mockRejectedValue(new TutorStreamError('offline', "I can’t reach my books.", ''));
     const root = await render();
     await press(root, 'Study this topic');
     await flush();
-    expect(has(root, "You're offline")).toBe(true);
+    expect(has(root, "You’re offline")).toBe(true);
     await press(root, 'Edit question');
     expect(threadOf(useTutorStore.getState(), 'GCE_AL')).toEqual([]);
     const box = root.find((n) => n.props.accessibilityLabel === 'Your question' && typeof n.props.onChangeText === 'function');
@@ -155,7 +176,8 @@ describe('asking Ollie', () => {
     const root = await render();
     await press(root, 'Study this topic');
     await flush();
-    await press(root, 'Subject: Pure Mathematics with Mechanics. Change');
+    // Once a chat has started, the subject and style are the header’s button (the chips are only on the empty home).
+    await press(root, 'Subject: Pure Mathematics with Mechanics. Teaching style: Guided. Change');
     await press(root, 'Physics');
     expect(has(root, 'This chat is about something else.')).toBe(true);
     await press(root, 'Start a new Physics chat');

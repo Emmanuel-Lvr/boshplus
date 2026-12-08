@@ -29,7 +29,8 @@ export const MIGRATIONS = [
   { file: '0018_exam_writer.sql', what: 'Exam Centre papers written on the server', fn: 'ex_papers_for', args: { p_user: 'setup-check', p_subject: 'setup-check' } },
   { file: '0019_paper_reports.sql', what: 'reporting a problem with a paper', fn: 'pr_reports_open', args: { p_limit: 1 } },
   { file: '0020_smartscan.sql', what: 'SmartScan (the questions of a past paper)', fn: 'ss_admin_docs', args: { p_limit: 1 } },
-  { file: '0022_website_rate_limit.sql', what: "the website's shared send limit (forms)", fn: 'website_rate_hit', args: { p_key: 'check_setup', p_limit: 1000, p_window_seconds: 1 } },
+  { file: '0022_website_rate_limit.sql', what: "the website's shared send limit (forms)", fn: 'website_rate_limit_ready', args: {} },
+  { file: '0023_pawapay.sql', what: 'mobile money payments (pawaPay: Premium and donations)', fn: 'pay_get', args: { p_deposit_id: '00000000-0000-4000-8000-000000000000' } },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */

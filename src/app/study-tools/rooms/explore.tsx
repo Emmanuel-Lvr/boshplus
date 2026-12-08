@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ScrollView, View } from 'react-native';
 
-import { Chips, SearchField, ToolScreen } from '@/components/studytools/parts';
-import { RoomCardView, SectionTitle, Sheet, SheetRow, SkeletonList, StatePanel, difficultyLabel, languageLabel, levelLabel } from '@/components/rooms/RoomUi';
-import { Icon } from '@/components/ui/Icon';
-import { Reveal } from '@/components/ui/motion';
-import { Text } from '@/components/ui/Text';
+import { images } from '@/assets';
+import { Chip, Col, K, KCard, LinkBtn, Ms, Rise, Row, SearchBox, T, kp } from '@/components/kit';
+import { RoomCardView, Sheet, SheetRow, SkeletonList, StatePanel, difficultyLabel, languageLabel, levelLabel } from '@/components/rooms/RoomUi';
+import { Chips, ToolScreen } from '@/components/studytools/parts';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { quizRoomApi, QuizRoomError } from '@/rooms/quiz/api';
@@ -14,7 +14,6 @@ import { DIFFICULTIES, LEVELS, ROOM_LANGUAGES, type Difficulty, type RoomLanguag
 import { sharedCountry } from '@/rooms/quiz/store';
 import type { ExploreFilters, RoomCard } from '@/rooms/quiz/types';
 import { useSettingsStore } from '@/store/settings';
-import { colors } from '@/theme';
 
 type Sort = NonNullable<ExploreFilters['sort']>;
 const SORTS: Sort[] = ['popular', 'soon', 'players', 'newest'];
@@ -33,6 +32,7 @@ export default function ExploreRooms() {
   const [free, setFree] = useState(false);
   const [sort, setSort] = useState<Sort>('popular');
   const [sortSheet, setSortSheet] = useState(false);
+  const [more, setMore] = useState(false);
   const [rooms, setRooms] = useState<RoomCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -99,45 +99,35 @@ export default function ExploreRooms() {
   );
 
   const all = { id: '' as const, label: t('qr.all') };
+  const p = kp();
   return (
-    <ToolScreen title={t('qr.explore')} tool="room" fallback="/study-tools/rooms">
-      <View className="gap-space-md px-gutter pb-space-xl">
-        <SearchField value={q} onChangeText={setQ} placeholder={t('qr.searchPlaceholder')} label={t('qr.search')} />
-        <Chips options={[all, ...LEVELS.map((l) => ({ id: l, label: levelLabel(l) }))]} value={level} onChange={setLevel} label={t('qr.level')} />
-        <Chips options={[{ id: '' as const, label: t('qr.anyDifficulty') }, ...DIFFICULTIES.map((d) => ({ id: d, label: difficultyLabel(t, d) }))]} value={difficulty} onChange={setDifficulty} label={t('qr.difficulty')} />
-        <Chips
-          options={[
-            { id: '' as const, label: t('qr.anyRoom') },
-            { id: 'waiting' as const, label: t('qr.status.waiting') },
-            { id: 'playing' as const, label: t('qr.status.playing') },
-            ...ROOM_LANGUAGES.map((l) => ({ id: `lang:${l}` as const, label: languageLabel(t, l) })),
-            { id: 'free' as const, label: t('qr.hasSpace') },
-          ]}
-          value={free ? 'free' : lang ? (`lang:${lang}` as const) : status}
-          onChange={(id) => {
-            if (id === 'free') return setFree((f) => !f);
-            if (id.startsWith('lang:')) return setLang((cur) => (cur === id.slice(5) ? '' : (id.slice(5) as RoomLanguage)));
-            setStatus(id as '' | 'waiting' | 'playing');
-            if (id === '') {
-              setLang('');
-              setFree(false);
-            }
-          }}
-          label={t('qr.moreFilters')}
-        />
+    <ToolScreen title={t('qr.explore')} subtitle={rooms ? t(rooms.length === 1 ? 'qr.roomsOpenOne' : 'qr.roomsOpenNow', { n: rooms.length }) : undefined} tool="room" fallback="/study-tools/rooms">
+      <Col gap={14} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <SearchBox value={q} onChangeText={setQ} placeholder={t('qr.searchPlaceholder')} accessibilityLabel={t('qr.search')} returnKeyType="search" />
 
-        <SectionTitle
-          right={
-            <Pressable accessibilityRole="button" accessibilityLabel={t('qr.sortBy', { sort: t(`qr.sort.${sort}`) })} onPress={() => setSortSheet(true)} className="min-h-[44px] flex-row items-center gap-1 px-1">
-              <Icon name="swap_vert" size={18} color={colors.primary} />
-              <Text variant="label-md" weight="900" style={{ color: colors.primary }}>
-                {t(`qr.sort.${sort}`)}
-              </Text>
-            </Pressable>
-          }
-        >
-          {rooms ? t(rooms.length === 1 ? 'qr.roomsOne' : 'qr.roomsN', { n: rooms.length }) : t('qr.loading')}
-        </SectionTitle>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="toolbar" accessibilityLabel={t('qr.moreFilters')}>
+          <Chip
+            label={t('qr.anyRoom')}
+            on={!status && !free}
+            onPress={() => {
+              setStatus('');
+              setFree(false);
+            }}
+          />
+          <Chip label={t('qr.status.waiting')} on={status === 'waiting'} onPress={() => setStatus(status === 'waiting' ? '' : 'waiting')} />
+          <Chip label={t('qr.status.playing')} on={status === 'playing'} onPress={() => setStatus(status === 'playing' ? '' : 'playing')} />
+          <Chip label={t('qr.hasSpace')} on={free} onPress={() => setFree((f) => !f)} />
+          <Chip icon="tune" iconFill={false} label={t('qr.moreFilters')} on={Boolean(level || difficulty || lang) || more} onPress={() => setMore((m) => !m)} />
+        </ScrollView>
+
+        {more ? (
+          <Col gap={8}>
+            <Chips options={[all, ...LEVELS.map((l) => ({ id: l, label: levelLabel(l) }))]} value={level} onChange={setLevel} label={t('qr.level')} />
+            <Chips options={[{ id: '' as const, label: t('qr.anyDifficulty') }, ...DIFFICULTIES.map((d) => ({ id: d, label: difficultyLabel(t, d) }))]} value={difficulty} onChange={setDifficulty} label={t('qr.difficulty')} />
+            <Chips options={[{ id: '' as const, label: t('qr.language') }, ...ROOM_LANGUAGES.map((l) => ({ id: l, label: languageLabel(t, l) }))]} value={lang} onChange={setLang} label={t('qr.language')} />
+            <LinkBtn icon="swap_vert" label={t('qr.sortBy', { sort: t(`qr.sort.${sort}`) })} onPress={() => setSortSheet(true)} />
+          </Col>
+        ) : null}
 
         {error && rooms === null ? (
           <StatePanel pose="offline" title={t('qr.cantLoad')} body={error} action={t('qr.tryAgain')} onAction={() => setKick((k) => k + 1)} />
@@ -153,22 +143,36 @@ export default function ExploreRooms() {
             tone="primary"
           />
         ) : (
-          <View className="gap-space-sm">
+          <Col gap={14}>
             {error ? (
-              <View accessibilityRole="alert" className="rounded-2xl p-space-sm" style={{ backgroundColor: colors['error-container'] }}>
-                <Text variant="body-sm" weight="700" style={{ color: colors['on-error-container'] }}>
+              <View accessibilityRole="alert" style={{ borderRadius: 16, padding: 12, backgroundColor: p.roseBg }}>
+                <T k="sm" w="700" color={p.roseInk}>
                   {error}
-                </Text>
+                </T>
               </View>
             ) : null}
             {rooms.map((r, i) => (
-              <Reveal key={r.id} index={i}>
+              <Rise key={r.id} delay={Math.min(i, 5) * 60}>
                 <RoomCardView card={r} busy={busy !== null} onJoin={() => join(r)} language={language} nowMs={nowMs} />
-              </Reveal>
+              </Rise>
             ))}
-          </View>
+            <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => router.push('/study-tools/rooms/quick' as never)} accessibilityRole="button" accessibilityLabel={`${t('qr.noneFit')} ${t('qr.noneFitBody')}`}>
+              <Row gap={12}>
+                <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+                <Col f1>
+                  <T k="b" w="800" color={p.violetInk}>
+                    {t('qr.noneFit')}
+                  </T>
+                  <T k="sm" color={p.sub}>
+                    {t('qr.noneFitBody')}
+                  </T>
+                </Col>
+                <Ms name="arrow_forward" color={p.violetInk} />
+              </Row>
+            </KCard>
+          </Col>
         )}
-      </View>
+      </Col>
 
       <Sheet visible={sortSheet} onClose={() => setSortSheet(false)} title={t('qr.sortTitle')}>
         {SORTS.map((s) => (

@@ -7,7 +7,8 @@ import { currentToken } from '@/sync/auth';
 export type { LeagueBoard, LeagueRow, LeagueYou };
 
 export interface LeagueApi {
-  board(path: AcademicPath): Promise<LeagueBoard>;
+  /** This week's board, or with `week: 'last'` the week that just ended (for the Monday result). */
+  board(path: AcademicPath, week?: 'this' | 'last'): Promise<LeagueBoard>;
 }
 
 const TIMEOUT_MS = 20_000;
@@ -15,14 +16,14 @@ const TIMEOUT_MS = 20_000;
 /** The client of our own `/api/league` route. `getToken` supplies the signed-in student's session token. */
 export function createLeagueApi(getToken: () => Promise<string | null> = currentToken, fetchImpl: typeof fetch = fetch): LeagueApi {
   return {
-    async board(path) {
+    async board(path, week = 'this') {
       const token = await getToken();
       if (!token) throw new CommunityError(401, 'unauthorized', t('community.loginAgain'));
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
       let response: Response;
       try {
-        response = await fetchImpl(`/api/league?path=${encodeURIComponent(path)}`, { headers: { authorization: `Bearer ${token}` }, signal: controller.signal });
+        response = await fetchImpl(`/api/league?path=${encodeURIComponent(path)}${week === 'last' ? '&week=last' : ''}`, { headers: { authorization: `Bearer ${token}` }, signal: controller.signal });
       } catch {
         throw new CommunityError(0, 'offline', t('league.offline'));
       } finally {

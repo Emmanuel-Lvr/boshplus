@@ -1,27 +1,28 @@
 import * as Clipboard from 'expo-clipboard';
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, LayoutAnimation, Pressable, ScrollView, Share, View } from 'react-native';
+import { Alert, LayoutAnimation, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSubject } from '@/academic/subjects';
 import { images } from '@/assets';
+import { Btn, Col, Hero, IconBtn, K, KCard, KPill, List, Ms, Note, Ring, Row, RowI, Sect, Segs, T, kp, type SegState } from '@/components/kit';
+import { MascotImage } from '@/components/ollie/MascotImage';
 import { EmptyState } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { RoomDoneMoment } from '@/components/moments/RoomDone';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { haptic } from '@/lib/haptics';
+import { playEvent } from '@/lib/sounds';
 import { CHEER_INFO, CHEER_ORDER, lengthText, prettyCode } from '@/rooms/format';
 import { clock, totalSec } from '@/rooms/timer';
 import { cancelRoomAlerts, useRoomAlerts } from '@/rooms/useRoomAlerts';
 import { useRemoteRoom, useSoloRoom, type RoomView } from '@/rooms/useRoom';
 import { BREAK_MINUTES, FOCUS_MINUTES, MAX_ROUNDS } from '@/rooms/constants';
-import { colors } from '@/theme';
 import { useStudyTimer } from '@/lib/useStudyTimer';
+import { dayKey } from '@/lib/progress';
+import { minutesOf, weekStart } from '@/lib/study-time';
+import { secOf, useStudyLog } from '@/store/studyLog';
 
-const GOOD = '#16a34a';
-const BREAK_COLOR = '#0ea5e9';
 
 const pick = <T extends number>(list: readonly T[], v: string | undefined, fallback: T): T => {
   const n = Number(v);
@@ -47,8 +48,8 @@ export default function RoomLiveRoute() {
   }
   if (!params.id) {
     return (
-      <View className="flex-1 justify-center bg-surface p-gutter">
-        <EmptyState icon="groups" title="No room" body="Start a room, or join one with a code." action={<TactileButton label="Back to Study Room" tone="soft" size="sm" onPress={() => router.replace('/study-tools/room')} />} />
+      <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
+        <EmptyState title="No room" body="Start a room, or join one with a code." action={<Btn sm tone="soft" label="Back to Study Room" onPress={() => router.replace('/study-tools/room')} />} />
       </View>
     );
   }
@@ -69,34 +70,33 @@ function RemoteRoom({ id }: { id: string }) {
   }, [view.status]);
   if (view.status === 'gone') {
     return (
-      <View className="flex-1 justify-center bg-surface p-gutter">
+      <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
-          icon="groups"
           title="This room has ended"
           body="Everyone left, or it was quiet for too long. Start a new one, or join with a code."
-          action={<TactileButton label="Back to Study Room" tone="soft" size="sm" onPress={() => router.replace('/study-tools/room')} />}
+          action={<Btn sm tone="soft" label="Back to Study Room" onPress={() => router.replace('/study-tools/room')} />}
         />
       </View>
     );
   }
   if (view.status === 'error' && !view.room) {
     return (
-      <View className="flex-1 justify-center bg-surface p-gutter">
+      <View style={{ flex: 1, justifyContent: 'center', padding: 16, backgroundColor: kp().bg }}>
         <EmptyState
-          icon="wifi_off"
+          art={images.offline}
           title="Could not reach the room"
           body={view.error ?? 'Check your internet connection. This screen keeps trying.'}
-          action={<TactileButton label="Back to Study Room" tone="soft" size="sm" onPress={() => router.replace('/study-tools/room')} />}
+          action={<Btn sm tone="soft" label="Back to Study Room" onPress={() => router.replace('/study-tools/room')} />}
         />
       </View>
     );
   }
   if (!view.room) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface">
-        <Text variant="body-lg" weight="800">
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: kp().bg }}>
+        <T k="b" w="800">
           Getting your room...
-        </Text>
+        </T>
       </View>
     );
   }
@@ -119,11 +119,23 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
     return () => clearTimeout(t);
   }, [copied]);
 
+  // The "timer finished" moment (canvas "BoshPlus app animations", board 10) plays when the last round ends while the room is
+  // open here; a room that was already finished when opened does not play it.
+  const [seenPhase, setSeenPhase] = useState(timer.phase);
+  const [doneMoment, setDoneMoment] = useState(false);
+  if (seenPhase !== timer.phase) {
+    setSeenPhase(timer.phase);
+    if (timer.phase === 'done') setDoneMoment(true);
+  }
+  const studyDays = useStudyLog((st) => st.days);
+  const weekMinutes = useMemo(() => {
+    const from = weekStart(dayKey());
+    return Object.entries(studyDays).reduce((n, [key, day]) => (key >= from ? n + minutesOf(secOf(day)) : n), 0);
+  }, [studyDays]);
+
   const alerts = useRoomAlerts({ focusSec: room.focusSec, breakSec: room.breakSec, rounds: room.rounds }, room.startedAt ? Date.parse(room.startedAt) : null, view.nowMs, timer.phase === 'done');
 
-  const phaseColor = timer.phase === 'break' ? BREAK_COLOR : timer.phase === 'done' ? GOOD : colors.primary;
   const progress = timer.lengthSec > 0 ? Math.min(1, Math.max(0, 1 - timer.remainingSec / timer.lengthSec)) : timer.phase === 'done' ? 1 : 0;
-  const here = room.members.filter((m) => m.here).length;
   const owner = room.members.find((m) => m.owner);
 
   const ollieLine = useMemo(() => {
@@ -160,229 +172,193 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
   const copy = async () => {
     await Clipboard.setStringAsync(room.code);
     haptic.success();
+    playEvent('clipboard.copy');
     setCopied(true);
   };
 
+  const p = kp();
+  const running = timer.phase === 'focus' || timer.phase === 'break';
+  const phaseWord = timer.phase === 'waiting' ? 'Ready' : timer.phase === 'focus' ? 'Focus' : timer.phase === 'break' ? 'Break' : 'Finished';
+  const shown = timer.phase === 'waiting' ? clock(room.focusSec) : timer.phase === 'done' ? '00:00' : clock(timer.remainingSec);
+  const next = timer.phase === 'focus' ? (timer.round < room.rounds ? `A ${lengthText(room.breakSec)} break comes next.` : 'This is the last round.') : timer.phase === 'break' ? `${lengthText(room.focusSec)} of focus comes next.` : `${room.rounds} ${room.rounds === 1 ? 'round' : 'rounds'} · ${lengthText(room.focusSec)} focus · ${lengthText(room.breakSec)} break · ${lengthText(total)} in all.`;
+  const heroAct = (icon: string, label: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ alignSelf: 'stretch', height: 48, paddingHorizontal: 20, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Ms name={icon} fill size={20} color="#fff" />
+      <T k="b" w="900" color="#fff">
+        {label}
+      </T>
+    </Pressable>
+  );
+  const CHEER_COLOUR = [p.goldInk, p.primary, p.orangeInk, p.violetInk];
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-      <View className="flex-row items-center gap-space-xs px-2" style={{ height: 56 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={solo ? 'Stop the session' : 'Leave the room'} onPress={leave} className="h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: colors['surface-container'] }}>
-          <Icon name="close" size={22} color={colors['on-surface']} />
-        </Pressable>
-        <View className="min-w-0 flex-1">
-          <Text variant="label-sm" weight="800" className="uppercase tracking-wider text-primary" numberOfLines={1}>
-            {solo ? 'Studying alone' : `Study room · ${here} here`}
-          </Text>
-          <Text variant="headline-sm" numberOfLines={1} accessibilityRole="header">
-            {subject}
-          </Text>
-        </View>
-        {view.reconnecting ? (
-          <View className="flex-row items-center gap-1 rounded-full px-2 py-1" style={{ backgroundColor: colors['secondary-fixed'] }}>
-            <Icon name="wifi_off" size={14} color={colors['on-secondary-fixed']} />
-            <Text variant="label-sm" weight="800" style={{ color: colors['on-secondary-fixed'] }}>
-              Reconnecting
-            </Text>
-          </View>
-        ) : null}
+    <View style={{ flex: 1, backgroundColor: p.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 }}>
+        <IconBtn icon="arrow_back" label={solo ? 'Stop the session' : 'Leave the room'} onPress={leave} />
+        <Col f1>
+          <T k="h3" numberOfLines={1} accessibilityRole="header">
+            Study Room
+          </T>
+          <T k="tag" color={p.sub} numberOfLines={1}>
+            {solo ? `Studying alone · ${subject}` : `Focus together · ${subject}`}
+          </T>
+        </Col>
+        {view.reconnecting ? <KPill tone="gold" icon="wifi_off" label="Reconnecting" style={{ marginRight: 10 }} /> : null}
       </View>
 
-      <ScrollView className="flex-1" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }}>
-        {/* The timer */}
-        <View className="items-center gap-2 rounded-3xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 4px 0 0 ${colors['outline-variant']}` }}>
-          <View className="flex-row items-center gap-2">
-            <View className="rounded-full px-3 py-1" style={{ backgroundColor: phaseColor }}>
-              <Text variant="label-md" weight="900" className="uppercase tracking-widest" style={{ color: '#ffffff' }}>
-                {timer.phase === 'waiting' ? 'Ready' : timer.phase === 'focus' ? 'Focus' : timer.phase === 'break' ? 'Break' : 'Finished'}
-              </Text>
-            </View>
-            {timer.phase === 'focus' || timer.phase === 'break' ? (
-              <Text variant="label-md" weight="800" className="text-on-surface-variant">
-                Round {timer.round} of {room.rounds}
-              </Text>
-            ) : null}
-          </View>
-          <Text
-            accessibilityRole="timer"
-            accessibilityLabel={timer.phase === 'waiting' ? `Focus block of ${lengthText(room.focusSec)}` : `${clock(timer.remainingSec)} left`}
-            style={{ fontSize: 64, lineHeight: 72, fontWeight: '900', color: phaseColor, fontVariant: ['tabular-nums'] }}
-          >
-            {timer.phase === 'waiting' ? clock(room.focusSec) : timer.phase === 'done' ? '00:00' : clock(timer.remainingSec)}
-          </Text>
-          <View className="h-3 w-full overflow-hidden rounded-full" style={{ backgroundColor: colors['surface-container-high'] }}>
-            <View style={{ width: `${Math.round(progress * 100)}%`, height: '100%', borderRadius: 999, backgroundColor: phaseColor }} />
-          </View>
-          <View className="flex-row gap-1.5">
-            {Array.from({ length: room.rounds }, (_, i) => (
-              <View key={i} style={{ width: 22, height: 8, borderRadius: 4, backgroundColor: i < timer.blocksDone ? GOOD : i === timer.round - 1 && timer.phase === 'focus' ? colors.primary : colors['surface-container-high'] }} />
-            ))}
-          </View>
-          <Text variant="label-md" className="text-on-surface-variant">
-            {room.rounds} {room.rounds === 1 ? 'round' : 'rounds'} · {lengthText(room.focusSec)} focus · {lengthText(room.breakSec)} break · {lengthText(total)} in all
-          </Text>
-        </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 16 }}>
+        <Hero style={{ gap: 14, alignItems: 'center' }}>
+          <Row gap={6}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: running ? K.mint : 'rgba(255,255,255,0.4)' }} />
+            <T k="tag" color={K.gold}>
+              {running ? `${phaseWord} · Round ${timer.round} of ${room.rounds}` : phaseWord}
+            </T>
+          </Row>
+          <Ring value={Math.round(progress * 100)} color={timer.phase === 'break' ? K.mint : K.gold} track="rgba(255,255,255,0.18)" hole="#1b2163" accessibilityLabel={timer.phase === 'waiting' ? `Focus block of ${lengthText(room.focusSec)}` : `${shown} left`}>
+            <T k="h1" color="#fff" style={{ fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.1}>
+              {shown}
+            </T>
+            <T k="tag" color="#c9ceff">
+              {timer.phase === 'break' ? 'Break left' : timer.phase === 'done' ? 'Done' : timer.phase === 'waiting' ? 'Focus' : 'Focus left'}
+            </T>
+          </Ring>
+          <Segs style={{ alignSelf: 'stretch' }} items={Array.from({ length: room.rounds }, (_, i): SegState => (i < timer.blocksDone ? 'ok' : i === timer.round - 1 && running ? 'now' : 'off'))} accessibilityLabel={`Round ${Math.max(1, timer.round)} of ${room.rounds}`} />
+          <T k="sm" color="#c9ceff" center>
+            {next}
+            {solo ? '' : ' Everyone in the room sees this same timer.'}
+          </T>
+          {room.owner
+            ? timer.phase === 'waiting' || timer.phase === 'done'
+              ? heroAct('play_circle', timer.phase === 'done' ? 'Study again' : 'Start the timer', () => {
+                  ease();
+                  void view.actions.start();
+                  // The first time, the phone asks whether alerts may be shown (while the screen is off).
+                  void alerts.ask();
+                })
+              : heroAct('stop_circle', 'Stop the timer', () =>
+                  Alert.alert('Stop the timer?', solo ? 'The session ends.' : 'It stops for everyone in the room.', [
+                    { text: 'Keep going', style: 'cancel' },
+                    {
+                      text: 'Stop',
+                      style: 'destructive',
+                      onPress: () => {
+                        ease();
+                        void view.actions.stop();
+                      },
+                    },
+                  ]),
+                )
+            : null}
+        </Hero>
 
-        {/* Ollie, and anything that just happened */}
-        <View className="flex-row items-center gap-space-sm rounded-3xl p-space-sm" style={{ backgroundColor: colors['tertiary-fixed'] }}>
-          <Image source={timer.phase === 'done' ? images.celebrate : timer.phase === 'break' ? images.sleepy : images.reading} contentFit="contain" style={{ width: 64, height: 76 }} accessibilityLabel="Ollie" />
-          <Text variant="body-md" weight="700" className="min-w-0 flex-1" style={{ color: colors['on-tertiary-fixed'] }}>
+        <View accessible accessibilityLabel={`Ollie: ${ollieLine}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingLeft: 8, paddingRight: 14, borderRadius: 18, backgroundColor: p.violetBg }}>
+          <MascotImage source={timer.phase === 'done' ? images.celebrate : timer.phase === 'break' ? images.sleepy : images.reading} contentFit="contain" style={{ width: 44, height: 52 }} />
+          <T k="sm" w="700" style={{ flex: 1 }}>
             {ollieLine}
-          </Text>
+          </T>
         </View>
 
         {view.finishedBlock ? (
-          <View className="flex-row items-center gap-2 rounded-2xl p-space-md" style={{ backgroundColor: 'rgba(34,197,94,0.14)' }}>
-            <Icon name="check_circle" size={24} color={GOOD} />
-            <Text variant="body-md" weight="800" style={{ color: GOOD }}>
-              Focus block done. +{view.finishedBlock.xp} XP
-            </Text>
-          </View>
+          <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800">
+            <Row gap={12}>
+              <Ms name="check_circle" fill color={p.mintInk} />
+              <T k="b" w="800" style={{ flex: 1 }}>
+                Focus block done
+              </T>
+              <KPill xp label={`+${view.finishedBlock.xp} XP`} />
+            </Row>
+          </KCard>
         ) : null}
 
         {view.incoming ? (
-          <View className="flex-row items-center gap-2 rounded-2xl p-space-md" style={{ backgroundColor: colors['secondary-fixed'] }}>
-            <Icon name={CHEER_INFO[view.incoming.cheer].icon} size={26} color={colors['on-secondary-fixed']} />
-            <Text variant="body-md" weight="800" style={{ color: colors['on-secondary-fixed'] }}>
-              {view.incoming.name}: {CHEER_INFO[view.incoming.cheer].label}
-            </Text>
-          </View>
+          <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet}>
+            <Row gap={12} accessibilityLiveRegion="polite">
+              <Ms name={CHEER_INFO[view.incoming.cheer].icon} fill color={p.violetInk} />
+              <T k="b" w="800" style={{ flex: 1 }}>
+                {view.incoming.name}: {CHEER_INFO[view.incoming.cheer].label}
+              </T>
+            </Row>
+          </KCard>
         ) : null}
 
         {view.error ? (
-          <View className="rounded-2xl p-space-md" style={{ backgroundColor: colors['error-container'] }}>
-            <Text variant="body-sm" style={{ color: colors['on-error-container'] }}>
+          <View accessibilityRole="alert" style={{ borderRadius: 16, padding: 12, backgroundColor: p.roseBg }}>
+            <T k="sm" w="700" color={p.roseInk}>
               {view.error}
-            </Text>
+            </T>
           </View>
         ) : null}
 
-        {/* The timer is the owner's to start and stop */}
-        {room.owner ? (
-          timer.phase === 'waiting' || timer.phase === 'done' ? (
-            <TactileButton
-              label={timer.phase === 'done' ? 'Study again' : 'Start the timer'}
-              tone="success"
-              size="lg"
-              leadingIcon="play_arrow"
-              labelWeight="900"
-              onPress={() => {
-                ease();
-                void view.actions.start();
-                // The first time, the phone asks whether alerts may be shown (while the screen is off).
-                void alerts.ask();
-              }}
-            />
-          ) : (
-            <TactileButton
-              label="Stop the timer"
-              tone="soft"
-              size="md"
-              leadingIcon="stop"
-              onPress={() =>
-                Alert.alert('Stop the timer?', solo ? 'The session ends.' : 'It stops for everyone in the room.', [
-                  { text: 'Keep going', style: 'cancel' },
-                  {
-                    text: 'Stop',
-                    style: 'destructive',
-                    onPress: () => {
-                      ease();
-                      void view.actions.stop();
-                    },
-                  },
-                ])
-              }
-            />
-          )
-        ) : null}
-
-        {/* Alerts with the screen off */}
         {timer.phase !== 'done' && alerts.permission === 'undetermined' ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Allow alerts for breaks"
-            onPress={() => void alerts.ask()}
-            className="flex-row items-center gap-space-sm rounded-2xl p-3"
-            style={{ backgroundColor: colors['secondary-fixed'] }}
-          >
-            <Icon name="notifications" size={22} color={colors['on-secondary-fixed']} />
-            <Text variant="body-sm" weight="700" className="min-w-0 flex-1" style={{ color: colors['on-secondary-fixed'] }}>
-              Get an alert when it is break time, even with the screen off.
-            </Text>
-            <Text variant="label-md" weight="900" style={{ color: colors['on-secondary-fixed'] }}>
-              Allow
-            </Text>
-          </Pressable>
+          <KCard tight onPress={() => void alerts.ask()} accessibilityRole="button" accessibilityLabel="Allow alerts for breaks">
+            <Row gap={12}>
+              <ArtIcon name="icon-bell" size={36} />
+              <T k="sm" w="700" style={{ flex: 1 }}>
+                Get an alert when it is break time, even with the screen off.
+              </T>
+              <T k="lbl" color={p.primary}>
+                Allow
+              </T>
+            </Row>
+          </KCard>
         ) : timer.phase !== 'done' && alerts.permission === 'denied' ? (
-          <Text variant="label-md" className="text-on-surface-variant">
-            Alerts are off for BoshPlus in your phone settings, so you will not hear when a break starts with the screen off.
-          </Text>
+          <Note icon="notifications_off">Alerts are off for BoshPlus in your phone settings, so you will not hear when a break starts with the screen off.</Note>
         ) : null}
 
-        {/* Invite */}
         {!solo ? (
-          <View className="gap-2 rounded-3xl bg-surface-container-lowest p-space-md" style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}>
-            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-              Room code
-            </Text>
-            <Text accessibilityLabel={`Room code ${room.code.split('').join(' ')}`} style={{ fontSize: 36, lineHeight: 44, fontWeight: '900', letterSpacing: 6, color: colors['on-surface'] }}>
-              {prettyCode(room.code)}
-            </Text>
-            <View className="flex-row gap-space-sm">
-              <View style={{ flex: 1 }}>
-                <TactileButton label="Share" tone="primary" size="md" leadingIcon="ios_share" onPress={share} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <TactileButton label={copied ? 'Copied' : 'Copy'} tone="soft" size="md" leadingIcon={copied ? 'check' : 'content_copy'} onPress={copy} />
-              </View>
-            </View>
-          </View>
+          <KCard tight>
+            <Row gap={12}>
+              <Col f1>
+                <T k="tag" color={p.sub}>
+                  Room code
+                </T>
+                <T accessibilityLabel={`Room code ${room.code.split('').join(' ')}`} selectable maxFontSizeMultiplier={1.1} style={{ fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontWeight: '900', fontSize: 26, lineHeight: 32, letterSpacing: 3 }}>
+                  {prettyCode(room.code)}
+                </T>
+              </Col>
+              <IconBtn solid icon={copied ? 'check' : 'content_copy'} label={copied ? 'Copied' : 'Copy the room code'} onPress={copy} />
+              <IconBtn solid icon="ios_share" label="Share the room code" onPress={share} />
+            </Row>
+          </KCard>
         ) : null}
 
-        {/* Who is here */}
         {!solo ? (
-          <View className="gap-2">
-            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-              In this room · {room.members.length}
-            </Text>
-            {room.members.map((m, i) => {
-              const status = !m.here ? 'Away' : timer.phase === 'focus' ? 'Focusing' : timer.phase === 'break' ? 'On a break' : timer.phase === 'done' ? 'Finished' : 'Here';
-              return (
-                <View key={`${m.name}-${i}`} className="flex-row items-center gap-space-sm rounded-2xl bg-surface-container-lowest p-3" style={{ opacity: m.here ? 1 : 0.6 }}>
-                  <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: m.you ? colors['primary-container'] : colors['surface-container-high'] }}>
-                    <Text variant="body-lg" weight="900" style={{ color: m.you ? colors['on-primary'] : colors['on-surface'] }}>
-                      {m.name.slice(0, 1).toUpperCase()}
-                    </Text>
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <View className="flex-row items-center gap-1.5">
-                      <Text variant="body-lg" weight="800" numberOfLines={1} className="shrink">
-                        {m.you ? `${m.name} (you)` : m.name}
-                      </Text>
-                      {m.owner ? <Icon name="star" size={15} color={colors['secondary-container']} /> : null}
+          <Col gap={8}>
+            <Sect title={`In The Room · ${room.members.length}`} />
+            <List>
+              {room.members.map((m, i) => {
+                const status = !m.here ? 'Away' : timer.phase === 'focus' ? 'Focusing' : timer.phase === 'break' ? 'On a break' : timer.phase === 'done' ? 'Finished' : 'Here';
+                const cheered = view.incoming && view.incoming.name === m.name ? view.incoming.cheer : null;
+                return (
+                  <RowI key={`${m.name}-${i}`} last={i === room.members.length - 1} bg={m.you ? p.tint : undefined} style={{ opacity: m.here ? 1 : 0.6 }} accessibilityLabel={`${m.you ? `${m.name}, you` : m.name}, ${status}, level ${m.level}${m.owner ? ', made the room' : ''}`}>
+                    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: m.you ? K.blue : p.track, borderWidth: m.you ? 3 : 0, borderColor: p.card }}>
+                      <T k="b" w="900" size={16} color={m.you ? '#fff' : p.sub}>
+                        {m.name.slice(0, 1).toUpperCase()}
+                      </T>
                     </View>
-                    <Text variant="label-md" className="text-on-surface-variant">
-                      Level {m.level}
-                    </Text>
-                  </View>
-                  <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: m.here ? (timer.phase === 'focus' ? 'rgba(61,90,254,0.14)' : 'rgba(34,197,94,0.14)') : colors['surface-container-high'] }}>
-                    <Text variant="label-sm" weight="800" style={{ color: m.here ? (timer.phase === 'focus' ? colors.primary : GOOD) : colors['on-surface-variant'] }}>
-                      {status}
-                    </Text>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
+                    <Col f1>
+                      <Row gap={6}>
+                        <T k="b" w="800" numberOfLines={1} style={{ flexShrink: 1 }}>
+                          {m.name}
+                        </T>
+                        {m.owner ? <KPill upper tone="gold" icon="star" label={m.you ? 'Your room' : 'Host'} /> : m.you ? <KPill upper tone="blue" label="You" /> : null}
+                      </Row>
+                      <T k="sm" color={p.sub}>
+                        {status} · Level {m.level}
+                      </T>
+                    </Col>
+                    {cheered ? <KPill upper tone="violet" icon={CHEER_INFO[cheered].icon} label={CHEER_INFO[cheered].label} /> : null}
+                  </RowI>
+                );
+              })}
+            </List>
+          </Col>
         ) : null}
 
-        {/* Cheers: the only way to say something */}
         {!solo && room.members.length > 1 ? (
-          <View className="gap-2">
-            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant">
-              Send a cheer
-            </Text>
-            <View className="flex-row gap-2">
-              {CHEER_ORDER.map((kind) => (
+          <Col gap={8}>
+            <Sect title="Send a Cheer" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              {CHEER_ORDER.map((kind, i) => (
                 <Pressable
                   key={kind}
                   accessibilityRole="button"
@@ -391,16 +367,32 @@ function RoomBody({ view, solo }: { view: RoomView; solo: boolean }) {
                     haptic.tap();
                     void view.actions.cheer(kind);
                   }}
-                  className="flex-1 items-center justify-center rounded-2xl bg-surface-container-lowest"
-                  style={{ height: 52, boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
+                  style={{ flexBasis: '46%', flexGrow: 1, minHeight: 52, borderRadius: 16, borderWidth: 1.5, borderColor: p.line, backgroundColor: p.card, boxShadow: `0 3px 0 0 ${p.line}`, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}
                 >
-                  <Icon name={CHEER_INFO[kind].icon} size={26} color={colors.primary} />
+                  <Ms name={CHEER_INFO[kind].icon} fill color={CHEER_COLOUR[i % CHEER_COLOUR.length]} />
+                  <T k="lbl" size={14} lh={18} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {CHEER_INFO[kind].label}
+                  </T>
                 </Pressable>
               ))}
             </View>
-          </View>
+            <T k="sm" color={p.sub}>
+              Cheers are ready-made. There is no chat, so the room stays quiet.
+            </T>
+          </Col>
         ) : null}
+
+        <Btn tone="ghost" label={solo ? 'Stop the session' : 'Leave the room'} onPress={leave} />
       </ScrollView>
+      {doneMoment ? (
+        <RoomDoneMoment
+          faces={room.members.filter((m) => m.here).map((m) => ({ name: m.name, you: m.you }))}
+          minutes={Math.round((room.focusSec * room.rounds) / 60)}
+          weekBefore={Math.max(0, weekMinutes - Math.round((room.focusSec * room.rounds) / 60))}
+          weekAfter={weekMinutes}
+          onDone={() => setDoneMoment(false)}
+        />
+      ) : null}
     </View>
   );
 }

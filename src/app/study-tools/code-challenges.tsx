@@ -1,21 +1,18 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { images } from '@/assets';
-import { LanguageLogo } from '@/components/code/parts';
+import { Col, Grid, Hero, Ico, K, KCard, KPill, List, Ms, Ring, Row, RowI, Sect, T, kp } from '@/components/kit';
 import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { Icon } from '@/components/ui/Icon';
-import { Text } from '@/components/ui/Text';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { haptic } from '@/lib/haptics';
 import { canArrange } from '@/studytools/code/arrange';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
 import { allQuestions } from '@/studytools/code/predict';
 import { CHALLENGES, LANGUAGE_NAME, LEVEL_NAME, type Challenge, type ChallengeLanguage, type ChallengeLevel } from '@/studytools/code/challenges';
-import { colors } from '@/theme';
 
-const GOOD = '#16a34a';
 
 type Filter = 'all' | ChallengeLanguage;
 
@@ -58,161 +55,152 @@ export default function CodeChallengesScreen() {
     router.push({ pathname: '/study-tools/code-challenge', params: { id: c.id } });
   };
 
+  const p = kp();
+  const go = (path: string) => {
+    haptic.tap();
+    router.push(path as never);
+  };
   return (
     <ToolScreen title="Coding challenges" subtitle="Write it, check it, solve it" tool="code" fallback="/study-tools/code">
-      <View className="gap-space-lg px-gutter pb-space-xl">
-        {/* Progress, with Professor Ollie */}
-        <View className="flex-row items-center gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors.hero, boxShadow: `0 4px 0 0 ${colors['hero-edge']}` }}>
-          <View className="min-w-0 flex-1 gap-1.5">
-            <Text variant="label-sm" weight="900" className="uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.8)' }}>
-              Your progress
-            </Text>
-            <Text variant="headline-md" weight="900" style={{ color: colors['on-primary'] }}>
-              {done} of {total} solved
-            </Text>
-            <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: done }} className="h-2.5 overflow-hidden rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
-              <View style={{ width: `${total === 0 ? 0 : Math.round((done / total) * 100)}%`, height: '100%', borderRadius: 999, backgroundColor: '#ffffff' }} />
-            </View>
-            <Text variant="body-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
-              {done === 0 ? 'Start with a Level 1. Each one is a small task.' : done === total ? 'You solved them all. Well done!' : 'Pick the next one. Ollie is cheering for you.'}
-            </Text>
-            {nextUp ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Next up: ${nextUp.title}, ${LANGUAGE_NAME[nextUp.language]}`}
-                onPress={() => open(nextUp)}
-                className="mt-1 flex-row items-center gap-1.5 self-start rounded-xl px-3 py-2"
-                style={{ backgroundColor: colors['surface-container-lowest'], boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-              >
-                <Text variant="label-md" weight="900" numberOfLines={1} style={{ color: colors.primary, maxWidth: 190 }}>
-                  Next up: {nextUp.title}
-                </Text>
-                <Icon name="arrow_forward" size={16} color={colors.primary} />
-              </Pressable>
-            ) : null}
-          </View>
-          <Image source={images.tutor} contentFit="contain" style={{ width: 72, height: 86 }} accessibilityLabel="Professor Ollie" />
-        </View>
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <Hero>
+          <Row gap={14}>
+            <Ring size="md" value={total === 0 ? 0 : Math.round((done / total) * 100)} color={K.gold} track="rgba(255,255,255,0.18)" hole="#1b2163" accessibilityLabel={`${done} of ${total} solved`}>
+              <T k="h3" color="#fff" maxFontSizeMultiplier={1.1}>
+                {done}/{total}
+              </T>
+            </Ring>
+            <Col gap={6} f1>
+              <T k="tag" color={K.gold}>
+                Your progress
+              </T>
+              <T k="h2" color="#fff" accessibilityRole="header">
+                {done} solved
+              </T>
+              <T k="sm" color="#c9ceff">
+                {done === 0 ? 'Start with a Level 1. Each one is a small task.' : done === total ? 'You solved them all. Well done!' : nextUp ? `Next up: ${nextUp.title}.` : 'Pick the next one. Ollie is cheering for you.'}
+              </T>
+              <Row gap={6} wrap>
+                <KPill xp label="+10 XP each" />
+                {nextUp ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Next up: ${nextUp.title}, ${LANGUAGE_NAME[nextUp.language]}`} onPress={() => open(nextUp)} hitSlop={8}>
+                    <KPill bg="rgba(255,255,255,0.14)" fg="#fff" icon="arrow_forward" label="NEXT UP" />
+                  </Pressable>
+                ) : null}
+              </Row>
+            </Col>
+          </Row>
+        </Hero>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Ask Ollie for a new challenge"
-          onPress={() => {
-            haptic.tap();
-            router.push('/study-tools/code-challenge-new');
-          }}
-          className="flex-row items-center gap-space-sm rounded-3xl bg-surface-container-lowest p-3"
-          style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-        >
-          <View className="items-center justify-center rounded-2xl" style={{ width: 44, height: 44, backgroundColor: colors['tertiary-fixed'] }}>
-            <Icon name="auto_awesome" size={24} color={colors.tertiary} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text variant="body-lg" weight="900" style={{ fontSize: 15, lineHeight: 20 }}>
-              Ask for a new challenge
-            </Text>
-            <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
-              Ollie writes one, and checks it, just for you
-            </Text>
-          </View>
-          <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />
-        </Pressable>
+        <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => go('/study-tools/code-challenge-new')} accessibilityRole="button" accessibilityLabel="Ask Ollie for a new challenge">
+          <Row gap={12}>
+            <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
+            <Col f1>
+              <T k="b" w="800" color={p.violetInk}>
+                Ask for a new challenge
+              </T>
+              <T k="sm" color={p.sub}>
+                Ollie writes one, and checks it, just for you
+              </T>
+            </Col>
+            <Ms name="arrow_forward" color={p.violetInk} />
+          </Row>
+        </KCard>
 
-        <View className="flex-row gap-space-sm">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Arrange the lines"
-            onPress={() => {
-              haptic.tap();
-              router.push('/study-tools/code-arrange');
-            }}
-            className="flex-1 gap-1 rounded-3xl bg-surface-container-lowest p-3"
-            style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-          >
-            <View className="items-center justify-center rounded-2xl" style={{ width: 40, height: 40, backgroundColor: colors['primary-fixed'] }}>
-              <Icon name="swap_vert" size={24} color={colors.primary} />
-            </View>
-            <Text variant="body-lg" weight="900" style={{ fontSize: 15, lineHeight: 20 }}>
-              Arrange the lines
-            </Text>
-            <Text variant="label-md" className="text-on-surface-variant">
-              {puzzlesDone} of {puzzles.length} in order
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="What does it print?"
-            onPress={() => {
-              haptic.tap();
-              router.push('/study-tools/code-predict');
-            }}
-            className="flex-1 gap-1 rounded-3xl bg-surface-container-lowest p-3"
-            style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-          >
-            <View className="items-center justify-center rounded-2xl" style={{ width: 40, height: 40, backgroundColor: colors['secondary-fixed'] }}>
-              <Icon name="quiz" size={24} color={colors.secondary} />
-            </View>
-            <Text variant="body-lg" weight="900" style={{ fontSize: 15, lineHeight: 20 }}>
-              What does it print?
-            </Text>
-            <Text variant="label-md" className="text-on-surface-variant">
-              {questionsDone} of {questions.length} right
-            </Text>
-          </Pressable>
-        </View>
+        <Col gap={8}>
+          <Sect
+            title="Quick Power-Ups"
+            right={
+              <T k="tag" color={p.sub}>
+                No typing
+              </T>
+            }
+          />
+          <Grid cols={2}>
+            <KCard tight onPress={() => go('/study-tools/code-arrange')} accessibilityRole="button" accessibilityLabel={`Arrange the lines. ${puzzlesDone} of ${puzzles.length} in order`} style={{ gap: 8 }}>
+              <ArtIcon name="code-arrange" size={48} />
+              <T k="b" w="800">
+                Arrange the lines
+              </T>
+              <T k="sm" color={p.sub}>
+                Put mixed-up code back in order · {puzzlesDone} of {puzzles.length}
+              </T>
+            </KCard>
+            <KCard tight onPress={() => go('/study-tools/code-predict')} accessibilityRole="button" accessibilityLabel={`What does it print? ${questionsDone} of ${questions.length} right`} style={{ gap: 8 }}>
+              <ArtIcon name="code" size={48} />
+              <T k="b" w="800">
+                What does it print?
+              </T>
+              <T k="sm" color={p.sub}>
+                Read the code, then answer · {questionsDone} of {questions.length}
+              </T>
+            </KCard>
+          </Grid>
+        </Col>
 
         <Chips options={options} value={filter} onChange={setFilter} label="Challenge language" />
 
         {mine.length > 0 ? (
-          <View className="gap-space-sm">
-            <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-              Made for you
-            </Text>
-            {mine.map((c) => (
-              <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} />
-            ))}
-          </View>
+          <Col gap={8}>
+            <Sect title="Made for You" right={<KPill upper tone="violet" label="By Ollie" />} />
+            <List>
+              {mine.map((c, i) => (
+                <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} last={i === mine.length - 1} made />
+              ))}
+            </List>
+          </Col>
         ) : null}
 
         {levels.map((group) => (
-          <View key={group.level} className="gap-space-sm">
-            <View className="flex-row items-center justify-between">
-              <Text variant="label-md" weight="800" className="uppercase tracking-wider text-on-surface-variant" accessibilityRole="header">
-                Level {group.level} · {LEVEL_NAME[group.level]}
-              </Text>
-              <Text variant="label-md" weight="800" style={{ color: group.items.every((c) => solved[c.id] !== undefined) ? GOOD : colors['on-surface-variant'] }}>
-                {group.items.filter((c) => solved[c.id] !== undefined).length}/{group.items.length}
-              </Text>
-            </View>
-            {group.items.map((c) => (
-              <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} />
-            ))}
-          </View>
+          <Col key={group.level} gap={8}>
+            <Sect
+              title={`Level ${group.level} · ${LEVEL_NAME[group.level]}`}
+              right={
+                <T k="tag" color={group.items.every((c) => solved[c.id] !== undefined) ? p.mintInk : p.sub}>
+                  {group.items.filter((c) => solved[c.id] !== undefined).length} of {group.items.length}
+                </T>
+              }
+            />
+            <List>
+              {group.items.map((c, i) => (
+                <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} last={i === group.items.length - 1} number={i + 1} boss={group.level === 3} />
+              ))}
+            </List>
+          </Col>
         ))}
-      </View>
+      </Col>
     </ToolScreen>
   );
 }
 
-function ChallengeRow({ challenge: c, solved, onOpen }: { challenge: Challenge; solved: boolean; onOpen: (c: Challenge) => void }) {
+function ChallengeRow({ challenge: c, solved, onOpen, last, number, boss, made }: { challenge: Challenge; solved: boolean; onOpen: (c: Challenge) => void; last: boolean; number?: number; boss?: boolean; made?: boolean }) {
+  const p = kp();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${c.title}, ${LANGUAGE_NAME[c.language]}, ${solved ? 'solved' : 'not solved yet'}`}
-      onPress={() => onOpen(c)}
-      className="flex-row items-center gap-space-sm rounded-3xl bg-surface-container-lowest p-3"
-      style={{ boxShadow: `0 3px 0 0 ${colors['outline-variant']}` }}
-    >
-      <LanguageLogo language={c.language} size={40} />
-      <View className="min-w-0 flex-1">
-        <Text variant="body-lg" weight="800" numberOfLines={1} style={{ fontSize: 15, lineHeight: 20 }}>
+    <RowI last={last} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${c.title}, ${LANGUAGE_NAME[c.language]}, ${solved ? 'solved' : 'not solved yet'}`}>
+      {solved ? (
+        <Ico size="sm" icon="check" fill="mint" />
+      ) : made ? (
+        <ArtIcon name="ui-sparkles" size={36} />
+      ) : boss ? (
+        <ArtIcon name="level-boss" size={36} />
+      ) : (
+        <Ico size="sm" tone="blue">
+          <T k="lbl" color={p.onTint}>
+            {number}
+          </T>
+        </Ico>
+      )}
+      <Col f1>
+        <T k="b" w="800" numberOfLines={1}>
           {c.title}
-        </Text>
-        <Text variant="label-md" className="text-on-surface-variant" numberOfLines={1}>
-          {c.topic} · {c.tests.length} tests
-        </Text>
-      </View>
-      {solved ? <Icon name="check_circle" size={24} color={GOOD} /> : <Icon name="chevron_right" size={22} color={colors['on-surface-variant']} />}
-    </Pressable>
+        </T>
+        <T k="sm" color={p.sub} numberOfLines={1}>
+          {solved ? 'Solved · ' : ''}
+          {made ? `Level ${c.level} · ` : ''}
+          {c.topic} · {LANGUAGE_NAME[c.language]}
+        </T>
+      </Col>
+      {solved ? <KPill tone="mint" label="+10 XP" /> : <KPill xp label="+10 XP" />}
+    </RowI>
   );
 }

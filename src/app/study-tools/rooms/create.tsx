@@ -1,14 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Switch, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, View } from 'react-native';
 
+import { images } from '@/assets';
+import { Btn, Col, Field, Foot, Grid, IconBtn, Ico, K, KCard, List, Ms, Note, Rise, Row, RowI, Sect, Seg, Segs, T, Toggle, kp, type SegState, type Tone } from '@/components/kit';
+import { OllieLine, difficultyLabel, languageLabel, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
 import { Chips, ToolScreen } from '@/components/studytools/parts';
-import { OllieLine, SectionTitle, difficultyLabel, languageLabel, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
-import { Icon } from '@/components/ui/Icon';
-import { Rise } from '@/components/ui/motion';
-import { TactileButton } from '@/components/ui/TactileButton';
-import { Text } from '@/components/ui/Text';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useT } from '@/i18n';
+import type { StringKey } from '@/i18n/strings';
 import { haptic } from '@/lib/haptics';
 import { roomSubjects, roomTopics, subjectName } from '@/rooms/quiz/bank';
 import { quizRoomApi, QuizRoomError } from '@/rooms/quiz/api';
@@ -37,7 +38,6 @@ import { sharedCountry } from '@/rooms/quiz/store';
 import type { CustomQuestion, NewRoomInput } from '@/rooms/quiz/types';
 import { useAcademicStore } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
-import { colors, FONT_SCALE_CAP } from '@/theme';
 
 const STEPS = 4;
 const blankQuestion = (): CustomQuestion => ({ prompt: '', options: ['', '', '', ''], correct: 0, explanation: '' });
@@ -187,183 +187,195 @@ export default function CreateRoom() {
     }
   };
 
+  const p = kp();
+  const stepName = t(`qr.stepName.${step}` as StringKey);
+  const counts = QUESTION_COUNTS.filter((n) => effectiveSource !== 'ai' || n <= AI_MAX_QUESTIONS);
+  const stepThrough = (options: readonly number[], value: number, by: 1 | -1) => options[Math.max(0, Math.min(options.length - 1, Math.max(0, options.indexOf(value)) + by))];
+  const sources: { id: QuestionSource; title: string; body: string; icon?: string; tone?: Tone }[] = [
+    ...(official ? [{ id: 'official' as const, title: t('qr.source.official'), body: t('qr.source.officialBody'), icon: 'quiz', tone: 'blue' as const }] : []),
+    { id: 'ai' as const, title: t('qr.source.ai'), body: t('qr.source.aiBody') },
+    ...(visibility === 'private' && !editing ? [{ id: 'custom' as const, title: t('qr.source.custom'), body: t('qr.source.customBody'), icon: 'edit_note', tone: 'orange' as const }] : []),
+  ];
+
   return (
-    <ToolScreen title={editing ? t('qr.changeSettings') : t('qr.create')} subtitle={t('qr.stepOf', { n: step, total: STEPS })} tool="room" fallback="/study-tools/rooms">
-      <View className="gap-space-md px-gutter pb-space-xl">
-        <View className="flex-row gap-1.5" accessible accessibilityRole="progressbar" accessibilityLabel={t('qr.stepOf', { n: step, total: STEPS })}>
-          {Array.from({ length: STEPS }, (_, i) => (
-            <View key={i} className="h-2 flex-1 rounded-full" style={{ backgroundColor: i < step ? colors['primary-container'] : colors['surface-container-high'] }} />
-          ))}
-        </View>
+    <ToolScreen
+      title={editing ? t('qr.changeSettings') : t('qr.create')}
+      subtitle={`${t('qr.stepOf', { n: step, total: STEPS })} · ${stepName}`}
+      tool="room"
+      fallback="/study-tools/rooms"
+      footer={
+        <Foot>
+          <Row gap={10}>
+            <Btn tone="ghost" label={t('qr.back')} onPress={back} disabled={busy} style={{ width: 104 }} />
+            {step < STEPS ? (
+              <Btn flex label={t('qr.next')} trailingIcon="arrow_forward" onPress={next} />
+            ) : (
+              <Btn flex label={busy ? (effectiveSource === 'ai' ? t('qr.writingQuestions') : t('qr.creating')) : editing ? t('qr.saveSettings') : t('qr.createRoom')} tone={busy ? 'off' : 'primary'} disabled={busy} onPress={submit} />
+            )}
+          </Row>
+        </Foot>
+      }
+    >
+      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+        <Segs items={Array.from({ length: STEPS }, (_, i): SegState => (i + 1 < step ? 'ok' : i + 1 === step ? 'on' : 'off'))} accessibilityLabel={t('qr.stepOf', { n: step, total: STEPS })} />
 
         {step === 1 ? (
           <Rise>
-            <View className="gap-space-sm">
-              <Text variant="headline-sm" accessibilityRole="header">
-                {t('qr.whoCanJoin')}
-              </Text>
-              <TypeCard icon="public" title={t('qr.public')} body={t('qr.publicBody')} selected={visibility === 'public'} onPress={() => setVisibility('public')} />
-              <TypeCard icon="lock" title={t('qr.private')} body={t('qr.privateBody')} selected={visibility === 'private'} onPress={() => setVisibility('private')} />
-            </View>
+            <Col gap={8}>
+              <Sect title={t('qr.whoCanJoin')} />
+              <PickCard icon="public" tone="blue" title={t('qr.public')} body={t('qr.publicBody')} selected={visibility === 'public'} onPress={() => setVisibility('public')} />
+              <PickCard icon="lock" tone="violet" title={t('qr.private')} body={t('qr.privateBody')} selected={visibility === 'private'} onPress={() => setVisibility('private')} />
+            </Col>
           </Rise>
         ) : null}
 
         {step === 2 ? (
           <Rise>
-            <View className="gap-space-sm">
-              <Text variant="headline-sm" accessibilityRole="header">
-                {t('qr.roomDetails')}
-              </Text>
-              <Input label={t('qr.roomName')} value={name} onChange={setName} placeholder={t('qr.roomNamePlaceholder')} max={NAME_MAX} />
-              <SectionTitle>{t('qr.level')}</SectionTitle>
+            <Col gap={10}>
+              <Sect title={t('qr.roomDetails')} />
+              <T k="lbl">{t('qr.roomName')}</T>
+              <Field accessibilityLabel={t('qr.roomName')} value={name} onChangeText={setName} placeholder={t('qr.roomNamePlaceholder')} maxLength={NAME_MAX} />
+              <T k="lbl">{t('qr.level')}</T>
               <Chips options={LEVELS.map((l) => ({ id: l, label: levelLabel(l) }))} value={level} onChange={setLevel} label={t('qr.level')} />
-              <SectionTitle>{t('qr.subject')}</SectionTitle>
-              <Chips options={allSubjects.map((s) => ({ id: s.id, label: s.name }))} value={subjectOk} onChange={setSubject} label={t('qr.subject')} />
-              <SectionTitle>{t('qr.topic')}</SectionTitle>
+              <T k="lbl">{t('qr.subject')}</T>
+              <Chips options={allSubjects.map((x) => ({ id: x.id, label: x.name }))} value={subjectOk} onChange={setSubject} label={t('qr.subject')} />
+              <T k="lbl">{t('qr.topic')}</T>
               {official && source === 'official' ? (
                 <Chips options={[{ id: '', label: t('qr.anyTopic') }, ...topics.map((x) => ({ id: x, label: x }))]} value={topicOk} onChange={setTopic} label={t('qr.topic')} />
               ) : (
-                <Input label={t('qr.topic')} value={topic} onChange={setTopic} placeholder={t('qr.topicPlaceholder')} max={120} />
+                <Field accessibilityLabel={t('qr.topic')} value={topic} onChangeText={setTopic} placeholder={t('qr.topicPlaceholder')} maxLength={120} />
               )}
-              <SectionTitle>{t('qr.difficulty')}</SectionTitle>
-              <Chips options={DIFFICULTIES.map((d) => ({ id: d, label: difficultyLabel(t, d) }))} value={difficulty} onChange={setDifficulty} label={t('qr.difficulty')} />
-              <SectionTitle>{t('qr.language')}</SectionTitle>
-              <Chips options={ROOM_LANGUAGES.map((l) => ({ id: l, label: languageLabel(t, l) }))} value={language} onChange={setLanguage} label={t('qr.language')} />
-            </View>
+              <T k="lbl">{t('qr.difficulty')}</T>
+              <Seg items={DIFFICULTIES.map((d) => ({ key: d, label: difficultyLabel(t, d) }))} value={difficulty} onChange={setDifficulty} accessibilityLabel={t('qr.difficulty')} />
+              <T k="lbl">{t('qr.language')}</T>
+              <Seg items={ROOM_LANGUAGES.map((l) => ({ key: l, label: languageLabel(t, l) }))} value={language} onChange={setLanguage} accessibilityLabel={t('qr.language')} />
+            </Col>
           </Rise>
         ) : null}
 
         {step === 3 ? (
           <Rise>
-            <View className="gap-space-sm">
-              <Text variant="headline-sm" accessibilityRole="header">
-                {t('qr.gameSettings')}
-              </Text>
-              <SectionTitle>{t('qr.questionsFrom')}</SectionTitle>
-              <Chips
-                options={[
-                  ...(official ? [{ id: 'official' as const, label: t('qr.source.official') }] : []),
-                  { id: 'ai' as const, label: t('qr.source.ai') },
-                  ...(visibility === 'private' && !editing ? [{ id: 'custom' as const, label: t('qr.source.custom') }] : []),
-                ]}
-                value={effectiveSource}
-                onChange={setSource}
-                label={t('qr.questionsFrom')}
-              />
-              {!official ? <OllieLine text={t('qr.noOfficialSubject')} /> : null}
-              {effectiveSource === 'ai' ? <OllieLine text={t('qr.aiNote', { n: AI_MAX_QUESTIONS })} /> : null}
-              {effectiveSource === 'official' && language === 'fr' ? <OllieLine text={t('qr.officialEnglish')} /> : null}
-              {effectiveSource !== 'custom' ? (
-                <>
-                  <SectionTitle>{t('qr.howManyQuestions')}</SectionTitle>
-                  <Chips options={QUESTION_COUNTS.filter((n) => effectiveSource !== 'ai' || n <= AI_MAX_QUESTIONS).map((n) => ({ id: String(n), label: String(n) }))} value={String(Math.min(count, effectiveSource === 'ai' ? AI_MAX_QUESTIONS : count))} onChange={(v) => setCount(Number(v))} label={t('qr.howManyQuestions')} />
-                </>
-              ) : null}
-              <SectionTitle>{t('qr.timePerQuestion')}</SectionTitle>
-              <Chips options={TIME_OPTIONS.map((n) => ({ id: String(n), label: t('qr.secondsShort', { s: n }) }))} value={String(time)} onChange={(v) => setTime(Number(v))} label={t('qr.timePerQuestion')} />
-              <SectionTitle>{t('qr.maxPlayers')}</SectionTitle>
-              <Chips options={MAX_PLAYER_OPTIONS.map((n) => ({ id: String(n), label: String(n) }))} value={String(maxPlayers)} onChange={(v) => setMaxPlayers(Number(v))} label={t('qr.maxPlayers')} />
-              <SectionTitle>{t('qr.gameMode')}</SectionTitle>
-              <Chips options={[{ id: 'classic' as const, label: t('qr.mode.classic') }, { id: 'teams' as const, label: t('qr.mode.teams') }]} value={mode} onChange={setMode} label={t('qr.gameMode')} />
+            <Col gap={16}>
+              <Col gap={8}>
+                <Sect title={t('qr.questionsFrom')} />
+                {sources.map((o) => (
+                  <PickCard key={o.id} icon={o.icon} tone={o.tone} ollie={o.id === 'ai'} title={o.title} body={o.body} selected={effectiveSource === o.id} onPress={() => setSource(o.id)} />
+                ))}
+                {!official ? <OllieLine text={t('qr.noOfficialSubject')} /> : null}
+                {effectiveSource === 'ai' ? <OllieLine text={t('qr.aiNote', { n: AI_MAX_QUESTIONS })} /> : null}
+                {effectiveSource === 'official' && language === 'fr' ? <OllieLine text={t('qr.officialEnglish')} /> : null}
+              </Col>
+
+              <Col gap={8}>
+                <Sect title={t('qr.gameSettings')} />
+                <List>
+                  {effectiveSource !== 'custom' ? (
+                    <RowI>
+                      <Col f1>
+                        <T k="b" w="800">
+                          {t('qr.questions')}
+                        </T>
+                        <T k="sm" color={p.sub}>
+                          {t('qr.secondsEach', { s: time })}
+                        </T>
+                      </Col>
+                      <Stepper value={effectiveCount} what={t('qr.questions')} onLess={() => setCount(stepThrough(counts, effectiveCount, -1))} onMore={() => setCount(stepThrough(counts, effectiveCount, 1))} />
+                    </RowI>
+                  ) : null}
+                  <RowI last>
+                    <Col f1>
+                      <T k="b" w="800">
+                        {t('qr.players')}
+                      </T>
+                      <T k="sm" color={p.sub}>
+                        {t('qr.upTo', { n: maxPlayers })}
+                      </T>
+                    </Col>
+                    <Stepper value={maxPlayers} what={t('qr.players')} onLess={() => setMaxPlayers(stepThrough(MAX_PLAYER_OPTIONS, maxPlayers, -1))} onMore={() => setMaxPlayers(stepThrough(MAX_PLAYER_OPTIONS, maxPlayers, 1))} />
+                  </RowI>
+                </List>
+                <T k="lbl">{t('qr.timePerQuestion')}</T>
+                <Seg items={TIME_OPTIONS.map((n) => ({ key: String(n), label: t('qr.secondsShort', { s: n }) }))} value={String(time)} onChange={(v) => setTime(Number(v))} accessibilityLabel={t('qr.timePerQuestion')} />
+                <T k="lbl">{t('qr.gameMode')}</T>
+                <Seg items={[{ key: 'classic' as const, label: t('qr.mode.classic') }, { key: 'teams' as const, label: t('qr.mode.teams') }]} value={mode} onChange={setMode} accessibilityLabel={t('qr.gameMode')} />
+              </Col>
               {effectiveSource === 'custom' ? <CustomEditor questions={custom} onChange={setCustom} /> : null}
-            </View>
+            </Col>
           </Rise>
         ) : null}
 
         {step === 4 ? (
           <Rise>
-            <View className="gap-space-md">
-              <View className="gap-space-sm rounded-3xl p-space-md" style={{ backgroundColor: colors.hero, boxShadow: `0 5px 0 0 ${colors['hero-edge']}` }}>
-                <View className="flex-row items-center gap-space-sm">
-                  <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.16)' }}>
-                    <Icon name="local_fire_department" size={32} color={colors['secondary-container']} />
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <Text variant="headline-sm" weight="900" style={{ color: colors['on-primary'] }}>
+            <Col gap={16}>
+              <KCard borderColor={K.gold} lipColor="#E0A800" style={{ gap: 12 }}>
+                <Row gap={10}>
+                  <ArtIcon name={visibility === 'private' ? 'ui-lock' : 'explore-world'} size={36} />
+                  <Col f1>
+                    <T k="tag" color={p.goldInk}>
+                      {visibility === 'private' ? t('qr.private') : t('qr.public')}
+                    </T>
+                    <T k="h3" numberOfLines={2}>
                       {name.trim()}
-                    </Text>
-                    <View className="flex-row items-center gap-1">
-                      <Icon name={visibility === 'private' ? 'lock' : 'public'} size={16} color="rgba(255,255,255,0.9)" />
-                      <Text variant="label-md" weight="800" style={{ color: 'rgba(255,255,255,0.9)' }}>
-                        {visibility === 'private' ? t('qr.private') : t('qr.public')}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                <View className="flex-row flex-wrap gap-2">
+                    </T>
+                  </Col>
+                </Row>
+                <Grid cols={2} gap={10}>
                   <Fact label={t('qr.subject')} value={subjectName(subjectOk)} />
                   <Fact label={t('qr.level')} value={levelLabel(level)} />
                   <Fact label={t('qr.topic')} value={topicLabel(t, topicOk || null)} />
                   <Fact label={t('qr.difficulty')} value={difficultyLabel(t, difficulty)} />
                   <Fact label={t('qr.questions')} value={t('qr.questionsTime', { n: effectiveCount, s: time })} />
                   <Fact label={t('qr.players')} value={t('qr.upTo', { n: maxPlayers })} />
-                </View>
-                <Text variant="label-md" weight="800" style={{ color: 'rgba(255,255,255,0.9)' }}>
+                </Grid>
+                <T k="sm" color={p.sub}>
                   {[mode === 'teams' ? t('qr.mode.teams') : t('qr.mode.classic'), t(`qr.source.${effectiveSource}`), languageLabel(t, language)].join(' · ')}
-                </Text>
-              </View>
+                </T>
+              </KCard>
 
               {visibility === 'private' ? (
-                <View className="gap-space-sm rounded-3xl bg-surface-container-lowest p-space-md" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-                  <SectionTitle>{t('qr.privateRoom')}</SectionTitle>
-                  {editing ? null : (
-                    <Text variant="body-sm" className="text-on-surface-variant">
-                      {t('qr.codeExplain')}
-                    </Text>
-                  )}
-                  <Input label={t('qr.passwordOptional')} value={password} onChange={setPassword} placeholder={t('qr.passwordOptional')} max={PASSWORD_MAX} secure />
-                  <View className="min-h-[52px] flex-row items-center gap-space-sm">
-                    <View className="min-w-0 flex-1">
-                      <Text variant="body-md" weight="800">
-                        {t('qr.approval')}
-                      </Text>
-                      <Text variant="label-md" className="text-on-surface-variant">
-                        {t('qr.approvalBody')}
-                      </Text>
-                    </View>
-                    <Switch accessibilityLabel={t('qr.approval')} value={approval} onValueChange={setApproval} />
-                  </View>
-                </View>
+                <Col gap={8}>
+                  <Sect title={t('qr.privateRoom')} />
+                  <Field accessibilityLabel={t('qr.passwordOptional')} value={password} onChangeText={setPassword} placeholder={t('qr.passwordOptional')} maxLength={PASSWORD_MAX} secureTextEntry autoCapitalize="none" />
+                  <List>
+                    <RowI last>
+                      <Col f1>
+                        <T k="b" w="800">
+                          {t('qr.approval')}
+                        </T>
+                        <T k="sm" color={p.sub}>
+                          {t('qr.approvalBody')}
+                        </T>
+                      </Col>
+                      <Toggle on={approval} onChange={setApproval} label={t('qr.approval')} />
+                    </RowI>
+                  </List>
+                </Col>
               ) : null}
+              {editing ? null : <Note icon="key">{t('qr.codeExplain')}</Note>}
               <OllieLine text={effectiveSource === 'ai' ? t('qr.ollieWillWrite') : t('qr.looksGreat')} tone="good" />
-            </View>
+            </Col>
           </Rise>
         ) : null}
 
         {message ? (
-          <View accessibilityRole="alert" className="rounded-2xl p-space-sm" style={{ backgroundColor: colors['error-container'] }}>
-            <Text variant="body-sm" weight="700" style={{ color: colors['on-error-container'] }}>
+          <View accessibilityRole="alert" style={{ borderRadius: 16, padding: 12, backgroundColor: p.roseBg }}>
+            <T k="sm" w="700" color={p.roseInk}>
               {message}
-            </Text>
+            </T>
           </View>
         ) : null}
-
-        <View className="flex-row gap-space-sm">
-          <View style={{ flex: 1 }}>
-            <TactileButton label={t('qr.back')} tone="soft" size="md" onPress={back} disabled={busy} />
-          </View>
-          <View style={{ flex: 2 }}>
-            {step < STEPS ? (
-              <TactileButton label={t('qr.next')} trailingIcon="arrow_forward" size="md" onPress={next} />
-            ) : (
-              <TactileButton
-                label={busy ? (effectiveSource === 'ai' ? t('qr.writingQuestions') : t('qr.creating')) : editing ? t('qr.saveSettings') : t('qr.createRoom')}
-                leadingIcon={editing ? 'check' : 'add_circle'}
-                size="md"
-                disabled={busy}
-                onPress={submit}
-              />
-            )}
-          </View>
-        </View>
-      </View>
+      </Col>
     </ToolScreen>
   );
 }
 
-function TypeCard({ icon, title, body, selected, onPress }: { icon: string; title: string; body: string; selected: boolean; onPress: () => void }) {
+/** One choice in a short list: tinted and ticked when it is the one chosen. */
+function PickCard({ icon, tone, ollie, title, body, selected, onPress }: { icon?: string; tone?: Tone; ollie?: boolean; title: string; body: string; selected: boolean; onPress: () => void }) {
+  const p = kp();
   return (
-    <Pressable
+    <KCard
+      tight
+      sel={selected}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={`${title}. ${body}`}
@@ -371,99 +383,84 @@ function TypeCard({ icon, title, body, selected, onPress }: { icon: string; titl
         haptic.select();
         onPress();
       }}
-      className="min-h-[88px] flex-row items-center gap-space-sm rounded-3xl p-space-md"
-      style={{
-        backgroundColor: selected ? colors['primary-fixed'] : colors['surface-container-lowest'],
-        borderWidth: 2,
-        borderColor: selected ? colors['primary-container'] : colors['outline-variant'],
-        boxShadow: `0 4px 0 0 ${selected ? colors['primary-container'] : colors['outline-variant']}`,
-      }}
     >
-      <Icon name={icon} size={32} color={colors.primary} />
-      <View className="min-w-0 flex-1">
-        <Text variant="body-lg" weight="900">
-          {title}
-        </Text>
-        <Text variant="body-sm" className="text-on-surface-variant">
-          {body}
-        </Text>
-      </View>
-      <Icon name={selected ? 'radio_button_checked' : 'radio_button_unchecked'} size={24} color={selected ? colors.primary : colors.outline} />
-    </Pressable>
+      <Row gap={12}>
+        {ollie ? <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors /> : <Ico icon={icon} tone={tone} />}
+        <Col f1>
+          <T k="b" w="800">
+            {title}
+          </T>
+          <T k="sm" color={p.sub}>
+            {body}
+          </T>
+        </Col>
+        {selected ? <Ms name="check_circle" fill color={p.primary} /> : null}
+      </Row>
+    </KCard>
+  );
+}
+
+function Stepper({ value, what, onLess, onMore }: { value: number; what: string; onLess: () => void; onMore: () => void }) {
+  const t = useT();
+  return (
+    <Row gap={4}>
+      <IconBtn solid icon="remove" label={t('qr.fewer', { what })} onPress={onLess} />
+      <T k="num" center style={{ minWidth: 32 }} accessibilityLabel={`${what}: ${value}`}>
+        {value}
+      </T>
+      <IconBtn solid icon="add" label={t('qr.more', { what })} onPress={onMore} />
+    </Row>
   );
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <View className="gap-0.5 rounded-2xl px-3 py-2" style={{ backgroundColor: 'rgba(255,255,255,0.12)', flexBasis: '46%', flexGrow: 1 }}>
-      <Text variant="label-md" style={{ color: 'rgba(255,255,255,0.85)' }}>
+    <Col>
+      <T k="tag" color={kp().sub}>
         {label}
-      </Text>
-      <Text variant="body-md" weight="900" style={{ color: colors['on-primary'] }} numberOfLines={1}>
+      </T>
+      <T k="lbl" numberOfLines={2}>
         {value}
-      </Text>
-    </View>
+      </T>
+    </Col>
   );
 }
 
-function Input({ label, value, onChange, placeholder, max, secure }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; max: number; secure?: boolean }) {
-  return (
-    <TextInput
-      maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-      accessibilityLabel={label}
-      value={value}
-      onChangeText={onChange}
-      placeholder={placeholder}
-      placeholderTextColor={colors.outline}
-      maxLength={max}
-      secureTextEntry={secure}
-      autoCapitalize={secure ? 'none' : 'sentences'}
-      style={{ minHeight: 52, borderRadius: 16, paddingHorizontal: 14, fontSize: 16, fontWeight: '700', color: colors['on-surface'], backgroundColor: colors['surface-container-lowest'], borderWidth: 2, borderColor: colors['outline-variant'] }}
-    />
-  );
+function Input({ label, value, onChange, placeholder, max }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; max: number }) {
+  return <Field accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} maxLength={max} />;
 }
 
 /** The host's own questions (private rooms): a question, up to four answers, which one is right, and why. */
 function CustomEditor({ questions, onChange }: { questions: CustomQuestion[]; onChange: (q: CustomQuestion[]) => void }) {
   const t = useT();
   const set = (i: number, patch: Partial<CustomQuestion>) => onChange(questions.map((q, k) => (k === i ? { ...q, ...patch } : q)));
+  const p = kp();
   return (
-    <View className="gap-space-sm">
-      <SectionTitle>{t('qr.yourQuestions', { n: questions.length })}</SectionTitle>
+    <Col gap={10}>
+      <Sect title={t('qr.yourQuestions', { n: questions.length })} />
       {questions.map((q, i) => (
-        <View key={i} className="gap-2 rounded-3xl bg-surface-container-lowest p-space-sm" style={{ borderWidth: 1, borderColor: colors['outline-variant'] }}>
-          <View className="flex-row items-center justify-between">
-            <Text variant="body-md" weight="900">
+        <KCard key={i} tight style={{ gap: 8 }}>
+          <Row gap={8} between>
+            <T k="b" w="800">
               {t('qr.questionN', { n: i + 1 })}
-            </Text>
-            {questions.length > CUSTOM_MIN_QUESTIONS ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('qr.removeQuestion', { n: i + 1 })} onPress={() => onChange(questions.filter((_, k) => k !== i))} className="h-11 w-11 items-center justify-center rounded-xl">
-                <Icon name="delete" size={22} color={colors.error} />
-              </Pressable>
-            ) : null}
-          </View>
+            </T>
+            {questions.length > CUSTOM_MIN_QUESTIONS ? <IconBtn icon="delete" color={p.roseInk} label={t('qr.removeQuestion', { n: i + 1 })} onPress={() => onChange(questions.filter((_, k) => k !== i))} /> : null}
+          </Row>
           <Input label={t('qr.questionN', { n: i + 1 })} value={q.prompt} onChange={(v) => set(i, { prompt: v })} placeholder={t('qr.questionPlaceholder')} max={300} />
           {q.options.map((o, k) => (
-            <View key={k} className="flex-row items-center gap-2">
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ checked: q.correct === k }}
-                accessibilityLabel={t('qr.markRight', { letter: 'ABCD'[k] })}
-                onPress={() => set(i, { correct: k })}
-                className="h-12 w-12 items-center justify-center rounded-xl"
-                style={{ backgroundColor: q.correct === k ? colors['secondary-fixed'] : colors['surface-container'] }}
-              >
-                <Icon name={q.correct === k ? 'check_circle' : 'radio_button_unchecked'} size={22} color={q.correct === k ? colors['on-secondary-fixed'] : colors.outline} />
+            <Row key={k} gap={8}>
+              <Pressable accessibilityRole="radio" accessibilityState={{ checked: q.correct === k }} accessibilityLabel={t('qr.markRight', { letter: 'ABCD'[k] })} onPress={() => set(i, { correct: k })} style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: q.correct === k ? p.mintBg : p.track }}>
+                <Ms name={q.correct === k ? 'check_circle' : 'radio_button_unchecked'} fill={q.correct === k} size={22} color={q.correct === k ? p.mintInk : p.mute} />
               </Pressable>
-              <View className="flex-1">
+              <View style={{ flex: 1 }}>
                 <Input label={t('qr.answerN', { letter: 'ABCD'[k] })} value={o} onChange={(v) => set(i, { options: q.options.map((x, m) => (m === k ? v : x)) })} placeholder={t('qr.answerN', { letter: 'ABCD'[k] })} max={120} />
               </View>
-            </View>
+            </Row>
           ))}
           <Input label={t('qr.whyRight')} value={q.explanation ?? ''} onChange={(v) => set(i, { explanation: v })} placeholder={t('qr.whyRight')} max={300} />
-        </View>
+        </KCard>
       ))}
-      {questions.length < CUSTOM_MAX_QUESTIONS ? <TactileButton label={t('qr.addQuestion')} leadingIcon="add" tone="soft" size="md" onPress={() => onChange([...questions, blankQuestion()])} /> : null}
-    </View>
+      {questions.length < CUSTOM_MAX_QUESTIONS ? <Btn sm tone="soft" icon="add" label={t('qr.addQuestion')} onPress={() => onChange([...questions, blankQuestion()])} /> : null}
+    </Col>
   );
 }

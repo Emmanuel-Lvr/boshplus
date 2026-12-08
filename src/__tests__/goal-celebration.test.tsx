@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import GoalCelebrationScreen from '@/app/goal-celebration';
-import { claimCelebration, dueCelebration, MIN_RECORD_MINUTES, mergeCelebrated, NOTHING_CELEBRATED, parseCelebrated } from '@/lib/goal-celebration';
+import { claimCelebration, dueCelebration, mergeCelebrated, NOTHING_CELEBRATED, parseCelebrated } from '@/lib/goal-celebration';
 import { dayKey } from '@/lib/progress';
 import { useGoalCelebration } from '@/lib/useGoalCelebration';
 import { useSettingsStore } from '@/store/settings';
@@ -22,7 +22,8 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 // Sunday 19 July 2026: the week runs Monday 13th to today.
 const TODAY = '2026-07-19';
@@ -43,25 +44,13 @@ describe('when a celebration is due', () => {
     expect(dueCelebration({ ...input, celebrated: { goalWeek: WEEK, bestDay: 999 } })).toBeNull();
     expect(dueCelebration({ ...input, celebrated: { goalWeek: '2026-07-06', bestDay: 999 } })).toMatchObject({ kind: 'goal' });
   });
-  it('celebrates a best day when today beats every earlier day, but only from 30 minutes', () => {
+  it('never pops up for a long day: only the weekly goal is celebrated', () => {
     const earlier = { '2026-07-01': 40, '2026-07-02': 55 };
-    expect(dueCelebration({ today: TODAY, minutesByDay: { ...earlier, [TODAY]: 56 }, weeklyGoal: 9999, celebrated: none })).toEqual({ kind: 'record', minutes: 56 });
-    expect(dueCelebration({ today: TODAY, minutesByDay: { ...earlier, [TODAY]: 55 }, weeklyGoal: 9999, celebrated: none })).toBeNull();
-    expect(dueCelebration({ today: TODAY, minutesByDay: { [TODAY]: MIN_RECORD_MINUTES - 1 }, weeklyGoal: 9999, celebrated: none })).toBeNull();
-    expect(dueCelebration({ today: TODAY, minutesByDay: { [TODAY]: MIN_RECORD_MINUTES }, weeklyGoal: 9999, celebrated: none })).toEqual({ kind: 'record', minutes: 30 });
-  });
-  it('does not repeat a best day already celebrated, and celebrates only a higher one', () => {
-    const m = { [TODAY]: 70 };
-    expect(dueCelebration({ today: TODAY, minutesByDay: m, weeklyGoal: 9999, celebrated: { goalWeek: null, bestDay: 70 } })).toBeNull();
-    expect(dueCelebration({ today: TODAY, minutesByDay: { [TODAY]: 80 }, weeklyGoal: 9999, celebrated: { goalWeek: null, bestDay: 70 } })).toEqual({ kind: 'record', minutes: 80 });
-  });
-  it('shows the goal first and the best day at the next look', () => {
+    expect(dueCelebration({ today: TODAY, minutesByDay: { ...earlier, [TODAY]: 300 }, weeklyGoal: 9999, celebrated: none })).toBeNull();
     const input = { today: TODAY, minutesByDay: { [TODAY]: 160 }, weeklyGoal: 150 };
     const first = dueCelebration({ ...input, celebrated: none })!;
     expect(first.kind).toBe('goal');
-    const second = dueCelebration({ ...input, celebrated: claimCelebration(none, first) });
-    expect(second).toEqual({ kind: 'record', minutes: 160 });
-    expect(dueCelebration({ ...input, celebrated: claimCelebration(claimCelebration(none, first), second!) })).toBeNull();
+    expect(dueCelebration({ ...input, celebrated: claimCelebration(none, first) })).toBeNull();
   });
 });
 
@@ -69,8 +58,7 @@ describe('the record of what was celebrated', () => {
   it('never moves backwards', () => {
     const r = { goalWeek: WEEK, bestDay: 90 };
     expect(claimCelebration(r, { kind: 'goal', week: '2026-07-06', minutes: 1, goal: 1 })).toEqual(r);
-    expect(claimCelebration(r, { kind: 'record', minutes: 40 })).toEqual(r);
-    expect(claimCelebration(r, { kind: 'record', minutes: 100 }).bestDay).toBe(100);
+    expect(claimCelebration(r, { kind: 'goal', week: '2026-07-20', minutes: 1, goal: 1 })).toEqual({ goalWeek: '2026-07-20', bestDay: 90 });
   });
   it('is read carefully from storage or the network', () => {
     expect(parseCelebrated(null)).toEqual(none);
@@ -147,18 +135,12 @@ describe('Home looking for a celebration', () => {
     act(() => {
       r.unmount();
     });
+    // The goal was claimed, and a long day (400 minutes today) is not celebrated.
     const again = open();
     wait(1000);
-    // The goal was claimed; the best day (400 minutes today) is next.
-    expect(mockPush.mock.calls[1][0]).toMatchObject({ params: { kind: 'record', minutes: '400' } });
+    expect(mockPush).toHaveBeenCalledTimes(1);
     act(() => {
       again.unmount();
-    });
-    const third = open();
-    wait(1000);
-    expect(mockPush).toHaveBeenCalledTimes(2);
-    act(() => {
-      third.unmount();
     });
   });
   it('does nothing when there is nothing to celebrate, or when Home is left at once', () => {
@@ -213,12 +195,6 @@ describe('the celebration screen', () => {
     expect(text).toContain('Weekly goal reached!');
     expect(text).toContain('3h 15m this week: you hit your 2h 30m goal.');
   });
-  it('says it was a best day', () => {
-    mockParams = { kind: 'record', minutes: '95' };
-    const text = textOf(render().root);
-    expect(text).toContain('New best day!');
-    expect(text).toContain('1h 35m today');
-  });
   it('ignores a tap at first, closes on a later tap, and closes by itself after a few seconds', () => {
     mockParams = { kind: 'goal', minutes: '195', goal: '150' };
     const r = render();
@@ -232,7 +208,7 @@ describe('the celebration screen', () => {
     mockBack.mockClear();
     const r2 = render();
     act(() => {
-      jest.advanceTimersByTime(4600);
+      jest.advanceTimersByTime(9100);
     });
     expect(mockBack).toHaveBeenCalled();
     expect(r2).toBeTruthy();
@@ -245,10 +221,15 @@ describe('the celebration screen', () => {
     mockParams = { kind: 'goal', minutes: '-3' };
     render();
     expect(mockBack).toHaveBeenCalled();
+    mockBack.mockClear();
+    // The best-day popup is gone: an old link to it closes at once.
+    mockParams = { kind: 'record', minutes: '95' };
+    render();
+    expect(mockBack).toHaveBeenCalled();
   });
   it('is written in French', () => {
     useSettingsStore.setState({ language: 'fr' });
-    mockParams = { kind: 'record', minutes: '95' };
-    expect(textOf(render().root)).toContain('Nouveau meilleur jour !');
+    mockParams = { kind: 'goal', minutes: '195', goal: '150' };
+    expect(textOf(render().root)).toContain('Objectif de la semaine atteint !');
   });
 });

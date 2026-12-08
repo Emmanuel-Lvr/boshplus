@@ -24,7 +24,7 @@ const mockParams: { subject?: string; topic?: string } = {};
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }), usePreventRemove: () => () => undefined, useLocalSearchParams: () => mockParams }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), select: jest.fn(), warning: jest.fn(), success: jest.fn(), error: jest.fn() } }));
-jest.mock('@/lib/sounds', () => ({ playSound: jest.fn() }));
+jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 jest.mock('@/lib/analytics', () => ({ track: jest.fn() }));
 jest.mock('@/lib/consent', () => ({ ensureAiConsent: () => mockConsent() }));
 jest.mock('@/lib/tutor-handoff', () => ({ openTutorWith: (...a: unknown[]) => mockOpenTutor(...a) }));
@@ -33,10 +33,6 @@ jest.mock('@/components/layout/FlowHeader', () => ({ FlowHeader: () => null }));
 jest.mock('@/components/layout/Screen', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { Screen: ({ header, belowHeader, footer, children }: { header?: unknown; belowHeader?: unknown; footer?: unknown; children?: unknown }) => <><View>{header as never}</View><View>{belowHeader as never}</View><View>{children as never}</View><View>{footer as never}</View></> };
-});
-jest.mock('@/components/game/ScoreRing', () => {
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { ScoreRing: ({ percent, label }: { percent: number; label?: string }) => <Text>{`RING ${percent} ${label}`}</Text> };
 });
 
 const GROUPS = [
@@ -227,7 +223,8 @@ describe('a whole set', () => {
     // Three right (questions 0, 1, 2) and two wrong (3 and 4).
     await play(r, (i) => (i <= 2 ? i % 4 : (i + 1) % 4));
     const text = textOf(r.root);
-    expect(text).toContain('RING 60 3/5');
+    expect(text).toContain('3/5Right');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === '3/5' && n.props.accessibilityRole === 'image')).not.toHaveLength(0);
     expect(text).toContain('Good effort!');
     expect(text).toContain('You got 3/5 right');
     expect(text).toContain('Your answers');

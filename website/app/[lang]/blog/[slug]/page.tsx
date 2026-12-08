@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
 import { Pill } from '@/components/ui/Pill';
 import { en } from '@/content';
-import { postImage } from '@/lib/blog';
+import { postCover, postImage } from '@/lib/blog';
 import { currentLang, dict } from '@/lib/dict';
 import { localize } from '@/lib/i18n';
 import { alternatesFor } from '@/lib/seo';
@@ -38,6 +38,7 @@ export default async function PostPage({ params }: Params) {
   if (!post) notFound();
   const { default: Body } = lang === 'fr' ? await import(`@/content/blog/fr/${slug}.mdx`) : await import(`@/content/blog/${slug}.mdx`);
   const art = postImage(post, { images, subjects });
+  const cover = postCover(post);
 
   return (
     <SiteFrame>
@@ -46,14 +47,18 @@ export default async function PostPage({ params }: Params) {
           <Icon name="arrow_back" size={18} />
           {blog.all}
         </Link>
-        <div style={toneVars(post.tone)} className="tone-tint flex items-center justify-center rounded-card py-10">
-          <span data-ollie className="block">
-            <Img src={art.src} width={160} height={160} alt="" className="float h-40 w-40 object-contain" />
-          </span>
-        </div>
+        {cover ? (
+          <Img src={cover.src} width={cover.width} height={cover.height} alt="" priority sizes="(max-width: 768px) 100vw, 768px" className="aspect-[16/9] h-auto w-full rounded-card object-cover" />
+        ) : (
+          <div style={toneVars(post.tone)} className="tone-tint flex items-center justify-center rounded-card py-10">
+            <span data-ollie className="block">
+              <Img src={art.src} width={160} height={160} alt="" className="float h-40 w-40 object-contain" />
+            </span>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2.5">
           <Pill tone={post.tone}>{post.tag}</Pill>
-          <span className="label rounded-full border-[1.5px] border-dashed border-line px-3 py-1.5 text-ink-muted">{blog.placeholderLabel}</span>
+          {blog.placeholderLabel ? <span className="label rounded-full border-[1.5px] border-dashed border-line px-3 py-1.5 text-ink-muted">{blog.placeholderLabel}</span> : null}
         </div>
         <h1 className="text-headline-lg font-black tracking-tight text-ink">{post.title}</h1>
         <p className="text-sm font-bold text-ink-muted">
