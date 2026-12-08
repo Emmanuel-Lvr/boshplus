@@ -5,6 +5,8 @@
  */
 import type { Lang } from '@/lib/i18n';
 
+import { isPublished } from '@/lib/published';
+
 import { en, type Dict } from './en';
 import { fr } from './fr';
 
@@ -15,8 +17,12 @@ const DICTS: Record<Lang, Dict> = { en, fr };
 
 export const getDict = (lang: Lang): Dict => DICTS[lang];
 
-/** Language-neutral: true once a store link is set in content/en.ts → site.stores. */
-export const appIsPublished = Boolean(en.site.stores.appStore || en.site.stores.googlePlay);
+/**
+ * Language-neutral: true once a store link is set in content/en.ts → site.stores. For server components only; client
+ * components use `isPublished(useDict().site.stores)` (lib/published.ts), since importing this module from the browser
+ * ships both dictionaries with every page.
+ */
+export const appIsPublished = isPublished(en.site.stores);
 
 /**
  * The parts of the dictionary that client components read (components/providers/LangProvider.tsx). Only the current

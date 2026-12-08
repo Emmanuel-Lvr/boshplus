@@ -59,7 +59,7 @@ export async function downloadPaperPdf(paper: PastPaper): Promise<{ bytes: numbe
   const source = new File(printed.uri);
   // Measure the generated file before copying; the copy's size is not always readable straight away.
   const bytes = source.size ?? 0;
-  source.copy(target);
+  await source.copy(target);
   return { bytes };
 }
 

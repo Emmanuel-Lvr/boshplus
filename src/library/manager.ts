@@ -37,7 +37,7 @@ export interface LibraryFiles {
   md5(name: string): Promise<string | null>;
   remove(name: string): void;
   /** Renames a finished temporary file into the library, replacing a file of the same name. */
-  promote(tempName: string, finalName: string): void;
+  promote(tempName: string, finalName: string): Promise<void>;
   /** Library file names (not temporary ones). */
   list(): string[];
   /** Temporary file names. */
@@ -150,7 +150,7 @@ export function createDownloadManager(deps: ManagerDeps) {
         throw new DownloadFailure('The file arrived damaged. It will try again shortly.', true);
       }
       const finalName = files.finalName(paper.id, paper.version);
-      files.promote(temp, finalName);
+      await files.promote(temp, finalName);
       const replaced = await db.promote({ paper, academicPath: item.academicPath }, finalName, now());
       // The database now points at the new file, so the old one can go.
       safeRemove(replaced);

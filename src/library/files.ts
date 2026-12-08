@@ -62,9 +62,9 @@ export const expoLibraryFiles: LibraryFiles = {
     const f = fileOf(name);
     if (f.exists) f.delete();
   },
-  promote: (tempName, finalName) => {
+  promote: async (tempName, finalName) => {
     const target = fileOf(finalName);
-    fileOf(tempName).move(target, { overwrite: true });
+    await fileOf(tempName).move(target, { overwrite: true });
   },
   list: () => (root().exists ? root().list().filter((e): e is File => e instanceof File).map((f) => f.name).filter((n) => SAFE.test(n)) : []),
   listTemp: () => (partial().exists ? partial().list().filter((e): e is File => e instanceof File).map((f) => `${PARTIAL}/${f.name}`) : []),

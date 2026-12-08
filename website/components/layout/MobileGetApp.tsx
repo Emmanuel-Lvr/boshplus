@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Img } from '@/components/ui/Img';
 import { useDict } from '@/components/providers/LangProvider';
-import { appIsPublished } from '@/content';
+import { isPublished } from '@/lib/published';
 import { localize } from '@/lib/i18n';
 import { useLazyGSAP } from '@/lib/gsap-lazy';
 import { AnimatePresence, m } from '@/lib/motion';
@@ -15,7 +15,8 @@ import { AnimatePresence, m } from '@/lib/motion';
  * steps aside again from the real call to action (the waitlist banner) to the end of the page.
  */
 export function MobileGetApp() {
-  const { images, ui, lang } = useDict();
+  const { images, site, ui, lang } = useDict();
+  const appIsPublished = isPublished(site.stores);
   const [pastHero, setPastHero] = useState(false);
   const [atCta, setAtCta] = useState(false);
 

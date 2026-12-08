@@ -1,7 +1,7 @@
 import type { AcademicProfile } from '@/academic';
 import type { BankScope } from '@/questions/scope';
 
-import { postJson } from './api';
+import { LONG_POST_TIMEOUT_MS, postJson } from './api';
 import { TutorError } from './tutor';
 
 export interface PracticeTopic {
@@ -29,7 +29,7 @@ const profileBody = (p: AcademicProfile) => ({ path: p.path, subjects: p.subject
 async function call<T>(body: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await postJson('/api/practice', body);
+    response = await postJson('/api/practice', body, { timeoutMs: LONG_POST_TIMEOUT_MS });
   } catch {
     throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }

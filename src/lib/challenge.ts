@@ -1,4 +1,4 @@
-import { postJson } from './api';
+import { LONG_POST_TIMEOUT_MS, postJson } from './api';
 import { TutorError } from './tutor';
 
 /** One coding challenge as the writer returns it: a candidate, not yet checked by running it. */
@@ -26,7 +26,7 @@ export interface ChallengeRequest {
 export async function fetchChallenge(request: ChallengeRequest): Promise<ChallengeCandidate> {
   let response: Response;
   try {
-    response = await postJson('/api/challenge', request);
+    response = await postJson('/api/challenge', request, { timeoutMs: LONG_POST_TIMEOUT_MS });
   } catch {
     throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }

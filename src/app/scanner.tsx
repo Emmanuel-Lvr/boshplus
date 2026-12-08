@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
@@ -125,6 +125,8 @@ export default function ScannerScreen() {
   const [frameHeight, setFrameHeight] = useState(0);
   const [image, setImage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Set at the first tap on capture or upload, before anything is awaited: a second quick tap cannot start a second scan. */
+  const starting = useRef(false);
   const [text, setText] = useState('');
   const [topic, setTopic] = useState('');
   const [hasResult, setHasResult] = useState(false);
@@ -164,8 +166,19 @@ export default function ScannerScreen() {
     }
   };
 
-  const capture = async () => {
-    if (busy || !(await ensureAiConsent())) return;
+  /** Runs one capture or upload at a time, however quickly the buttons are tapped. */
+  const once = (run: () => Promise<void>) => async () => {
+    if (busy || starting.current) return;
+    starting.current = true;
+    try {
+      await run();
+    } finally {
+      starting.current = false;
+    }
+  };
+
+  const capture = once(async () => {
+    if (!(await ensureAiConsent())) return;
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
       Alert.alert(
@@ -181,17 +194,17 @@ export default function ScannerScreen() {
     } catch {
       Alert.alert(t('scan.noCameraTitle'), t('scan.noCameraBody'));
     }
-  };
+  });
 
-  const upload = async () => {
-    if (busy || !(await ensureAiConsent())) return;
+  const upload = once(async () => {
+    if (!(await ensureAiConsent())) return;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
       if (!result.canceled && result.assets[0]) await readAsset(result.assets[0]);
     } catch {
       Alert.alert('Photos', 'I could not open your photos. Please try again.');
     }
-  };
+  });
 
   const toTutor = (prefix = '') => {
     const q = text.trim();

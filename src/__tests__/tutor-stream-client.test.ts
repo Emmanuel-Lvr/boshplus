@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { streamTutor, TutorStreamError } from '@/lib/tutor';
+import { STREAM_STALL_MS, streamTutor, TutorStreamError } from '@/lib/tutor';
 import { activeChatOf, threadOf, useTutorStore } from '@/store/tutor';
 import { ago, continueChat, daysToExam, greeting, mission, subjectCards } from '@/tutor/home';
 
@@ -80,6 +80,48 @@ describe('streamTutor', () => {
     await expect(streamTutor(profile, thread)).rejects.toMatchObject({ code: 'offline' });
     mockFetch.mockResolvedValue(streamed(['not json\n', line({ type: 'done', reply: 'Fine.', followUps: [] })]));
     expect((await streamTutor(profile, thread)).reply).toBe('Fine.');
+  });
+
+  it('gives up on a connection that goes quiet, keeps what arrived, and closes the request', async () => {
+    jest.useFakeTimers();
+    try {
+      let signal: AbortSignal | undefined;
+      let release: ((r: { value: undefined; done: true }) => void) | undefined;
+      let reads = 0;
+      mockFetch.mockImplementation(async (_url, init) => {
+        signal = init.signal;
+        return {
+          ok: true,
+          body: {
+            getReader: () => ({
+              // The first piece arrives; then nothing ever does, as when a phone loses its signal without noticing.
+              read: () => (reads++ === 0 ? Promise.resolve({ value: enc.encode(line({ type: 'text', text: 'So far. ' })), done: false }) : new Promise((resolve) => (release = resolve))),
+              cancel: async () => release?.({ value: undefined, done: true }),
+            }),
+          },
+        };
+      });
+      const pending = streamTutor(profile, thread).catch((e) => e);
+      await jest.advanceTimersByTimeAsync(STREAM_STALL_MS - 1000);
+      expect(signal?.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(2000);
+      const error = await pending;
+      expect(error).toBeInstanceOf(TutorStreamError);
+      expect(error).toMatchObject({ code: 'offline', partial: 'So far. ' });
+      expect(signal?.aborted).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("treats the student's Stop as stopped, not as a dropped connection", async () => {
+    const controller = new AbortController();
+    mockFetch.mockImplementation(async (_url, init) => {
+      init.signal?.addEventListener('abort', () => undefined);
+      controller.abort();
+      throw new Error('aborted');
+    });
+    await expect(streamTutor(profile, thread, 'en', { signal: controller.signal })).resolves.toMatchObject({ stopped: true, reply: '' });
   });
 });
 

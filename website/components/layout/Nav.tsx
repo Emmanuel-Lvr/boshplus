@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Img } from '@/components/ui/Img';
-import { appIsPublished } from '@/content';
+import { isPublished } from '@/lib/published';
 import { useDict } from '@/components/providers/LangProvider';
 import { cn } from '@/lib/cn';
 import { localize, splitPath } from '@/lib/i18n';
@@ -48,7 +48,8 @@ function useActiveSection(enabled: boolean, SECTION_IDS: string[]) {
 }
 
 export function Nav({ active: forced }: { active?: string }) {
-  const { images, nav, ui, lang } = useDict();
+  const { images, site, nav, ui, lang } = useDict();
+  const appIsPublished = isPublished(site.stores);
   // Until the app is in the stores, the one thing to do is join the waitlist, so the button says so.
   const cta = appIsPublished ? nav.download : nav.waitlist;
   const pathname = usePathname();

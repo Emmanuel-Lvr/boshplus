@@ -43,7 +43,7 @@ function fakeFiles() {
     size: (n) => store.get(n)?.bytes ?? null,
     md5: async (n) => store.get(n)?.md5 ?? null,
     remove: (n) => void store.delete(n),
-    promote: (t, f) => {
+    promote: async (t, f) => {
       const v = store.get(t);
       if (!v) throw new Error('no temp file');
       store.delete(t);

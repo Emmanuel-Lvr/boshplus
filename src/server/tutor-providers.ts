@@ -149,10 +149,19 @@ function fromGoogle(error: unknown): TutorServerError {
 
 /* ------------------------------------------------------------------ Claude */
 
+/**
+ * How long one try at a Claude answer may take: half a minute to start, plus time to write as many tokens as were asked for
+ * (40 a second, slower than Claude really writes). The SDK's own default is ten minutes per try, so a stuck connection
+ * would hold the student and a server function far past any useful wait; overloaded or dropped calls are still retried by
+ * the SDK. `timeoutMs` (tuned for Gemini's light model) only ever raises this, never lowers it, so long answers keep their
+ * full length.
+ */
+const claudeTimeoutMs = (options: ReplyOptions) => Math.max(30_000 + (options.maxTokens ?? MAX_TOKENS) * 25, options.timeoutMs ?? 0);
+
 async function askClaude(system: string, messages: Turn[], options: ReplyOptions): Promise<string> {
   const effort = (['low', 'medium', 'high'] as const).find((e) => e === process.env.TUTOR_EFFORT) ?? 'medium';
   try {
-    const client = new Anthropic();
+    const client = new Anthropic({ timeout: claudeTimeoutMs(options) });
     const response = await client.beta.messages.create({
       model: process.env.CLAUDE_MODEL ?? 'claude-opus-5-5',
       max_tokens: options.maxTokens ?? MAX_TOKENS,

@@ -54,6 +54,14 @@ export async function askTutor(
   throw new TutorError(code, data.message ?? 'Something went wrong. Please try again.');
 }
 
+/**
+ * How long the stream may go quiet before it counts as a dropped connection. The server tries at most two models, giving
+ * each 20 s to start (src/server/tutor-providers.ts), and then sends text steadily; a full minute of silence means the
+ * phone lost the connection without hearing about it, which on a mobile network can otherwise leave the answer
+ * "writing" for ever.
+ */
+export const STREAM_STALL_MS = 60_000;
+
 /** What Ollie is really doing, as the server reports it. */
 export type TutorStatus = 'reading' | 'syllabus' | 'writing';
 
@@ -90,6 +98,32 @@ export class TutorStreamError extends TutorError {
 export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[], language: 'en' | 'fr' = 'en', options: StreamOptions = {}): Promise<TutorAnswer & { stopped: boolean }> {
   const messages = thread.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.text }));
   let soFar = '';
+  // Our own controller: the student's Stop (options.signal) closes it, and so does a stalled connection. Only Stop
+  // counts as "stopped"; a stall is reported as a dropped connection.
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  options.signal?.addEventListener('abort', stop);
+  if (options.signal?.aborted) controller.abort();
+  let stalled = false;
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  let cancelRead: (() => void) | undefined;
+  const awake = () => {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(() => {
+      stalled = true;
+      controller.abort();
+      cancelRead?.();
+    }, STREAM_STALL_MS);
+  };
+  awake();
+  try {
+    return await readStream();
+  } finally {
+    clearTimeout(stallTimer);
+    options.signal?.removeEventListener('abort', stop);
+  }
+
+  async function readStream(): Promise<TutorAnswer & { stopped: boolean }> {
   let response: Awaited<ReturnType<typeof streamFetch>>;
   try {
     response = await streamFetch(serverUrl('/api/tutor'), {
@@ -107,7 +141,7 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
         math: 'latex',
         stream: true,
       }),
-      signal: options.signal,
+      signal: controller.signal,
     });
   } catch {
     if (options.signal?.aborted) return { reply: '', followUps: [], stopped: true };
@@ -124,11 +158,14 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
     throw new TutorStreamError(code, data.message ?? 'Something went wrong. Please try again.', '');
   }
   const reader = response.body.getReader();
+  cancelRead = () => void Promise.resolve(reader.cancel?.()).catch(() => {});
   const decoder = new TextDecoder();
   let buffer = '';
   try {
     for (;;) {
+      awake();
       const { value, done } = await reader.read();
+      if (stalled) throw new Error('stalled');
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       let newline = buffer.indexOf('\n');
@@ -164,6 +201,7 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
   if (options.signal?.aborted) return { reply: soFar, followUps: [], stopped: true };
   // The stream ended without its last line: keep what arrived, and say so.
   throw new TutorStreamError('server', 'The answer was cut off before Ollie finished.', soFar);
+  }
 }
 
 export interface CardDraft {
@@ -177,7 +215,7 @@ export interface CardDraft {
 export async function makeCard(profile: AcademicProfile, question: string, answer: string): Promise<CardDraft> {
   let response: Response;
   try {
-    response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects }, cardFrom: { question, answer } });
+    response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects }, cardFrom: { question, answer } }, { timeoutMs: 60_000 });
   } catch {
     throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
   }
