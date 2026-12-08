@@ -7,7 +7,9 @@ import { Col, Field, K, Ms, Row, T, kp } from '@/components/kit';
 import { EngineHeading, ResultCard, StatCard, StatusLine } from '@/components/lab/engine';
 import { LAB_ASPECT, LAB_PICTURES } from '@/components/lab/pictures';
 import { MicroscopeField, SpecimenDrawing } from '@/components/lab/Specimen';
+import { FocusSnap } from '@/components/moments/NewMoments';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
 import { findPractical, practicalTag } from '@/lab/catalogue';
@@ -46,6 +48,7 @@ const focusTarget = (lensIndex: number) => 50 + lensIndex * 9;
 
 function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; title: string; tag: string }) {
   const p = kp();
+  const t = useT();
   const [lensIndex, setLens] = useState(0);
   // The focus knob's position, 0 to 100. Each lens is sharp at its own spot, close to the last (the lenses are nearly parfocal).
   const [focus, setFocus] = useState(FOCUS_START);
@@ -63,6 +66,13 @@ function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; ti
   const fineOnly = top && !sp.hand;
   const drawn = ticked.filter(Boolean).length;
   const stage = !focused ? 1 : !top ? 2 : drawn < sp.rules.length || !saved ? 3 : 4;
+  // The view snaps into focus (canvas "BoshPlus new animation moments", board 8): the first time each lens comes sharp.
+  const [snap, setSnap] = useState(0);
+  const [snapped, setSnapped] = useState<number[]>([]);
+  if (focused && !snapped.includes(lensIndex)) {
+    setSnapped([...snapped, lensIndex]);
+    setSnap(snap + 1);
+  }
 
   const unitsPerMm = sp.cellMm ? 80 / sp.cellMm : (UNITS_PER_MM[sp.specimen] ?? 100);
   const scale = 304 / (lens.fov * unitsPerMm);
@@ -147,6 +157,7 @@ function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; ti
               graticule={sp.specimen === 'graticule'}
               accessibilityLabel={`${sp.drawTitle} at ×${magnification}${focused ? ', in focus' : ', out of focus'}`}
             />
+            <FocusSnap play={snap} label={t('nm.focus.tag')} />
           </View>
           <Row gap={12} style={{ alignItems: 'center' }}>
             <Image source={LAB_PICTURES.microscope} contentFit="contain" style={{ width: 150 * LAB_ASPECT.microscope, height: 150 }} accessibilityLabel={sp.hand ? 'Hand lens' : 'Student light microscope'} />

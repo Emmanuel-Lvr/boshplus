@@ -10,6 +10,7 @@ import { Bench, Magnifier } from '@/components/lab/Apparatus';
 import { LAB_PICTURES } from '@/components/lab/pictures';
 import { Choice, Label, LabKey, MarkNote, OllieCard, Panel, PicPill, Tip, useElapsed } from '@/components/lab/parts';
 import { useBurette } from '@/components/lab/useBurette';
+import { showMoment } from '@/components/moments/host';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { playEvent } from '@/lib/sounds';
@@ -138,6 +139,9 @@ export default function FullTitration() {
     playEvent('answer.pick');
     setStillPink(false);
     setPhase('final');
+    // Stopped on the very drop that turned it (canvas "BoshPlus new animation moments", board 7). The reading is not shown:
+    // reading the burette is the next step for the student.
+    if (runOutcome(burette.delivered, end) === 'perfect') showMoment({ kind: 'endpoint', props: { reading: null, from: PINK, to: flaskColour({ colourless: true, pink: 0, streak: false }) } });
   };
   const recordFinal = () => {
     if (!finalText.trim()) return;

@@ -12,9 +12,11 @@ import { rewardCopy, streakCopy } from '@/data/feedback';
 import { levelTitle, resumeFor } from '@/data/home';
 import { resultSound } from '@/data/quiz-progress';
 import { useT } from '@/i18n';
+import { isPerfect } from '@/lib/new-moments';
 import { haptic } from '@/lib/haptics';
 import { xpAtLevel, xpToNext } from '@/lib/progress';
 import { playSound } from '@/lib/sounds';
+import { PerfectQuizMoment } from '@/components/moments/NewMoments';
 import { QuizRewardMoment } from '@/components/moments/QuizReward';
 import { rankArt } from '@/ranks';
 import { useAcademicProfile } from '@/store/academic';
@@ -167,6 +169,8 @@ export default function FeedbackScreen() {
   // The XP jar (canvas "BoshPlus app animations", board 3) plays over the reward once, when XP was earned. A streak milestone
   // has its own celebration instead.
   const [jar, setJar] = useState(() => !!reward && reward.xp > 0 && !reward.milestone);
+  // Every answer right (canvas "BoshPlus new animation moments", board 3): the FLAWLESS stamp plays first, then the jar.
+  const [perfect, setPerfect] = useState(() => !!reward && isPerfect(reward.correct, reward.answered));
 
   // A reward arrives with a success tick and a chime (a fanfare for a new level), once.
   const streakKept = !!reward && reward.streakExtended;
@@ -231,7 +235,7 @@ export default function FeedbackScreen() {
         <Btn tone="ghost" label={t('fb.continue')} onPress={done} />
       </View>
     </Screen>
-    {jar ? <QuizRewardMoment reward={reward} onDone={() => setJar(false)} /> : null}
+    {perfect ? <PerfectQuizMoment total={reward.answered} title={t('nm.perfect.quiz')} onDone={() => setPerfect(false)} /> : jar ? <QuizRewardMoment reward={reward} onDone={() => setJar(false)} /> : null}
     </>
   );
 }

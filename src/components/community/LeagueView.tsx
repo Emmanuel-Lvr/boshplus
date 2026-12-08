@@ -14,12 +14,15 @@ import { Screen } from '@/components/layout/Screen';
 import { MascotImage } from '@/components/ollie/MascotImage';
 import { ArtIcon } from '@/components/ui/ArtIcon';
 import { GameIcon } from '@/components/ui/GameIcon';
-import type { LeagueBoard, LeagueRow } from '@/league/api';
+import { leagueApi, type LeagueBoard, type LeagueRow } from '@/league/api';
 import { xpText } from '@/league/format';
 import { useBoard } from '@/league/useBoard';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { dayKey } from '@/lib/progress';
+import { leagueResultKey } from '@/lib/new-moments';
+import { addDays, dayKey } from '@/lib/progress';
+import { showMoment } from '@/components/moments/host';
+import { useAppMoments } from '@/store/appMoments';
 import { syncNow, waitForSync } from '@/sync';
 import { useAcademicPath } from '@/store/academic';
 import { useCommunityMoments } from '@/store/communityMoments';
@@ -434,6 +437,30 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }
     if (weekKey && myRank && seenRank !== myRank) moments.setRank(weekKey, myRank);
     if (podiumKey && podiumDay !== podiumKey) moments.setPodiumDay(podiumKey);
   }, [weekKey, myRank, seenRank, podiumKey, podiumDay]);
+
+  // Last week's final place (canvas "BoshPlus new animation moments", board 6): once, on the first visit of a new week, for a
+  // student on the board. The server works it out from the same daily XP the board uses (kept 30 days).
+  const language = useSettingsStore((s) => s.language);
+  const lastWeekFrom = ready && joined && board ? addDays(board.week.from, -7) : null;
+  useEffect(() => {
+    if (!lastWeekFrom) return;
+    const key = leagueResultKey(path, lastWeekFrom);
+    if (useAppMoments.getState().seen.includes(key)) return;
+    let live = true;
+    leagueApi
+      .board(path, 'last')
+      .then((last) => {
+        if (!live) return;
+        useAppMoments.getState().markSeen(key);
+        const rank = last.you?.rank;
+        if (!last.you || !rank) return;
+        showMoment({ kind: 'league', props: { rank, total: last.total, xp: last.you.xp, course: cohort, ordinal: ordinal(rank) } });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [lastWeekFrom, path, cohort, language]);
 
   const others = rows.slice(3).filter((r) => !r.mine);
 

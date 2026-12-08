@@ -6,7 +6,7 @@ import { DbError, dbConfigFromEnv } from '@/server/supabase';
 /**
  * The Weekly League of one course.
  *
- *   GET ?path=GCE_AL  ->  { week: { number, from, to, endsAt }, total, rows: [{ rank, name, level, xp, mine }], you }
+ *   GET ?path=GCE_AL[&week=last]  ->  { week: { number, from, to, endsAt }, total, rows: [{ rank, name, level, xp, mine }], you }
  *
  * `rows` is the top 50 students of the course who have joined, by XP earned this week. `you` is the caller (their rank even
  * when they are outside the top 50), or null when they have not joined. Needs `Authorization: Bearer <Clerk session token>`.
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   const query = parseLeagueQuery(new URL(request.url).searchParams);
   if ('error' in query) return json({ error: 'bad_request', message: query.error }, 400);
   try {
-    return json(await fetchBoard(userId, query.path));
+    return json(await fetchBoard(userId, query.path, query.last ? Date.now() - 7 * 86400_000 : Date.now()));
   } catch (error) {
     if (error instanceof DbError) return json({ error: error.code, message: error.message }, error.status);
     console.error('[league] unexpected', error instanceof Error ? error.message : error);

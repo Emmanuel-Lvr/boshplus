@@ -41,9 +41,12 @@ export function weekWindow(now: number = Date.now()): Week {
   return { number, from: key(new Date(monday)), to: key(new Date(sunday)), endsAt: new Date(monday + 7 * 86400_000 - WAT_OFFSET_MS).toISOString() };
 }
 
-export function parseLeagueQuery(params: URLSearchParams): { path: AcademicPath } | { error: string } {
+export function parseLeagueQuery(params: URLSearchParams): { path: AcademicPath; last: boolean } | { error: string } {
   const path = params.get('path');
-  return isAcademicPath(path) ? { path } : { error: 'Choose your course first.' };
+  // `week=last`: the week that just ended, for the Monday result. Its XP is still in each student's daily log (kept 30 days).
+  const week = params.get('week');
+  if (week !== null && week !== 'this' && week !== 'last') return { error: 'Unknown week.' };
+  return isAcademicPath(path) ? { path, last: week === 'last' } : { error: 'Choose your course first.' };
 }
 
 export interface LeagueRow {

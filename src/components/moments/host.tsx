@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { create } from 'zustand';
 
 import { AvatarPickedMoment, CardMasteredMoment, InboxClearedMoment, PracticalMoment, SavedOfflineMoment } from './MoreMoments';
+import { CountdownMoment, EndPointMoment, FreezeSavedMoment, LeagueResultMoment, WeekRecapMoment, WelcomeBackMoment } from './NewMoments';
 import { CodePassedMoment, MistakeFixedMoment } from './PracticeMoments';
 
 /**
@@ -16,7 +17,13 @@ export type MomentSpec =
   | { kind: 'inbox'; props: Without<ComponentProps<typeof InboxClearedMoment>> }
   | { kind: 'card'; props: Without<ComponentProps<typeof CardMasteredMoment>> }
   | { kind: 'code'; props: Without<ComponentProps<typeof CodePassedMoment>> }
-  | { kind: 'mistake'; props: Without<ComponentProps<typeof MistakeFixedMoment>> };
+  | { kind: 'mistake'; props: Without<ComponentProps<typeof MistakeFixedMoment>> }
+  | { kind: 'freeze'; props: Without<ComponentProps<typeof FreezeSavedMoment>> }
+  | { kind: 'back'; props: Without<ComponentProps<typeof WelcomeBackMoment>> }
+  | { kind: 'countdown'; props: Without<ComponentProps<typeof CountdownMoment>> }
+  | { kind: 'recap'; props: Without<ComponentProps<typeof WeekRecapMoment>> }
+  | { kind: 'league'; props: Without<ComponentProps<typeof LeagueResultMoment>> }
+  | { kind: 'endpoint'; props: Without<ComponentProps<typeof EndPointMoment>> };
 
 interface Queued {
   id: number;
@@ -63,5 +70,17 @@ export function AppMomentHost() {
       return <CodePassedMoment key={current.id} {...spec.props} onDone={done} />;
     case 'mistake':
       return <MistakeFixedMoment key={current.id} {...spec.props} onDone={done} />;
+    case 'freeze':
+      return <FreezeSavedMoment key={current.id} {...spec.props} onDone={done} />;
+    case 'back':
+      return <WelcomeBackMoment key={current.id} {...spec.props} onDone={done} />;
+    case 'countdown':
+      return <CountdownMoment key={current.id} {...spec.props} onDone={done} />;
+    case 'recap':
+      return <WeekRecapMoment key={current.id} {...spec.props} onDone={done} />;
+    case 'league':
+      return <LeagueResultMoment key={current.id} {...spec.props} onDone={done} />;
+    case 'endpoint':
+      return <EndPointMoment key={current.id} {...spec.props} onDone={done} />;
   }
 }

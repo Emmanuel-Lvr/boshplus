@@ -10,6 +10,7 @@ import { BonusRow, openChipLabel, QuestsCard, type Quest } from '@/components/ho
 import { RateCard } from '@/components/home/RateCard';
 import { DayDoneCard, DayFlip, UpNextCard } from '@/components/home/UpNextCard';
 import { useHomeMomentsRun } from '@/components/home/useHomeMomentsRun';
+import { useHomeExtras } from '@/components/home/useHomeExtras';
 import { Reveal } from '@/components/ui/motion';
 import { Screen } from '@/components/layout/Screen';
 import { MR_OLI_CLEARANCE } from '@/components/tutor/FloatingMrOli';
@@ -147,6 +148,8 @@ function HomeBody() {
 
   // What is new since Home last showed it, played one moment after another (canvas "BoshPlus Home animations").
   const startLabel = t('hx.quest.start');
+  // The bigger once-only moments (a freeze that saved a day, coming back, a countdown milestone, the Sunday recap).
+  useHomeExtras();
   const { run, weekLight, weekWaiting, onScroll } = useHomeMomentsRun({
     today: todayKey,
     safe: progress.activeToday,

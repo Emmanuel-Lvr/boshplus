@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Btn, Col, Row } from '@/components/kit';
 import { Bench } from '@/components/lab/Apparatus';
+import { showMoment } from '@/components/moments/host';
 import { LabKey, OllieCard, Panel, PicPill, type Tone } from '@/components/lab/parts';
 import { useBurette } from '@/components/lab/useBurette';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
@@ -42,6 +43,8 @@ export default function EndPointTrainer() {
     if (withinOneDrop) xp += claimLabChallenge();
     setReward(xp > 0 ? `+${xp} XP` : null);
     playEvent(outcome === 'perfect' ? 'answer.right' : 'answer.wrong');
+    // The end point hit exactly (canvas "BoshPlus new animation moments", board 7): the last drop turns the flask for good.
+    if (outcome === 'perfect') showMoment({ kind: 'endpoint', props: { reading: fmt2(burette.reading), from: flaskColour({ colourless: false, pink: 0.5, streak: false }), to: flaskColour({ colourless: true, pink: 0, streak: false }) } });
     if (xp > 0) playEvent('xp.reward');
   };
   const refill = () => {

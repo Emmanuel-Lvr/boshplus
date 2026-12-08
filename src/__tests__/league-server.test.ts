@@ -77,7 +77,9 @@ describe('the board the app receives', () => {
   });
 
   it('only accepts a real course', () => {
-    expect(parseLeagueQuery(new URLSearchParams('path=HND'))).toEqual({ path: 'HND' });
+    expect(parseLeagueQuery(new URLSearchParams('path=HND'))).toEqual({ path: 'HND', last: false });
+    expect(parseLeagueQuery(new URLSearchParams('path=HND&week=last'))).toEqual({ path: 'HND', last: true });
+    expect(parseLeagueQuery(new URLSearchParams('path=HND&week=next'))).toHaveProperty('error');
     expect(parseLeagueQuery(new URLSearchParams('path=MBA'))).toHaveProperty('error');
     expect(parseLeagueQuery(new URLSearchParams(''))).toHaveProperty('error');
   });

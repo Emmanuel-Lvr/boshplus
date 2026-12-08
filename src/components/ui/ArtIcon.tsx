@@ -125,6 +125,8 @@ export const ICON_ART = {
   'ui-lock': require('../../../assets/images/ui/ui-lock.webp'),
   'ui-flag': require('../../../assets/images/ui/ui-flag.webp'),
   'ui-crown': require('../../../assets/images/ui/ui-crown.webp'),
+  'ui-freeze': require('../../../assets/images/ui/ui-freeze.webp'),
+  'ui-trophy': require('../../../assets/images/ui/ui-trophy.webp'),
   'ui-official': require('../../../assets/images/ui/ui-official.webp'),
   'ui-typed': require('../../../assets/images/ui/ui-typed.webp'),
   'exam-ai-write': require('../../../assets/images/icons/exam-ai-write.webp'),
