@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
-import PracticalBrief from '@/app/study-tools/practical/brief';
 import PracticalLab from '@/app/study-tools/practical/index';
 import PlotScreen from '@/app/study-tools/practical/plot';
 import TitrationScreen from '@/app/study-tools/practical/redox';
@@ -337,24 +336,8 @@ describe('the lab home', () => {
     expect(screenText(r)).toContain('Test-tube analysis');
     press(r, 'A Level, Upper Sixth');
     expect(screenText(r)).toContain('Upper Sixth Chemistry');
-    // A practical opens its briefing first (its apparatus in 3D), and Start goes on to the engine.
-    press(r, 'Redox: KMnO₄ into iron(II). Self-indicating: stop at the first pale pink. Apparatus in 3D.');
-    expect(mockPush).toHaveBeenCalledWith('/study-tools/practical/brief?id=a-redox');
-  });
-
-  it('briefs a practical with its apparatus in 3D, then starts it', () => {
-    mockParams.id = 'a-redox';
-    const r = render(<PracticalBrief />);
-    const text = screenText(r);
-    expect(text).toContain('Apparatus in 3D');
-    expect(text).toContain('Burette and conical flask');
-    expect(text).toContain('Pipette');
-    expect(text).toContain('What you’ll do');
-    press(r, 'Pipette, 25.0 cm³ bulb pipette. Open in 3D.');
-    expect(mockPush).toHaveBeenCalledWith('/study-tools/lab3d/pipette');
-    press(r, 'Start the practical');
+    press(r, 'Redox: KMnO₄ into iron(II). Self-indicating: stop at the first pale pink.');
     expect(mockPush).toHaveBeenCalledWith('/study-tools/practical/redox?id=a-redox');
-    delete mockParams.id;
   });
 
   it('offers to pick up the practical opened last', () => {

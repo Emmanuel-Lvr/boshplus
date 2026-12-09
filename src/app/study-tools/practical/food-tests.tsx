@@ -7,7 +7,6 @@ import { APPARATUS_BG, TestTube } from '@/components/lab/Apparatus';
 import { ApparatusStrip, Choice, Label, OllieCard, Tip } from '@/components/lab/parts';
 import { showMoment } from '@/components/moments/host';
 import { LAB_PICTURES } from '@/components/lab/pictures';
-import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { haptic } from '@/lib/haptics';
@@ -32,7 +31,6 @@ function MiniTube({ colour }: { colour: string }) {
  * test, add the reagent, record the full colour change, then conclude. 8 marks.
  */
 export default function FoodTests() {
-  const [grab, setGrab] = useState(false);
   useToolUsed('practical');
   const p = kp();
   const [sample, setSample] = useState(randomSample);
@@ -103,9 +101,8 @@ export default function FoodTests() {
   };
 
   return (
-    <ToolScreen scrollEnabled={!grab} title="Food tests" subtitle="Sample X · record what you see" fallback="/study-tools/practical" footer={finished ? <View style={{ paddingHorizontal: 16 }}><Btn label="New sample X" tone="ghost" onPress={fresh} /></View> : undefined}>
+    <ToolScreen title="Food tests" subtitle="Sample X · record what you see" fallback="/study-tools/practical" footer={finished ? <View style={{ paddingHorizontal: 16 }}><Btn label="New sample X" tone="ghost" onPress={fresh} /></View> : undefined}>
       <Col gap={12} style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
-        <Bench3D practicalId="o-food" height={240} companion onGrab={setGrab} />
         <ApparatusStrip items={[{ picture: 'testTubeRack', label: 'Test tubes' }, { picture: 'dropperBottle', label: 'Reagents' }, { picture: 'waterBath', label: 'Water bath' }, { picture: 'beaker', label: 'Beaker' }]} />
         <Col gap={8}>
           {FOOD_TESTS.map((t) => {

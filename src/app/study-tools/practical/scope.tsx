@@ -8,7 +8,6 @@ import { EngineHeading, ResultCard, StatCard, StatusLine } from '@/components/la
 import { LAB_ASPECT, LAB_PICTURES } from '@/components/lab/pictures';
 import { MicroscopeField, SpecimenDrawing } from '@/components/lab/Specimen';
 import { FocusSnap } from '@/components/moments/NewMoments';
-import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -48,7 +47,6 @@ const FOCUS_START = 30;
 const focusTarget = (lensIndex: number) => 50 + lensIndex * 9;
 
 function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; title: string; tag: string }) {
-  const [grab, setGrab] = useState(false);
   const p = kp();
   const t = useT();
   const [lensIndex, setLens] = useState(0);
@@ -124,9 +122,8 @@ function ScopeRun({ practical: sp, title, tag }: { practical: ScopePractical; ti
   const drawTitle = answer?.title ?? sp.drawTitle;
 
   return (
-    <ToolScreen scrollEnabled={!grab} title={title} subtitle={tag} fallback="/study-tools/practical">
+    <ToolScreen title={title} subtitle={tag} fallback="/study-tools/practical">
       <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
-        <Bench3D practicalId={sp.id} height={240} companion onGrab={setGrab} />
         <View accessibilityRole="list" accessibilityLabel="Steps" style={{ flexDirection: 'row', gap: 6 }}>
           {['Slide', 'Find', 'Focus', 'Draw'].map((name, i) => {
             const isDone = i < stage;

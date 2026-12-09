@@ -5,7 +5,6 @@ import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-
 import { Btn, Col, Field, Row, T, kp } from '@/components/kit';
 import { APPARATUS_BG } from '@/components/lab/Apparatus';
 import { ApparatusStrip, OllieCard } from '@/components/lab/parts';
-import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
@@ -46,7 +45,6 @@ function Spot({ value, x, y, label, onPress, disabled }: { value: Meter; x: numb
  * then work out R from the meter readings.
  */
 export default function CircuitBuilder() {
-  const [grab, setGrab] = useState(false);
   useToolUsed('practical');
   const p = kp();
   const [setup, setSetup] = useState(newCircuit);
@@ -100,7 +98,7 @@ export default function CircuitBuilder() {
   const fb = !checked ? { tone: 'info' as const, title: 'Where does each meter go?', body: 'The top spot is across R. The side spot is in the main loop.' } : { tone: ok ? ('ok' as const) : ('bad' as const), ...VERDICT_TEXT[verdict] };
 
   return (
-    <ToolScreen scrollEnabled={!grab}
+    <ToolScreen
       title="Circuit builder"
       subtitle="Measure the resistance of R"
       fallback="/study-tools/practical"
@@ -112,7 +110,6 @@ export default function CircuitBuilder() {
       }
     >
       <Col gap={12} style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
-        <Bench3D practicalId="o-ohm" height={240} companion onGrab={setGrab} />
         <ApparatusStrip items={[{ picture: 'cells', label: 'Two 1.5 V cells' }, { picture: 'resistor', label: 'Resistor R' }, { picture: 'ammeter', label: 'Ammeter', dial: 'A' }, { picture: 'ammeter', label: 'Voltmeter', dial: 'V' }]} />
         <T k="b" w="800" lh={21}>
           Tap each empty spot to place an ammeter (A) or a voltmeter (V).

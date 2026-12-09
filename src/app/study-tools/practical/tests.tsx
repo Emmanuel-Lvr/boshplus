@@ -5,7 +5,6 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Btn, Col, K, KPill, Row, T, kp } from '@/components/kit';
 import { EngineHeading, LetterOption, OllieTip, ResultCard, ResultsTable } from '@/components/lab/engine';
 import { TubeSceneView } from '@/components/lab/TubeScene';
-import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
@@ -70,7 +69,6 @@ function sceneNow(x: TubeTest, at: Progress): TubeScene {
 }
 
 function TubeRun({ practical, title, tag, level, subject }: { practical: TubePractical; title: string; tag: string; level: string; subject: 'chemistry' | 'physics' | 'biology' }) {
-  const [grab, setGrab] = useState(false);
   const p = kp();
   const [tab, setTab] = useState(0);
   const [picks, setPicks] = useState<Record<number, number>>({});
@@ -130,11 +128,8 @@ function TubeRun({ practical, title, tag, level, subject }: { practical: TubePra
   const shortInf = (x: TubeTest) => x.inf.replace(/ present$/, '');
 
   return (
-    <ToolScreen scrollEnabled={!grab} title={title} subtitle={tag} fallback="/study-tools/practical">
+    <ToolScreen title={title} subtitle={tag} fallback="/study-tools/practical">
       <Col gap={12} style={{ paddingBottom: 24 }}>
-        <View style={{ paddingHorizontal: 16 }}>
-          <Bench3D practicalId={practical.id} height={240} companion onGrab={setGrab} />
-        </View>
         <View style={{ paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T k="tag" w="800" color={p.sub}>
             {`${practical.tests.length} unknowns`}

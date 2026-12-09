@@ -119,7 +119,7 @@ export const TOOLS: readonly ToolInfo[] = [
     icon: 'science',
     href: '/study-tools/practical',
     categories: ['chemistry', 'physics'],
-    keywords: ['practical', 'experiment', 'lab', 'laboratory', '3d', 'instrument', 'model', 'microscope', 'pendulum', 'titration', 'burette', 'pipette', 'end point', 'indicator', 'results table', 'qualitative', 'ion', 'cation', 'precipitate', 'circuit', 'ammeter', 'voltmeter', 'resistance', 'uncertainty', 'error', 'apparatus', 'notebook'],
+    keywords: ['practical', 'experiment', 'lab', 'laboratory', 'titration', 'burette', 'pipette', 'end point', 'indicator', 'results table', 'qualitative', 'ion', 'cation', 'precipitate', 'circuit', 'ammeter', 'voltmeter', 'resistance', 'uncertainty', 'error', 'apparatus', 'notebook'],
     accent: 'mint',
   },
 ];

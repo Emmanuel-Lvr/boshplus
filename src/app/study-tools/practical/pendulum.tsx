@@ -8,7 +8,6 @@ import { APPARATUS_BG } from '@/components/lab/Apparatus';
 import { Pendulum } from '@/components/lab/Instruments';
 import { LAB_ASPECT, LAB_PICTURES, STOPWATCH_SCREEN } from '@/components/lab/pictures';
 import { Choice, Label, OllieCard, Panel, Tip } from '@/components/lab/parts';
-import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { playEvent } from '@/lib/sounds';
@@ -73,7 +72,6 @@ function TSquaredGraph({ rows, gradient }: { rows: PendulumRow[]; gradient: numb
  * find g from the gradient. The pendulum swings at its true period, so the scatter comes from the student's own timing.
  */
 export default function PendulumScreen() {
-  const [grab, setGrab] = useState(false);
   useToolUsed('practical');
   const p = kp();
   const [rows, setRows] = useState<PendulumRow[]>([]);
@@ -156,9 +154,8 @@ export default function PendulumScreen() {
   else footer = <Btn label={timedThis ? `Time ${length.toFixed(2)} m again` : `Start timing ${length.toFixed(2)} m`} onPress={start} />;
 
   return (
-    <ToolScreen scrollEnabled={!grab} title="Simple pendulum" subtitle="Plot T² against l · find g" fallback="/study-tools/practical" footer={<View style={{ paddingHorizontal: 16 }}>{footer}</View>}>
+    <ToolScreen title="Simple pendulum" subtitle="Plot T² against l · find g" fallback="/study-tools/practical" footer={<View style={{ paddingHorizontal: 16 }}>{footer}</View>}>
       <Col gap={12} style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
-        <Bench3D practicalId="o-pendulum" height={240} companion onGrab={setGrab} drive={[{ key: 'pendulum', id: length, cmd: { type: 'range', index: 0, value: Math.round(length * 100) }, initial: true }, { key: 'pendulum', id: startAt ?? 0, cmd: { type: 'press', label: 'Release' } }]} />
         {!done ? (
           <>
             <Panel>
