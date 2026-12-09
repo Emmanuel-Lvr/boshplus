@@ -6,6 +6,7 @@ import { Btn, Col, K, Ms, Row, T, kp } from '@/components/kit';
 import { Bench, Magnifier } from '@/components/lab/Apparatus';
 import { EngineHeading, IntroCard, OllieTip, ResultCard, ResultsTable, StatCard, StatusLine } from '@/components/lab/engine';
 import { LabKey, Panel } from '@/components/lab/parts';
+import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { playEvent } from '@/lib/sounds';
 import { findPractical, practicalTag } from '@/lab/catalogue';
@@ -46,6 +47,7 @@ export default function TitrationEngineScreen() {
 }
 
 function TitrationRun({ practical: tp, tag, title }: { practical: TitrationPractical; tag: string; title: string }) {
+  const [grab, setGrab] = useState(false);
   const p = kp();
   const sample = useMemo(() => newSample(tp), [tp]);
   const [phase, setPhase] = useState(0);
@@ -148,8 +150,9 @@ function TitrationRun({ practical: tp, tag, title }: { practical: TitrationPract
   const roughFinal = (sample.roughInitial + sample.rough).toFixed(2);
 
   return (
-    <ToolScreen title={tp.title} subtitle={tag} fallback="/study-tools/practical">
+    <ToolScreen scrollEnabled={!grab} title={tp.title} subtitle={tag} fallback="/study-tools/practical">
       <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+        <Bench3D practicalId={tp.id} height={240} companion onGrab={setGrab} drive={[{ key: 'titration', id: dropKey, cmd: { type: 'press', label: '+1 drop' } }, { key: 'titration', id: swirlKey, cmd: { type: 'press', label: 'Swirl' } }]} />
         <View accessible accessibilityLabel={`Step ${current + 1} of 5: ${PHASES[current].toLowerCase()}`} style={{ gap: 6 }}>
           <Row gap={6}>
             {PHASES.map((ph, i) => (

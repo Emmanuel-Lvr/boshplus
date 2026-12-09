@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { images } from '@/assets';
 import { Btn, Col, K, Ms, Row, T, kp } from '@/components/kit';
 import { BenchScene, EngineHeading, LetterOption } from '@/components/lab/engine';
+import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
@@ -52,6 +53,7 @@ function orderFor(step: number, n: number): number[] {
 }
 
 function StepsRun({ practical: sp, title, tag, subject }: { practical: StepsPractical; title: string; tag: string; subject: 'chemistry' | 'physics' | 'biology' }) {
+  const [grab, setGrab] = useState(false);
   const p = kp();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -82,8 +84,9 @@ function StepsRun({ practical: sp, title, tag, subject }: { practical: StepsPrac
   };
 
   return (
-    <ToolScreen title={title} subtitle={tag} fallback="/study-tools/practical">
+    <ToolScreen scrollEnabled={!grab} title={title} subtitle={tag} fallback="/study-tools/practical">
       <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+        <Bench3D practicalId={sp.id} height={240} companion onGrab={setGrab} />
         <View style={{ backgroundColor: p.card, borderRadius: 12, padding: 14, gap: 4, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
           <T k="tag" w="800" color={p.primary}>
             {sp.lead.title}

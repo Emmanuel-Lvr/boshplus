@@ -11,6 +11,7 @@ import { LAB_PICTURES } from '@/components/lab/pictures';
 import { Choice, Label, LabKey, MarkNote, OllieCard, Panel, PicPill, Tip, useElapsed } from '@/components/lab/parts';
 import { useBurette } from '@/components/lab/useBurette';
 import { showMoment } from '@/components/moments/host';
+import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { playEvent } from '@/lib/sounds';
@@ -76,6 +77,7 @@ function NumberField({ label, hint, value, onChange, unit, sci, accessibilityLab
  * accurate ones read from a magnified burette, precautions, the results table, the calculation, then Ollie marks it out of 11.
  */
 export default function FullTitration() {
+  const [grab, setGrab] = useState(false);
   useToolUsed('practical');
   const p = kp();
   const router = useRouter();
@@ -251,7 +253,7 @@ export default function FullTitration() {
   const fixed = badText ? parseNumber(badText) : null;
 
   return (
-    <ToolScreen
+    <ToolScreen scrollEnabled={!grab}
       title="Acid–base titration"
       subtitle={step === MARKED ? 'Marked by Ollie' : `Step ${step + 1} of 7`}
       fallback="/study-tools/practical"
@@ -261,6 +263,7 @@ export default function FullTitration() {
       footer={<View style={{ paddingHorizontal: 16 }}>{footer}</View>}
     >
       <Col gap={12} style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
+        <Bench3D practicalId="o-acid-alkali" height={240} companion onGrab={setGrab} drive={[{ key: 'titration', id: burette.dropKey, cmd: { type: 'press', label: '+1 drop' } }, { key: 'titration', id: burette.swirlKey, cmd: { type: 'press', label: 'Swirl' } }]} />
         {step < MARKED ? <Segs items={segs} accessibilityLabel={`Step ${step + 1} of 7: ${STEPS[step]}`} /> : null}
 
         {step <= TITRATE ? (

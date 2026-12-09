@@ -6,6 +6,7 @@ import { Col, K, Ms, Row, T, kp } from '@/components/kit';
 import { BenchScene, EngineHeading, IntroCard, ResultCard, ResultsTable, StatCard } from '@/components/lab/engine';
 import { PencilGraph } from '@/components/lab/PencilGraph';
 import { PlotRig } from '@/components/lab/PlotRigs';
+import { Bench3D } from '@/components/lab3d/Bench3D';
 import { ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { playEvent } from '@/lib/sounds';
 import { findPractical, practicalTag } from '@/lab/catalogue';
@@ -36,6 +37,7 @@ export default function PlotPracticalScreen() {
 }
 
 function PlotRun({ practical: p, title, tag, subject }: { practical: PlotPractical; title: string; tag: string; subject: 'chemistry' | 'physics' | 'biology' }) {
+  const [grab, setGrab] = useState(false);
   const kit = kp();
   const rows = useMemo(() => plotRows(p), [p]);
   const all = useMemo(() => rows.map((r) => plotPoint(p, r)), [p, rows]);
@@ -82,8 +84,9 @@ function PlotRun({ practical: p, title, tag, subject }: { practical: PlotPractic
   const rigLabel = `${p.xCard.toLowerCase()} ${xText} ${p.xUnit}; ${p.instrument.toLowerCase()} reads ${readText} ${p.readUnit}`;
 
   return (
-    <ToolScreen title={title} subtitle={tag} fallback="/study-tools/practical">
+    <ToolScreen scrollEnabled={!grab} title={title} subtitle={tag} fallback="/study-tools/practical">
       <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+        <Bench3D practicalId={p.id} height={240} companion onGrab={setGrab} />
         <IntroCard text={p.intro} />
 
         <PlotRig

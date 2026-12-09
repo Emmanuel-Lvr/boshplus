@@ -15,6 +15,8 @@ import { dayKey } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 import { CATALOGUE, ENGINE_ORDER, ENGINES, findPractical, LAB_SUBJECTS, LEVELS, practicalsFor, type CataloguePractical, type LabEngine, type LabLevel } from '@/lab/catalogue';
 import { CHALLENGE_XP, DAILY_XP_CAP, skillPercent, usePracticalStore, type LabSubject, type PracticalSkill } from '@/lab/store';
+import { findInstrument, INSTRUMENTS, type Instrument3D } from '@/lab3d/instruments';
+import { mainInstrument } from '@/lab3d/practicals';
 
 /** The older trainers: skills practised on their own (and the full acid–base titration), kept beside the practicals. */
 /** Each lab engine's picture, for its heading in the list. */
@@ -24,6 +26,7 @@ const TRAINERS: { title: string; line: string; art: number; href: Href }[] = [
   { title: 'End-point trainer', line: 'Titrate drop by drop', art: LAB_TILES.endpoint, href: '/study-tools/practical/endpoint' },
   { title: 'Qualitative analysis', line: 'Find the hidden ion', art: LAB_TILES.qualitative, href: '/study-tools/practical/qualitative' },
   { title: 'Full titration', line: 'Bench to marking · 25 min', art: LAB_TILES.titration, href: '/study-tools/practical/titration' },
+  { title: '3D instruments', line: 'All 44 models, full screen', art: LAB_TILES.measurePlot, href: '/study-tools/lab3d' as Href },
   { title: 'Read the burette', line: 'Meniscus, 2 decimal places', art: LAB_TILES.reading, href: '/study-tools/practical/reading' },
   { title: 'Uncertainty and errors', line: 'Percentage uncertainty', art: LAB_TILES.uncertainty, href: '/study-tools/practical/uncertainty' },
   { title: 'Plan an experiment', line: 'Rate and temperature', art: LAB_TILES.planChem, href: '/study-tools/practical/planning?plan=thiosulfate' as Href },
@@ -44,6 +47,47 @@ const SUBJECT_LOOK: Record<LabSubject, { fill: string; edge: string; tint: strin
   physics: { fill: '#7C4DFF', edge: '#5A2EE6', tint: '#F3EFFF' },
   biology: { fill: '#8BD93A', edge: '#66AC1A', tint: '#F4FBEB' },
 };
+
+/** The four models on the 3D bench card. */
+const BENCH_PICKS = ['titration', 'microscope', 'pendulum', 'ammeter'].map((k) => findInstrument(k)).filter((i): i is Instrument3D => !!i);
+
+/** The card that opens the 3D bench (canvas "Practical Lab in 3D", board Home): four real models and what they do. */
+function Bench3DCard({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`The 3D bench: ${INSTRUMENTS.length} real instruments in 3D. Turn them, zoom in and work their controls.`} onPress={onPress}>
+      <View style={{ borderRadius: 22, backgroundColor: '#1F2340', padding: 16, gap: 12, boxShadow: '0 5px 0 0 #12152B', overflow: 'hidden' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ paddingVertical: 3, paddingHorizontal: 8, borderRadius: 999, backgroundColor: '#7C6CFF' }}>
+            <T k="tag" w="900" color="#FFFFFF" style={{ fontSize: 10, letterSpacing: 0.8 }}>
+              NEW · 3D
+            </T>
+          </View>
+          <T k="tag" w="800" color="#B9B6E6" style={{ letterSpacing: 0.8 }}>
+            Works offline
+          </T>
+        </View>
+        <T k="h3" w="900" color="#FFFFFF" size={19} lh={24}>
+          {`Every instrument in 3D: all ${INSTRUMENTS.length}`}
+        </T>
+        <T k="sm" color="#D8D6F5">
+          Turn the burette, focus the microscope, swing the pendulum. Each practical opens with its own apparatus on the 3D bench.
+        </T>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {BENCH_PICKS.map((i) => (
+            <Image key={i.key} source={i.thumb} contentFit="cover" style={{ flex: 1, aspectRatio: 0.9, borderRadius: 12, backgroundColor: '#E9EDF3' }} accessibilityIgnoresInvertColors />
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ms name="view_in_ar" size={20} color="#FFE08A" />
+          <T k="b" w="900" color="#FFE08A">
+            Open the 3D bench
+          </T>
+          <Ms name="arrow_forward" size={18} color="#FFE08A" />
+        </View>
+      </View>
+    </Pressable>
+  );
+}
 
 /** The picture beside a practical: its own tile where it has one, else its engine's. */
 function tileFor(x: CataloguePractical): number {
@@ -66,6 +110,37 @@ function tileFor(x: CataloguePractical): number {
   if (x.engine === 'plot') return LAB_TILES.measurePlot;
   if (x.engine === 'scope') return LAB_TILES.microscope;
   return x.subject === 'biology' ? LAB_TILES.planBio : LAB_TILES.planChem;
+}
+
+/** One practical in the list: its main instrument in 3D (a picture of the model), its name and line. Opens its briefing. */
+function PracticalRow({ it, onPress }: { it: CataloguePractical; onPress: () => void }) {
+  const p = kp();
+  const model = mainInstrument(it.id);
+  return (
+    <KCard tight onPress={onPress} accessibilityRole="button" accessibilityLabel={`${it.title}. ${it.desc}${model ? ' Apparatus in 3D.' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, borderWidth: 0 }}>
+      {model ? (
+        <View>
+          <Image source={model.thumb} contentFit="cover" style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: '#E9EDF3' }} accessibilityIgnoresInvertColors />
+          <View style={{ position: 'absolute', right: -4, bottom: -4, paddingVertical: 1, paddingHorizontal: 5, borderRadius: 999, backgroundColor: '#1F2340', borderWidth: 1.5, borderColor: p.card }}>
+            <T k="tag" w="900" color="#FFFFFF" style={{ fontSize: 9 }}>
+              3D
+            </T>
+          </View>
+        </View>
+      ) : (
+        <Image source={tileFor(it)} contentFit="contain" style={{ width: 48, height: 48 }} accessibilityIgnoresInvertColors />
+      )}
+      <Col gap={2} f1>
+        <T k="b" w="800" size={16} lh={20}>
+          {it.title}
+        </T>
+        <T k="sm" color={p.sub}>
+          {it.desc}
+        </T>
+      </Col>
+      <Ms name="chevron_right" size={24} color={p.primary} />
+    </KCard>
+  );
 }
 
 /**
@@ -146,6 +221,8 @@ export default function PracticalLab() {
             </View>
           </Pressable>
         )}
+
+        <Bench3DCard onPress={() => go('/study-tools/lab3d' as Href)} />
 
         <View accessibilityRole="radiogroup" accessibilityLabel="Level" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: p.tint }}>
           {(['o', 'a'] as LabLevel[]).map((lv) => {
@@ -229,18 +306,7 @@ export default function PracticalLab() {
               </T>
             </View>
             {g.items.map((it) => (
-              <KCard key={it.id} tight onPress={() => go(it.href)} accessibilityRole="button" accessibilityLabel={`${it.title}. ${it.desc}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, borderWidth: 0 }}>
-                <Image source={tileFor(it)} contentFit="contain" style={{ width: 48, height: 48 }} accessibilityIgnoresInvertColors />
-                <Col gap={2} f1>
-                  <T k="b" w="800" size={16} lh={20}>
-                    {it.title}
-                  </T>
-                  <T k="sm" color={p.sub}>
-                    {it.desc}
-                  </T>
-                </Col>
-                <Ms name="chevron_right" size={24} color={p.primary} />
-              </KCard>
+              <PracticalRow key={it.id} it={it} onPress={() => go(`/study-tools/practical/brief?id=${it.id}` as Href)} />
             ))}
           </Col>
         ))}
