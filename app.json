@@ -146,7 +146,8 @@
       "expo-image",
       "expo-status-bar",
       "expo-web-browser",
-      "@clerk/expo"
+      "@clerk/expo",
+      "@clerk/expo-google-signin"
     ],
     "experiments": {
       "typedRoutes": true,
