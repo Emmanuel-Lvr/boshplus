@@ -3,9 +3,10 @@ import { ScrollView, View } from 'react-native';
 import { Btn, Chip, Col, K, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
 import { SwapIn } from '@/components/ui/motion';
 import { plainMaths } from '@/lib/maths-text';
+import { answerAsText } from '@/lib/tutor-blocks';
 import type { ChatMessage } from '@/store/tutor';
 
-import { AnswerView } from './AnswerView';
+import { LessonBody, type BlockHandlers } from './blocks/LessonBlocks';
 import { IconButton, ReplyActions } from './ReplyActions';
 
 export type AnswerAction = 'up' | 'down' | 'again' | 'save' | 'continue' | 'restart';
@@ -28,6 +29,7 @@ export function AnswerCard({
   saved,
   onAction,
   onAsk,
+  handlers,
 }: {
   message: ChatMessage;
   latest: boolean;
@@ -35,6 +37,8 @@ export function AnswerCard({
   saved: boolean;
   onAction: (action: AnswerAction) => void;
   onAsk: (prompt: string) => void;
+  /** What the lesson blocks do when the student uses them (quiz answered, cards saved). */
+  handlers?: BlockHandlers;
 }) {
   const p = kp();
   return (
@@ -42,8 +46,9 @@ export function AnswerCard({
       <KCard borderColor={K.violet} lipColor={K.violet} style={{ gap: 12 }}>
         <Row gap={8}>
           <KPill tone="violet" icon="auto_awesome" label="OLLIE" />
+          {message.blocks?.length ? <KPill tone="gold" icon="school" label="LESSON" /> : null}
         </Row>
-        <AnswerView text={message.text} final />
+        <LessonBody text={message.text} blocks={message.blocks} blockState={message.blockState} handlers={handlers} final />
       </KCard>
 
       {message.stopped ? (
@@ -68,7 +73,7 @@ export function AnswerCard({
       ) : null}
 
       <ReplyActions
-        text={message.text}
+        text={answerAsText(message.text, message.blocks)}
         extra={
           <>
             <IconButton icon="thumb_up" label={message.rating === 'up' ? 'Marked helpful' : 'Helpful'} active={message.rating === 'up'} tint="#15803d" onPress={() => onAction('up')} />

@@ -1,3 +1,4 @@
+import { parseLesson } from '@/lib/tutor-blocks';
 import { splitFollowUps } from '@/server/followups';
 import { guard } from '@/server/guard';
 import { sourcesFooter } from '@/server/knowledge/context';
@@ -18,6 +19,10 @@ import { generateReply, hasKey, keyName, pickProvider, streamReply, TutorServerE
  *     {"type":"text","text":"..."}                               the next piece of the answer
  *     {"type":"done","reply":"...","followUps":[...]}            the whole answer, follow-ups taken off
  *     {"type":"error","error":"...","message":"..."}             it failed (what was already sent stays with the student)
+ *   with `blocks: true` as well (the app can draw lesson blocks, src/lib/tutor-blocks.ts), Ollie may also send:
+ *     {"type":"plan","items":[{"kind":"diagram","label":"The set-up"}]}   the lesson's outline, before it is written
+ *     {"type":"block","block":{"id":"b1","kind":"quiz",...}}              a checked block; the text carries [[ollie:b1]] where it sits
+ *     and `done` carries `blocks` too. Requests without `blocks` get exactly the plain answer, as before.
  *   Closing the connection (Stop) stops the model.
  * POST /api/tutor  { profile, cardFrom: { question, answer } }  ->  { card: { kind, front, back, topic } }
  *   one revision card made from an answer, for "Save card".
@@ -57,7 +62,7 @@ export async function POST(request: Request) {
   const blocked = await guard(request, 'tutor');
   if (blocked) return blocked;
 
-  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown; mode?: unknown; focus?: unknown; math?: unknown; level?: unknown; stream?: unknown; cardFrom?: unknown; lessonId?: unknown; progress?: unknown };
+  let body: { profile?: TutorProfileInput; messages?: unknown; language?: unknown; mode?: unknown; focus?: unknown; math?: unknown; level?: unknown; stream?: unknown; blocks?: unknown; cardFrom?: unknown; lessonId?: unknown; progress?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -71,6 +76,8 @@ export async function POST(request: Request) {
   }
 
   const language = body.language === 'fr' ? 'fr' : 'en';
+  // Blocks only come as a stream, to an app that asked for them and draws maths as LaTeX.
+  const lessonBlocks = body.blocks === true && body.stream === true && body.math === 'latex';
   const focus = typeof body.focus === 'string' && profile.subjects.includes(body.focus) ? body.focus : undefined;
   const base = systemPromptFor(profile, {
     language,
@@ -78,13 +85,14 @@ export async function POST(request: Request) {
     focus,
     math: body.math === 'latex' ? 'latex' : 'plain',
     level: body.level === 'simpler' || body.level === 'challenge' ? body.level : 'standard',
+    lessonBlocks: lessonBlocks,
   });
   const lessonId = typeof body.lessonId === 'string' && /^[a-z0-9-]{1,80}$/i.test(body.lessonId) ? body.lessonId : undefined;
   // Ollie's material for the latest question: the open lesson, the knowledge store's passages, the progress picture.
   const knowledge = tutorKnowledge({ profile, question: messages[messages.length - 1].content, lang: language, focus, lessonId, progress: parseProgress(body.progress, profile) });
   const withKnowledge = (k: TutorKnowledge) => (k.blocks.length ? `${base}\n\n${k.blocks.join('\n\n')}` : base);
   const footer = (k: TutorKnowledge, reply: string) => (k.found ? sourcesFooter(reply, k.found.passages, language) : '');
-  if (body.stream === true) return streamed(provider, knowledge, withKnowledge, footer, messages, hasSyllabus(profile), request.signal);
+  if (body.stream === true) return streamed(provider, knowledge, withKnowledge, footer, messages, hasSyllabus(profile), request.signal, lessonBlocks);
 
   try {
     const k = await knowledge;
@@ -109,6 +117,7 @@ function streamed(
   messages: Turn[],
   syllabus: boolean,
   signal: AbortSignal,
+  lessonBlocks = false,
 ): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -130,6 +139,8 @@ function streamed(
       // The follow-up block at the end is held back: the student only ever sees the answer itself.
       let raw = '';
       let shown = 0;
+      let planSent = false;
+      let blocksSent = 0;
       try {
         await streamReply(
           provider,
@@ -141,6 +152,21 @@ function streamed(
               send({ type: 'status', status: 'writing' });
             }
             raw += piece;
+            if (lessonBlocks) {
+              // The outline first, then each block as soon as it is complete, then the text up to the newest point.
+              const lesson = parseLesson(raw, false);
+              if (lesson.plan && !planSent) {
+                planSent = true;
+                send({ type: 'plan', items: lesson.plan });
+              }
+              for (const block of lesson.blocks.slice(blocksSent)) send({ type: 'block', block });
+              blocksSent = lesson.blocks.length;
+              if (lesson.text.length > shown) {
+                send({ type: 'text', text: lesson.text.slice(shown) });
+                shown = lesson.text.length;
+              }
+              return;
+            }
             const cut = raw.search(/<\s*follow/i);
             const visible = cut === -1 ? raw.length - 12 : cut;
             if (visible > shown) {
@@ -148,9 +174,19 @@ function streamed(
               shown = visible;
             }
           },
-          { signal },
+          { signal, ...(lessonBlocks ? { maxTokens: 2800 } : {}) },
         );
         if (signal.aborted) return;
+        if (lessonBlocks) {
+          const lesson = parseLesson(raw, true);
+          for (const block of lesson.blocks.slice(blocksSent)) send({ type: 'block', block });
+          if (lesson.dropped) console.warn(`[tutor] ${lesson.dropped} lesson block(s) could not be used`);
+          const reply = lesson.text.trim();
+          const { followUps } = splitFollowUps(raw);
+          if (!reply) send({ type: 'error', error: 'empty', message: 'Ollie had nothing to say. Please try again.' });
+          else send({ type: 'done', reply: reply + footerFor(k, reply), followUps, blocks: lesson.blocks, ...(lesson.plan ? { plan: lesson.plan } : {}) });
+          return;
+        }
         const answer = splitFollowUps(raw);
         if (!answer.reply) send({ type: 'error', error: 'empty', message: 'Ollie had nothing to say. Please try again.' });
         else {

@@ -1,3 +1,4 @@
+import type { PlanItem, TutorBlock } from '@/lib/tutor-blocks';
 import { appStorage } from './storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -45,7 +46,28 @@ export interface ChatMessage {
   stopped?: boolean;
   /** Questions Professor Ollie suggested the student might ask next about this reply. */
   followUps?: string[];
+  /** Lesson blocks drawn inside the reply; `text` carries a placeholder line where each sits (src/lib/tutor-blocks.ts). */
+  blocks?: TutorBlock[];
+  /** The lesson's outline, as Ollie announced it. */
+  plan?: PlanItem[];
+  /** What the student did with each block (a quiz answered, cards saved), so the chat shows it again when reopened. */
+  blockState?: Record<string, BlockState>;
 }
+
+/** The student's progress in one block. */
+export interface BlockState {
+  /** Quiz: the option picked last, and whether it was right. */
+  picked?: number;
+  right?: boolean;
+  /** Quiz: how many times the student checked an answer. */
+  tries?: number;
+  /** Cards: saved to the revision deck. */
+  saved?: boolean;
+}
+
+/** XP from quizzes inside Ollie's answers: per right first try, and at most this much a day (asking for quizzes is not a way to farm XP). */
+export const BLOCK_QUIZ_XP = 5;
+export const BLOCK_XP_PER_DAY = 30;
 
 /**
  * The free daily limits (tutor questions and practice sets) are switched off for now: while the app is being tried
@@ -91,6 +113,12 @@ interface TutorState {
   /** Forgets every conversation on this phone. */
   clearAll: () => void;
   rate: (path: AcademicPath, id: string, rating: 'up' | 'down' | undefined, reason?: string) => void;
+  /** Records what the student did in one block of a reply. */
+  setBlockState: (path: AcademicPath, messageId: string, blockId: string, patch: BlockState) => void;
+  /** XP earned today from quizzes in replies (see BLOCK_XP_PER_DAY). */
+  blockXp: { day: string; xp: number };
+  /** Takes `xp` from today's allowance for quizzes in replies; returns how much may really be given. */
+  takeBlockXp: (xp: number) => number;
   /** Sets the open chat's subject, style or level (or the next chat's, when none is open). */
   setOptions: (path: AcademicPath, options: ChatOptions) => void;
   /** Takes the last reply off the open chat (to ask again); returns false when the last message is not a reply. */
@@ -172,6 +200,23 @@ export const useTutorStore = create<TutorState>()(
           activeChat: s.activeChat[path] === id ? { ...s.activeChat, [path]: null } : s.activeChat,
         })),
       clearAll: () => set({ chats: {}, activeChat: {} }),
+      blockXp: { day: dayKey(), xp: 0 },
+      setBlockState: (path, messageId, blockId, patch) =>
+        set((s) => ({
+          chats: {
+            ...s.chats,
+            [path]: (s.chats[path] ?? []).map((c) =>
+              c.messages.some((m) => m.id === messageId) ? { ...c, messages: c.messages.map((m) => (m.id === messageId ? { ...m, blockState: { ...m.blockState, [blockId]: { ...m.blockState?.[blockId], ...patch } } } : m)) } : c,
+            ),
+          },
+        })),
+      takeBlockXp: (xp) => {
+        const today = dayKey();
+        const used = get().blockXp.day === today ? get().blockXp.xp : 0;
+        const granted = Math.max(0, Math.min(xp, BLOCK_XP_PER_DAY - used));
+        if (granted) set({ blockXp: { day: today, xp: used + granted } });
+        return granted;
+      },
       rate: (path, id, rating, reason) =>
         set((s) => ({ chats: { ...s.chats, [path]: (s.chats[path] ?? []).map((c) => (c.messages.some((m) => m.id === id) ? { ...c, messages: c.messages.map((m) => (m.id === id ? { ...m, rating, reason: rating === 'down' ? reason : undefined } : m)) } : c)) } })),
       setOptions: (path, options) =>
@@ -204,7 +249,7 @@ export const useTutorStore = create<TutorState>()(
       version: 1,
       migrate: (persisted, version) => migrateTutorState(persisted, version) as never,
       storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ chats: s.chats, activeChat: s.activeChat, nextOptions: s.nextOptions, usage: s.usage, practice: s.practice }),
+      partialize: (s) => ({ chats: s.chats, activeChat: s.activeChat, nextOptions: s.nextOptions, usage: s.usage, practice: s.practice, blockXp: s.blockXp }),
     },
   ),
 );

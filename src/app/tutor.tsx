@@ -12,7 +12,7 @@ import { Screen } from '@/components/layout/Screen';
 import { OllieWriting } from '@/components/moments/OllieWriting';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { AnswerCard, type AnswerAction } from '@/components/tutor/AnswerCard';
-import { AnswerView } from '@/components/tutor/AnswerView';
+import { LessonBody, LessonMap, type BlockHandlers } from '@/components/tutor/blocks/LessonBlocks';
 import { ChatList } from '@/components/tutor/ChatList';
 import { JumpToLatest } from '@/components/tutor/JumpToLatest';
 import { MicButton } from '@/components/tutor/MicButton';
@@ -36,13 +36,15 @@ import { playEvent, playSound } from '@/lib/sounds';
 import { stopSpeaking } from '@/lib/speech';
 import { learningSnapshot } from '@/lib/learning-snapshot';
 import { makeCard, streamTutor, TutorError, TutorStreamError, type TutorStatus } from '@/lib/tutor';
+import { answerAsText, type PlanItem, type TutorBlock } from '@/lib/tutor-blocks';
 import { useStudyTimer } from '@/lib/useStudyTimer';
 import { usePremium } from '@/premium/store';
 import { useAcademicProfile } from '@/store/academic';
 import { useSavedCards } from '@/store/savedCards';
 import { useScanStore } from '@/store/scan';
 import { useSettingsStore } from '@/store/settings';
-import { activeChatOf, FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, threadOf, useTutorStore, type Chat, type ChatOptions } from '@/store/tutor';
+import { activeChatOf, BLOCK_QUIZ_XP, FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, threadOf, useTutorStore, type Chat, type ChatOptions } from '@/store/tutor';
+import { useUserStore } from '@/store/user';
 import { kp } from '@/components/kit';
 import { colors, FONT_SCALE_CAP, glass } from '@/theme';
 
@@ -143,16 +145,20 @@ function Stages({ status, seen }: { status: TutorStatus; seen: TutorStatus[] }) 
   );
 }
 
+/** The lesson parts of an answer, to keep with the message (nothing when it has none). */
+const lessonOf = (a: { blocks?: TutorBlock[]; plan?: PlanItem[] }) => (a.blocks?.length ? { blocks: a.blocks, ...(a.plan ? { plan: a.plan } : {}) } : {});
+
 /** The answer on its way: the stages he is really in, then the text as it is written, with a caret. */
-function Streaming({ status, seen, text }: { status: TutorStatus; seen: TutorStatus[]; text: string }) {
+function Streaming({ status, seen, text, blocks, plan }: { status: TutorStatus; seen: TutorStatus[]; text: string; blocks: TutorBlock[]; plan?: PlanItem[] }) {
   return (
-    <Animated.View entering={FadeIn.duration(200)} className="min-w-0 shrink gap-2.5 self-start" style={{ maxWidth: '96%' }}>
+    <Animated.View entering={FadeIn.duration(200)} className={`min-w-0 shrink gap-2.5 ${blocks.length || plan ? 'self-stretch' : 'self-start'}`} style={{ maxWidth: '96%' }}>
       {/* Before the first words: Ollie scribbling on his notepad (canvas "BoshPlus app animations", board 8). */}
       {text ? null : <OllieWriting label={STATUS_LABEL[status]} />}
       <Stages status={status} seen={seen} />
+      {plan ? <LessonMap plan={plan} blocks={blocks.length} final={false} /> : null}
       {text ? (
         <Animated.View entering={ZoomIn.duration(260)} style={{ minWidth: 0, flexShrink: 1, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: '#7C4DFF', backgroundColor: kp().card, boxShadow: '0 4px 0 0 #7C4DFF', transformOrigin: '0% 0%' }}>
-          <AnswerView text={text} final={false} />
+          <LessonBody text={text} blocks={blocks} final={false} />
           <View className="mt-1.5 h-4 w-0.5 rounded-sm bg-on-surface" accessibilityElementsHidden />
         </Animated.View>
       ) : null}
@@ -172,7 +178,7 @@ export default function TutorScreen() {
   const defaultMode = useSettingsStore((st) => st.tutorMode);
   const [input, setInput] = useState('');
   /** The answer being written: what Ollie is doing and the text so far. */
-  const [live, setLive] = useState<{ status: TutorStatus; text: string; seen: TutorStatus[] } | null>(null);
+  const [live, setLive] = useState<{ status: TutorStatus; text: string; seen: TutorStatus[]; blocks: TutorBlock[]; plan?: PlanItem[] } | null>(null);
   const busy = live !== null;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const inputRef = useRef<TextInputInstance>(null);
@@ -251,7 +257,7 @@ export default function TutorScreen() {
     const chatMode = settings.mode ?? defaultMode;
     const controller = new AbortController();
     request.current = controller;
-    setLive({ status: 'reading', text: '', seen: [] });
+    setLive({ status: 'reading', text: '', seen: [], blocks: [] });
     const store = useTutorStore.getState();
     try {
       const answer = await streamTutor(profile, history, language, {
@@ -262,21 +268,24 @@ export default function TutorScreen() {
         progress: learningSnapshot(profile.path),
         signal: controller.signal,
         onStatus: (status) => request.current === controller && setLive((l) => (l ? { ...l, status, seen: l.seen.includes(l.status) ? l.seen : [...l.seen, l.status] } : l)),
-        onText: (text) => request.current === controller && setLive((l) => (l ? { status: 'writing', text, seen: l.seen.includes(l.status) ? l.seen : [...l.seen, l.status] } : l)),
+        onText: (text) => request.current === controller && setLive((l) => (l ? { ...l, status: 'writing', text, seen: l.seen.includes(l.status) ? l.seen : [...l.seen, l.status] } : l)),
+        blocks: true,
+        onPlan: (plan) => request.current === controller && setLive((l) => (l ? { ...l, plan } : l)),
+        onBlocks: (blocks) => request.current === controller && setLive((l) => (l ? { ...l, blocks } : l)),
       });
       if (request.current !== controller) return; // The student left this chat while it was being answered.
       if (answer.stopped) {
-        store.add(profile.path, answer.reply.trim() ? { role: 'assistant', text: answer.reply, stopped: true } : { role: 'assistant', text: t('tutor.stopped'), error: true });
+        store.add(profile.path, answer.reply.trim() ? { role: 'assistant', text: answer.reply, stopped: true, ...lessonOf(answer) } : { role: 'assistant', text: t('tutor.stopped'), error: true });
         return;
       }
-      track('tutor_answered', { path: profile.path, mode: chatMode, suggested: answer.followUps.length, streamed: true });
-      store.add(profile.path, { role: 'assistant', text: answer.reply, followUps: answer.followUps });
+      track('tutor_answered', { path: profile.path, mode: chatMode, suggested: answer.followUps.length, streamed: true, blocks: answer.blocks?.length ?? 0 });
+      store.add(profile.path, { role: 'assistant', text: answer.reply, followUps: answer.followUps, ...lessonOf(answer) });
       playSound('reply');
       store.consume();
     } catch (e) {
       if (request.current !== controller) return;
       const partial = e instanceof TutorStreamError ? e.partial.trim() : '';
-      if (partial) store.add(profile.path, { role: 'assistant', text: partial, stopped: true });
+      if (partial) store.add(profile.path, { role: 'assistant', text: partial, stopped: true, ...(e instanceof TutorStreamError ? lessonOf({ blocks: e.blocks }) : {}) });
       const offline = e instanceof TutorError && e.code === 'offline';
       playEvent('action.failed');
       store.add(profile.path, { role: 'assistant', text: offline ? 'offline' : e instanceof TutorError ? e.message : 'Something went wrong. Please try again.', error: true });
@@ -420,7 +429,7 @@ export default function TutorScreen() {
     savingCard.current = true;
     setSaving(id);
     try {
-      const card = await makeCard(profile, question, answer.text);
+      const card = await makeCard(profile, question, answerAsText(answer.text, answer.blocks));
       useSavedCards.getState().add(profile.path, { ...card, subjectId: options.subject, subjectName, chatId: activeChatId ?? undefined });
       setSavedIds((s) => ({ ...s, [id]: true }));
       haptic.success();
@@ -432,6 +441,22 @@ export default function TutorScreen() {
       setSaving(null);
     }
   };
+
+  /** What the blocks in one answer do: their state is kept with the message, quiz XP comes from a small daily allowance. */
+  const blockHandlers = (messageId: string): BlockHandlers => ({
+    onState: (blockId, patch) => useTutorStore.getState().setBlockState(profile.path, messageId, blockId, patch),
+    onRight: () => {
+      const xp = useTutorStore.getState().takeBlockXp(BLOCK_QUIZ_XP);
+      if (xp) useUserStore.getState().grantXp(xp);
+      track('tutor_block_quiz', { right: true, xp });
+      return xp;
+    },
+    onSaveCards: (cards) => {
+      const saved = useSavedCards.getState();
+      for (const c of cards) saved.add(profile.path, { kind: 'question', front: c.front, back: c.back, subjectId: options.subject, subjectName, chatId: activeChatId ?? undefined });
+      track('tutor_card_saved', { kind: 'question', from: 'block', count: cards.length });
+    },
+  });
 
   const onAnswer = (id: string, action: AnswerAction) => {
     const store = useTutorStore.getState();
@@ -641,7 +666,7 @@ export default function TutorScreen() {
             <Animated.View
               key={m.id}
               entering={FadeInUp.springify().damping(16)}
-              className={m.error ? 'self-stretch' : 'self-start'}
+              className={m.error || m.blocks?.length ? 'self-stretch' : 'self-start'}
               style={{ maxWidth: '96%' }}
               onLayout={(e: LayoutChangeEvent) => {
                 positions.current[m.id] = e.nativeEvent.layout.y;
@@ -657,13 +682,14 @@ export default function TutorScreen() {
                   saved={!!savedIds[m.id]}
                   onAction={(action) => onAnswer(m.id, action)}
                   onAsk={(prompt) => void send(prompt)}
+                  handlers={m.blocks?.length ? blockHandlers(m.id) : undefined}
                 />
               )}
             </Animated.View>
           ),
         )}
 
-        {live ? <Streaming status={live.status} seen={live.seen} text={live.text} /> : null}
+        {live ? <Streaming status={live.status} seen={live.seen} text={live.text} blocks={live.blocks} plan={live.plan} /> : null}
       </View>
     </Screen>
   );
