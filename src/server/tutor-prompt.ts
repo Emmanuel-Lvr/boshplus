@@ -1,3 +1,4 @@
+import { BLOCKS_INSTRUCTION } from '@/lib/tutor-blocks';
 import { getSubject, sanitizeSubjects } from '@/academic/subjects';
 import { buildTutorContext } from '@/academic/tutor-context';
 import { isAcademicPath, type AcademicProfile } from '@/academic/types';
@@ -55,9 +56,9 @@ export function hasSyllabus(profile: AcademicProfile): boolean {
 /** The system prompt for one student: persona plus their academic context. */
 export function systemPromptFor(
   profile: AcademicProfile,
-  options: { language?: 'en' | 'fr'; mode?: 'guided' | 'direct'; focus?: string; math?: 'plain' | 'latex'; level?: 'simpler' | 'standard' | 'challenge' } = {},
+  options: { language?: 'en' | 'fr'; mode?: 'guided' | 'direct'; focus?: string; math?: 'plain' | 'latex'; level?: 'simpler' | 'standard' | 'challenge'; /** The app can draw lesson blocks (src/lib/tutor-blocks.ts). */ lessonBlocks?: boolean } = {},
 ): string {
-  const { language = 'en', mode = 'guided', focus, math = 'plain', level = 'standard' } = options;
+  const { language = 'en', mode = 'guided', focus, math = 'plain', level = 'standard', lessonBlocks = false } = options;
   const syllabus = officialSyllabusFor(profile);
   const gce = gceContextFor(profile);
   const exam = hndExamContentFor(profile);
@@ -88,5 +89,7 @@ export function systemPromptFor(
   const focusLine = focusName ? `FOCUS. The student is working on ${focusName} right now: keep to that subject unless they ask about another.` : '';
   const persona = `${PERSONA}\n${math === 'latex' ? MATH_LATEX : MATH_PLAIN}`;
   const levelLine = level === 'simpler' || level === 'challenge' ? `\n${LEVELS[level]}` : '';
-  return `${persona}\n\n${style}${levelLine}${focusLine ? `\n${focusLine}` : ''}${speak ? `\n\n${speak}` : ''}\n\n${FOLLOWUP_INSTRUCTION}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
+  // Blocks need LaTeX: their equations are drawn by KaTeX.
+  const lesson = lessonBlocks && math === 'latex' ? `\n\n${BLOCKS_INSTRUCTION}` : '';
+  return `${persona}\n\n${style}${levelLine}${focusLine ? `\n${focusLine}` : ''}${speak ? `\n\n${speak}` : ''}${lesson}\n\n${FOLLOWUP_INSTRUCTION}\n\n${buildTutorContext(profile)}${blocks.length ? `\n\n${blocks.join('\n\n')}` : ''}`;
 }

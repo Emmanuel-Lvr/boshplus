@@ -1,15 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Platform } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { useSocialSignIn, type SocialOutcome, type SocialSignIn } from '@/auth/useSocialSignIn';
 
 /* Google and Apple sign-in: which Clerk strategy each button starts, and what the screen is told when it comes back. */
-jest.mock('@/auth/config', () => ({ accountsEnabled: true, CLERK_PUBLISHABLE_KEY: 'pk_test' }));
+jest.mock('@/auth/config', () => ({ accountsEnabled: true, CLERK_PUBLISHABLE_KEY: 'pk_test', GOOGLE_WEB_CLIENT_ID: 'web-client.apps.googleusercontent.com' }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn(), warmUpAsync: jest.fn(async () => {}), coolDownAsync: jest.fn(async () => {}) }));
 
 type FlowResult = { createdSessionId: string | null; setActive?: (p: { session: string }) => Promise<void>; signUp?: { createdSessionId: string | null }; authSessionResult: { type: string } | null };
 const mockStart = jest.fn<(p: { strategy: string }) => Promise<FlowResult>>();
 jest.mock('@clerk/expo', () => ({ useSSO: () => ({ startSSOFlow: (p: { strategy: string }) => mockStart(p) }) }));
+
+// Android's own Google account picker (Clerk's native module), and whether this build has that module.
+const mockPicker = jest.fn<() => Promise<Omit<FlowResult, 'authSessionResult'>>>();
+jest.mock('@clerk/expo/google', () => ({ useSignInWithGoogle: () => ({ startGoogleAuthenticationFlow: () => mockPicker() }) }));
+let mockHasModule = true;
+jest.mock('expo', () => ({ requireOptionalNativeModule: () => (mockHasModule ? {} : null) }));
 
 const mockSetActive = jest.fn(async (_p: { session: string }) => {});
 
@@ -100,5 +107,84 @@ describe('Continue with Google / Apple', () => {
     expect(mockStart).toHaveBeenCalledTimes(1);
     await act(async () => finish({ createdSessionId: null, authSessionResult: { type: 'cancel' } }));
     expect(social().busy).toBeNull();
+  });
+});
+
+describe('Continue with Google on Android', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockHasModule = true;
+    mockStart.mockReset();
+    mockPicker.mockReset();
+    mockSetActive.mockClear();
+  });
+  afterEach(() => {
+    mounted.splice(0).forEach((r) => act(() => r.unmount()));
+    jest.restoreAllMocks();
+  });
+
+  it('uses the phone’s account picker, not the browser', async () => {
+    mockPicker.mockResolvedValue({ createdSessionId: 'sess_3', setActive: mockSetActive, signUp: { createdSessionId: null } });
+    const onSignedIn = jest.fn();
+    const social = mount(onSignedIn);
+    act(() => social().start('google'));
+    await settle();
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(mockSetActive).toHaveBeenCalledWith({ session: 'sess_3' });
+    expect(onSignedIn).toHaveBeenCalledWith('existing');
+  });
+
+  it('tells the screen when the picker made a brand-new account', async () => {
+    mockPicker.mockResolvedValue({ createdSessionId: 'sess_4', setActive: mockSetActive, signUp: { createdSessionId: 'sess_4' } });
+    const onSignedIn = jest.fn();
+    const social = mount(onSignedIn);
+    act(() => social().start('google'));
+    await settle();
+    expect(onSignedIn).toHaveBeenCalledWith('new');
+  });
+
+  it('closing the picker says nothing and opens no browser', async () => {
+    mockPicker.mockResolvedValue({ createdSessionId: null, setActive: mockSetActive });
+    const onSignedIn = jest.fn();
+    const social = mount(onSignedIn);
+    act(() => social().start('google'));
+    await settle();
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(onSignedIn).not.toHaveBeenCalled();
+    expect(social().error).toBeNull();
+    expect(social().busy).toBeNull();
+  });
+
+  it('falls back to the browser when the picker cannot be used on this phone', async () => {
+    mockPicker.mockRejectedValue({ code: 'NO_SAVED_CREDENTIAL_FOUND', message: 'No Google account' });
+    mockStart.mockResolvedValue({ createdSessionId: 'sess_5', setActive: mockSetActive, signUp: { createdSessionId: null }, authSessionResult: { type: 'success' } });
+    const onSignedIn = jest.fn();
+    const social = mount(onSignedIn);
+    act(() => social().start('google'));
+    await settle();
+    expect(mockStart).toHaveBeenCalledWith({ strategy: 'oauth_google' });
+    expect(onSignedIn).toHaveBeenCalledWith('existing');
+  });
+
+  it('shows a real failure instead of opening the browser', async () => {
+    mockPicker.mockRejectedValue({ errors: [{ code: 'network_error' }] });
+    const social = mount(() => {});
+    act(() => social().start('google'));
+    await settle();
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(social().error).toMatch(/internet/i);
+  });
+
+  it('uses the browser in a build without the module (Expo Go), and for Apple', async () => {
+    mockHasModule = false;
+    mockStart.mockResolvedValue({ createdSessionId: null, authSessionResult: { type: 'cancel' } });
+    const social = mount(() => {});
+    act(() => social().start('google'));
+    await settle();
+    mockHasModule = true;
+    act(() => social().start('apple'));
+    await settle();
+    expect(mockPicker).not.toHaveBeenCalled();
+    expect(mockStart.mock.calls.map(([p]) => p.strategy)).toEqual(['oauth_google', 'oauth_apple']);
   });
 });

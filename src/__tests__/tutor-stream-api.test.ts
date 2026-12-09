@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { POST } from '@/app/api/tutor+api';
 import { hasSyllabus, systemPromptFor } from '@/server/tutor-prompt';
 
-const mockStream = jest.fn<(provider: string, system: string, turns: unknown[], onText: (p: string) => void, options?: { signal?: AbortSignal }) => Promise<string>>();
+const mockStream = jest.fn<(provider: string, system: string, turns: unknown[], onText: (p: string) => void, options?: { signal?: AbortSignal; maxTokens?: number }) => Promise<string>>();
 const mockReply = jest.fn<(provider: string, system: string, turns: { role: string; content: string }[], options?: unknown) => Promise<string>>();
 jest.mock('@/server/tutor-providers', () => {
   const actual = jest.requireActual<typeof import('@/server/tutor-providers')>('@/server/tutor-providers');
@@ -67,6 +67,46 @@ describe('POST /api/tutor with stream: true', () => {
     const res = await post({ profile, messages: [{ role: 'user', content: 'What is x²?' }] });
     expect(await res.json()).toEqual({ reply: 'x² is x times x.', followUps: [] });
     expect(mockReply.mock.calls[0][1]).toContain('NEVER use LaTeX');
+  });
+});
+
+describe('POST /api/tutor with blocks: true', () => {
+  it('sends the outline, each block once it is complete, and text with a place for each block', async () => {
+    const raw =
+      '<plan>\ndiagram | The set-up\nquiz | Check yourself\n</plan>\nA changing field makes a current.\n<block type="diagram">{"name":"induction","notes":{"coil":"Wire wound round","bogus":"x"}}</block>\nNow try this.\n<block type="quiz">{"question":"What makes the current?","options":["A still magnet","A moving magnet"],"answer":1,"why":"The field must change."}</block>\n<followups>\nWhy?\n</followups>';
+    mockStream.mockImplementation(async (_p, _s, _t, onText) => {
+      for (let i = 0; i < raw.length; i += 7) onText(raw.slice(i, i + 7));
+      return raw;
+    });
+    const ev = await events(await post({ profile, messages: [{ role: 'user', content: 'Teach me induction' }], stream: true, math: 'latex', blocks: true }));
+    expect(mockStream.mock.calls[0][1]).toContain('<block type=');
+    expect(mockStream.mock.calls[0][4]).toMatchObject({ maxTokens: 2800 });
+    expect(ev.filter((e) => e.type === 'plan')).toEqual([{ type: 'plan', items: [{ kind: 'diagram', label: 'The set-up' }, { kind: 'quiz', label: 'Check yourself' }] }]);
+    const blocks = ev.filter((e) => e.type === 'block').map((e) => e.block);
+    expect(blocks.map((b) => b.id)).toEqual(['b1', 'b2']);
+    expect(blocks[0]).toEqual({ id: 'b1', kind: 'diagram', name: 'induction', notes: { coil: 'Wire wound round' } });
+    const shown = ev.filter((e) => e.type === 'text').map((e) => e.text).join('');
+    expect(shown).not.toMatch(/<\s*(block|plan|follow)/i);
+    // Each block is sent before the text that places it.
+    const firstPlace = ev.findIndex((e) => e.type === 'text' && e.text.includes('[[ollie:b1]]'));
+    expect(ev.findIndex((e) => e.type === 'block')).toBeLessThan(firstPlace);
+    const done = ev.at(-1);
+    expect(done.type).toBe('done');
+    expect(done.reply).toBe(shown.trim());
+    expect(done.blocks).toEqual(blocks);
+    expect(done.followUps).toEqual(['Why?']);
+  });
+
+  it('keeps the plain answer for apps that did not ask, or that do not draw maths', async () => {
+    mockStream.mockImplementation(async (_p, _s, _t, onText) => {
+      onText('Plain answer with enough words.');
+      return 'Plain answer with enough words.';
+    });
+    const ev = await events(await post({ profile, messages: [{ role: 'user', content: 'Hi' }], stream: true, math: 'latex' }));
+    expect(mockStream.mock.calls[0][1]).not.toContain('<block type=');
+    expect(ev.at(-1)).toEqual({ type: 'done', reply: 'Plain answer with enough words.', followUps: [] });
+    await events(await post({ profile, messages: [{ role: 'user', content: 'Hi' }], stream: true, blocks: true }));
+    expect(mockStream.mock.calls[1][1]).not.toContain('<block type=');
   });
 });
 

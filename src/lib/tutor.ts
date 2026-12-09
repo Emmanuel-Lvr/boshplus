@@ -3,6 +3,7 @@ import { fetch as streamFetch } from 'expo/fetch';
 import type { AcademicProfile } from '@/academic';
 import { apiHeaders, postJson, serverUrl } from '@/lib/api';
 import type { LearningSnapshot } from '@/lib/learning-snapshot';
+import { answerAsText, checkBlocks, type PlanItem, type TutorBlock } from '@/lib/tutor-blocks';
 import type { ChatMessage } from '@/store/tutor';
 
 export type TutorErrorCode = 'not_configured' | 'rate_limited' | 'offline' | 'unavailable' | 'server';
@@ -33,7 +34,7 @@ export async function askTutor(
   language: 'en' | 'fr' = 'en',
   options: { mode?: 'guided' | 'direct'; focus?: string } = {},
 ): Promise<TutorAnswer> {
-  const messages = thread.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.text }));
+  const messages = thread.filter((m) => !m.error).map((m) => ({ role: m.role, content: answerAsText(m.text, m.blocks) }));
   let response: Response;
   try {
     response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects, specialization: profile.specialization, examDate: profile.examDate }, messages, language, mode: options.mode, focus: options.focus });
@@ -77,6 +78,19 @@ export interface StreamOptions {
   lessonId?: string;
   /** Topic names and counts only (see learning-snapshot.ts); used for this answer, never stored on the server. */
   progress?: LearningSnapshot | null;
+  /** Ask for lesson blocks (diagrams, quizzes, graphs...) inside the answer. */
+  blocks?: boolean;
+  /** The lesson's outline, when Ollie announces one. */
+  onPlan?: (items: PlanItem[]) => void;
+  /** The blocks so far, each time a new one is ready. */
+  onBlocks?: (blocks: TutorBlock[]) => void;
+}
+
+/** A streamed answer: the text (with a placeholder where each block sits), the blocks and the outline. */
+export interface StreamedAnswer extends TutorAnswer {
+  stopped: boolean;
+  blocks: TutorBlock[];
+  plan?: PlanItem[];
 }
 
 /** A failure part-way: what had already arrived is kept, so the student does not lose it. */
@@ -85,6 +99,7 @@ export class TutorStreamError extends TutorError {
     code: TutorErrorCode,
     message: string,
     readonly partial: string,
+    readonly blocks: TutorBlock[] = [],
   ) {
     super(code, message);
   }
@@ -95,9 +110,11 @@ export class TutorStreamError extends TutorError {
  * with the finished answer; aborting `signal` (Stop) closes the request, so the server stops the model, and resolves with
  * what had arrived. Failures part-way throw `TutorStreamError` carrying the text so far.
  */
-export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[], language: 'en' | 'fr' = 'en', options: StreamOptions = {}): Promise<TutorAnswer & { stopped: boolean }> {
-  const messages = thread.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.text }));
+export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[], language: 'en' | 'fr' = 'en', options: StreamOptions = {}): Promise<StreamedAnswer> {
+  const messages = thread.filter((m) => !m.error).map((m) => ({ role: m.role, content: answerAsText(m.text, m.blocks) }));
   let soFar = '';
+  let blocks: TutorBlock[] = [];
+  let plan: PlanItem[] | undefined;
   // Our own controller: the student's Stop (options.signal) closes it, and so does a stalled connection. Only Stop
   // counts as "stopped"; a stall is reported as a dropped connection.
   const controller = new AbortController();
@@ -123,7 +140,7 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
     options.signal?.removeEventListener('abort', stop);
   }
 
-  async function readStream(): Promise<TutorAnswer & { stopped: boolean }> {
+  async function readStream(): Promise<StreamedAnswer> {
   let response: Awaited<ReturnType<typeof streamFetch>>;
   try {
     response = await streamFetch(serverUrl('/api/tutor'), {
@@ -140,11 +157,12 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
         progress: options.progress ?? undefined,
         math: 'latex',
         stream: true,
+        blocks: options.blocks ? true : undefined,
       }),
       signal: controller.signal,
     });
   } catch {
-    if (options.signal?.aborted) return { reply: '', followUps: [], stopped: true };
+    if (options.signal?.aborted) return { reply: '', followUps: [], stopped: true, blocks: [] };
     throw new TutorStreamError('offline', "I can’t reach my books. Check your internet connection and try again.", '');
   }
   if (!response.ok || !response.body) {
@@ -174,34 +192,57 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
         buffer = buffer.slice(newline + 1);
         newline = buffer.indexOf('\n');
         if (!line) continue;
-        let event: { type?: string; status?: string; text?: string; reply?: string; followUps?: unknown; error?: string; message?: string };
+        let event: { type?: string; status?: string; text?: string; reply?: string; followUps?: unknown; error?: string; message?: string; block?: unknown; blocks?: unknown; items?: unknown; plan?: unknown };
         try {
           event = JSON.parse(line);
         } catch {
           continue; // A garbled line is skipped; the next ones still count.
         }
         if (event.type === 'status' && (event.status === 'reading' || event.status === 'syllabus' || event.status === 'writing')) options.onStatus?.(event.status);
-        else if (event.type === 'text' && typeof event.text === 'string') {
+        else if (event.type === 'plan' && Array.isArray(event.items)) {
+          plan = cleanPlan(event.items);
+          if (plan.length) options.onPlan?.(plan);
+        } else if (event.type === 'block') {
+          // Checked again here: the app draws only what passes its own rules.
+          const [block] = checkBlocks([event.block]);
+          if (block && !blocks.some((b) => b.id === block.id)) {
+            blocks = [...blocks, block];
+            options.onBlocks?.(blocks);
+          }
+        } else if (event.type === 'text' && typeof event.text === 'string') {
           soFar += event.text;
           options.onText?.(soFar);
         } else if (event.type === 'done' && typeof event.reply === 'string') {
           const followUps = Array.isArray(event.followUps) ? event.followUps.filter((q): q is string => typeof q === 'string' && !!q.trim()).slice(0, 3) : [];
-          return { reply: event.reply, followUps, stopped: false };
+          const finalBlocks = event.blocks === undefined ? blocks : checkBlocks(event.blocks);
+          const finalPlan = Array.isArray(event.plan) ? cleanPlan(event.plan) : plan;
+          return { reply: event.reply, followUps, stopped: false, blocks: finalBlocks, plan: finalPlan?.length ? finalPlan : undefined };
         } else if (event.type === 'error') {
           const code = (['not_configured', 'rate_limited', 'unavailable'] as const).find((c) => c === event.error) ?? 'server';
-          throw new TutorStreamError(code, event.message ?? 'Something went wrong. Please try again.', soFar);
+          throw new TutorStreamError(code, event.message ?? 'Something went wrong. Please try again.', soFar, blocks);
         }
       }
     }
   } catch (error) {
-    if (options.signal?.aborted) return { reply: soFar, followUps: [], stopped: true };
+    if (options.signal?.aborted) return { reply: soFar, followUps: [], stopped: true, blocks, plan };
     if (error instanceof TutorStreamError) throw error;
-    throw new TutorStreamError('offline', 'The connection dropped before Ollie finished.', soFar);
+    throw new TutorStreamError('offline', 'The connection dropped before Ollie finished.', soFar, blocks);
   }
-  if (options.signal?.aborted) return { reply: soFar, followUps: [], stopped: true };
+  if (options.signal?.aborted) return { reply: soFar, followUps: [], stopped: true, blocks, plan };
   // The stream ended without its last line: keep what arrived, and say so.
-  throw new TutorStreamError('server', 'The answer was cut off before Ollie finished.', soFar);
+  throw new TutorStreamError('server', 'The answer was cut off before Ollie finished.', soFar, blocks);
   }
+}
+
+const PLAN_KINDS = new Set(['text', 'equation', 'steps', 'quiz', 'cards', 'table', 'code', 'diagram', 'graph', 'chart', 'sim', 'model3d', 'callout']);
+/** The outline from the server, kept to known kinds and short labels. */
+function cleanPlan(items: unknown[]): PlanItem[] {
+  return items
+    .filter((i): i is { kind: string; label: string } => !!i && typeof i === 'object' && typeof (i as { kind?: unknown }).kind === 'string' && typeof (i as { label?: unknown }).label === 'string')
+    .filter((i) => PLAN_KINDS.has(i.kind))
+    .map((i) => ({ kind: i.kind as PlanItem['kind'], label: i.label.trim().slice(0, 32) }))
+    .filter((i) => i.label)
+    .slice(0, 8);
 }
 
 export interface CardDraft {

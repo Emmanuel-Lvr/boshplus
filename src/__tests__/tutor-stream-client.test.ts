@@ -40,7 +40,7 @@ describe('streamTutor', () => {
     const statuses: string[] = [];
     const texts: string[] = [];
     const answer = await streamTutor(profile, thread, 'en', { mode: 'direct', level: 'simpler', focus: 'al-math', onStatus: (s) => statuses.push(s), onText: (t) => texts.push(t) });
-    expect(answer).toEqual({ reply: 'It is $3x^2$.', followUps: ['Why?', 'And $x^4$?'], stopped: false });
+    expect(answer).toEqual({ reply: 'It is $3x^2$.', followUps: ['Why?', 'And $x^4$?'], stopped: false, blocks: [] });
     expect(statuses).toEqual(['reading', 'writing']);
     expect(texts).toEqual(['It is ', 'It is $3x^2$.']);
     const sent = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -63,7 +63,7 @@ describe('streamTutor', () => {
       } } };
     });
     const answer = await streamTutor(profile, thread, 'en', { signal: controller.signal });
-    expect(answer).toEqual({ reply: 'Half an answer', followUps: [], stopped: true });
+    expect(answer).toMatchObject({ reply: 'Half an answer', followUps: [], stopped: true, blocks: [] });
   });
 
   it('carries the text so far when the connection drops or the server reports a failure', async () => {
@@ -112,6 +112,42 @@ describe('streamTutor', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('asks for lesson blocks only when told to, and hands over each checked block and the outline', async () => {
+    const quiz = { id: 'b1', kind: 'quiz', question: 'Which is a vector?', options: ['Mass', 'Velocity'], answer: 1, why: 'It has a direction.' };
+    const all =
+      line({ type: 'plan', items: [{ kind: 'text', label: 'The idea' }, { kind: 'quiz', label: 'Check yourself' }, { kind: 'nonsense', label: 'x' }] }) +
+      line({ type: 'text', text: 'Velocity has a direction.\n\n[[ollie:b1]]\n\n' }) +
+      line({ type: 'block', block: quiz }) +
+      line({ type: 'block', block: { id: 'b2', kind: 'quiz', question: 'Bad', options: ['A'], answer: 5 } }) +
+      line({ type: 'done', reply: 'Velocity has a direction.\n\n[[ollie:b1]]', followUps: [], blocks: [quiz, { id: 'b9', kind: 'html', source: '<script>' }] });
+    mockFetch.mockResolvedValue(streamed([all]));
+    const plans: unknown[] = [];
+    const seen: number[] = [];
+    const answer = await streamTutor(profile, thread, 'en', { blocks: true, onPlan: (p) => plans.push(p), onBlocks: (b) => seen.push(b.length) });
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body).blocks).toBe(true);
+    expect(plans).toEqual([[{ kind: 'text', label: 'The idea' }, { kind: 'quiz', label: 'Check yourself' }]]);
+    expect(seen).toEqual([1]);
+    expect(answer.blocks).toEqual([quiz]);
+    expect(answer.plan).toHaveLength(2);
+
+    mockFetch.mockResolvedValue(streamed([line({ type: 'done', reply: 'Hi there, a plain answer.', followUps: [] })]));
+    await streamTutor(profile, thread, 'en', {});
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body).blocks).toBeUndefined();
+  });
+
+  it('sends earlier answers with their blocks written out in words', async () => {
+    mockFetch.mockResolvedValue(streamed([line({ type: 'done', reply: 'Fine answer here.', followUps: [] })]));
+    const history = [
+      { id: '1', role: 'user' as const, text: 'Teach me vectors', at: 1 },
+      { id: '2', role: 'assistant' as const, text: 'Look:\n\n[[ollie:b1]]', at: 2, blocks: [{ id: 'b1', kind: 'callout' as const, tone: 'tip' as const, text: 'Arrows show direction.' }] },
+      { id: '3', role: 'user' as const, text: 'More', at: 3 },
+    ];
+    await streamTutor(profile, history, 'en', {});
+    const sent = JSON.parse(mockFetch.mock.calls[0][1].body).messages;
+    expect(sent[1].content).toContain('Arrows show direction.');
+    expect(sent[1].content).not.toContain('[[ollie:');
   });
 
   it("treats the student's Stop as stopped, not as a dropped connection", async () => {
