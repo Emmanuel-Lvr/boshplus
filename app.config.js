@@ -8,6 +8,9 @@
 //   BOSHPLUS_FREE_SIGNING=1 APPLE_TEAM_ID=<team id> npx expo prebuild --platform ios --clean
 //   BOSHPLUS_FREE_SIGNING=1 APPLE_TEAM_ID=<team id> npx expo run:ios --device
 //
+// Such a build also asks EAS Update for new code on the "preview" channel (BOSHPLUS_UPDATE_CHANNEL picks another), like an EAS
+// preview build does: publish with `npx eas-cli@latest update --channel preview`. EAS builds take their channel from eas.json.
+//
 // Without the variable (EAS builds, Expo Go, `expo start`) nothing changes.
 const { withEntitlementsPlist } = require('expo/config-plugins');
 
@@ -25,5 +28,7 @@ module.exports = ({ config }) => {
   if (!process.env.BOSHPLUS_FREE_SIGNING) return config;
   // APPLE_TEAM_ID (the personal team's ID, shown in Xcode > Settings > Accounts) signs every target without Xcode asking.
   const ios = process.env.APPLE_TEAM_ID ? { ...config.ios, appleTeamId: process.env.APPLE_TEAM_ID } : config.ios;
-  return { ...config, ios, plugins: [withoutPaidOnlyEntitlements, ...config.plugins] };
+  const channel = process.env.BOSHPLUS_UPDATE_CHANNEL || 'preview';
+  const updates = { ...config.updates, requestHeaders: { ...config.updates?.requestHeaders, 'expo-channel-name': channel } };
+  return { ...config, ios, updates, plugins: [withoutPaidOnlyEntitlements, ...config.plugins] };
 };

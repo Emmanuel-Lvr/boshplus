@@ -50,6 +50,7 @@
     "expo-store-review": "~58.0.3",
     "expo-symbols": "~58.0.4",
     "expo-system-ui": "~58.0.6",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.0.7",
     "expo-widgets": "~58.0.24",
     "jest": "~30.5.2",
@@ -97,7 +98,8 @@
     "test:db": "node --test \"supabase/tests/*.test.mjs\"",
     "test:papers": "node --test \"scripts/papers/*.test.mjs\"",
     "check:setup": "node scripts/backend/check-setup.mjs",
-    "eas-build-pre-install": "node scripts/check-build-env.js"
+    "eas-build-pre-install": "node scripts/check-build-env.js",
+    "update:preview": "EXPO_PUBLIC_EXAM_CENTRE=beta npx eas-cli@latest update --channel preview --environment preview"
   },
   "private": true,
   "jest": {
