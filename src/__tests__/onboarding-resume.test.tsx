@@ -164,7 +164,7 @@ describe('one header for the whole journey', () => {
     s.earn('level');
     const r = render(<SubjectsScreen />);
     const text = textOf(r.root);
-    expect(text).toMatch(/\d+%/);
+    expect(r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && /^Setup \d+% done$/.test(n.props.accessibilityLabel))).not.toHaveLength(0);
     expect(text).toContain('XP');
     expect(text).not.toMatch(/Step \d+ of \d+/);
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Go back' && typeof n.props.onPress === 'function')).toHaveLength(1);
@@ -203,13 +203,13 @@ describe('one header for the whole journey', () => {
     expect(journeyPercent('avatar', HND)).toBeLessThan(100);
   });
 
-  it('shows sign-up as the last step of the same flow (the setup quest), without the separate "Create Account" bar', () => {
+  it('shows sign-up as the last step of the same flow, without the separate "Create Account" bar', () => {
     useOnboardingStore.getState().setFamily('hnd');
     const r = render(<SignUpScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('SETUP QUEST');
+    expect(text).toContain('LAST STEP');
     expect(text).not.toContain('Create Account');
-    expect(text).toContain('Join the Quest');
+    expect(r.root.findAll((n) => n.props.accessibilityRole === 'header' && n.props.accessibilityLabel === 'Join the Quest.')).not.toHaveLength(0);
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Skip the rest of personalisation')).toHaveLength(0);
     expect(useOnboardingStore.getState().at).toBe('account');
   });

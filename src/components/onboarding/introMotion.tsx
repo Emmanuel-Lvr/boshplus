@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import { PixelRatio, type StyleProp, type ViewStyle } from 'react-native';
 import { Circle, Path } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
@@ -29,6 +29,7 @@ export function Moves({
   ease = 'out',
   origin,
   perspective,
+  snap = false,
   style,
   pointerEvents,
   children,
@@ -46,17 +47,24 @@ export function Moves({
   /** transformOrigin, e.g. 'bottom' so a squash keeps the feet on the ground. */
   origin?: string;
   perspective?: number;
+  /** Round x/y moves to whole screen pixels, so text inside stays sharp while it drifts (use with x/y-only frames). */
+  snap?: boolean;
   style?: StyleProp<ViewStyle>;
   pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only';
   children?: ReactNode;
 }) {
   const calm = useReducedMotion();
+  const ratio = PixelRatio.get();
   const steps = Object.values(frames)[0]?.length ?? 2;
   const points = at ?? Array.from({ length: steps }, (_, i) => i / (steps - 1));
   const p = useSharedValue(calm || trigger !== undefined ? 1 : 0);
 
   useEffect(() => {
-    if (calm || trigger === 0) return;
+    // At rest (or when a trigger drops back to 0 before its run finished) the view sits at its last frame.
+    if (calm || trigger === 0) {
+      p.value = 1;
+      return;
+    }
     p.value = 0;
     const run = withTiming(1, { duration, easing: EASE[ease] });
     p.value = withDelay(delay, loop ? withRepeat(run, -1, false) : run);
@@ -66,9 +74,12 @@ export function Moves({
   const animated = useAnimatedStyle(() => {
     const v = (list: number[] | undefined, rest: number) => (list ? interpolate(p.value, points, list) : rest);
     const transform: Record<string, number | string>[] = [];
-    if (perspective) transform.push({ perspective });
-    if (frames.x) transform.push({ translateX: v(frames.x, 0) });
-    if (frames.y) transform.push({ translateY: v(frames.y, 0) });
+    // Perspective only while actually turning in 3D: left on at rest it makes iOS resample the view (blurry text).
+    const turning = (frames.rotateX && v(frames.rotateX, 0) !== 0) || (frames.rotateY && v(frames.rotateY, 0) !== 0);
+    if (perspective && turning) transform.push({ perspective });
+    const px = (n: number) => (snap ? Math.round(n * ratio) / ratio : n);
+    if (frames.x) transform.push({ translateX: px(v(frames.x, 0)) });
+    if (frames.y) transform.push({ translateY: px(v(frames.y, 0)) });
     if (frames.rotateX) transform.push({ rotateX: `${v(frames.rotateX, 0)}deg` });
     if (frames.rotateY) transform.push({ rotateY: `${v(frames.rotateY, 0)}deg` });
     if (frames.rotate) transform.push({ rotate: `${v(frames.rotate, 0)}deg` });

@@ -1,106 +1,84 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type ViewInstance } from 'react-native';
 
-import { AVATARS, DEFAULT_AVATAR, isAvatarId } from '@/avatars';
-import { Col, K, KCard, KPill, Pop, T, kp } from '@/components/kit';
-import { GameIcon } from '@/components/ui/GameIcon';
-import { showMoment } from '@/components/moments/host';
-import { useMayPlay } from '@/components/moments/kit';
-import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
-import { StudentAvatar } from '@/components/profile/StudentAvatar';
+import { AVATARS, avatarImage, DEFAULT_AVATAR, isAvatarId } from '@/avatars';
+import { images } from '@/assets';
+import { K, kp, Ms, T } from '@/components/kit';
+import { Moves, POP } from '@/components/onboarding/introMotion';
+import { useSetupFx } from '@/components/setup/fx';
+import { SetupFrame } from '@/components/setup/SetupFrame';
 import { ACCOUNT_ROUTE } from '@/data/onboarding';
-import { useT } from '@/i18n';
-import { haptic } from '@/lib/haptics';
+import { useT, type StringKey } from '@/i18n';
 import { useOnboardingStore } from '@/store/onboarding';
 
-/** Between personalisation and account creation: the student picks the picture they will be known by. Professor Ollie until they choose. */
-export default function AvatarScreen() {
-  const router = useRouter();
+function AvatarChoice({ id, index, on }: { id: string; index: number; on: boolean }) {
   const t = useT();
+  const fx = useSetupFx();
   const p = kp();
-  const saved = useOnboardingStore((s) => s.avatar);
-  const setAvatar = useOnboardingStore((s) => s.setAvatar);
-  const current = isAvatarId(saved) ? saved : DEFAULT_AVATAR;
+  const ref = useRef<ViewInstance>(null);
+  const label = t(`avatar.${id}` as StringKey);
+  const beat = on ? (fx?.beat ?? 0) : 0;
 
-  const mayPlay = useMayPlay();
-  const next = () => {
-    // Moving on without touching the grid keeps Ollie, and that is remembered too.
-    setAvatar(current);
-    router.push(ACCOUNT_ROUTE as never);
-  };
-  // Continue with a picture chosen: it drops into the player card first (canvas "BoshPlus more app moments", board 9).
-  const going = useRef(false);
-  const confirm = () => {
-    if (going.current) return;
-    if (!mayPlay || !isAvatarId(saved)) return next();
-    going.current = true;
-    const at = AVATARS.findIndex((a) => a.id === current);
-    const others = [AVATARS[(at + 1) % AVATARS.length], AVATARS[(at + 2) % AVATARS.length]].map((a) => ({ id: a.id, label: t(`avatar.${a.id}`) }));
-    setAvatar(current);
-    showMoment({ kind: 'avatar', props: { chosen: { id: current, label: t(`avatar.${current}`) }, others, meta: t('mo.avatar.level', { n: 1 }) } }, () => {
-      going.current = false;
-      router.push(ACCOUNT_ROUTE as never);
-    });
+  const pick = () => {
+    const s = useOnboardingStore.getState();
+    const old = s.avatar;
+    s.setAvatar(id);
+    if (old && old !== id) fx?.drop({ at: 'avatar', look: { source: avatarImage(old), size: 60, round: true } });
+    fx?.fly({ from: ref, to: 'avatar', look: { source: avatarImage(id), size: 66, round: true, bg: '#ffffff' }, earned: false, emote: ['photo_camera', K.violet] });
   };
 
   return (
-    <OnboardingScreen step="avatar" onContinue={confirm} onSkip={next}>
-      <Col gap={14}>
-        <Col gap={6}>
-          <T k="h1" accessibilityRole="header">
-            {t('avatar.title')}
-          </T>
-          <T k="b" color={p.sub}>
-            {t('avatar.subtitle')}
-          </T>
-        </Col>
-
-        <KCard style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <View accessibilityLiveRegion="polite" style={{ margin: 7, padding: 3, borderRadius: 999, borderWidth: 4, borderColor: K.blue }}>
-            <StudentAvatar id={current} size={104} />
+    <Moves frames={{ y: [22, 0], opacity: [0, 1] }} duration={600} delay={550 + Math.min(index, 12) * 40} style={{ width: '25%', alignItems: 'center', paddingBottom: 12 }}>
+      <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ selected: on, checked: on }} onPress={pick} style={{ alignItems: 'center', gap: 5 }}>
+        <Moves frames={{ scale: [0.86, 1.05, 1] }} duration={400} trigger={beat}>
+          <View ref={ref} collapsable={false} style={{ width: 70, height: 70, borderRadius: 35, borderWidth: 3, borderColor: on ? K.violet : p.card, boxShadow: on ? '0 0 0 4px rgba(124,77,255,0.18)' : '0 4px 12px rgba(20,20,43,0.10)', overflow: 'hidden' }}>
+            <Image source={avatarImage(id)} contentFit="cover" style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
           </View>
-          <Col gap={6} f1 style={{ alignItems: 'flex-start' }}>
-            <T k="tag" color={p.primary}>
-              Your picture
-            </T>
-            <T k="h2">{t(`avatar.${current}`)}</T>
-            <KPill upper tone="grey" label={`${AVATARS.length} to choose from`} />
-          </Col>
-        </KCard>
+          {on ? (
+            <Moves frames={POP} duration={350} delay={550} style={{ position: 'absolute', right: -4, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: K.violet, borderWidth: 2, borderColor: p.card, alignItems: 'center', justifyContent: 'center' }}>
+              <Ms name="check" size={16} color="#ffffff" />
+            </Moves>
+          ) : null}
+        </Moves>
+        <T k="sm" size={12} lh={15} w="800" color={on ? p.violetInk : p.sub} numberOfLines={1}>
+          {label}
+        </T>
+      </Pressable>
+    </Moves>
+  );
+}
 
-        <View accessibilityRole="radiogroup" accessibilityLabel="Pictures" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {AVATARS.map((a) => {
-            const on = a.id === current;
-            const label = t(`avatar.${a.id}`);
-            return (
-              <Pressable
-                key={a.id}
-                accessibilityRole="radio"
-                accessibilityLabel={label}
-                accessibilityState={{ selected: on, checked: on }}
-                onPress={() => {
-                  haptic.tap();
-                  setAvatar(a.id);
-                }}
-                style={{ flexBasis: '30%', flexGrow: 1, maxWidth: '33%', alignItems: 'center', gap: 6, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 4, borderRadius: 20, borderWidth: 2, borderColor: on ? K.blue : 'transparent', backgroundColor: on ? p.tint : 'transparent' }}
-              >
-                <StudentAvatar id={a.id} size={64} />
-                <T k="sm" w="800" numberOfLines={1} color={on ? p.onTint : p.text}>
-                  {label}
-                </T>
-                {on ? (
-                  <Pop style={{ position: 'absolute', top: 4, right: 10 }}>
-                    <View style={{ borderRadius: 999, backgroundColor: p.card }}>
-                      <GameIcon name="check_circle" size={22} />
-                    </View>
-                  </Pop>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </Col>
-    </OnboardingScreen>
+/** Between personalisation and account creation: the picture the student will be known by. It flies into the card's circle. */
+export default function AvatarScreen() {
+  const router = useRouter();
+  const t = useT();
+  const saved = useOnboardingStore((s) => s.avatar);
+  const current = isAvatarId(saved) ? saved : null;
+
+  const next = () => {
+    // Moving on without touching the grid keeps Ollie, and that is remembered too.
+    useOnboardingStore.getState().setAvatar(current ?? DEFAULT_AVATAR);
+    router.push(ACCOUNT_ROUTE as never);
+  };
+
+  return (
+    <SetupFrame
+      step="avatar"
+      pose={images.wave}
+      eyebrow={t('setup.avatar.eyebrow')}
+      title={[t('setup.avatar.t1'), t('setup.avatar.t2')]}
+      body={t('setup.avatar.body')}
+      active="avatar"
+      onSkip={next}
+      cta={{ label: t('setup.continue'), on: true, onPress: next }}
+    >
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('setup.avatar.eyebrow')} style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+        {AVATARS.map((a, i) => (
+          <AvatarChoice key={a.id} id={a.id} index={i} on={a.id === current} />
+        ))}
+      </View>
+    </SetupFrame>
   );
 }

@@ -138,9 +138,9 @@ describe('sign-up', () => {
     useOnboardingStore.setState({ earnedSteps: ['path', 'level'] as never, granted: false });
     const r = render(<SignUpScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('Join the Quest');
-    expect(text).toContain('YOUR PLAYER CARD');
-    expect(text).toContain('GCE A/L · Level 1');
+    expect(r.root.findAll((n) => n.props.accessibilityRole === 'header' && n.props.accessibilityLabel === 'Join the Quest.')).not.toHaveLength(0);
+    expect(text).toContain('PLAYER CARD');
+    expect(text).toContain('Your name');
     expect(text).toMatch(/Claim \+\d+ XP and save my card/);
   });
 
