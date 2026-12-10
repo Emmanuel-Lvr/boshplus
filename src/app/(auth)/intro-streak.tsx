@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { images, onboardingArt } from '@/assets';
-import { K, kp, Ms, T } from '@/components/kit';
+import { K, kp, T } from '@/components/kit';
 import { IntroFrame, IntroHeading, introLook, Sticker, useIntroNav } from '@/components/onboarding/IntroFrame';
 import { LAND, Moves } from '@/components/onboarding/introMotion';
 import { ICON_ART } from '@/components/ui/ArtIcon';
@@ -88,8 +88,8 @@ export default function IntroStreakScreen() {
               const today = i === TODAY;
               const lit = past || (today && done);
               const circle = (
-                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: lit ? FIRE : p.track, borderWidth: today && !done ? 2 : 0, borderStyle: 'dashed', borderColor: FIRE, alignItems: 'center', justifyContent: 'center' }}>
-                  {lit ? <Ms name="local_fire_department" size={20} color="#ffffff" fill /> : null}
+                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: lit ? 'rgba(255,138,61,0.22)' : p.track, borderWidth: today && !done ? 2 : 0, borderStyle: 'dashed', borderColor: FIRE, alignItems: 'center', justifyContent: 'center' }}>
+                  {lit ? <Image source={ICON_ART['ui-streak']} contentFit="contain" style={{ width: 26, height: 26 }} accessible={false} /> : null}
                 </View>
               );
               return (

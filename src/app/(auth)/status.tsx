@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
+import { Image } from 'expo-image';
 import { Pressable, View, type ViewInstance } from 'react-native';
 
 import { images } from '@/assets';
-import { K, kp, Ms, T } from '@/components/kit';
+import { K, kp, T } from '@/components/kit';
 import { Moves, type Frames } from '@/components/onboarding/introMotion';
 import { useSetupFx } from '@/components/setup/fx';
+import { ICON_ART } from '@/components/ui/ArtIcon';
 import { LaterNote, OllieSays, SetupFrame } from '@/components/setup/SetupFrame';
 import { levelStatuses, nextJourneyRoute, type LevelStatus } from '@/data/onboarding';
 import { useT, type StringKey } from '@/i18n';
@@ -20,7 +22,9 @@ const MOVE: Record<LevelStatus, { frames: Frames; at?: number[]; duration: numbe
 };
 const TILE: Record<LevelStatus, [string, string]> = { preparing: ['#dee0ff', '#183ce6'], retaking: ['#ffe3ef', '#a3174f'], starting: ['#fff1c7', '#775a00'], completed: ['#dff6e9', '#0f6b3a'] };
 
-function StatusTile({ id, icon, index, on }: { id: LevelStatus; icon: string; index: number; on: boolean }) {
+const ART = { preparing: ICON_ART['stage-preparing'], retaking: ICON_ART['stage-retaking'], starting: ICON_ART['stage-starting'], completed: ICON_ART['stage-completed'] } as const;
+
+function StatusTile({ id, index, on }: { id: LevelStatus; index: number; on: boolean }) {
   const t = useT();
   const fx = useSetupFx();
   const p = kp();
@@ -33,7 +37,7 @@ function StatusTile({ id, icon, index, on }: { id: LevelStatus; icon: string; in
     const first = !s.earnedSteps.includes('status');
     s.setStatus(id);
     s.earn('status');
-    fx?.fly({ from: ref, to: 'status', look: { icon, size: 36, bg: K.violet }, earned: first, emote: ['favorite', '#ff5d8f'] });
+    fx?.fly({ from: ref, to: 'status', look: { source: ART[id], size: 40 }, earned: first, emote: ['ui-sparkles', '#ff5d8f'] });
   };
 
   return (
@@ -48,7 +52,7 @@ function StatusTile({ id, icon, index, on }: { id: LevelStatus; icon: string; in
         >
           <View ref={ref} collapsable={false} style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: on ? 'rgba(255,255,255,0.2)' : TILE[id][0], alignItems: 'center', justifyContent: 'center' }}>
             <Moves frames={move.frames} at={move.at} duration={move.duration} trigger={beat}>
-              <Ms name={icon} size={22} color={on ? '#ffffff' : TILE[id][1]} fill />
+              <Image source={ART[id]} contentFit="contain" style={{ width: 30, height: 30 }} accessible={false} />
             </Moves>
             {id === 'starting' && beat ? (
               <>
@@ -88,7 +92,7 @@ export default function LevelStatusScreen() {
     >
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
         {levelStatuses.map((st, i) => (
-          <StatusTile key={st.id} id={st.id} icon={st.icon} index={i} on={status === st.id} />
+          <StatusTile key={st.id} id={st.id} index={i} on={status === st.id} />
         ))}
       </View>
       {status ? <StatusReply status={status} /> : null}

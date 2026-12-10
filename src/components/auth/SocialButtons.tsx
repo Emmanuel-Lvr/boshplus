@@ -1,7 +1,6 @@
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import type { SocialProvider, SocialSignIn } from '@/auth/useSocialSignIn';
-import { T } from '@/components/kit';
 
 import { OrDivider } from './AuthScreen';
 import { ErrorBanner } from './ErrorBanner';
@@ -9,7 +8,7 @@ import { AppleMark, GoogleMark } from './SocialMarks';
 
 /**
  * Google and Apple side by side at the top of the form (the quickest way in), then "or with email" (canvas "Log in"): Google on a
- * white card with its coloured mark, Apple on a near-black card with the white mark, each with its name, on the app's tactile
+ * white card with its coloured mark, Apple on a near-black card with the white mark, the marks alone with no names, on the app's tactile
  * lip, sinking when pressed. Screen readers hear "Continue with Google" / "Continue with Apple". While one is opening it shows
  * a spinner and the other waits, greyed. Nothing is drawn when social sign-in is not available (no accounts, or the web).
  */
@@ -65,12 +64,8 @@ function SocialButton({ provider, busy, disabled, onPress }: { provider: SocialP
           {busy ? (
             <ActivityIndicator color={look.ink} />
           ) : (
-            <>
-              {provider === 'apple' ? <AppleMark size={20} color={look.ink} /> : <GoogleMark size={20} />}
-              <T w="900" size={15} lh={20} color={look.ink}>
-                {LABEL[provider]}
-              </T>
-            </>
+            // The brand mark alone (no name on the button): screen readers still hear "Continue with Google / Apple".
+            provider === 'apple' ? <AppleMark size={24} color={look.ink} /> : <GoogleMark size={24} />
           )}
         </View>
       )}

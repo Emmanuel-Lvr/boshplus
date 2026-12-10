@@ -25,7 +25,7 @@ function Ticket({ id, label, sub, index, on, colour }: { id: string; label: stri
     const first = !s.earnedSteps.includes('year');
     s.setYear(id);
     s.earn('year');
-    fx?.fly({ from: ref, to: 'status', look: { text: label.replace(/\D/g, '') || label, size: 44, bg: colour }, earned: first, emote: ['confirmation_number', K.violet] });
+    fx?.fly({ from: ref, to: 'status', look: { text: label.replace(/\D/g, '') || label, size: 44, bg: colour }, earned: first, emote: ['ui-flag', K.violet] });
   };
 
   const stub = (

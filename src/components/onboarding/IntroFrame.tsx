@@ -172,7 +172,10 @@ export function IntroFrame({
     timer.current = setTimeout(() => router.push(next), 470);
   };
 
-  const scale = Math.min(box.w / BOARD_W, box.h / BOARD_H, 1.25);
+  // The board must rest at exactly 1x on whole pixels, or iOS resamples every word on it and the cards look blurry. So it
+  // is drawn at 1x (cropping a little off its top on shorter phones) and only shrinks when the phone is really too small.
+  const fit = Math.min(box.w / BOARD_W, box.h / BOARD_H);
+  const scale = fit >= 0.88 ? 1 : fit;
   const pourX = width * 0.86;
   const pourY = height - insets.bottom - 50;
   const r = Math.hypot(Math.max(pourX, width - pourX), Math.max(pourY, height - pourY));
@@ -187,9 +190,9 @@ export function IntroFrame({
         </View>
       </View>
 
-      <View style={{ flex: 1, minHeight: 120 }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <View style={{ flex: 1, minHeight: 120, overflow: 'hidden' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         <View
-          style={{ position: 'absolute', width: BOARD_W, height: BOARD_H, left: (box.w - BOARD_W * scale) / 2, top: box.h - BOARD_H * scale, transform: [{ scale }], transformOrigin: 'top left' }}
+          style={{ position: 'absolute', width: BOARD_W, height: BOARD_H, left: Math.round((box.w - BOARD_W * scale) / 2), top: Math.round(box.h - BOARD_H * scale), transform: scale === 1 ? [] : [{ scale }], transformOrigin: 'top left' }}
         >
           <Moves frames={{ scale: [1, 1.03, 0.98, 1] }} duration={11000} loop ease="inOut" pointerEvents="none" style={{ position: 'absolute', width: 360, height: 360, left: 15, top: 34, borderRadius: 999, backgroundColor: look.deep }} />
           <Moves frames={BOB} duration={7000} loop ease="inOut" pointerEvents="none" style={{ position: 'absolute', width: 140, height: 140, left: -50, top: -16, borderRadius: 999, backgroundColor: look.deep, opacity: 0.7 }} />

@@ -102,7 +102,7 @@ export default function IntroPractiseScreen() {
 
       <Moves frames={{ y: [-260, 10, 0], rotate: [-8, 0, 0], opacity: [0, 1, 1] }} at={[0, 0.7, 1]} duration={700} delay={100} style={{ position: 'absolute', left: 18, top: 14, width: 282, zIndex: 2 }}>
         <Moves frames={good ? { scale: [1, 1.05, 0.98, 1] } : bad ? SHAKE : { x: [0, 0] }} duration={good ? 500 : 450} trigger={n}>
-          <View style={{ backgroundColor: p.card, borderRadius: 24, padding: 14, gap: 8, transform: [{ rotate: '-1.5deg' }], boxShadow: '0 16px 36px rgba(110,80,0,0.14)' }}>
+          <View style={{ backgroundColor: p.card, borderRadius: 24, padding: 14, gap: 8, boxShadow: '0 16px 36px rgba(110,80,0,0.14)' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <T k="tag" size={11} lh={14} w="900" color={look.accent} maxFontSizeMultiplier={1.1}>
                 {t('intro.practiseTag')}

@@ -27,7 +27,7 @@ function Picker() {
         s.setSpecialization(id);
         s.earn('specialty');
         const art = getSpecialization(path, id) ? programmeArt(id) : undefined;
-        fx?.fly({ from, to: 'level', look: { source: art ?? ICON_ART['icon-syllabus'], size: 38 }, earned: first, emote: ['school', '#0f766e'] });
+        fx?.fly({ from, to: 'level', look: { source: art ?? ICON_ART['icon-syllabus'], size: 38 }, earned: first, emote: ['icon-syllabus', '#0f766e'] });
       }}
     />
   );

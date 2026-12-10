@@ -4,21 +4,25 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View, type TextInputInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { images } from '@/assets';
 import { NETWORK_ERROR, TOO_MANY_ERROR } from '@/auth/errors';
 import { useLogInController, type LogInStep } from '@/auth/useLogInController';
 import { useSocialSignIn } from '@/auth/useSocialSignIn';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthProblem } from '@/components/auth/AuthMoments';
-import { AuthHero, AuthScreen, InfoCard } from '@/components/auth/AuthScreen';
+import { AuthHero, AuthScreen } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
 import { NewPasswordStep, ResetEmailStep, ResetStops, RestoringStep } from '@/components/auth/LogInSteps';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { SocialButtons } from '@/components/auth/SocialButtons';
+import { LoginCard } from '@/components/setup/LoginCard';
+import { SetupFrame } from '@/components/setup/SetupFrame';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { Icon } from '@/components/ui/Icon';
 import { useShake } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { useStreak, useUserStore } from '@/store/user';
@@ -33,6 +37,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export default function LogInScreen() {
   const router = useRouter();
+  const t = useT();
   const streak = useStreak();
   const account = useLogInController();
   // Google or Apple signs the account in; the 'restoring' step below then brings back its saved progress.
@@ -48,8 +53,15 @@ export default function LogInScreen() {
   const emailProblem = emailTouched && email.trim().length > 0 && !EMAIL.test(email.trim());
   const studiedToday = useUserStore((s) => s.lastActive === dayKey());
   const knownName = useUserStore((s) => (s.email ? s.name : ''));
-  // A wrong password shakes the field once.
+  // A wrong password shakes the field once, and the card up top with it.
   const shake = useShake(!!account.error);
+  // Counted while rendering (React's "state from a changed value" pattern), not in an effect.
+  const [tries, setTries] = useState(0);
+  const [seenError, setSeenError] = useState(account.error);
+  if (account.error !== seenError) {
+    setSeenError(account.error);
+    if (account.error) setTries(tries + 1);
+  }
   // Restoring right after a new password: that screen says the password is saved.
   const lastStep = useRef<LogInStep>(account.step);
   const [fromReset, setFromReset] = useState(false);
@@ -160,27 +172,17 @@ export default function LogInScreen() {
   // A wrong email or password (not a lost connection or a short break): Ollie winces and the way to a new password shows.
   const wrong = !!account.error && account.error !== NETWORK_ERROR && account.error !== TOO_MANY_ERROR;
   return (
-    <AuthScreen label="Log in">
-      <AuthHero
-        layout="side"
-        pose={wrong ? 'oops' : 'wave'}
-        title={wrong ? 'Not Quite' : 'Welcome Back'}
-        bubble={wrong ? 'Hmm, that key didn’t fit.' : streak > 0 ? 'I missed you!' : 'Hello again!'}
-      />
-      {streak > 0 ? (
-        <View className="mb-4">
-          <InfoCard
-            picture={gamePicture('local_fire_department') ?? 0}
-            tone="flame"
-            title={studiedToday ? `${streak}-day streak, done for today.` : `Your ${streak}-day streak is waiting.`}
-            body={studiedToday ? 'Log in and pick up where you left off.' : 'Log in and one lesson keeps it alive.'}
-          />
-        </View>
-      ) : null}
-
-      <SocialButtons social={social} disabled={account.busy} />
-
+    <SetupFrame
+      step="login"
+      pose={wrong ? images.oops : images.wave}
+      eyebrow={t('login.eyebrow')}
+      title={wrong ? [t('login.wrong1'), t('login.wrong2')] : [t('login.t1'), t('login.t2')]}
+      body={streak > 0 ? t(studiedToday ? 'login.bodyStreakDone' : 'login.bodyStreak', { n: streak }) : t('login.body')}
+      hero={<LoginCard busy={account.busy} />}
+      shake={tries}
+    >
       <View className="gap-3">
+        <SocialButtons social={social} disabled={account.busy} />
         <AuthField
           inputRef={emailInput}
           label="Email address"
@@ -228,15 +230,16 @@ export default function LogInScreen() {
         {/* A wrong password gets the "Forgot it?" card below; only the short break carries the way to a new password itself. */}
         <AuthProblem error={account.error} onRetry={submit} action={account.error === TOO_MANY_ERROR ? { label: 'Not sure of the password? Make a new one', onPress: account.forgotPassword } : undefined} />
 
-        <TactileButton
-          label={account.busy ? 'Logging in…' : wrong ? 'Try again' : 'Log in'}
-          leadingIcon={wrong && !account.busy ? 'refresh' : undefined}
-          trailingIcon={wrong || account.busy ? undefined : 'arrow_forward'}
-         
-          labelWeight="900"
-          disabled={account.busy}
-          onPress={submit}
-        />
+        <View className="pt-1">
+          <TactileButton
+            label={account.busy ? 'Logging in…' : wrong ? 'Try again' : 'Log in'}
+            leadingIcon={wrong && !account.busy ? 'refresh' : undefined}
+            trailingIcon={wrong || account.busy ? undefined : 'arrow_forward'}
+            labelWeight="900"
+            disabled={account.busy}
+            onPress={submit}
+          />
+        </View>
         {missing && !ready ? (
           <Text variant="body-sm" weight="800" className="text-center text-error" accessibilityLiveRegion="polite">
             {missing}
@@ -245,7 +248,7 @@ export default function LogInScreen() {
         {wrong ? <ForgotCard onPress={account.forgotPassword} /> : null}
       </View>
 
-      <View className="mt-auto flex-row items-center justify-center pt-8">
+      <View className="flex-row items-center justify-center pt-2">
         <Text variant="body-md" className="text-on-surface-variant">
           New here?
         </Text>
@@ -255,7 +258,7 @@ export default function LogInScreen() {
           </Text>
         </Pressable>
       </View>
-    </AuthScreen>
+    </SetupFrame>
   );
 }
 

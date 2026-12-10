@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { images, onboardingArt } from '@/assets';
-import { K, kp, LinkBtn, Ms, Row, Seg, T } from '@/components/kit';
+import { K, kp, LinkBtn, Row, Seg, T } from '@/components/kit';
 import { INTRO_ROUTE, IntroFrame, IntroHeading, introLook, Sticker } from '@/components/onboarding/IntroFrame';
 import { Breathing, HOP, LAND, Moves, POP, useElapsed } from '@/components/onboarding/introMotion';
 import { ICON_ART } from '@/components/ui/ArtIcon';
@@ -173,7 +173,7 @@ export default function WelcomeScreen() {
       body={t('intro.welcomeBody')}
       extra={
         <Row gap={6}>
-          <Ms name="school" size={18} color={look.accent} />
+          <Image source={ICON_ART['path-gce']} contentFit="contain" style={{ width: 24, height: 24 }} accessible={false} />
           <T k="sm" w="700" color={p.sub} style={{ flexShrink: 1 }}>
             {t('intro.welcomeWho')}
           </T>

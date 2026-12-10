@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { images, onboardingArt } from '@/assets';
-import { K, kp, Ms, T } from '@/components/kit';
+import { K, kp, T } from '@/components/kit';
 import { INTRO_ROUTE, IntroFrame, IntroHeading, introLook, useIntroNav } from '@/components/onboarding/IntroFrame';
 import { Breathing, BOB, Moves, POP, useElapsed } from '@/components/onboarding/introMotion';
 import { ICON_ART } from '@/components/ui/ArtIcon';
@@ -148,7 +148,7 @@ export default function IntroTutorScreen() {
         at={[0, 0.7, 1]}
         duration={600}
         delay={500}
-        style={{ position: 'absolute', left: 30, top: 316, width: 228, zIndex: 2, transform: [{ rotate: '1.5deg' }] }}
+        style={{ position: 'absolute', left: 30, top: 316, width: 228, zIndex: 2 }}
       >
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 50, borderRadius: 25, backgroundColor: p.card, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, boxShadow: '0 10px 24px rgba(90,20,80,0.12)' }}>
           <Image source={ICON_ART['ask-scan']} contentFit="contain" style={{ width: 30, height: 30 }} />
@@ -165,9 +165,7 @@ export default function IntroTutorScreen() {
               ))}
             </View>
           ) : (
-            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: p.violetBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Ms name="mic" size={20} color={p.violetInk} />
-            </View>
+            <Image source={ICON_ART['ask-voice']} contentFit="contain" style={{ width: 34, height: 34 }} accessible={false} />
           )}
         </View>
       </Moves>

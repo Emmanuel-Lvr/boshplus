@@ -168,7 +168,7 @@ describe('log-in', () => {
     // Studied yesterday: the streak is still alive today (a fixed date would break the test as the calendar moves on).
     useUserStore.setState({ streak: 12, lastActive: dayKey(new Date(Date.now() - 86_400_000)) });
     const text = textOf(render(<LogInScreen />).root);
-    expect(text).toContain('Welcome Back');
+    expect(text).toContain('Welcome back');
     expect(text).toContain('Your 12-day streak is waiting.');
   });
 
@@ -176,7 +176,7 @@ describe('log-in', () => {
     mockLogIn = { error: 'That email and password don’t match. Check them and try again.' };
     const r = render(<LogInScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('Not Quite');
+    expect(text).toContain('Not quite.');
     expect(text).toContain('Forgot it? Make a new one');
     expect(text).toContain('Try again');
   });

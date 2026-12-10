@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { Col, Ico, KCard, KPill, Ms, Pop, Rise, Row, T, kp, type Tone } from '@/components/kit';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { SETUP_STEP_XP } from '@/data/onboarding';
 
 export interface ChoiceCardProps {
@@ -84,7 +85,7 @@ export function ChoiceCard({ selected, onPress, icon, art, title, description, s
             </T>
           ) : null}
         </Col>
-        {selected ? <Ms name="check_circle" fill color={p.primary} /> : <Ms name="radio_button_unchecked" color={p.mute} />}
+        {selected ? <GameIcon name="check_circle" size={24} /> : <Ms name="radio_button_unchecked" color={p.mute} />}
       </Row>
       {children ? <View>{children}</View> : null}
     </KCard>

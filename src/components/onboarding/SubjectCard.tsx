@@ -3,7 +3,8 @@ import { Pressable, View } from 'react-native';
 
 import { subjectTheme, type Subject } from '@/academic';
 import { subjectArt } from '@/academic/subject-art';
-import { Col, Ico, K, KPill, Ms, Row, T, kp } from '@/components/kit';
+import { Col, Ico, K, KPill, Row, T, kp } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { PopIn, Reveal } from '@/components/ui/motion';
 
 /** A selectable subject tile, shared by onboarding and the change-path flow. */
@@ -54,7 +55,7 @@ export function SubjectCard({ subject, blurb, tag, selected, onToggle, index }: 
           </Col>
           {selected ? (
             <PopIn>
-              <Ms name="check_circle" color={K.blue} fill />
+              <GameIcon name="check_circle" size={24} />
             </PopIn>
           ) : (
             <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: p.field }} />
