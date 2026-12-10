@@ -113,6 +113,10 @@ export const ICON_ART = {
   'admin-api': require('../../../assets/images/icons/admin-api.webp'),
   // The small game pictures (assets/images/ui), for settings rows about the same things.
   'ui-listen': require('../../../assets/images/ui/ui-listen.webp'),
+  'ask-scan': require('../../../assets/images/ui/ask-scan.webp'),
+  'ask-voice': require('../../../assets/images/ui/ask-voice.webp'),
+  'ask-type': require('../../../assets/images/ui/ask-type.webp'),
+  'ui-xp': require('../../../assets/images/ui/ui-xp.webp'),
   'ui-sparkles': require('../../../assets/images/ui/ui-sparkles.webp'),
   'ui-hint': require('../../../assets/images/ui/ui-hint.webp'),
   'ui-clock': require('../../../assets/images/ui/ui-clock.webp'),

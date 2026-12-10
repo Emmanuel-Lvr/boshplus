@@ -4,12 +4,24 @@ import { Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { images } from '@/assets';
-import { IconBtn, Ms, T, kp } from '@/components/kit';
+import { IconBtn, Ms, T } from '@/components/kit';
 import { useT } from '@/i18n';
 
-const AVATAR = 32;
-/** The "online" dot: a plain green that reads on both the light and the dark header. */
-const ONLINE = '#22c55e';
+import { quiet } from './quiet';
+import { SubjectPic } from './SubjectMark';
+
+const AVATAR = 36;
+
+/** What Ollie is doing, as the header shows it: his pose (the second line says it in words). */
+export type TutorMood = 'idle' | 'listening' | 'thinking' | 'building' | 'reading' | 'oops';
+const POSE: Record<TutorMood, number> = {
+  idle: images.tutorAvatar,
+  listening: images.voice,
+  thinking: images.thinking,
+  building: images.tutor,
+  reading: images.reading,
+  oops: images.oops,
+};
 
 function ActionButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
   return <IconBtn icon={icon} label={label} onPress={onPress} />;
@@ -31,7 +43,13 @@ export function TutorHeader({
   subtitleLabel,
   onHistory,
   onNewChat,
+  mood = 'idle',
+  subjectId,
 }: {
+  /** The chat's subject, for its picture in the home's pill. */
+  subjectId?: string;
+  /** His pose. */
+  mood?: TutorMood;
   subtitle: string;
   /** Professor Ollie is writing an answer. */
   typing: boolean;
@@ -56,25 +74,29 @@ export function TutorHeader({
         <IconBtn icon="arrow_back" label={t('tutor.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
 
         {showAvatar ? (
-        <View style={{ width: AVATAR, height: AVATAR }}>
-            <View style={{ width: AVATAR, height: AVATAR, borderRadius: 999, overflow: 'hidden', backgroundColor: kp().violetBg }}>
-              <Image source={images.tutorAvatar} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+          <View style={{ width: AVATAR, height: AVATAR }}>
+            <View style={{ width: AVATAR, height: AVATAR, borderRadius: 999, overflow: 'hidden', backgroundColor: quiet().bubble }}>
+              <Image source={POSE[mood]} contentFit="cover" contentPosition="top" transition={180} style={{ width: '100%', height: '100%' }} accessibilityIgnoresInvertColors />
             </View>
-            <View style={{ position: 'absolute', right: -1, bottom: -1, width: 13, height: 13, borderRadius: 7, backgroundColor: ONLINE, borderWidth: 2, borderColor: kp().bg }} />
           </View>
         ) : null}
 
         <Pressable accessibilityRole={onSubtitlePress ? 'button' : undefined} accessibilityLabel={onSubtitlePress ? subtitleLabel : undefined} disabled={!onSubtitlePress} onPress={onSubtitlePress} className={`min-h-[44px] min-w-0 flex-1 justify-center ${showAvatar ? 'pl-1.5' : 'pl-1'}`}>
-          <T k="lbl" numberOfLines={1}>
+          <T w="800" size={16} numberOfLines={1}>
             {t('tutor.name')}
           </T>
           {/* Changes to "typing…" and back, announced politely to screen readers. */}
           <Animated.View key={typing ? `typing-${status ?? ''}` : 'subtitle'} entering={FadeIn.duration(180)}>
-            <View className="flex-row items-center gap-0.5">
-              <T k="tag" numberOfLines={1} accessibilityLiveRegion="polite" color={kp().violetInk} style={{ flexShrink: 1 }}>
+            {/* On the empty home (no avatar) the line is a soft pill with the subject's picture. */}
+            <View
+              className="flex-row items-center gap-1"
+              style={showAvatar ? undefined : { alignSelf: 'flex-start', marginTop: 2, paddingLeft: 4, paddingRight: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: quiet().accentSoft }}
+            >
+              {showAvatar ? null : <SubjectPic subjectId={subjectId} size={18} />}
+              <T k="sm" w="700" numberOfLines={1} accessibilityLiveRegion="polite" color={quiet().accentInk} style={{ flexShrink: 1 }}>
                 {typing ? (status ?? t('tutor.typing')) : subtitle}
               </T>
-              {onSubtitlePress ? <Ms name="expand_more" size={18} color={kp().violetInk} /> : null}
+              {onSubtitlePress && !typing ? <Ms name="expand_more" size={16} color={quiet().accentInk} /> : null}
             </View>
           </Animated.View>
         </Pressable>
@@ -82,7 +104,7 @@ export function TutorHeader({
 
       <View className="flex-row items-center">
         {hasHistory ? <ActionButton icon="history" label={t('tutor.historyOpen')} onPress={onHistory} /> : null}
-        {canStartNew ? <ActionButton icon="add_comment" label={t('tutor.newChat')} onPress={onNewChat} /> : null}
+        {canStartNew ? <ActionButton icon="edit_square" label={t('tutor.newChat')} onPress={onNewChat} /> : null}
       </View>
     </>
   );

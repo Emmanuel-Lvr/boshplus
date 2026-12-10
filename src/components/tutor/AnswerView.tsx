@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import { LatexView } from '@/components/smartscan/LatexView';
 import { plainMaths } from '@/lib/maths-text';
 import { plainForSpeech } from '@/lib/speech-text';
-import { colors } from '@/theme';
 
+import { quiet } from './quiet';
 import { RichText } from './RichText';
 
 /** Maths between dollar signs ($x^2$, $$...$$) — a lone price ("$5") does not count. */
@@ -21,7 +21,7 @@ export function AnswerView({ text, final }: { text: string; final: boolean }) {
   if (final && (HAS_MATH.test(text) || HAS_TABLE.test(text))) {
     return (
       <View style={{ minHeight: 24 }}>
-        <LatexView text={text} markdown color={colors['on-surface']} accent={colors.primary} soft={colors['surface-container']} size={15} label={plainForSpeech(text)} />
+        <LatexView text={text} markdown color={quiet().text} accent={quiet().text} soft={quiet().field} size={16} label={plainForSpeech(text)} />
       </View>
     );
   }

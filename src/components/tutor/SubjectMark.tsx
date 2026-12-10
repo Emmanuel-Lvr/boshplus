@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { getSubject } from '@/academic/subjects';
 import { subjectArt } from '@/academic/subject-art';
+import { ICON_ART } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import { colors, subjects as subjectColors } from '@/theme';
 
@@ -24,4 +25,10 @@ export function SubjectMark({ subjectId, size = 40, fallback = 'apps', tile = 'b
       )}
     </View>
   );
+}
+
+/** A subject's picture with no tile; "All my subjects" (no subject) is the general-topic picture. */
+export function SubjectPic({ subjectId, size = 36 }: { subjectId?: string | null; size?: number }) {
+  const art = subjectId ? subjectArt(subjectId) : undefined;
+  return <Image source={art ?? ICON_ART['topic-general']} contentFit="contain" style={{ width: size, height: size }} accessibilityIgnoresInvertColors accessible={false} />;
 }

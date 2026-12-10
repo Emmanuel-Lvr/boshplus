@@ -22,8 +22,15 @@ export interface ScreenProps {
   footer?: ReactNode;
   /** Floating element pinned just above the tab bar / bottom inset (e.g. "Next up" card). */
   overlay?: ReactNode;
+  /**
+   * Floats just under the header, over the content, without pushing it down (unlike `belowHeader`): something that
+   * appears and goes while the student scrolls (a lesson map that sticks to the top).
+   */
+  pinned?: ReactNode;
   /** Lifts the footer (e.g. by the keyboard height). The bottom safe-area padding is dropped while lifted. */
   footerOffset?: number;
+  /** The page colour behind everything, header included (default the theme's surface). */
+  background?: string;
   /** Footer background colour (default white). */
   footerBackground?: string;
   /** Blur the content scrolling beneath a translucent footer (Stitch: backdrop-blur). */
@@ -55,7 +62,9 @@ export function Screen({
   belowHeader,
   footer,
   overlay,
+  pinned,
   footerBackground,
+  background,
   footerOffset = 0,
   footerBlur = false,
   footerShadow = '0 -8px 30px rgba(0,0,0,0.08)',
@@ -96,7 +105,7 @@ export function Screen({
   );
 
   return (
-    <View className="flex-1 bg-surface">
+    <View className="flex-1 bg-surface" style={background ? { backgroundColor: background } : undefined}>
       {scroll ? (
         <ScrollView ref={scrollRef} scrollEnabled={scrollEnabled} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never" onScroll={tabBar || onScrollProp ? onScroll : undefined} scrollEventThrottle={16}>
           {body}
@@ -115,8 +124,8 @@ export function Screen({
             left: 0,
             right: 0,
             paddingTop: insets.top,
-            backgroundColor: glass(0.8),
-            boxShadow: belowHeader ? undefined : '0 1px 8px rgba(0,0,0,0.04)',
+            backgroundColor: background ?? glass(0.8),
+            boxShadow: belowHeader || background ? undefined : '0 1px 8px rgba(0,0,0,0.04)',
           }}
         >
           <View style={{ height: HEADER_HEIGHT, paddingHorizontal: headerPadding }} className="flex-row items-center justify-between">
@@ -126,7 +135,12 @@ export function Screen({
         </BlurView>
       ) : scroll && insets.top > 0 ? (
         // No top bar: a frosted strip behind the clock and battery, so scrolled content does not run under them.
-        <BlurView pointerEvents="none" intensity={40} tint={blurTint()} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: glass(0.8) }} />
+        <BlurView pointerEvents="none" intensity={40} tint={blurTint()} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: background ?? glass(0.8) }} />
+      ) : null}
+      {pinned ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top }}>
+          {pinned}
+        </View>
       ) : null}
       {overlay ? (
         <View

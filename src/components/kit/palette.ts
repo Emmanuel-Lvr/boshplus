@@ -32,6 +32,8 @@ const LIGHT = {
   roseInk: '#b3123a',
   violetBg: '#ede5ff',
   violetInk: '#5b2ee0',
+  /** A soft violet outline for Ollie's cards: his colour without shouting. */
+  violetLine: '#d9ceff',
   orangeBg: '#ffe8d1',
   orangeInk: '#8f4400',
   pinkBg: '#ffe0ef',
@@ -72,6 +74,7 @@ const DARK: typeof LIGHT = {
   roseInk: '#ff9db0',
   violetBg: 'rgba(124,77,255,.24)',
   violetInk: '#c9b6ff',
+  violetLine: '#3d3470',
   orangeBg: 'rgba(255,143,31,.18)',
   orangeInk: '#ffb870',
   pinkBg: 'rgba(236,72,153,.2)',

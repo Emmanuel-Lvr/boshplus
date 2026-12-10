@@ -4,7 +4,8 @@ import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { colors } from '@/theme';
+
+import { quiet } from './quiet';
 import { Waveform } from './Waveform';
 
 function RoundButton({ icon, label, onPress, primary }: { icon: string; label: string; onPress: () => void; primary?: boolean }) {
@@ -19,9 +20,9 @@ function RoundButton({ icon, label, onPress, primary }: { icon: string; label: s
           onPress();
         }}
         className="h-10 w-10 items-center justify-center rounded-full"
-        style={{ backgroundColor: primary ? colors['primary-container'] : colors['surface-container-high'], boxShadow: primary ? `0 3px 0 0 ${colors.primary}` : undefined }}
+        style={{ backgroundColor: primary ? quiet().accent : quiet().page, boxShadow: primary ? `0 3px 0 0 ${quiet().accentEdge}` : '0 1px 2px rgba(20,20,43,0.08)' }}
       >
-        <Icon name={icon} size={20} color={primary ? colors['on-primary'] : colors['on-surface-variant']} />
+        <Icon name={icon} size={20} color={primary ? quiet().onAccent : quiet().sub} />
       </Pressable>
     </Animated.View>
   );

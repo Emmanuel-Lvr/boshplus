@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G as SvgG, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { K, kp, Ms, Row, T } from '@/components/kit';
+import { Ping } from '@/components/ui/motion';
+import { haptic } from '@/lib/haptics';
 import {
   GRAPH_SLIDERS,
   graphSamples,
@@ -23,6 +25,7 @@ import {
 } from '@/lib/lesson-maths';
 import { graphFormula, type TutorBlock } from '@/lib/tutor-blocks';
 
+import { quiet } from '../quiet';
 import { BlockCard, DrawPath, blockText } from './shared';
 import { Slider } from './Slider';
 
@@ -52,6 +55,7 @@ export function GraphBlock({ block }: { block: Of<'graph'> }) {
   return (
     <BlockCard
       label="Graph"
+      art="graph"
       right={
         <T k="sm" w="900" color={p.onTint}>
           {formula}
@@ -84,6 +88,9 @@ export function GraphBlock({ block }: { block: Of<'graph'> }) {
           {facts?.roots.map((r, i) => (inView({ x: r, y: 0 }) ? <Circle key={i} cx={sx(r)} cy={sy(0)} r={5} fill={K.rose} stroke="#ffffff" strokeWidth={2} /> : null))}
           {facts?.vertex && inView(facts.vertex) ? <Circle cx={sx(facts.vertex.x)} cy={sy(facts.vertex.y)} r={5} fill={K.gold} stroke="#ffffff" strokeWidth={2} /> : null}
         </Svg>
+        {facts?.roots.map((r, i) =>
+          inView({ x: r, y: 0 }) ? <Ping key={`${i}-${nice(r)}`} color={K.rose} style={{ position: 'absolute', left: `${(sx(r) / W) * 100}%`, top: `${(sy(0) / H) * 100}%`, width: 22, height: 22, marginLeft: -11, marginTop: -11, borderRadius: 11 }} /> : null,
+        )}
       </View>
       {facts ? (
         <Row gap={14} wrap style={{ marginTop: 8 }}>
@@ -138,7 +145,7 @@ export function ChartBlock({ block }: { block: Of<'chart'> }) {
   const unit = block.unit ? ` ${block.unit}` : '';
   const line = block.values.map((v, i) => `${i ? 'L' : 'M'}${(slot * (i + 0.5)).toFixed(1)} ${sy(v).toFixed(1)}`).join(' ');
   return (
-    <BlockCard label={block.title ?? 'Chart'}>
+    <BlockCard label={block.title ?? 'Chart'} art="icon-stats">
       <View
         accessible
         accessibilityRole="image"
@@ -194,7 +201,7 @@ export function SimBlock({ block }: { block: Of<'sim'> }) {
     pendulum: 'Try it: pendulum',
   }[block.model];
   return (
-    <BlockCard label={title} right={<SimTag />}>
+    <BlockCard label={title} art="explore-science" right={<SimTag />}>
       {block.model === 'transformer' ? <TransformerSim np={v.np} ns={v.ns} vp={v.vp} /> : block.model === 'ohms-law' ? <OhmSim v={v.v} r={v.r} /> : <PendulumSim length={v.length} />}
       <View style={{ gap: 6, marginTop: 10 }}>
         {controls.map((c) => (
@@ -285,6 +292,7 @@ function TransformerSim({ np, ns, vp }: { np: number; ns: number; vp: number }) 
           <Circle cx={285} cy={75} r={15} fill={K.gold} opacity={0.35 + glow * 0.65} stroke={K.goldEdge} strokeWidth={2} />
         </Svg>
       </View>
+      <Scope vp={vp} vs={vs} />
       <Row gap={8}>
         <Readout label="Output Vs" value={`${nice(vs, 1)} V`} tone="gold" />
         <Readout label="Type" value={kind === 'same' ? 'Equal' : kind === 'step-up' ? 'Step-up' : 'Step-down'} tone={kind === 'step-down' ? 'blue' : 'mint'} />
@@ -292,6 +300,76 @@ function TransformerSim({ np, ns, vp }: { np: number; ns: number; vp: number }) 
       <T k="sm" color={p.sub} center>
         Vs = Vp × Ns ÷ Np = {nice(vp)} × {nice(ns)} ÷ {nice(np)} = {nice(vs, 1)} V
       </T>
+    </View>
+  );
+}
+
+/** Seconds since it started, ticking about 30 times a second while `playing` (and never under Reduce Motion). */
+function useClock(playing: boolean): number {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!playing) return undefined;
+    let frame = 0;
+    let last = 0;
+    const start = Date.now() - t * 1000;
+    const tick = (now: number) => {
+      if (now - last > 33) {
+        last = now;
+        setT((Date.now() - start) / 1000);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+    // Restart from where it was paused.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing]);
+  return t;
+}
+
+/**
+ * An oscilloscope under the transformer: the input (orange) and output (blue) voltages as waves of the same frequency,
+ * their heights to scale with each other, so a step-down shows a smaller blue wave. Slowed down so the eye can follow.
+ */
+function Scope({ vp, vs }: { vp: number; vs: number }) {
+  const calm = useReducedMotion();
+  const [playing, setPlaying] = useState(true);
+  const t = useClock(playing && !calm);
+  const big = Math.max(vp, vs, 1);
+  const wave = (v: number) => {
+    const amp = (v / big) * 30;
+    let d = '';
+    for (let x = 0; x <= 280; x += 5) d += `${x ? 'L' : 'M'}${x + 10} ${(40 - amp * Math.sin((x / 280) * 4 * Math.PI - t * 2.5)).toFixed(1)} `;
+    return d;
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ borderRadius: 14, backgroundColor: '#1d1d33', overflow: 'hidden' }} accessible accessibilityRole="image" accessibilityLabel={`Oscilloscope: input ${nice(vp)} volts, output ${nice(vs, 1)} volts`}>
+        <Svg width="100%" height={80} viewBox="0 0 300 80" preserveAspectRatio="none">
+          {[20, 40, 60].map((y) => (
+            <Line key={y} x1={0} x2={300} y1={y} y2={y} stroke="#34345a" strokeWidth={y === 40 ? 1.2 : 0.8} />
+          ))}
+          <Path d={wave(vp)} stroke={K.orange} strokeWidth={2.5} fill="none" />
+          <Path d={wave(vs)} stroke="#7d8bff" strokeWidth={2.5} fill="none" />
+        </Svg>
+      </View>
+      <Row gap={10}>
+        {!calm ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={playing ? 'Pause the waves' : 'Play the waves'}
+            onPress={() => {
+              haptic.tap();
+              setPlaying((v) => !v);
+            }}
+            style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet().field }}
+          >
+            <Ms name={playing ? 'pause' : 'play_arrow'} size={16} color={quiet().text} fill />
+          </Pressable>
+        ) : null}
+        <Key color={K.orange} text={`In ${nice(vp)} V`} />
+        <Key color="#7d8bff" text={`Out ${nice(vs, 1)} V`} />
+      </Row>
     </View>
   );
 }
@@ -483,6 +561,7 @@ export function Model3DBlock({ block }: { block: Of<'model3d'> }) {
   const cx = block.model === 'transformer' ? W / 2 : W / 2 + 6;
   return (
     <BlockCard
+      art="explore-research"
       label={block.title ?? (block.model === 'transformer' ? '3D: transformer' : '3D: magnet and coil')}
       right={
         <Row gap={4}>

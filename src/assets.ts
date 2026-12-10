@@ -177,3 +177,21 @@ export const streakPoses = [
   { source: require('../assets/images/mascot/streak/streak-11.webp'), label: 'Ollie riding a rocket' },
   { source: require('../assets/images/mascot/streak/streak-12.webp'), label: 'Ollie wearing a crown and cape' },
 ] as const;
+
+/**
+ * The six-slide onboarding (canvas "BoshPlus onboarding — 6 slides"): one Ollie pose per slide and four 3D stickers. Ollie
+ * pictures are trimmed to the owl, so their width follows from the height through `ratio` (width ÷ height).
+ */
+export const onboardingArt = {
+  welcome: { source: require('../assets/images/onboarding/onboarding-welcome.webp'), ratio: 0.979 },
+  path: { source: require('../assets/images/onboarding/onboarding-path.webp'), ratio: 0.771 },
+  ask: { source: require('../assets/images/onboarding/onboarding-ask.webp'), ratio: 0.859 },
+  exam: { source: require('../assets/images/onboarding/onboarding-exam.webp'), ratio: 0.898 },
+  lab: { source: require('../assets/images/onboarding/onboarding-lab.webp'), ratio: 0.833 },
+  streak: { source: require('../assets/images/onboarding/onboarding-streak.webp'), ratio: 1.183 },
+  map: require('../assets/images/onboarding/sticker-map.webp'),
+  paper: require('../assets/images/onboarding/sticker-paper.webp'),
+  flask: require('../assets/images/onboarding/sticker-flask.webp'),
+  party: require('../assets/images/onboarding/sticker-party.webp'),
+  timer: require('../assets/images/ui/ui-timer.webp'),
+} as const;

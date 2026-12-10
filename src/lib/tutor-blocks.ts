@@ -123,10 +123,14 @@ export type TutorBlock =
       tone: (typeof CALLOUTS)[number];
       title?: string;
       text: string;
-    };
+    }
+  /** Key words of the lesson: chips the student taps to read what each one means. */
+  | { id: string; kind: 'terms'; terms: { term: string; meaning: string }[] }
+  /** What to remember at the end of a lesson; each point can be saved as a revision card (its question on the front). */
+  | { id: string; kind: 'recap'; title?: string; points: { point: string; question: string }[] };
 
 export type BlockKind = TutorBlock['kind'];
-export const BLOCK_KINDS: BlockKind[] = ['equation', 'steps', 'quiz', 'cards', 'table', 'code', 'diagram', 'graph', 'chart', 'sim', 'model3d', 'callout'];
+export const BLOCK_KINDS: BlockKind[] = ['equation', 'steps', 'quiz', 'cards', 'table', 'code', 'diagram', 'graph', 'chart', 'sim', 'model3d', 'callout', 'terms', 'recap'];
 
 /** One line of the lesson outline Ollie announces first. `text` parts are explanations in words. */
 export interface PlanItem {
@@ -294,6 +298,21 @@ export function checkBlock(kind: unknown, props: unknown, id: string): TutorBloc
       const text = str(p.text, 500);
       return text ? { id, kind, tone, title: optStr(p.title, 80), text } : null;
     }
+    case 'terms': {
+      const terms = (Array.isArray(p.terms) ? p.terms : [])
+        .filter(isObj)
+        .map((t) => ({ term: str(t.term, 40), meaning: str(t.meaning, 240) }))
+        .filter((t) => t.term && t.meaning)
+        .slice(0, 6);
+      return terms.length ? { id, kind, terms } : null;
+    }
+    case 'recap': {
+      const points = (Array.isArray(p.points) ? p.points : [])
+        .map((x) => (typeof x === 'string' ? { point: str(x, 200), question: '' } : isObj(x) ? { point: str(x.point, 200), question: str(x.question, 160) } : { point: '', question: '' }))
+        .filter((x) => x.point)
+        .slice(0, 5);
+      return points.length >= 2 ? { id, kind, title: optStr(p.title, 80), points } : null;
+    }
     default:
       return null;
   }
@@ -352,6 +371,10 @@ export function blockAsText(block: TutorBlock): string {
       return `(3D model: ${block.title ?? block.model.replace('-', ' and ')})`;
     case 'callout':
       return `${block.title ? `**${block.title}:** ` : ''}${block.text}`;
+    case 'terms':
+      return ['**Key words**', ...block.terms.map((t) => `- **${t.term}**: ${t.meaning}`)].join('\n');
+    case 'recap':
+      return [`**${block.title ?? `Remember these ${block.points.length} things`}**`, ...block.points.map((x) => `- ${x.point}`)].join('\n');
   }
 }
 
@@ -399,6 +422,27 @@ export function segmentsOf(text: string, blocks: TutorBlock[]): Segment[] {
   const rest = text.slice(at).trim();
   if (rest) out.push({ type: 'text', text: rest });
   return out;
+}
+
+/**
+ * An answer saved before the app could read every shape of block (key words as a YAML list, say) can still hold the raw
+ * tag in its text. Read those now, when it is shown: each new block gets the next free id, and the placeholders already
+ * in the text are kept as they are. Nothing changes when there is no closing tag in the text.
+ */
+export function repairLesson(text: string, blocks: TutorBlock[] | undefined): { text: string; blocks: TutorBlock[] | undefined } {
+  if (!/<\s*\/\s*[a-z]/i.test(text)) return { text, blocks };
+  const KEEP = '\u2063ollie:';
+  const parsed = parseLesson(text.replaceAll('[[ollie:', KEEP), true);
+  if (!parsed.blocks.length) return { text, blocks };
+  let n = (blocks ?? []).reduce((m, b) => Math.max(m, Number(b.id.slice(1)) || 0), 0);
+  const ids = new Map<string, string>();
+  const extra = parsed.blocks.map((b) => {
+    n += 1;
+    ids.set(b.id, `b${n}`);
+    return { ...b, id: `b${n}` } as TutorBlock;
+  });
+  const out = parsed.text.replace(PLACEHOLDER, (_, id: string) => placeholder(ids.get(id) ?? id)).replaceAll(KEEP, '[[ollie:');
+  return { text: out, blocks: [...(blocks ?? []), ...extra] };
 }
 
 /** The answer as plain Markdown, each block written out in words (copy, Listen, cards, history for Ollie). */
@@ -457,7 +501,7 @@ function parsePlan(body: string): PlanItem[] {
     const kind = rawKind?.trim().toLowerCase();
     const label = str(rest.join('|'), 32);
     if (kind && PLAN_KINDS.has(kind) && label) items.push({ kind: kind as PlanItem['kind'], label });
-    if (items.length === 8) break;
+    if (items.length === 10) break;
   }
   return items;
 }
@@ -471,7 +515,88 @@ export interface ParsedLesson {
   dropped: number;
 }
 
-const OPEN = /<\s*(plan|block|follow[-_ ]?ups?)\b/gi;
+const OPEN = new RegExp(`<\\s*(plan|block|follow[-_ ]?ups?|${BLOCK_KINDS.join('|')})\\b`, 'gi');
+
+/**
+ * What a shorthand tag such as <callout> or <sim> holds, when the model forgets the <block type="…"> form: JSON, JSON
+ * without its braces, or "key: value" lines. Null when it is none of these (an HTML lesson's own <table>, say).
+ */
+/**
+ * A block written as a YAML-style list, the way the model sometimes writes key words:
+ * `terms:` then `- term: primary coil` / `  meaning: the input coil`. Only that shape: top-level `key: value` lines and
+ * one-level lists of scalars or of small `key: value` items. Anything else gives null.
+ */
+function yamlishBody(body: string, kind: string): Raw | null {
+  const scalar = (v: string): unknown => {
+    const t = v.trim().replace(/,$/, '').trim();
+    const j = /^[[{"0-9-]/.test(t) ? parseJsonLoose(t, kind) : undefined;
+    return j ?? t.replace(/^"(.*)"$/s, '$1').replace(/^'(.*)'$/s, '$1');
+  };
+  const out: Raw = {};
+  let listKey: string | null = null;
+  let list: unknown[] = [];
+  let item: Raw | null = null;
+  const closeItem = () => {
+    if (item) list.push(item);
+    item = null;
+  };
+  const closeList = () => {
+    closeItem();
+    if (listKey) out[listKey] = list;
+    listKey = null;
+    list = [];
+  };
+  for (const line of body.split('\n')) {
+    if (!line.trim()) continue;
+    const dash = /^\s*[-*•]\s+(.*)$/.exec(line);
+    if (dash && listKey) {
+      closeItem();
+      const kv = /^"?([a-z][a-z0-9_]*)"?\s*:\s*(.+)$/i.exec(dash[1]);
+      if (kv) item = { [kv[1]]: scalar(kv[2]) };
+      else list.push(scalar(dash[1]));
+      continue;
+    }
+    const kv = /^\s*"?([a-z][a-z0-9_]*)"?\s*:\s*(.*)$/i.exec(line);
+    if (!kv) return null;
+    const [, key, value] = kv;
+    // Inside a list item, every `key: value` line belongs to that item (the model does not always indent them).
+    if (item && value.trim()) {
+      (item as Raw)[key] = scalar(value);
+      continue;
+    }
+    closeList();
+    if (value.trim()) out[key] = scalar(value);
+    else listKey = key;
+  }
+  closeList();
+  return Object.keys(out).length ? out : null;
+}
+
+function shorthandBody(body: string, kind: string): unknown {
+  const json = parseJsonLoose(body, kind);
+  if (isObj(json)) return json;
+  const braced = parseJsonLoose(`{${body}}`, kind);
+  if (isObj(braced)) return braced;
+  if (/^\s*[-*•]\s/m.test(body)) {
+    const listed = yamlishBody(body, kind);
+    if (listed) return listed;
+  }
+  const out: Raw = {};
+  let key: string | null = null;
+  for (const line of body.split('\n')) {
+    const m = /^\s*"?([a-z][a-z0-9_]*)"?\s*:\s*(.*)$/i.exec(line);
+    if (m) {
+      key = m[1];
+      out[key] = m[2].trim();
+    } else if (key && line.trim()) out[key] = `${out[key] as string}\n${line.trim()}`;
+  }
+  for (const [k, v] of Object.entries(out)) {
+    const value = (v as string).replace(/,$/, '').trim();
+    const parsed = parseJsonLoose(value, kind);
+    out[k] = parsed ?? value.replace(/^"(.*)"$/s, '$1');
+  }
+  return Object.keys(out).length ? out : null;
+}
 const MAX_BLOCKS = 8;
 
 /**
@@ -506,6 +631,23 @@ export function parseLesson(raw: string, final: boolean): ParsedLesson {
     const close = new RegExp(`<\\s*/\\s*${name}\\s*>`, 'i');
     const rest = raw.slice(openEnd + 1);
     const closeMatch = close.exec(rest);
+    const shorthand = (BLOCK_KINDS as string[]).includes(name);
+    if (shorthand) {
+      // <callout>…</callout> and the like: a block only if what is inside reads as one; otherwise it is the answer's own words.
+      if (!closeMatch) {
+        if (final) text += raw.slice(open.index);
+        break;
+      }
+      const end = openEnd + 1 + closeMatch.index + closeMatch[0].length;
+      const id = `b${blocks.length + 1}`;
+      const block = blocks.length < MAX_BLOCKS ? checkBlock(name, shorthandBody(rest.slice(0, closeMatch.index), name), id) : null;
+      if (block) {
+        blocks.push(block);
+        text += `\n\n${placeholder(id)}\n\n`;
+      } else text += raw.slice(open.index, end);
+      at = end;
+      continue;
+    }
     if (!closeMatch) {
       if (final && name === 'plan') {
         // A finished answer whose plan was never closed: skip the outline lines and keep the rest of the answer.
@@ -574,6 +716,8 @@ Kinds and their JSON (only these fields):
 - sim: {"model": "transformer" | "ohms-law" | "pendulum", "start": {...}} (transformer start: np, ns, vp; ohms-law: v, r; pendulum: length in metres)
 - model3d: {"model": "transformer" | "magnet-coil", "title": "..."} (a 3D model the student can turn)
 - callout: {"tone": "real-life" | "tip" | "mistake", "title": "In real life", "text": "..."}
+- terms: {"terms": [{"term": "magnetic flux", "meaning": "how much magnetic field passes through the coil, B × A"}]} (2 to 4 key words of the lesson, right after the first explanation)
+- recap: {"points": [{"point": "Only a changing flux induces an e.m.f.", "question": "What must happen to the flux to induce an e.m.f.?"}]} (3 short things to remember, each with a question that it answers; the last block of a full lesson, after the quiz)
 
 Rules:
 - Maths inside JSON strings goes between dollar signs like the text ("why": "$V_s = 240 \\\\times 0.2 = 48$ V"); only the equation block's latex field is bare LaTeX.
@@ -583,4 +727,5 @@ Rules:
 - Titles and labels are a few words, not formulas.
 - A lesson on transformers, Ohm's law or the simple pendulum must include the matching sim block (put it after the explanation and before the quiz): students learn these by moving the sliders. A lesson on a quadratic, straight-line, sine or exponential graph includes a graph block.
 - When the student wants to try, experiment or see what happens, and a sim or graph fits, use it.
-- At most 6 blocks per answer. Only use a diagram, sim or model3d from the lists above; if none fits, explain in words. Never write HTML, links or code outside these forms.`;
+- A full lesson (the student asked to learn, understand or be taught a topic) has a terms block after the first explanation and ends with a quiz then a recap. A short answer or follow-up needs neither.
+- At most 8 blocks per answer. Only use a diagram, sim or model3d from the lists above; if none fits, explain in words. Never write HTML, links or code outside these forms.`;

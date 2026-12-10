@@ -3,11 +3,15 @@ import { Alert, Modal, Platform, Pressable, ScrollView, View } from 'react-nativ
 
 import { getSubject } from '@/academic/subjects';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
-import { Btn, Chip, Field, IconBtn, K, KCard, Row, SearchBox, T, kp } from '@/components/kit';
-import { SubjectMark } from '@/components/tutor/SubjectMark';
-import type { Chat } from '@/store/tutor';
 import { images } from '@/assets';
+import { Btn, Field, IconBtn, KCard, Ms, Row, SearchBox, T, kp } from '@/components/kit';
 import { MascotImage } from '@/components/ollie/MascotImage';
+import type { Chat } from '@/store/tutor';
+import { ago } from '@/tutor/home';
+
+import { quiet } from './quiet';
+import { SubjectPic } from './SubjectMark';
+import { TutorButton } from './TutorButtons';
 
 const GROUPS = ['Today', 'Yesterday', 'Previous 7 days', 'Previous 30 days', 'Older'] as const;
 
@@ -84,6 +88,7 @@ export function ChatList({
   };
 
   const p = kp();
+  const q = quiet();
   return (
     <View style={{ flex: 1, gap: 12 }}>
       <SearchBox
@@ -98,11 +103,21 @@ export function ChatList({
           {[null, ...subjects].map((s) => {
             const info = s ? getSubject(s) : undefined;
             const count = s ? chats.filter((c) => c.subject === s).length : chats.length;
-            return <Chip key={s ?? 'all'} label={`${info?.name ?? 'All'} · ${count}`} on={s === subject} onPress={() => setSubject(s)} />;
+            const on = s === subject;
+            return (
+              <Pressable key={s ?? 'all'} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${info?.name ?? 'All'}, ${count} chats`} onPress={() => setSubject(s)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? q.ink : q.page, borderWidth: on ? 0 : 1.5, borderColor: q.line }}>
+                <T k="sm" w="800" color={on ? q.onInk : q.text}>
+                  {info?.name ?? 'All'}
+                </T>
+                <T k="sm" w="700" color={on ? q.onInk : q.mute} style={{ opacity: on ? 0.7 : 1 }}>
+                  {count}
+                </T>
+              </Pressable>
+            );
           })}
         </ScrollView>
       ) : null}
-      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         {!chats.length ? (
           <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 40 }}>
             <AnimatedOllie move="wave" height={132} />
@@ -112,7 +127,7 @@ export function ChatList({
             <T center color={p.sub}>
               Your conversations with Ollie are kept here, by subject.
             </T>
-            <Btn label="Ask your first question" onPress={onNew} />
+            <TutorButton main label="Ask your first question" icon="edit_square" onPress={onNew} />
           </View>
         ) : !shown.length ? (
           <KCard flat style={{ alignItems: 'center', gap: 8 }}>
@@ -126,8 +141,8 @@ export function ChatList({
           </KCard>
         ) : null}
         {grouped.map(([group, list]) => (
-          <View key={group} style={{ gap: 8 }}>
-            <T k="tag" color={p.sub} style={{ paddingTop: 4 }}>
+          <View key={group} style={{ gap: 2 }}>
+            <T k="tag" color={q.sub} style={{ paddingTop: 2, paddingBottom: 4 }}>
               {group.toUpperCase()}
             </T>
             {list.map((c) => {
@@ -142,18 +157,20 @@ export function ChatList({
                   accessibilityHint="Press and hold to rename or delete"
                   onPress={() => onOpen(c.id)}
                   onLongPress={() => manage(c)}
-                  style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, paddingVertical: 8, paddingLeft: 12, paddingRight: 4, borderWidth: 1.5, backgroundColor: on ? p.tint : p.card, borderColor: on ? K.blue : p.line, boxShadow: `0 3px 0 0 ${on ? K.blue : p.line}` }}
+                  style={{ minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingVertical: 8, paddingLeft: 10, paddingRight: 2, backgroundColor: on ? q.accentSoft : 'transparent' }}
                 >
-                  <SubjectMark subjectId={c.subject} size={40} fallback="forum" />
+                  <SubjectPic subjectId={c.subject} size={34} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <T w="800" numberOfLines={1}>
+                    <T w="800" numberOfLines={1} color={on ? q.accentInk : q.text}>
                       {c.title || 'Chat'}
                     </T>
-                    <T k="sm" color={p.sub} numberOfLines={hit ? 2 : 1}>
-                      {hit ?? [s?.name, c.mode === 'direct' ? 'Direct' : 'Guided', `${c.messages.filter((m) => !m.error).length} messages`].filter(Boolean).join(' · ')}
+                    <T k="sm" color={q.sub} numberOfLines={hit ? 2 : 1}>
+                      {hit ?? [s?.name ?? 'All subjects', ago(c.updatedAt)].join(' · ')}
                     </T>
                   </View>
-                  <IconBtn icon="more_vert" label={`Rename or delete ${c.title}`} onPress={() => manage(c)} />
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Rename or delete ${c.title}`} hitSlop={4} onPress={() => manage(c)} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ms name="more_horiz" size={22} color={q.mute} />
+                  </Pressable>
                 </Pressable>
               );
             })}

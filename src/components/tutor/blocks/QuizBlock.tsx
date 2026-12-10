@@ -1,20 +1,60 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { images } from '@/assets';
-import { Ans, Btn, K, kp, Row, T, type AnsState } from '@/components/kit';
-import { Pop } from '@/components/kit';
+import { kp, Pop, Row, T, type AnsState } from '@/components/kit';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useShake } from '@/components/ui/motion';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
 import type { TutorBlock } from '@/lib/tutor-blocks';
 import type { BlockState } from '@/store/tutor';
 
+import { quiet } from '../quiet';
+import { TutorButton } from '../TutorButtons';
 import { BlockCard, Burst, XpFloat, blockText } from './shared';
 
 type Quiz = Extract<TutorBlock, { kind: 'quiz' }>;
+
+/** One answer: a letter, the words, and once checked a tick or cross picture with the words that say it (never colour alone). */
+function Tile({ k, label, state, disabled, onPress }: { k: string; label: string; state: AnsState; disabled: boolean; onPress: () => void }) {
+  const p = kp();
+  const q = quiet();
+  const look = {
+    idle: { bg: q.page, border: q.line, width: 1.5, fg: q.text },
+    on: { bg: q.accentSoft, border: q.accent, width: 2, fg: q.accentInk },
+    ok: { bg: p.mintBg, border: '#22c55e', width: 2, fg: p.mintInk },
+    no: { bg: p.roseBg, border: '#ff4d6d', width: 2, fg: p.roseInk },
+  }[state];
+  const verdict = state === 'ok' ? 'CORRECT ANSWER' : state === 'no' ? 'INCORRECT' : null;
+  return (
+    <Pressable accessibilityRole="radio" accessibilityLabel={verdict ? `${label}. ${verdict.toLowerCase()}` : label} accessibilityState={{ selected: state !== 'idle', disabled }} disabled={disabled} onPress={onPress}>
+      {({ pressed }) => (
+        <View style={{ minHeight: 50, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, borderWidth: look.width, borderColor: look.border, backgroundColor: look.bg, flexDirection: 'row', alignItems: 'center', gap: 12, transform: [{ scale: pressed ? 0.985 : 1 }] }}>
+          {state === 'ok' || state === 'no' ? (
+            <ArtIcon name={state === 'ok' ? 'ui-done' : 'ui-wrong'} size={28} />
+          ) : (
+            <View style={{ width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: state === 'on' ? q.accent : q.field }}>
+              <T w="800" size={13} color={state === 'on' ? q.onAccent : q.sub} maxFontSizeMultiplier={1.1}>
+                {k}
+              </T>
+            </View>
+          )}
+          <T w={state === 'idle' ? '700' : '800'} size={15} lh={21} color={look.fg} style={{ flex: 1, minWidth: 0 }}>
+            {label}
+          </T>
+          {verdict ? (
+            <T k="tag" size={10} color={look.fg}>
+              {verdict}
+            </T>
+          ) : null}
+        </View>
+      )}
+    </Pressable>
+  );
+}
 
 /**
  * A question inside the answer: pick, Check, and Ollie says why. A right first try earns a little XP (`onRight` decides how
@@ -30,6 +70,8 @@ export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; sta
   // Counted here too: while the answer is still arriving nothing is saved, and a retry must never look like a first try.
   const [tries, setTries] = useState(state?.tries ?? 0);
   const right = checked && picked === block.answer;
+  /** Two wrong tries: Ollie stops making the student guess and shows the right answer, kindly. */
+  const shown = checked && !right && tries >= 2;
   const shake = useShake(wrongTick > 0 && wrongTick % 2 === 1);
   const shakeAgain = useShake(wrongTick > 0 && wrongTick % 2 === 0);
 
@@ -54,33 +96,29 @@ export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; sta
   const stateOf = (i: number): AnsState => {
     if (!checked) return picked === i ? 'on' : 'idle';
     if (i === picked) return right ? 'ok' : 'no';
+    if (shown && i === block.answer) return 'ok';
     return 'idle';
   };
 
   return (
     <BlockCard
-      label="Check yourself"
+      label="Quick check"
+      art="explore-quiz"
       right={
-        <View
-          style={{
-            borderRadius: 99,
-            paddingHorizontal: 8,
-            paddingVertical: 2,
-            backgroundColor: K.gold,
-          }}
-        >
-          <T k="tag" color="#5c4500">
-            QUIZ
-          </T>
-        </View>
+        earned ? (
+          <Row gap={4} style={{ borderRadius: 99, paddingLeft: 4, paddingRight: 10, paddingVertical: 3, backgroundColor: '#ffc93c', boxShadow: '0 2px 0 0 #dda312' }}>
+            <ArtIcon name="ui-xp" size={18} />
+            <T k="tag" color="#14142b">{`+${earned} XP`}</T>
+          </Row>
+        ) : null
       }
     >
       <T k="blg" w="800" style={{ marginBottom: 12 }}>
         {blockText(block.question)}
       </T>
-      <Animated.View style={[{ gap: 6 }, wrongTick % 2 === 1 ? shake : shakeAgain]} accessibilityRole="radiogroup">
+      <Animated.View style={[{ gap: 8 }, wrongTick % 2 === 1 ? shake : shakeAgain]} accessibilityRole="radiogroup">
         {block.options.map((o, i) => (
-          <Ans
+          <Tile
             key={i}
             k={'ABCDE'[i]}
             label={blockText(o)}
@@ -102,7 +140,7 @@ export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; sta
             marginTop: 10,
             padding: 10,
             borderRadius: 16,
-            backgroundColor: right ? p.mintBg : p.roseBg,
+            backgroundColor: quiet().field,
           }}
         >
           <Row gap={10}>
@@ -111,14 +149,18 @@ export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; sta
                 <Image source={images.celebrate} contentFit="contain" style={{ width: 52, height: 52 }} accessibilityIgnoresInvertColors />
               </Pop>
             ) : (
-              <Image source={images.hint} contentFit="contain" style={{ width: 52, height: 52 }} accessibilityIgnoresInvertColors />
+              <Image source={shown ? images.oops : images.hint} contentFit="contain" style={{ width: 52, height: 52 }} accessibilityIgnoresInvertColors />
             )}
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <T k="tag" color={right ? p.mintInk : p.roseInk}>
-                {right ? (earned ? `RIGHT · +${earned} XP` : 'RIGHT') : 'NOT QUITE · TRY AGAIN'}
+              <T k="tag" color={right ? p.mintInk : quiet().accentInk}>
+                {right ? 'THAT’S IT' : shown ? 'LET ME SHOW YOU' : 'NOT QUITE · YOU’VE GOT THIS'}
               </T>
               <T k="sm" lh={19}>
-                {right ? blockText(block.why) || 'Well done.' : 'Look at the explanation again, then pick another answer.'}
+                {right
+                  ? blockText(block.why) || 'Well done.'
+                  : shown
+                    ? `It’s ${'ABCDE'[block.answer]}: ${blockText(block.options[block.answer])}. ${blockText(block.why)}`.trim()
+                    : 'Look at the explanation again, then pick another answer.'}
               </T>
             </View>
           </Row>
@@ -130,14 +172,10 @@ export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; sta
           ) : null}
         </View>
       ) : null}
-      {!right ? (
-        <View style={{ marginTop: 10 }}>
-          <Btn
-            label={picked === null ? 'Pick an answer' : checked ? 'Pick another answer' : 'Check'}
-            tone={picked === null || checked ? 'off' : 'primary'}
-            disabled={picked === null || checked}
-            onPress={check}
-          />
+      {/* Once Ollie has shown the answer there is nothing left to pick, so the button goes. */}
+      {!right && !shown ? (
+        <View style={{ marginTop: 12 }}>
+          <TutorButton main label={picked === null ? 'Pick an answer' : checked ? 'Pick another answer' : 'Check'} disabled={picked === null || checked} onPress={check} />
         </View>
       ) : null}
     </BlockCard>

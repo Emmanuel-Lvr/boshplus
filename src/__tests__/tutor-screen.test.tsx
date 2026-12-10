@@ -77,7 +77,7 @@ describe('the tutor home', () => {
   it("shows the exam countdown, today’s mission from real practice, and the student’s subjects", async () => {
     const root = await render();
     expect(has(root, 'days to your GCE A/L exam')).toBe(true);
-    expect(has(root, "TODAY'S LEARNING MISSION")).toBe(true);
+    expect(has(root, "TODAY'S MISSION")).toBe(true);
     expect(has(root, 'Integration')).toBe(true);
     // The reason is shown from the start, and can be hidden.
     expect(has(root, '2 out of 5')).toBe(true);
@@ -105,10 +105,11 @@ describe('the tutor home', () => {
 describe('asking Ollie', () => {
   it('streams the answer with real statuses, then shows it with its actions', async () => {
     let finish!: (v: unknown) => void;
+    let write!: (t: string) => void;
     mockStream.mockImplementation(async (_p, _t, _l, o) => {
       o.onStatus?.('reading');
       o.onStatus?.('syllabus');
-      o.onText?.('The derivative is ');
+      write = (t) => o.onText?.(t);
       return new Promise((resolve) => {
         finish = resolve;
       });
@@ -117,10 +118,15 @@ describe('asking Ollie', () => {
     await press(root, 'Study this topic');
     await flush();
     expect(mockStream.mock.calls[0][3]).toMatchObject({ focus: 'al-math', mode: 'guided' });
+    // Before any words arrive: what Ollie is really doing, as stages (the ones he has been through, then the one he is in).
+    expect(has(root, 'Reading your question')).toBe(true);
+    expect(has(root, 'Checking your')).toBe(true);
+    expect(has(root, 'Writing')).toBe(true);
+    // Once words arrive, the stages give way to the answer under a small "Ollie · Writing" line.
+    await act(async () => write('The derivative is '));
+    await flush();
     expect(has(root, 'The derivative is')).toBe(true);
-    // What Ollie is really doing, as stages: the ones he has been through, then the one he is in.
-    expect(has(root, 'Reading')).toBe(true);
-    expect(has(root, 'Checking your syllabus')).toBe(true);
+    expect(has(root, 'Reading your question')).toBe(false);
     expect(has(root, 'Writing')).toBe(true);
     await act(async () => finish({ reply: 'The derivative of $x^3$ is $3x^2$.', followUps: ['Why times 3?'], stopped: false }));
     await flush();
@@ -154,8 +160,8 @@ describe('asking Ollie', () => {
     await press(root, 'Stop');
     await flush();
     expect(threadOf(useTutorStore.getState(), 'GCE_AL').at(-1)).toMatchObject({ text: 'Half of it', stopped: true });
-    expect(has(root, 'Answer stopped. What you see is kept.')).toBe(true);
-    expect(has(root, 'Continue answer')).toBe(true);
+    expect(has(root, 'Stopped. What’s here so far stays.')).toBe(true);
+    expect(has(root, 'Finish it')).toBe(true);
   });
 
   it('says plainly when the phone is offline, and lets the question be edited', async () => {
@@ -177,7 +183,7 @@ describe('asking Ollie', () => {
     await press(root, 'Study this topic');
     await flush();
     // Once a chat has started, the subject and style are the header’s button (the chips are only on the empty home).
-    await press(root, 'Subject: Pure Mathematics with Mechanics. Teaching style: Guided. Change');
+    await press(root, 'Professor Ollie. Subject: Pure Mathematics with Mechanics. Teaching style: Guided. Change');
     await press(root, 'Physics');
     expect(has(root, 'This chat is about something else.')).toBe(true);
     await press(root, 'Start a new Physics chat');
@@ -185,5 +191,57 @@ describe('asking Ollie', () => {
     expect(threadOf(s, 'GCE_AL')).toEqual([]);
     expect(s.nextOptions.GCE_AL).toMatchObject({ subject: 'al-physics' });
     expect(s.chats.GCE_AL).toHaveLength(1);
+  });
+});
+
+describe('the redesigned lesson screen', () => {
+  it('offers the next step as chips under a finished answer, each a real question', async () => {
+    mockStream.mockResolvedValue({ reply: 'An answer.', followUps: [], stopped: false });
+    const root = await render();
+    await press(root, 'Study this topic');
+    await flush();
+    await press(root, 'Quiz me harder');
+    await flush();
+    const asked = mockStream.mock.calls.at(-1)?.[1] as { role: string; text: string }[];
+    expect(asked.at(-1)?.text).toBe('Quiz me with a harder question on this. Wait for my answer.');
+  });
+
+  it('pins a lesson part above the box with Ask about this, and the question names it', async () => {
+    const store = useTutorStore.getState();
+    store.add('GCE_AL', { role: 'user', text: 'Teach me induction' });
+    store.add('GCE_AL', {
+      role: 'assistant',
+      text: 'The idea.\n\n[[ollie:b1]]',
+      blocks: [{ id: 'b1', kind: 'diagram', name: 'induction' }],
+      plan: [
+        { kind: 'text', label: 'The idea' },
+        { kind: 'diagram', label: 'The set-up' },
+      ],
+    });
+    mockStream.mockResolvedValue({ reply: 'Because the flux changes.', followUps: [], stopped: false });
+    const root = await render();
+    expect(has(root, 'YOUR LESSON · STANDARD')).toBe(true);
+    await press(root, 'Ask about this diagram');
+    expect(has(root, 'About the diagram: electromagnetic induction')).toBe(true);
+    const box = root.find((n) => n.props.accessibilityLabel === 'Your question' && typeof n.props.onChangeText === 'function');
+    await act(async () => box.props.onChangeText('Why does it swing both ways?'));
+    await press(root, 'Send');
+    await flush();
+    const asked = mockStream.mock.calls.at(-1)?.[1] as { role: string; text: string }[];
+    expect(asked.at(-1)?.text).toBe('About the diagram: electromagnetic induction in your lesson: Why does it swing both ways?');
+    // The pin is gone once the question is sent.
+    expect(root.findAll((n) => n.props.accessibilityLabel === 'Stop asking about this part')).toHaveLength(0);
+  });
+
+  it('writes the lesson again at another level from the level switch', async () => {
+    const store = useTutorStore.getState();
+    store.add('GCE_AL', { role: 'user', text: 'Teach me induction' });
+    store.add('GCE_AL', { role: 'assistant', text: 'The idea.\n\n[[ollie:b1]]', blocks: [{ id: 'b1', kind: 'callout', tone: 'tip', text: 'A tip' }], plan: [{ kind: 'callout', label: 'Tip' }] });
+    mockStream.mockResolvedValue({ reply: 'Simpler idea.', followUps: [], stopped: false });
+    const root = await render();
+    await press(root, 'Write this lesson again at Simpler level');
+    await flush();
+    expect(mockStream.mock.calls.at(-1)?.[3]).toMatchObject({ level: 'simpler' });
+    expect(threadOf(useTutorStore.getState(), 'GCE_AL').map((m) => m.text)).toEqual(['Teach me induction', 'Simpler idea.']);
   });
 });
