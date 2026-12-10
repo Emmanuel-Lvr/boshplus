@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Circle, Ellipse, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { useReducedMotion } from 'react-native-reanimated';
+import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { K, kp, Row, T } from '@/components/kit';
+import { K, kp, Ms, Row, T } from '@/components/kit';
 import { haptic } from '@/lib/haptics';
 import { DIAGRAMS, diagramTitle, type DiagramName, type TutorBlock } from '@/lib/tutor-blocks';
 
+import { quiet } from '../quiet';
 import { BlockCard, DrawPath, PopLater, blockText } from './shared';
 
 type Diagram = Extract<TutorBlock, { kind: 'diagram' }>;
@@ -41,7 +43,46 @@ function turns(x0: number, x1: number, y0: number, y1: number, n: number) {
 }
 
 /** Each drawing: its shapes and where its labels go. Strokes draw themselves; fills are there from the start. */
-const DRAW: Record<DiagramName, { spots: Spots; art: (p: Palette) => ReactNode }> = {
+/** The induction loop's moment: how far the magnet has moved into the coil, and where the meter's needle points. */
+type Motion = { dx: number; needle: number };
+
+/**
+ * The induction teaching loop (4 s): the magnet slides into the coil, rests, slides out, rests. The needle follows the
+ * speed of the magnet, not its place: right going in, zero while still, left coming out. Runs only while `playing`.
+ */
+function useInductionLoop(playing: boolean): Motion {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!playing) return undefined;
+    let frame = 0;
+    let last = 0;
+    const start = Date.now() - t * 1000;
+    const tick = (now: number) => {
+      if (now - last > 33) {
+        last = now;
+        setT(((Date.now() - start) / 1000) % 4);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+    // Restart from where it was paused.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing]);
+  return inductionAt(t);
+}
+
+/** Where the magnet is and where the needle points `t` seconds into the 4 s loop. */
+export function inductionAt(t: number): Motion {
+  const ease = (u: number) => (1 - Math.cos(Math.PI * u)) / 2;
+  const speed = (u: number) => Math.sin(Math.PI * u);
+  if (t < 1) return { dx: 60 * ease(t), needle: 40 * speed(t) };
+  if (t < 2) return { dx: 60, needle: 0 };
+  if (t < 3) return { dx: 60 * (1 - ease(t - 2)), needle: -40 * speed(t - 2) };
+  return { dx: 0, needle: 0 };
+}
+
+const DRAW: Record<DiagramName, { spots: Spots; art: (p: Palette, m?: Motion) => ReactNode }> = {
   induction: {
     spots: {
       magnet: { b: [30, 160], t: [60, 112] },
@@ -49,22 +90,28 @@ const DRAW: Record<DiagramName, { spots: Spots; art: (p: Palette) => ReactNode }
       current: { b: [110, 190], t: [195, 180] },
       meter: { b: [303, 108], t: [285, 135] },
     },
-    art: (p) => (
+    art: (p, m) => (
       <>
-        <Rect x={30} y={85} width={40} height={30} rx={4} fill={K.rose} />
-        <Rect x={70} y={85} width={40} height={30} rx={4} fill={K.blue} />
-        <SvgText x={50} y={105} fontSize={14} fontWeight="900" fill="#ffffff" textAnchor="middle">
-          N
-        </SvgText>
-        <SvgText x={90} y={105} fontSize={14} fontWeight="900" fill="#ffffff" textAnchor="middle">
-          S
-        </SvgText>
+        <G transform={`translate(${(m?.dx ?? 0).toFixed(1)} 0)`}>
+          <Rect x={30} y={85} width={40} height={30} rx={4} fill={K.rose} />
+          <Rect x={70} y={85} width={40} height={30} rx={4} fill={K.blue} />
+          <SvgText x={50} y={105} fontSize={14} fontWeight="900" fill="#ffffff" textAnchor="middle">
+            N
+          </SvgText>
+          <SvgText x={90} y={105} fontSize={14} fontWeight="900" fill="#ffffff" textAnchor="middle">
+            S
+          </SvgText>
+        </G>
         <DrawPath d="M45 72 H112 M104 66 L112 72 L104 78" length={120} delay={200} stroke={p.sub} strokeWidth={2} fill="none" strokeLinecap="round" />
         <DrawPath d={coil(150, 226, 72, 128, 7)} length={1200} delay={300} duration={1300} stroke={K.orange} strokeWidth={3} fill="none" />
         <DrawPath d="M150 128 V180 H275 V170 M226 128 V140 H255" length={400} delay={900} stroke={p.sub} strokeWidth={2} fill="none" />
         <Path d="M200 175 L210 180 L200 185 Z" fill={K.mint} />
         <Circle cx={275} cy={150} r={20} fill={p.card} stroke={p.sub} strokeWidth={2} />
-        <Line x1={275} y1={152} x2={285} y2={136} stroke={K.rose} strokeWidth={2.5} strokeLinecap="round" />
+        {m ? (
+          <Line x1={275} y1={160} x2={275 + 22 * Math.sin((m.needle * Math.PI) / 180)} y2={160 - 22 * Math.cos((m.needle * Math.PI) / 180)} stroke={K.rose} strokeWidth={2.5} strokeLinecap="round" />
+        ) : (
+          <Line x1={275} y1={152} x2={285} y2={136} stroke={K.rose} strokeWidth={2.5} strokeLinecap="round" />
+        )}
       </>
     ),
   },
@@ -234,6 +281,11 @@ export function DiagramBlock({ block }: { block: Diagram }) {
   const draw = DRAW[block.name];
   const parts = DIAGRAMS[block.name] as readonly string[];
   const [open, setOpen] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const calm = useReducedMotion();
+  const looping = block.name === 'induction' && !calm;
+  const [playing, setPlaying] = useState(true);
+  const motion = useInductionLoop(looping && playing);
   const title = block.title ?? diagramTitle(block.name);
   const label = (part: string) => part.charAt(0).toUpperCase() + part.slice(1);
   const pick = (part: string) => {
@@ -243,15 +295,30 @@ export function DiagramBlock({ block }: { block: Diagram }) {
   return (
     <BlockCard
       label={title}
+      art="explore-science"
       right={
-        <T k="tag" color={p.mute}>
-          TAP A NUMBER
-        </T>
+        <Row gap={4}>
+          <ZoomButton icon="remove" label="Zoom out" disabled={zoom <= 1} onPress={() => setZoom((z) => Math.max(1, z - 0.25))} />
+          <T k="tag" color={p.sub} style={{ minWidth: 40, textAlign: 'center' }}>{`${Math.round(zoom * 100)}%`}</T>
+          <ZoomButton icon="add" label="Zoom in" disabled={zoom >= 2} onPress={() => setZoom((z) => Math.min(2, z + 0.25))} />
+        </Row>
       }
     >
-      <View accessible accessibilityRole="image" accessibilityLabel={`Diagram: ${title}. Parts: ${parts.map(label).join(', ')}.`} style={{ aspectRatio: W / H }}>
+      <View style={{ overflow: 'hidden', borderRadius: 12 }}>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={`Diagram: ${title}. Parts: ${parts.map(label).join(', ')}.`}
+        style={{
+          aspectRatio: W / H,
+          transform: [{ scale: zoom }],
+          transformOrigin: open ? `${(draw.spots[open].t[0] / W) * 100}% ${(draw.spots[open].t[1] / H) * 100}%` : '50% 50%',
+          transitionProperty: 'transform',
+          transitionDuration: 250,
+        }}
+      >
         <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
-          {draw.art(p)}
+          {draw.art(p, looping ? motion : undefined)}
           {parts.map((part) => {
             const s = draw.spots[part];
             return <Line key={part} x1={s.b[0]} y1={s.b[1]} x2={s.t[0]} y2={s.t[1]} stroke={open === part ? K.blue : p.mute} strokeWidth={open === part ? 2 : 1.2} strokeDasharray={[3, 3]} />;
@@ -296,6 +363,25 @@ export function DiagramBlock({ block }: { block: Diagram }) {
           );
         })}
       </View>
+      </View>
+      {looping ? (
+        <Row gap={8} style={{ marginTop: 8 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={playing ? 'Pause the animation' : 'Play the animation'}
+            onPress={() => {
+              haptic.tap();
+              setPlaying((v) => !v);
+            }}
+            style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet().field }}
+          >
+            <Ms name={playing ? 'pause' : 'play_arrow'} size={18} color={quiet().text} fill />
+          </Pressable>
+          <T k="sm" color={p.sub} style={{ flex: 1 }}>
+            In: needle right. Still: zero. Out: needle left.
+          </T>
+        </Row>
+      ) : null}
       <View style={{ gap: 4, marginTop: 8 }}>
         {parts.map((part, i) => {
           const note = block.notes?.[part];
@@ -310,7 +396,7 @@ export function DiagramBlock({ block }: { block: Diagram }) {
                 borderRadius: 12,
                 paddingVertical: 6,
                 paddingHorizontal: 8,
-                backgroundColor: on ? p.tint : 'transparent',
+                backgroundColor: on ? quiet().field : 'transparent',
               }}
             >
               <Row gap={8} top>
@@ -345,5 +431,25 @@ export function DiagramBlock({ block }: { block: Diagram }) {
         })}
       </View>
     </BlockCard>
+  );
+}
+
+function ZoomButton({ icon, label, disabled, onPress }: { icon: string; label: string; disabled: boolean; onPress: () => void }) {
+  const p = kp();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={4}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet().field }}
+    >
+      <Ms name={icon} size={18} color={disabled ? p.mute : p.text} />
+    </Pressable>
   );
 }

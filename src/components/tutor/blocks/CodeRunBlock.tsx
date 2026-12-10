@@ -6,6 +6,7 @@ import { CodeText, grammarOf } from '@/components/code/CodeText';
 import { useCodeRunner } from '@/components/code/useCodeRunner';
 import { Ms, Row, T } from '@/components/kit';
 import { MONO_FONT } from '@/components/ui/CodeBlock';
+import { parseTrace, tracedPython, type TraceStep } from '@/lib/code-trace';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
 import type { TutorBlock } from '@/lib/tutor-blocks';
@@ -30,15 +31,27 @@ export function CodeRunBlock({ block }: { block: Code }) {
   const [running, setRunning] = useState(false);
   const [copied, setCopied] = useState(false);
   const [runs, setRuns] = useState(0);
-  const pending = useRef(false);
+  /** A step-by-step run: its steps and the one on screen. */
+  const [trace, setTrace] = useState<{ steps: TraceStep[]; cut: boolean } | null>(null);
+  const [at, setAt] = useState(0);
+  /** What to do once the sandbox is ready (the first tap starts it). */
+  const pending = useRef<'run' | 'step' | null>(null);
 
-  const go = async () => {
-    pending.current = false;
+  const go = async (mode: 'run' | 'step') => {
+    pending.current = null;
     setRunning(true);
     setError(null);
     try {
-      const result = await runner.run({ code: block.source, stdin: '' });
-      setLines(result.lines);
+      const result = await runner.run({ code: mode === 'step' ? tracedPython(block.source) : block.source, stdin: '' });
+      if (mode === 'step') {
+        const t = parseTrace(result.lines);
+        setTrace(t);
+        setAt(0);
+        setLines(null);
+      } else {
+        setTrace(null);
+        setLines(result.lines);
+      }
       setRuns((n) => n + 1);
       if (result.error) setError(`${result.error.name}: ${result.error.message}`);
       else if (result.timedOut) setError('Stopped: it ran for too long.');
@@ -52,26 +65,28 @@ export function CodeRunBlock({ block }: { block: Code }) {
 
   // The first Run starts the sandbox; the code runs as soon as it is ready.
   useEffect(() => {
-    if (pending.current && runner.status === 'ready') void go();
+    if (pending.current && runner.status === 'ready') void go(pending.current);
     if (pending.current && runner.status === 'failed') {
-      pending.current = false;
+      pending.current = null;
       setRunning(false);
       setError(runner.message || 'The code runner could not start. Check your connection the first time.');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runner.status, wanted]);
 
-  const run = () => {
+  const start = (mode: 'run' | 'step') => {
     haptic.tap();
     if (running) return;
     if (!wanted || runner.status !== 'ready') {
-      pending.current = true;
+      pending.current = mode;
       setWanted(true);
       setRunning(true);
       return;
     }
-    void go();
+    void go(mode);
   };
+  const run = () => start('run');
+  const step = trace ? trace.steps[Math.min(at, trace.steps.length - 1)] : null;
 
   return (
     <View
@@ -116,6 +131,19 @@ export function CodeRunBlock({ block }: { block: Code }) {
           >
             <Ms name={copied ? 'check' : 'content_copy'} size={18} color={copied ? '#6ee7b7' : INK} />
           </Pressable>
+          {block.lang === 'python' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Run it one line at a time"
+              onPress={() => start('step')}
+              style={{ height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: BAR, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <Ms name="step_into" size={18} color={INK} />
+              <T k="lbl" w="900" color={INK}>
+                Step
+              </T>
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={running ? 'Running' : 'Run the code'}
@@ -139,9 +167,15 @@ export function CodeRunBlock({ block }: { block: Code }) {
         </Row>
       </Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 14 }}>
-        <CodeText code={block.source} grammar={grammarOf(block.lang)} size={13} lineHeight={21} selectable />
+        <View>
+          {step && step.line > 0 ? (
+            <View pointerEvents="none" style={{ position: 'absolute', left: -14, right: -14, top: (step.line - 1) * 21, height: 21, backgroundColor: 'rgba(124,77,255,0.38)', borderLeftWidth: 3, borderLeftColor: '#b49cff' }} />
+          ) : null}
+          <CodeText code={block.source} grammar={grammarOf(block.lang)} size={13} lineHeight={21} selectable />
+        </View>
       </ScrollView>
-      {lines || error ? (
+      {trace && step ? <Stepper step={step} index={Math.min(at, trace.steps.length - 1)} total={trace.steps.length} cut={trace.cut} error={error} onMove={(i) => setAt(i)} onClose={() => setTrace(null)} /> : null}
+      {!trace && (lines || error) ? (
         <View
           accessibilityLiveRegion="polite"
           style={{
@@ -175,5 +209,86 @@ export function CodeRunBlock({ block }: { block: Code }) {
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** The step-by-step panel: which line runs next, the variables now, what has been printed so far, and Back / Next. */
+function Stepper({ step, index, total, cut, error, onMove, onClose }: { step: TraceStep; index: number; total: number; cut: boolean; error: string | null; onMove: (i: number) => void; onClose: () => void }) {
+  const done = step.line === 0;
+  return (
+    <View accessibilityLiveRegion="polite" style={{ borderTopWidth: 1, borderTopColor: BAR, paddingHorizontal: 14, paddingVertical: 10, gap: 8 }}>
+      <Row between>
+        <T k="tag" color="#c9ceff">
+          {done ? `FINISHED · ${total - 1} STEPS` : `STEP ${index + 1} OF ${total - 1} · NEXT: LINE ${step.line}${step.fn ? ` IN ${step.fn}()` : ''}`}
+        </T>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close the steps" hitSlop={8} onPress={onClose}>
+          <Ms name="close" size={18} color="#9a9cb5" />
+        </Pressable>
+      </Row>
+      {step.vars.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {step.vars.map(([k, v]) => (
+            <View key={k} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: BAR }}>
+              <T size={12} lh={18} color={INK} style={{ fontFamily: MONO_FONT }}>{`${k} = ${v}`}</T>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <T k="sm" color="#9a9cb5">
+          No variables yet.
+        </T>
+      )}
+      <View style={{ gap: 1 }}>
+        <T k="tag" color="#9a9cb5">
+          PRINTED SO FAR
+        </T>
+        {step.out.length ? (
+          step.out.slice(-8).map((l, i) => (
+            <T key={i} size={13} lh={20} color={l.stream === 'err' ? '#ff9db0' : '#6ee7b7'} style={{ fontFamily: MONO_FONT }}>
+              {l.text || ' '}
+            </T>
+          ))
+        ) : (
+          <T size={13} lh={20} color="#9a9cb5" style={{ fontFamily: MONO_FONT }}>
+            (nothing yet)
+          </T>
+        )}
+        {done && error ? (
+          <T size={13} lh={20} color="#ff9db0" style={{ fontFamily: MONO_FONT }}>
+            {error}
+          </T>
+        ) : null}
+        {done && cut ? (
+          <T k="sm" color="#9a9cb5">
+            Only the first steps are shown.
+          </T>
+        ) : null}
+      </View>
+      <Row gap={8}>
+        <StepButton icon="skip_previous" label="Back" disabled={index === 0} onPress={() => onMove(index - 1)} />
+        <StepButton icon="skip_next" label={done ? 'Start again' : 'Next line'} primary onPress={() => onMove(done ? 0 : index + 1)} />
+      </Row>
+    </View>
+  );
+}
+
+function StepButton({ icon, label, disabled, primary, onPress }: { icon: string; label: string; disabled?: boolean; primary?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={{ flex: primary ? 2 : 1, height: 40, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: primary ? '#7c4dff' : BAR, opacity: disabled ? 0.45 : 1 }}
+    >
+      <Ms name={icon} size={18} color="#ffffff" />
+      <T k="lbl" w="900" color="#ffffff">
+        {label}
+      </T>
+    </Pressable>
   );
 }

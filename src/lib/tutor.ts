@@ -242,7 +242,7 @@ function cleanPlan(items: unknown[]): PlanItem[] {
     .filter((i) => PLAN_KINDS.has(i.kind))
     .map((i) => ({ kind: i.kind as PlanItem['kind'], label: i.label.trim().slice(0, 32) }))
     .filter((i) => i.label)
-    .slice(0, 8);
+    .slice(0, 10);
 }
 
 export interface CardDraft {

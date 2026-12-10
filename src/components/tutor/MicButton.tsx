@@ -2,10 +2,12 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
 import type { VoiceState } from '@/hooks/use-voice-input';
 import { useT } from '@/i18n';
-import { colors } from '@/theme';
+
+import { quiet } from './quiet';
 
 const SIZE = 40;
 
@@ -25,7 +27,7 @@ function Spinner() {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[{ position: 'absolute', width: SIZE + 4, height: SIZE + 4, borderRadius: (SIZE + 4) / 2, borderWidth: 3, borderColor: 'transparent', borderTopColor: colors.primary, borderRightColor: colors['primary-fixed-dim'] }, style]}
+      style={[{ position: 'absolute', width: SIZE + 4, height: SIZE + 4, borderRadius: (SIZE + 4) / 2, borderWidth: 3, borderColor: 'transparent', borderTopColor: quiet().accent, borderRightColor: quiet().bubble }, style]}
     />
   );
 }
@@ -54,15 +56,15 @@ export function MicButton({ state, onPress, onCancel }: { state: VoiceState; onP
         hitSlop={4}
       >
         <Animated.View
-          style={[{ width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: transcribing ? 'transparent' : colors['surface-container'] }, pressStyle]}
+          style={[{ width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' }, pressStyle]}
         >
           {transcribing ? (
             <Animated.View key="t" entering={FadeIn.duration(150)} exiting={FadeOut.duration(100)}>
-              <Icon name="close" size={18} color={colors.primary} />
+              <Icon name="close" size={18} color={quiet().accent} />
             </Animated.View>
           ) : (
             <Animated.View key="i" entering={ZoomIn.springify().damping(12)} exiting={FadeOut.duration(100)}>
-              <Icon name="mic" size={20} color={colors.primary} />
+              <ArtIcon name="ask-voice" size={28} />
             </Animated.View>
           )}
         </Animated.View>

@@ -2,8 +2,10 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Btn, Hdr, kp } from '@/components/kit';
+import { Hdr } from '@/components/kit';
 import { ChatList } from '@/components/tutor/ChatList';
+import { quiet } from '@/components/tutor/quiet';
+import { TutorButton } from '@/components/tutor/TutorButtons';
 import { stopSpeaking } from '@/lib/speech';
 import { useAcademicProfile } from '@/store/academic';
 import { useTutorStore, type Chat } from '@/store/tutor';
@@ -28,7 +30,7 @@ export default function TutorHistoryScreen() {
     back();
   };
   return (
-    <View style={{ flex: 1, backgroundColor: kp().bg, paddingBottom: insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: quiet().page, paddingBottom: insets.bottom }}>
       <Hdr
         title="Your chats"
         onBack={back}
@@ -36,7 +38,7 @@ export default function TutorHistoryScreen() {
         right={
           chats.length > 0 ? (
             <View style={{ marginRight: 10 }}>
-              <Btn sm tone="violet" icon="add" label="New chat" onPress={startNew} />
+              <TutorButton main small icon="edit_square" label="New" accessibilityLabel="New chat" onPress={startNew} />
             </View>
           ) : undefined
         }

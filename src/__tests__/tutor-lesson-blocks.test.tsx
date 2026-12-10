@@ -114,7 +114,7 @@ describe('lesson blocks', () => {
     await press(tree.root, '2');
     await press(tree.root, 'Check');
     expect(h.calls.xp).toBe(5);
-    expect(has(tree.root, 'RIGHT · +5 XP')).toBe(true);
+    expect(has(tree.root, '+5 XP')).toBe(true);
     act(() => tree.unmount());
   });
 
@@ -158,7 +158,7 @@ describe('lesson blocks', () => {
       tree = create(<LessonMap plan={plan} blocks={1} final={false} />);
     });
     // The explanation and the diagram are done; the quiz is next.
-    const now = tree.root.findAll((n) => n.props.children === 'NOW');
+    const now = tree.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.endsWith(', on its way'));
     expect(now.length).toBeGreaterThan(0);
     // Count each tick once (the icon part and the glyph it draws both carry the name).
     expect(tree.root.findAll((n) => n.props.name === 'check' && !n.findAll((c) => c !== n && c.props.name === 'check').length).length).toBe(2);
@@ -172,5 +172,31 @@ describe('words inside blocks', () => {
     expect(blockText('Using V_s / V_p = N_s / N_p, we get V_s = 240 \\times (100 / 500) = 48 V.')).toBe('Using Vₛ / Vₚ = Nₛ / Nₚ, we get Vₛ = 240 × (100 / 500) = 48 V.');
     expect(blockText('It is $1.33\\,\\text{V}$')).toBe('It is 1.33 V');
     expect(blockText('snake_case and x_1')).toBe('snake_case and x₁');
+  });
+});
+
+describe('lesson map jumps and the induction loop', () => {
+  it('points each plan line at its part: drawn lines at their block, explanations at the next text', () => {
+    const { planTargets } = jest.requireActual<typeof import('@/components/tutor/blocks/LessonBlocks')>('@/components/tutor/blocks/LessonBlocks');
+    const blocks = [
+      { id: 'b1', kind: 'callout', tone: 'tip', text: 'A tip' },
+      { id: 'b2', kind: 'callout', tone: 'tip', text: 'Another' },
+    ] as never;
+    const plan = [
+      { kind: 'text', label: 'The idea' },
+      { kind: 'callout', label: 'Tip' },
+      { kind: 'text', label: 'More' },
+      { kind: 'callout', label: 'Tip 2' },
+      { kind: 'quiz', label: 'Check' },
+    ] as never;
+    expect(planTargets(plan, 'Idea.\n\n[[ollie:b1]]\n\nMore.\n\n[[ollie:b2]]', blocks)).toEqual([0, 1, 2, 3, -1]);
+  });
+
+  it('moves the needle with the magnet’s speed, not its place', () => {
+    const { inductionAt } = jest.requireActual<typeof import('@/components/tutor/blocks/Diagrams')>('@/components/tutor/blocks/Diagrams');
+    expect(inductionAt(0.5).needle).toBeGreaterThan(30);
+    expect(inductionAt(1.5)).toEqual({ dx: 60, needle: 0 });
+    expect(inductionAt(2.5).needle).toBeLessThan(-30);
+    expect(inductionAt(3.5)).toEqual({ dx: 0, needle: 0 });
   });
 });

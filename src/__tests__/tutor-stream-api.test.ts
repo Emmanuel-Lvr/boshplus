@@ -80,7 +80,7 @@ describe('POST /api/tutor with blocks: true', () => {
     });
     const ev = await events(await post({ profile, messages: [{ role: 'user', content: 'Teach me induction' }], stream: true, math: 'latex', blocks: true }));
     expect(mockStream.mock.calls[0][1]).toContain('<block type=');
-    expect(mockStream.mock.calls[0][4]).toMatchObject({ maxTokens: 2800 });
+    expect(mockStream.mock.calls[0][4]).toMatchObject({ maxTokens: 3600 });
     expect(ev.filter((e) => e.type === 'plan')).toEqual([{ type: 'plan', items: [{ kind: 'diagram', label: 'The set-up' }, { kind: 'quiz', label: 'Check yourself' }] }]);
     const blocks = ev.filter((e) => e.type === 'block').map((e) => e.block);
     expect(blocks.map((b) => b.id)).toEqual(['b1', 'b2']);
@@ -107,6 +107,24 @@ describe('POST /api/tutor with blocks: true', () => {
     expect(ev.at(-1)).toEqual({ type: 'done', reply: 'Plain answer with enough words.', followUps: [] });
     await events(await post({ profile, messages: [{ role: 'user', content: 'Hi' }], stream: true, blocks: true }));
     expect(mockStream.mock.calls[1][1]).not.toContain('<block type=');
+  });
+
+  it('reminds the model of the lesson format on a follow-up, without changing what the student asked', async () => {
+    mockStream.mockImplementation(async (_p, _s, _t, onText) => {
+      onText('An answer with enough words.');
+      return 'An answer with enough words.';
+    });
+    const thread = [
+      { role: 'user', content: 'Teach me induction' },
+      { role: 'assistant', content: 'A changing field makes a current.' },
+      { role: 'user', content: 'Now transformers' },
+    ];
+    await events(await post({ profile, messages: thread, stream: true, math: 'latex', blocks: true }));
+    const sent = mockStream.mock.calls[0][2] as { role: string; content: string }[];
+    expect(sent.at(-1)?.content).toMatch(/^Now transformers\n\n\(Format note from the app/);
+    expect(sent[0].content).toBe('Teach me induction');
+    await events(await post({ profile, messages: thread.slice(0, 1), stream: true, math: 'latex', blocks: true }));
+    expect((mockStream.mock.calls[1][2] as { content: string }[]).at(-1)?.content).toBe('Teach me induction');
   });
 });
 

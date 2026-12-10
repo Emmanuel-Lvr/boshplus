@@ -3,8 +3,11 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { Path, type PathProps } from 'react-native-svg';
 
-import { K, kp, Row, T } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { K, Row, T } from '@/components/kit';
 import { latexToUnicode, plainMaths } from '@/lib/maths-text';
+
+import { quiet } from '../quiet';
 
 /**
  * Parts every lesson block is built from: the card, its small uppercase label, the motion (confetti, XP float, lines that
@@ -26,33 +29,35 @@ export function blockText(text: string): string {
 /** A block's card: the label on the left, anything on the right (zoom, Run), then the block. */
 export function BlockCard({
   label,
+  art,
   labelColor,
   right,
   children,
-  flat,
   pad = 14,
   style,
 }: {
   label?: string;
+  /** The illustrated icon before the label. */
+  art?: ArtName;
   labelColor?: string;
   right?: ReactNode;
   children: ReactNode;
+  /** Kept for callers; every block card is flat now (no raised edge). */
   flat?: boolean;
   pad?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const p = kp();
+  const q = quiet();
   return (
     <View
       style={[
         {
-          borderRadius: 20,
+          borderRadius: 18,
           borderWidth: 1.5,
-          borderColor: p.line,
-          backgroundColor: p.card,
+          borderColor: q.line,
+          backgroundColor: q.page,
           overflow: 'hidden',
         },
-        flat ? null : { boxShadow: `0 4px 0 0 ${p.line}` },
         style,
       ]}
     >
@@ -67,7 +72,7 @@ export function BlockCard({
             minHeight: 40,
           }}
         >
-          {label ? <BlockLabel text={label} color={labelColor} /> : <View />}
+          {label ? <BlockLabel text={label} art={art} color={labelColor} /> : <View />}
           {right}
         </Row>
       ) : null}
@@ -76,11 +81,29 @@ export function BlockCard({
   );
 }
 
-export function BlockLabel({ text, color }: { text: string; color?: string }) {
-  return (
-    <T k="tag" color={color ?? kp().violetInk} style={{ letterSpacing: 0.7, flexShrink: 1 }} numberOfLines={1}>
+export function BlockLabel({ text, color, art }: { text: string; color?: string; art?: ArtName }) {
+  const label = (
+    <T k="tag" color={color ?? quiet().accentInk} style={{ letterSpacing: 0.7, flexShrink: 1 }} numberOfLines={1}>
       {text.toUpperCase()}
     </T>
+  );
+  if (!art) return label;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 }}>
+      <ArtIcon name={art} size={24} />
+      {label}
+    </View>
+  );
+}
+
+/** A plain hairline frame with an illustrated label, for parts that are not cards of their own (a formula, key words). */
+export function BlockFrame({ label, art, children }: { label: string; art: ArtName; children: ReactNode }) {
+  const q = quiet();
+  return (
+    <View style={{ gap: 10, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 18, borderWidth: 1.5, borderColor: q.line, backgroundColor: q.page }}>
+      <BlockLabel text={label} art={art} />
+      {children}
+    </View>
   );
 }
 

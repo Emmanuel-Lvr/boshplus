@@ -4,7 +4,8 @@ import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useShare
 
 import { Text } from '@/components/ui/Text';
 import { useT } from '@/i18n';
-import { colors } from '@/theme';
+
+import { quiet } from './quiet';
 
 const BARS = 26;
 const MIN = 4;
@@ -15,7 +16,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 
 function Bar({ levels, index, reduce }: { levels: SharedValue<number[]>; index: number; reduce: boolean }) {
   const style = useAnimatedStyle(() => ({ height: reduce ? 8 : withTiming(MIN + (MAX - MIN) * (levels.value[index] ?? 0), { duration: POLL_MS }) }));
-  return <Animated.View style={[{ width: 3.5, borderRadius: 2, backgroundColor: colors.error }, style]} />;
+  return <Animated.View style={[{ width: 3.5, borderRadius: 2, backgroundColor: quiet().accent }, style]} />;
 }
 
 /** A small red dot that breathes, so it is clear the microphone is on. */
@@ -27,7 +28,7 @@ function RecordingDot({ reduce }: { reduce: boolean }) {
     return () => cancelAnimation(opacity);
   }, [reduce, opacity]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  return <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.error }, style]} />;
+  return <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: quiet().accent }, style]} />;
 }
 
 /**
@@ -60,7 +61,7 @@ export function Waveform({ getLevel }: { getLevel: () => number | undefined }) {
   return (
     <View className="min-w-0 flex-1 flex-row items-center gap-2 px-1" style={{ height: 40 }} accessibilityLiveRegion="polite" accessibilityLabel={t('tutor.listening')}>
       <RecordingDot reduce={reduce} />
-      <Text variant="label-md" weight="800" style={{ color: colors.error, minWidth: 34, fontVariant: ['tabular-nums'] }}>
+      <Text variant="label-md" weight="800" style={{ color: quiet().accentInk, minWidth: 34, fontVariant: ['tabular-nums'] }}>
         {clock(seconds)}
       </Text>
       <View className="min-w-0 flex-1 flex-row items-center justify-between" style={{ height: MAX }}>

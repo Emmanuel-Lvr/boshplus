@@ -17,6 +17,8 @@ const SYMBOLS: Record<string, string> = {
   degree: '°', circ: '°', ldots: '…', dots: '…', cdots: '⋯', partial: '∂', nabla: '∇', sum: 'Σ', prod: 'Π', int: '∫', therefore: '∴', angle: '∠',
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', Sigma: 'Σ',
   phi: 'φ', omega: 'ω', Omega: 'Ω', tau: 'τ',
+  varepsilon: 'ε', varphi: 'φ', vartheta: 'θ', Phi: 'Φ', Theta: 'Θ', Gamma: 'Γ', Lambda: 'Λ', Pi: 'Π', Psi: 'Ψ', psi: 'ψ',
+  eta: 'η', zeta: 'ζ', kappa: 'κ', nu: 'ν', xi: 'ξ', chi: 'χ', propto: '∝', hbar: 'ħ',
 };
 
 /** Brackets a fraction part when leaving them out would be ambiguous: "a+b" or "2a" yes, "dy" or "3" no. */

@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -19,6 +18,7 @@ import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
+import { preparePhoto } from '@/lib/photo';
 import { recogniseImage, type ScanMode } from '@/lib/ocr';
 import { TutorError } from '@/lib/tutor';
 import { useScanStore, type ScanItem } from '@/store/scan';
@@ -101,18 +101,6 @@ function RoundTile({ icon, label, badge, onPress, disabled }: { icon: string; la
   );
 }
 
-/** Photos are shrunk before upload: a phone photo is 3-5 MB, but about 1400 px wide is plenty to read printed or handwritten text. */
-const MAX_WIDTH = 1400;
-
-async function prepare(asset: ImagePicker.ImagePickerAsset): Promise<{ uri: string; base64: string }> {
-  const context = ImageManipulator.manipulate(asset.uri);
-  if (asset.width > MAX_WIDTH) context.resize({ width: MAX_WIDTH });
-  const rendered = await context.renderAsync();
-  const out = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
-  if (!out.base64) throw new Error('no data');
-  return { uri: out.uri, base64: out.base64 };
-}
-
 const timeAgo = (at: number) => {
   const m = Math.round((Date.now() - at) / 60000);
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
@@ -148,7 +136,7 @@ export default function ScannerScreen() {
     setHasResult(false);
     setBusy(true);
     try {
-      const photo = await prepare(asset);
+      const photo = await preparePhoto(asset);
       setImage(photo.uri);
       const r = await recogniseImage(photo.base64, 'image/jpeg', mode as ScanMode);
       if (!r.text.trim()) {

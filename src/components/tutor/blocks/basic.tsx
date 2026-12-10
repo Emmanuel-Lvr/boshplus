@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 
-import { Btn, K, kp, Ms, Row, T, tint, type Tone } from '@/components/kit';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { K, kp, Ms, Row, T, tint, type Tone } from '@/components/kit';
 import { LatexView } from '@/components/smartscan/LatexView';
 import { haptic } from '@/lib/haptics';
 import { latexToUnicode } from '@/lib/maths-text';
@@ -10,8 +11,10 @@ import { playEvent } from '@/lib/sounds';
 import type { TutorBlock } from '@/lib/tutor-blocks';
 import type { BlockState } from '@/store/tutor';
 
+import { quiet } from '../quiet';
 import { RichText } from '../RichText';
-import { Arrive, BlockCard, BlockLabel, PopLater, blockText } from './shared';
+import { TutorButton } from '../TutorButtons';
+import { Arrive, BlockCard, BlockFrame, BlockLabel, PopLater, blockText } from './shared';
 
 type Of<K extends TutorBlock['kind']> = Extract<TutorBlock, { kind: K }>;
 
@@ -21,8 +24,7 @@ type Of<K extends TutorBlock['kind']> = Extract<TutorBlock, { kind: K }>;
 export function EquationBlock({ block }: { block: Of<'equation'> }) {
   const p = kp();
   return (
-    <View style={{ gap: 8 }}>
-      {block.label ? <BlockLabel text={block.label} /> : null}
+    <BlockFrame label={block.label || 'Formula'} art="formulas">
       <View>
         <LatexView text={`$$${block.latex}$$`} color={p.text} size={18} label={`Formula: ${latexToUnicode(block.latex)}`} />
       </View>
@@ -46,7 +48,7 @@ export function EquationBlock({ block }: { block: Of<'equation'> }) {
           ))}
         </View>
       ) : null}
-    </View>
+    </BlockFrame>
   );
 }
 
@@ -80,7 +82,7 @@ export function StepsBlock({ block }: { block: Of<'steps'> }) {
   const [shown, setShown] = useState(1);
   const all = shown >= block.steps.length;
   return (
-    <BlockCard label="Worked example" right={<T k="tag" color={p.mute}>{`Step ${shown} of ${block.steps.length}`}</T>}>
+    <BlockCard label="Worked example" art="ask-breakdown" right={<T k="tag" color={p.mute}>{`Step ${shown} of ${block.steps.length}`}</T>}>
       {block.title ? (
         <T k="h3" style={{ marginBottom: 10 }}>
           {blockText(block.title)}
@@ -96,12 +98,12 @@ export function StepsBlock({ block }: { block: Of<'steps'> }) {
                     width: 26,
                     height: 26,
                     borderRadius: 13,
-                    backgroundColor: K.blue,
+                    backgroundColor: quiet().accent,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <T k="lbl" w="900" color="#ffffff">
+                  <T k="lbl" w="900" color={quiet().onAccent}>
                     {i + 1}
                   </T>
                 </View>
@@ -115,18 +117,19 @@ export function StepsBlock({ block }: { block: Of<'steps'> }) {
         ))}
       </View>
       <Row gap={8} style={{ marginTop: 14 }}>
-        {!all ? <Btn sm tone="soft" label="Show all" onPress={() => setShown(block.steps.length)} /> : null}
-        <View style={{ flex: 1 }}>
-          <Btn
-            sm
-            tone={all ? 'soft' : 'primary'}
-            label={all ? 'Start again' : 'Next step'}
-            onPress={() => {
-              haptic.tap();
-              setShown(all ? 1 : shown + 1);
-            }}
-          />
-        </View>
+        {!all ? <TutorButton small label="Show all" onPress={() => setShown(block.steps.length)} /> : null}
+        <TutorButton
+          small
+          flex
+          main={!all}
+          icon={all ? 'restart_alt' : undefined}
+          trailing={all ? undefined : 'arrow_forward'}
+          label={all ? 'Start again' : 'Next step'}
+          onPress={() => {
+            haptic.tap();
+            setShown(all ? 1 : shown + 1);
+          }}
+        />
       </Row>
     </BlockCard>
   );
@@ -134,10 +137,10 @@ export function StepsBlock({ block }: { block: Of<'steps'> }) {
 
 /* ------------------------------------------------------------------ callout */
 
-const CALLOUT: Record<Of<'callout'>['tone'], { icon: string; tone: Tone; title: string }> = {
-  'real-life': { icon: 'public', tone: 'cyan', title: 'In real life' },
-  tip: { icon: 'lightbulb', tone: 'gold', title: 'Tip' },
-  mistake: { icon: 'report', tone: 'rose', title: 'Common mistake' },
+const CALLOUT: Record<Of<'callout'>['tone'], { art: ArtName; tone: Tone; title: string }> = {
+  'real-life': { art: 'explore-world', tone: 'cyan', title: 'In real life' },
+  tip: { art: 'ui-hint', tone: 'gold', title: 'Tip' },
+  mistake: { art: 'mistakes', tone: 'rose', title: 'Common mistake' },
 };
 
 /** A short aside: where this shows up in real life, a tip, or a mistake examiners see often. */
@@ -156,7 +159,7 @@ export function CalloutBlock({ block }: { block: Of<'callout'> }) {
           justifyContent: 'center',
         }}
       >
-        <Ms name={look.icon} size={20} color={t.fg} />
+        <ArtIcon name={look.art} size={30} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <BlockLabel text={block.title ?? look.title} color={t.fg} />
@@ -186,7 +189,7 @@ export function TableBlock({ block }: { block: Of<'table'> }) {
       }}
     >
       <View accessibilityRole="summary">
-        <View style={{ flexDirection: 'row', backgroundColor: p.halo }}>
+        <View style={{ flexDirection: 'row', backgroundColor: quiet().field }}>
           {block.columns.map((c, i) => (
             <View key={i} style={{ width, paddingHorizontal: 12, paddingVertical: 9 }}>
               <T k="tag" color={p.violetInk}>
@@ -279,7 +282,7 @@ export function CardsBlock({
   return (
     <View style={{ gap: 10 }}>
       <Row between>
-        <BlockLabel text={`Revision cards · ${index + 1} of ${block.cards.length}`} />
+        <BlockLabel text={`Revision cards · ${index + 1} of ${block.cards.length}`} art="review-cards" />
         {state?.saved ? (
           <Row gap={4}>
             <Ms name="task_alt" size={16} color={p.mintInk} />
@@ -345,17 +348,16 @@ export function CardsBlock({
       </Arrive>
       <Row gap={8}>
         <View style={{ flex: 1 }}>
-          <Btn sm tone="soft" label="Again" onPress={next} />
+          <TutorButton small label="Again" icon="replay" onPress={next} />
         </View>
         <View style={{ flex: 1 }}>
-          <Btn sm tone="mint" label="Got it" onPress={next} />
+          <TutorButton small main label="Got it" icon="check" onPress={next} />
         </View>
       </Row>
       {!state?.saved ? (
-        <Btn
-          sm
-          tone="ghost"
-          icon="style"
+        <TutorButton
+          small
+          art="review-cards"
           label={`Save ${block.cards.length === 1 ? 'this card' : `all ${block.cards.length} cards`} to Revise`}
           onPress={() => {
             onSave(block.cards);

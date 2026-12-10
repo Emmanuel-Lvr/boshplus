@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { unstable_settings } from '@/app/(auth)/_layout';
+import IntroLabScreen from '@/app/(auth)/intro-lab';
 import IntroPathScreen from '@/app/(auth)/intro-path';
+import IntroPractiseScreen from '@/app/(auth)/intro-practise';
 import IntroStreakScreen from '@/app/(auth)/intro-streak';
 import IntroTutorScreen from '@/app/(auth)/intro-tutor';
 import WelcomeScreen from '@/app/(auth)/welcome';
@@ -17,6 +19,7 @@ const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: mockBack, canGoBack: () => true }),
   Redirect: ({ href }: { href: string }) => `REDIRECT ${href}`,
+  useFocusEffect: () => undefined,
 }));
 jest.mock('@/lib/sounds', () => ({ playSound: jest.fn(), playEvent: jest.fn(), audioSessionChanged: jest.fn(), warmSounds: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -60,26 +63,30 @@ describe('the onboarding intro', () => {
     expect(readFileSync(require.resolve('@/app/_layout'), 'utf8')).toMatch(/<Stack\.Protected guard=\{ready\} redirectTo="\/welcome">/);
   });
 
-  it('walks Welcome → quest path → Ollie → streak → "Hi, I\'m Ollie"', () => {
+  it('walks Welcome → path → Ollie → practice → lab → streak → "Hi, I\'m Ollie"', () => {
     press(render(<WelcomeScreen />), 'GET STARTED');
     press(render(<IntroPathScreen />), 'CONTINUE');
     press(render(<IntroTutorScreen />), 'CONTINUE');
-    press(render(<IntroStreakScreen />), 'MEET OLLIE');
-    expect(mockPush.mock.calls.map((c) => c[0])).toEqual(['/(auth)/intro-path', '/(auth)/intro-tutor', '/(auth)/intro-streak', '/(auth)/journey']);
+    press(render(<IntroPractiseScreen />), 'CONTINUE');
+    press(render(<IntroLabScreen />), 'CONTINUE');
+    press(render(<IntroStreakScreen />), 'LET’S START');
+    expect(mockPush.mock.calls.map((c) => c[0])).toEqual(['/(auth)/intro-path', '/(auth)/intro-tutor', '/(auth)/intro-practise', '/(auth)/intro-lab', '/(auth)/intro-streak', '/(auth)/journey']);
   });
 
-  it('can skip to "Hi, I\'m Ollie" and go back a step', () => {
+  it('skips to the last slide, goes back a step, and has no Skip on the last slide', () => {
     const r = render(<IntroPathScreen />);
     press(r, 'Skip');
-    expect(mockPush).toHaveBeenCalledWith('/(auth)/journey');
+    expect(mockPush).toHaveBeenCalledWith('/(auth)/intro-streak');
     pressLabel(r, 'Back');
     expect(mockBack).toHaveBeenCalled();
     expect(textOf(r.root)).not.toContain('REDIRECT');
+    expect(textOf(render(<IntroStreakScreen />).root)).not.toContain('Skip');
   });
 
-  it('shows which of the four steps the student is on', () => {
+  it('shows which of the six slides the student is on', () => {
     const r = render(<IntroTutorScreen />);
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Step 3 of 4').length).toBeGreaterThan(0);
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Step 3 of 6').length).toBeGreaterThan(0);
+    expect(render(<IntroLabScreen />).root.findAll((n) => n.props.accessibilityLabel === 'Step 5 of 6').length).toBeGreaterThan(0);
   });
 
   it('lets a student with an account log in from Welcome', () => {
@@ -113,14 +120,23 @@ describe('the onboarding intro', () => {
 });
 
 describe('the try-it moments', () => {
-  it('pays a pretend +10 XP when the quest-path stage is tapped', () => {
+  it('says hello and counts taps on Ollie', () => {
+    const r = render(<WelcomeScreen />);
+    expect(textOf(r.root)).toContain('Hi! I’m Ollie. Shall we study together?');
+    expect(textOf(r.root)).toContain('+10 XP');
+    pressLabel(r, 'Tap Ollie');
+    expect(textOf(r.root)).toContain('+1 XP');
+    expect(textOf(r.root)).toContain('+11 XP');
+  });
+
+  it('finishes the glowing stage on the path and unlocks the next one', () => {
     const r = render(<IntroPathScreen />);
     expect(textOf(r.root)).toContain('TAP TO START');
-    expect(textOf(r.root)).toContain('20 XP');
+    expect(textOf(r.root)).toContain('2/5 stages done');
     pressLabel(r, 'Try it: start');
-    expect(textOf(r.root)).toContain('+10 XP');
-    expect(textOf(r.root)).toContain('30 XP');
-    expect(textOf(r.root)).toContain('DONE');
+    expect(textOf(r.root)).toContain('+10 XP · DONE');
+    expect(textOf(r.root)).toContain('3/5 stages done');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Unlocked: The discriminant').length).toBeGreaterThan(0);
   });
 
   it('swaps in another sample question from the chips, including one in French', () => {
@@ -132,13 +148,35 @@ describe('the try-it moments', () => {
     expect(textOf(r.root)).toContain('loi d’Ohm');
   });
 
+  it('marks the sample question right or wrong, with the reason', () => {
+    const r = render(<IntroPractiseScreen />);
+    expect(textOf(r.root)).toContain('12:40');
+    press(r, 'Oxygen');
+    expect(textOf(r.root)).toContain('INCORRECT');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Marked wrong').length).toBeGreaterThan(0);
+    press(r, 'Carbon dioxide');
+    expect(textOf(r.root)).toContain('CORRECT ANSWER');
+    expect(textOf(r.root)).toContain('+10 XP');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Marked correct').length).toBeGreaterThan(0);
+  });
+
+  it('steps through the titration to a reading, and starts again', () => {
+    const r = render(<IntroLabScreen />);
+    expect(textOf(r.root)).toContain('TAKE A READING');
+    press(r, 'Next step');
+    press(r, 'Next step');
+    expect(textOf(r.root)).toContain('READING 23.40 cm³');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Flask: turned pink').length).toBeGreaterThan(0);
+    press(r, 'Start again');
+    expect(textOf(r.root)).toContain('TAKE A READING');
+  });
+
   it('completes the sample week when today is tapped', () => {
     const r = render(<IntroStreakScreen />);
-    expect(textOf(r.root)).toContain('TODAY: NOT YET');
-    expect(textOf(r.root)).toContain('10 / 20 XP');
+    expect(textOf(r.root)).toContain('TAP TODAY');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === '4 DAY STREAK').length).toBeGreaterThan(0);
     pressLabel(r, 'Try it: mark today');
-    expect(textOf(r.root)).toContain('+10 XP');
-    expect(textOf(r.root)).toContain('20 / 20 XP');
+    expect(textOf(r.root)).toContain('TODAY: DONE');
     expect(r.root.findAll((n) => n.props.accessibilityLabel === '5 DAY STREAK').length).toBeGreaterThan(0);
   });
 });

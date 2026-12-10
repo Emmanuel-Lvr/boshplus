@@ -92,7 +92,10 @@ export async function POST(request: Request) {
   const knowledge = tutorKnowledge({ profile, question: messages[messages.length - 1].content, lang: language, focus, lessonId, progress: parseProgress(body.progress, profile) });
   const withKnowledge = (k: TutorKnowledge) => (k.blocks.length ? `${base}\n\n${k.blocks.join('\n\n')}` : base);
   const footer = (k: TutorKnowledge, reply: string) => (k.found ? sourcesFooter(reply, k.found.passages, language) : '');
-  if (body.stream === true) return streamed(provider, knowledge, withKnowledge, footer, messages, hasSyllabus(profile), request.signal, lessonBlocks);
+  // Earlier answers come back as plain words (their blocks were already drawn), and the model tends to copy that style
+  // or invent its own tags. A reminder on the latest question keeps follow-ups in the lesson format.
+  const asked = lessonBlocks && messages.length > 1 ? withFormatReminder(messages) : messages;
+  if (body.stream === true) return streamed(provider, knowledge, withKnowledge, footer, asked, hasSyllabus(profile), request.signal, lessonBlocks);
 
   try {
     const k = await knowledge;
@@ -109,6 +112,14 @@ export async function POST(request: Request) {
 }
 
 /** The answer as it is written, one JSON object per line (see the top of this file). */
+/** The latest question with a short note on the lesson format, for the model only (the student never sees it). */
+function withFormatReminder(messages: Turn[]): Turn[] {
+  const last = messages[messages.length - 1];
+  const note =
+    '\n\n(Format note from the app, not from the student: earlier answers above are shown as plain text only because their blocks were already drawn. If this question needs an explanation or lesson, use the lesson format again: a <plan> first, then each block exactly as <block type="KIND">{JSON}</block>. Never write other tags such as <sim> or <callout> on their own.)';
+  return [...messages.slice(0, -1), { ...last, content: last.content + note }];
+}
+
 function streamed(
   provider: ReturnType<typeof pickProvider>,
   knowledge: Promise<TutorKnowledge>,
@@ -174,7 +185,7 @@ function streamed(
               shown = visible;
             }
           },
-          { signal, ...(lessonBlocks ? { maxTokens: 2800 } : {}) },
+          { signal, ...(lessonBlocks ? { maxTokens: 3600 } : {}) },
         );
         if (signal.aborted) return;
         if (lessonBlocks) {

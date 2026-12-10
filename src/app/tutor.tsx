@@ -2,28 +2,28 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputInstance } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 
-import { subjectArt } from '@/academic/subject-art';
 import { getSubject } from '@/academic/subjects';
 import { pathInfo } from '@/academic/types';
 import { images } from '@/assets';
 import { Screen } from '@/components/layout/Screen';
-import { OllieWriting } from '@/components/moments/OllieWriting';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { AnswerCard, type AnswerAction } from '@/components/tutor/AnswerCard';
-import { LessonBody, LessonMap, type BlockHandlers } from '@/components/tutor/blocks/LessonBlocks';
+import { Dots, OllieRow } from '@/components/tutor/OllieRow';
+import { TutorButton } from '@/components/tutor/TutorButtons';
+import { LessonBody, LessonMap, planTargets, planTicks, type BlockHandlers, type LessonLevel } from '@/components/tutor/blocks/LessonBlocks';
 import { ChatList } from '@/components/tutor/ChatList';
 import { JumpToLatest } from '@/components/tutor/JumpToLatest';
 import { MicButton } from '@/components/tutor/MicButton';
 import { RecordingBar } from '@/components/tutor/RecordingBar';
-import { SubjectMark } from '@/components/tutor/SubjectMark';
-import { TutorHeader } from '@/components/tutor/TutorHeader';
-import { ArtIcon } from '@/components/ui/ArtIcon';
+import { ContextChips, LimitCard, NEXT_CHIPS, PartShimmer, QuotePin, START_CHIPS, type ContextChip } from '@/components/tutor/TutorBits';
+import { TutorHeader, type TutorMood } from '@/components/tutor/TutorHeader';
 import { TutorHome } from '@/components/tutor/TutorHome';
-import { FeedbackSheet, ModeSheet, SubjectSheet } from '@/components/tutor/TutorSheets';
+import { quiet } from '@/components/tutor/quiet';
+import { FeedbackSheet, SubjectSheet } from '@/components/tutor/TutorSheets';
+import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
-import { Pulse } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
@@ -35,6 +35,7 @@ import { haptic } from '@/lib/haptics';
 import { playEvent, playSound } from '@/lib/sounds';
 import { stopSpeaking } from '@/lib/speech';
 import { learningSnapshot } from '@/lib/learning-snapshot';
+import { useOnline } from '@/lessons/online';
 import { makeCard, streamTutor, TutorError, TutorStreamError, type TutorStatus } from '@/lib/tutor';
 import { answerAsText, type PlanItem, type TutorBlock } from '@/lib/tutor-blocks';
 import { useStudyTimer } from '@/lib/useStudyTimer';
@@ -45,10 +46,8 @@ import { useScanStore } from '@/store/scan';
 import { useSettingsStore } from '@/store/settings';
 import { activeChatOf, BLOCK_QUIZ_XP, FREE_TUTOR_QUESTIONS_PER_DAY, questionsLeft, threadOf, useTutorStore, type Chat, type ChatOptions } from '@/store/tutor';
 import { useUserStore } from '@/store/user';
-import { kp } from '@/components/kit';
-import { colors, FONT_SCALE_CAP, glass } from '@/theme';
+import { colors, FONT_SCALE_CAP } from '@/theme';
 
-const BUBBLE_RADIUS = 16;
 const NO_CHATS: Chat[] = [];
 /** From this width the chat list sits beside the conversation (tablets, landscape). */
 const WIDE = 900;
@@ -66,12 +65,12 @@ function UserText({ text }: { text: string }) {
   const long = text.length > 320;
   return (
     <View className="gap-1.5">
-      <Text variant="body-md" style={{ color: '#ffffff' }} numberOfLines={long && !open ? 6 : undefined}>
+      <Text variant="body-md" style={{ color: quiet().text }} numberOfLines={long && !open ? 6 : undefined}>
         {text}
       </Text>
       {long ? (
         <Pressable accessibilityRole="button" onPress={() => setOpen((v) => !v)} hitSlop={8}>
-          <Text variant="label-md" weight="800" style={{ color: '#ffffff' }}>
+          <Text variant="label-md" weight="800" style={{ color: quiet().sub }}>
             {open ? t('tutor.showLess') : t('tutor.showMore')}
           </Text>
         </Pressable>
@@ -81,85 +80,157 @@ function UserText({ text }: { text: string }) {
 }
 
 /** A request that did not finish: what went wrong, in words, and what the student can do. */
-function Problem({ text, offline, latest, onRetry, onEdit }: { text: string; offline: boolean; latest: boolean; onRetry: () => void; onEdit: () => void }) {
+function Problem({ text, offline, latest, waiting, kept, onRetry, onEdit }: { text: string; offline: boolean; latest: boolean; waiting: boolean; kept: boolean; onRetry: () => void; onEdit: () => void }) {
+  const q = quiet();
   return (
-    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', gap: 14, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: kp().line, backgroundColor: kp().card, boxShadow: `0 4px 0 0 ${kp().line}` }}>
-      <View className="flex-row items-start gap-3">
-        <Image source={offline ? images.offline : images.oops} contentFit="contain" style={{ width: 56, height: 56 }} accessibilityIgnoresInvertColors />
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text variant="body-lg" weight="900" className="text-on-surface">
-            {offline ? "You’re offline" : "Ollie couldn’t finish that"}
-          </Text>
-          <Text variant="body-sm" className="text-on-surface-variant">
-            {offline ? 'Check your connection and try again. Your question is kept.' : text || 'Something went wrong while I was writing. Your question is kept.'}
+    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 20, borderRadius: 22, borderWidth: 1.5, borderColor: q.line, backgroundColor: q.page }}>
+      <Image source={offline ? images.offline : images.oops} contentFit="contain" style={{ width: 96, height: 96 }} accessibilityIgnoresInvertColors />
+      <View className="items-center gap-1">
+        <Text variant="headline-sm" weight="900" className="text-center" style={{ color: q.text }}>
+          {offline ? "You’re offline" : "Ollie couldn’t finish that"}
+        </Text>
+        <Text variant="body-sm" className="text-center" style={{ color: q.sub }}>
+          {offline
+            ? waiting
+              ? 'I’ll send your question when you’re back. Past lessons, diagrams and quizzes still open.'
+              : 'Check your connection and try again. Your question is kept.'
+            : `${text || 'Something went wrong while I was writing.'}${kept ? ' What I’d built so far is still here.' : ' Your question is kept.'}`}
+        </Text>
+      </View>
+      {offline && waiting && latest ? (
+        <View className="flex-row items-center gap-2 rounded-full px-3 py-1.5" style={{ backgroundColor: q.accentSoft }} accessibilityLiveRegion="polite">
+          <Icon name="schedule_send" size={16} color={q.accent} />
+          <Text variant="label-md" weight="800" style={{ color: q.accentInk }}>
+            1 question waiting to send
           </Text>
         </View>
-      </View>
+      ) : null}
       {latest ? (
-        <View className="flex-row gap-2">
-          <Pressable accessibilityRole="button" onPress={onRetry} className="h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-primary-container" style={{ boxShadow: `0 4px 0 0 ${colors.primary}` }}>
-            <Icon name="refresh" size={20} color="#ffffff" />
-            <Text variant="label-lg" weight="900" numberOfLines={1} style={{ color: '#ffffff' }}>
-              Try again
-            </Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={onEdit} className="h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border border-outline-variant bg-surface-container-lowest">
-            <Icon name="edit" size={20} color={colors['on-surface']} />
-            <Text variant="label-lg" weight="900" numberOfLines={1} className="text-on-surface">
-              Edit question
-            </Text>
-          </Pressable>
+        <View className="flex-row gap-2 self-stretch">
+          <TutorButton main flex label="Try again" icon="refresh" onPress={onRetry} />
+          <TutorButton flex label="Edit question" icon="edit" onPress={onEdit} />
         </View>
       ) : null}
     </View>
   );
 }
 
-const STAGE_NAME: Record<TutorStatus, string> = { reading: 'Reading', syllabus: 'Checking your syllabus', writing: 'Writing' };
-
-/** What Ollie is really doing, as the stages he has been through (the syllabus one only when his instructions carry it). */
-function Stages({ status, seen }: { status: TutorStatus; seen: TutorStatus[] }) {
-  const stages = (['reading', 'syllabus', 'writing'] as const).filter((x) => x === status || seen.includes(x));
+/**
+ * What Ollie is really doing, as the stages he has been through: each one is an event the server sends (the syllabus one
+ * only when his instructions carry it; "Planning the lesson" is ticked when the lesson's plan arrives). Never a timer.
+ */
+function Stages({ status, seen, planned, exam }: { status: TutorStatus; seen: TutorStatus[]; planned: boolean; exam: string }) {
+  const q = quiet();
+  const name: Record<string, string> = { reading: 'Reading your question', syllabus: `Checking your ${exam} syllabus`, planning: 'Planning your lesson', writing: planned ? 'Building your lesson' : 'Writing it for you' };
+  const ids: string[] = ['reading', ...(status === 'syllabus' || seen.includes('syllabus') ? ['syllabus'] : []), ...(planned ? ['planning'] : []), 'writing'];
+  const stateOf = (id: string): 'done' | 'now' | 'next' => {
+    if (id === 'planning') return 'done';
+    if (id === status) return 'now';
+    return seen.includes(id as TutorStatus) ? 'done' : 'next';
+  };
   return (
-    <View className="flex-row flex-wrap items-center gap-x-3.5 gap-y-1 pl-1" accessibilityLiveRegion="polite" accessibilityLabel={STATUS_LABEL[status]}>
-      {stages.map((x) =>
-        x === status ? (
-          <View key={x} className="flex-row items-center gap-1.5">
-            <Pulse>
-              <View className="h-2 w-2 rounded-full bg-primary-container" />
-            </Pulse>
-            <Text variant="label-md" weight="800">
-              {STAGE_NAME[x]}
-            </Text>
-          </View>
-        ) : (
-          <View key={x} className="flex-row items-center gap-1">
-            <Icon name="check" size={16} color={colors['on-surface-variant']} />
-            <Text variant="label-md" weight="800" className="text-on-surface-variant">
-              {STAGE_NAME[x]}
-            </Text>
-          </View>
-        ),
-      )}
+    <View className="flex-row items-end gap-3.5" accessibilityLiveRegion="polite" accessibilityLabel={STATUS_LABEL[status]}>
+      <AnimatedOllie move="thinking" height={104} />
+      <View className="min-w-0 flex-1 gap-2.5 pb-1.5">
+        {ids.map((id) => {
+          const st = stateOf(id);
+          return (
+            <View key={id} className="flex-row items-center gap-2.5" style={{ opacity: st === 'next' ? 0.55 : 1 }}>
+              <ArtIcon name={STAGE_ART[id]} size={28} style={st === 'next' ? { opacity: 0.6 } : undefined} />
+              <Text variant="body-sm" weight={st === 'now' ? '800' : '600'} numberOfLines={2} className="min-w-0 flex-1" style={{ color: st === 'now' ? q.accentInk : st === 'done' ? q.sub : q.mute }}>
+                {name[id]}
+              </Text>
+              {st === 'done' ? <Icon name="check" size={18} color={q.good} /> : st === 'now' ? <Dots /> : null}
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
+const STAGE_ART: Record<string, ArtName> = { reading: 'stage-starting', syllabus: 'icon-syllabus', planning: 'stage-preparing', writing: 'stage-completed' };
+
 /** The lesson parts of an answer, to keep with the message (nothing when it has none). */
 const lessonOf = (a: { blocks?: TutorBlock[]; plan?: PlanItem[] }) => (a.blocks?.length ? { blocks: a.blocks, ...(a.plan ? { plan: a.plan } : {}) } : {});
 
-/** The answer on its way: the stages he is really in, then the text as it is written, with a caret. */
-function Streaming({ status, seen, text, blocks, plan }: { status: TutorStatus; seen: TutorStatus[]; text: string; blocks: TutorBlock[]; plan?: PlanItem[] }) {
+/** The next part of the lesson that has not arrived yet (a drawn one: explanations are the text as it types in). */
+const nextPart = (plan: PlanItem[] | undefined, blocks: number): PlanItem | undefined => {
+  if (!plan) return undefined;
+  const ticks = planTicks(plan, blocks, false);
+  const i = ticks.findIndex((d, k) => !d && plan[k].kind !== 'text');
+  return i >= 0 ? plan[i] : undefined;
+};
+
+/**
+ * The answer on its way: the stages he is really in, the lesson map ticking off, then the text as it is written with
+ * a caret, and a shimmer where the next drawn part will appear.
+ */
+function Streaming({
+  status,
+  seen,
+  text,
+  blocks,
+  plan,
+  exam,
+  level,
+  rebuilding,
+  onMapLayout,
+  onJumper,
+}: {
+  status: TutorStatus;
+  seen: TutorStatus[];
+  text: string;
+  blocks: TutorBlock[];
+  plan?: PlanItem[];
+  exam: string;
+  level: LessonLevel;
+  rebuilding: boolean;
+  onMapLayout: (y: number, height: number) => void;
+  onJumper: (jump: (i: number) => number | undefined) => void;
+}) {
+  const bodyY = useRef(0);
+  const parts = useRef<Record<number, number>>({});
+  const next = nextPart(plan, blocks.length);
+  // The pinned copy of the map jumps through this: plan line → where its part sits in this view.
+  useEffect(() => {
+    onJumper((i) => {
+      const part = plan ? planTargets(plan, text, blocks)[i] : -1;
+      const y = part >= 0 ? parts.current[part] : undefined;
+      return y === undefined ? undefined : bodyY.current + y;
+    });
+  });
   return (
-    <Animated.View entering={FadeIn.duration(200)} className={`min-w-0 shrink gap-2.5 ${blocks.length || plan ? 'self-stretch' : 'self-start'}`} style={{ maxWidth: '96%' }}>
-      {/* Before the first words: Ollie scribbling on his notepad (canvas "BoshPlus app animations", board 8). */}
-      {text ? null : <OllieWriting label={STATUS_LABEL[status]} />}
-      <Stages status={status} seen={seen} />
-      {plan ? <LessonMap plan={plan} blocks={blocks.length} final={false} /> : null}
+    <Animated.View entering={FadeIn.duration(200)} className={`min-w-0 shrink gap-2.5 ${blocks.length || plan || !text ? 'self-stretch' : 'self-start'}`} style={{ maxWidth: '96%' }}>
+      {text || blocks.length ? <OllieRow status={plan ? 'Building your lesson' : 'Writing'} /> : <Stages status={status} seen={seen} planned={!!plan} exam={exam} />}
+      {plan ? (
+        <View onLayout={(e: LayoutChangeEvent) => onMapLayout(e.nativeEvent.layout.y, e.nativeEvent.layout.height)}>
+          <LessonMap plan={plan} blocks={blocks.length} final={false} level={level} rebuilding={rebuilding} />
+        </View>
+      ) : null}
       {text ? (
-        <Animated.View entering={ZoomIn.duration(260)} style={{ minWidth: 0, flexShrink: 1, padding: 16, borderRadius: 22, borderWidth: 1.5, borderColor: '#7C4DFF', backgroundColor: kp().card, boxShadow: '0 4px 0 0 #7C4DFF', transformOrigin: '0% 0%' }}>
-          <LessonBody text={text} blocks={blocks} final={false} />
-          <View className="mt-1.5 h-4 w-0.5 rounded-sm bg-on-surface" accessibilityElementsHidden />
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          onLayout={(e: LayoutChangeEvent) => {
+            bodyY.current = e.nativeEvent.layout.y;
+          }}
+          style={{ minWidth: 0, flexShrink: 1, paddingHorizontal: 2 }}
+        >
+          <LessonBody
+            text={text}
+            blocks={blocks}
+            final={false}
+            onPartY={(i, y) => {
+              parts.current[i] = y;
+            }}
+          />
+          {next ? (
+            <View style={{ marginTop: 14 }}>
+              <PartShimmer item={next} />
+            </View>
+          ) : (
+            <View className="mt-1.5 h-3 w-3 rounded-full" style={{ backgroundColor: quiet().accent }} accessibilityElementsHidden />
+          )}
         </Animated.View>
       ) : null}
     </Animated.View>
@@ -183,7 +254,7 @@ export default function TutorScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const inputRef = useRef<TextInputInstance>(null);
   const [farFromEnd, setFarFromEnd] = useState(false);
-  const [sheet, setSheet] = useState<'subject' | 'mode' | null>(null);
+  const [sheet, setSheet] = useState<'subject' | null>(null);
   const [feedbackFor, setFeedbackFor] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, true>>({});
@@ -197,6 +268,22 @@ export default function TutorScreen() {
   const sending = useRef(false);
   const savingCard = useRef(false);
   const positions = useRef<Record<string, number>>({});
+  /** "Ask about this": the part of a lesson the next question is about. */
+  const [quote, setQuote] = useState<string | null>(null);
+  /** The lesson is being written again at this level. */
+  const [rebuilding, setRebuilding] = useState<LessonLevel | null>(null);
+  /** The student tried to ask with none of today's free questions left. */
+  const [limitHit, setLimitHit] = useState(false);
+  /** An offline question is waiting: it is sent by itself when the phone is back online. */
+  const [waiting, setWaiting] = useState(false);
+  const online = useOnline();
+  /** The lesson whose map sticks under the header: where its map and its end are in the chat, and how to jump in it. */
+  const lessonGeo = useRef<Record<string, { mapY: number; mapH: number }>>({});
+  const lastOffset = useRef(0);
+  const viewHeight = useRef(800);
+  const heights = useRef<Record<string, number>>({});
+  const jumpers = useRef<Record<string, (i: number) => number | undefined>>({});
+  const [pinned, setPinned] = useState<string | null>(null);
   // Dictation: the spoken question lands in the input box so the student can check it before sending.
   const voice = useVoiceInput((text) => setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text)));
 
@@ -235,16 +322,47 @@ export default function TutorScreen() {
     // Only when a message arrives or the answering state changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastId, busy]);
-  // While the answer streams in, keep the newest text in view unless the student scrolled up to read.
-  useEffect(() => {
-    if (live?.text && !farFromEnd) scrollRef.current?.scrollToEnd({ animated: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live?.text]);
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
     const far = contentSize.height - (contentOffset.y + layoutMeasurement.height) > 360;
     setFarFromEnd((was) => (was === far ? was : far));
+    lastOffset.current = contentOffset.y;
+    viewHeight.current = layoutMeasurement.height;
+    updatePin();
+  };
+
+  /** The lesson map sticks under the header once its own copy has scrolled away, while the lesson still fills half the screen. */
+  const updatePin = () => {
+    const top = lastOffset.current + containerY.current;
+    let pin: string | null = null;
+    for (const [id, g] of Object.entries(lessonGeo.current)) {
+      // While Ollie answers, only the lesson being written may stick: an older map would point at the wrong lesson.
+      if (busy && id !== 'live') continue;
+      const start = positions.current[id];
+      if (start === undefined) continue;
+      const mapBottom = containerY.current + start + g.mapY + g.mapH;
+      const end = containerY.current + start + (heights.current[id] ?? 0);
+      // The lesson being written has no end yet: it is always the last thing, and its height lags behind the text.
+      if (top > mapBottom && (id === 'live' || end - top > viewHeight.current * 0.5)) pin = id;
+    }
+    setPinned((was) => (was === pin ? was : pin));
+  };
+
+  // While the answer streams in, keep the newest text in view unless the student scrolled up to read.
+  useEffect(() => {
+    if (live?.text && !farFromEnd) scrollRef.current?.scrollToEnd({ animated: false });
+    // Once the new part has laid out, check whether the map should stick.
+    const id = setTimeout(() => updatePin(), 80);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live?.text, live?.blocks.length]);
+
+  /** Scrolls so a point in a message (this many points below its top) sits just under the pinned map. */
+  const jumpTo = (id: string, y: number) => {
+    const start = positions.current[id];
+    if (start === undefined) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, start + y - 96), animated: true });
   };
 
   /** Sends the conversation so far (ending with the student's question) and streams Professor Ollie's reply into the chat. */
@@ -287,12 +405,17 @@ export default function TutorScreen() {
       const partial = e instanceof TutorStreamError ? e.partial.trim() : '';
       if (partial) store.add(profile.path, { role: 'assistant', text: partial, stopped: true, ...(e instanceof TutorStreamError ? lessonOf({ blocks: e.blocks }) : {}) });
       const offline = e instanceof TutorError && e.code === 'offline';
+      if (offline) setWaiting(true);
       playEvent('action.failed');
       store.add(profile.path, { role: 'assistant', text: offline ? 'offline' : e instanceof TutorError ? e.message : 'Something went wrong. Please try again.', error: true });
     } finally {
       if (request.current === controller) {
         request.current = null;
         setLive(null);
+        setRebuilding(null);
+        delete lessonGeo.current.live;
+        delete jumpers.current.live;
+        setPinned((p) => (p === 'live' ? null : p));
       }
     }
   };
@@ -311,18 +434,23 @@ export default function TutorScreen() {
     request.current = null;
     setLive(null);
     positions.current = {};
+    lessonGeo.current = {};
+    heights.current = {};
+    jumpers.current = {};
+    setPinned(null);
+    setQuote(null);
+    setLimitHit(false);
   };
   useEffect(() => () => request.current?.abort(), []);
 
   const send = async (override?: string) => {
-    const text = (override ?? input).trim();
+    let text = (override ?? input).trim();
+    // "Ask about this": the question names the part of the lesson it is about.
+    if (override === undefined && quote && text) text = `About ${quote} in your lesson: ${text}`;
     if (!text || busy || sending.current) return;
     if (left <= 0) {
       playEvent('content.locked');
-      Alert.alert("You’ve reached today’s free tutoring limit", 'Your questions come back at midnight. Premium lets you ask Ollie as much as you need.', [
-        { text: 'Come back later', style: 'cancel' },
-        { text: 'Explore Premium', onPress: () => router.push('/premium') },
-      ]);
+      setLimitHit(true);
       return;
     }
     sending.current = true;
@@ -335,6 +463,8 @@ export default function TutorScreen() {
     useTutorStore.getState().add(profile.path, { role: 'user', text });
     playEvent('message.send');
     setInput('');
+    if (override === undefined) setQuote(null);
+    setWaiting(false);
     track('tutor_asked', { path: profile.path, viaChip: override !== undefined });
     void ask().finally(() => {
       sending.current = false;
@@ -364,8 +494,48 @@ export default function TutorScreen() {
 
   const retry = () => {
     if (busy) return;
-    useTutorStore.getState().dropTrailingError(profile.path);
+    const store = useTutorStore.getState();
+    store.dropTrailingError(profile.path);
+    // A part answer kept from the failed try goes too: the question must be the last thing sent, and the new answer is whole.
+    const last = threadOf(useTutorStore.getState(), profile.path).at(-1);
+    if (last?.role === 'assistant' && last.stopped) store.dropLastReply(profile.path);
     void ask();
+  };
+
+  // Back online with a question waiting: it is sent by itself, once.
+  useEffect(() => {
+    if (!online || !waiting || busy) return undefined;
+    const id = setTimeout(() => {
+      setWaiting(false);
+      const last = threadOf(useTutorStore.getState(), profile.path).at(-1);
+      if (last?.error && last.text === 'offline') retry();
+    }, 0);
+    return () => clearTimeout(id);
+    // Only when the connection comes back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online]);
+
+  /** The chips above the box: start a question, or take the next step after an answer. */
+  const onChip = (chip: ContextChip) => {
+    if (chip.prompt) {
+      void send(chip.prompt);
+      return;
+    }
+    setInput(chip.prefill ?? '');
+    inputRef.current?.focus();
+  };
+
+  /** The level switch under a lesson: the chat's level changes and the lesson is written again at it. */
+  const changeLevel = (next: LessonLevel) => {
+    if (busy) return;
+    const store = useTutorStore.getState();
+    store.setOptions(profile.path, { level: next });
+    stopSpeaking();
+    if (store.dropLastReply(profile.path)) {
+      setRebuilding(next);
+      track('tutor_level_rebuild', { level: next });
+      void ask();
+    }
   };
 
   /** "Edit question": the failed question goes back in the box, and out of the chat. */
@@ -456,6 +626,10 @@ export default function TutorScreen() {
       for (const c of cards) saved.add(profile.path, { kind: 'question', front: c.front, back: c.back, subjectId: options.subject, subjectName, chatId: activeChatId ?? undefined });
       track('tutor_card_saved', { kind: 'question', from: 'block', count: cards.length });
     },
+    onAsk: (about) => {
+      setQuote(about);
+      inputRef.current?.focus();
+    },
   });
 
   const onAnswer = (id: string, action: AnswerAction) => {
@@ -492,22 +666,53 @@ export default function TutorScreen() {
   const canSend = input.trim().length > 0 && !busy && voice.state === 'idle';
   const recording = voice.state === 'recording';
   const transcribing = voice.state === 'transcribing';
-  // The subject has its own chip right below, so the header only says which exam this is.
-  const subtitle = thread.length > 0 ? `${subjectName ?? 'All subjects'} · ${mode === 'direct' ? 'Direct' : 'Guided'}` : pathInfo(profile.path).label;
+  const exam = pathInfo(profile.path).label;
+  const styleLine = `${subjectName ?? 'All subjects'} · ${mode === 'direct' ? 'Direct' : 'Guided'}`;
+  // What Ollie is doing, in the header: his pose, the ring round him and the line under his name.
+  const lastMessage = thread.at(-1);
+  const mood: TutorMood = recording ? 'listening' : live ? (live.blocks.length || live.plan || live.text ? 'building' : 'thinking') : lastMessage?.error ? 'oops' : 'idle';
+  const status = live ? (!live.text && !live.blocks.length && !live.plan ? 'Thinking…' : live.plan || live.blocks.length ? 'Building your lesson…' : 'Writing…') : undefined;
+  // The chips above the box: ways to start on the home, the next step after a finished answer.
+  const chips = busy || quote || recording || transcribing || input.trim() || limitHit ? null : thread.length === 0 ? START_CHIPS : lastMessage?.role === 'assistant' && !lastMessage.error ? NEXT_CHIPS : null;
+  // The lesson whose map is pinned under the header (the one being written, or one being read).
+  const pinnedMessage = pinned && pinned !== 'live' ? thread.find((m) => m.id === pinned) : undefined;
+  const pinnedMap =
+    pinned === 'live' && live?.plan ? (
+      <LessonMap pinned plan={live.plan} blocks={live.blocks.length} final={false} level={rebuilding ?? level} rebuilding={!!rebuilding} onJump={(i) => {
+        const y = jumpers.current.live?.(i);
+        if (y !== undefined) jumpTo('live', y);
+      }} />
+    ) : pinnedMessage?.plan && pinnedMessage.blocks?.length ? (
+      <LessonMap pinned plan={pinnedMessage.plan} blocks={pinnedMessage.blocks.length} final={!pinnedMessage.stopped} stopped={pinnedMessage.stopped} level={level} onJump={(i) => {
+        const y = jumpers.current[pinnedMessage.id]?.(i);
+        if (y !== undefined) jumpTo(pinnedMessage.id, y);
+      }} />
+    ) : null;
 
   const conversation = (
     <Screen
+      background={quiet().page}
       scrollRef={scrollRef}
       onScroll={onScroll}
       overlay={<JumpToLatest visible={farFromEnd && thread.length > 0} onPress={() => scrollRef.current?.scrollToEnd({ animated: true })} />}
+      pinned={
+        pinnedMap ? (
+          <Animated.View entering={FadeInUp.duration(180)} style={{ backgroundColor: quiet().page, borderBottomWidth: 1, borderBottomColor: quiet().line }}>
+            {pinnedMap}
+          </Animated.View>
+        ) : undefined
+      }
       tabBar={false}
       headerPadding={8}
       header={
         <TutorHeader
-          subtitle={subtitle}
-          typing={false}
-          onSubtitlePress={thread.length > 0 ? () => setSheet('subject') : undefined}
-          subtitleLabel={`Subject: ${subjectName ?? 'all subjects'}. Teaching style: ${mode === 'direct' ? 'Direct' : 'Guided'}. Change`}
+          subtitle={styleLine}
+          subjectId={options.subject}
+          typing={!!status}
+          status={status}
+          mood={mood}
+          onSubtitlePress={() => setSheet('subject')}
+          subtitleLabel={`Professor Ollie. Subject: ${subjectName ?? 'all subjects'}. Teaching style: ${mode === 'direct' ? 'Direct' : 'Guided'}${level !== 'standard' ? `, ${level === 'simpler' ? 'Simpler' : 'Challenge'}` : ''}. Change`}
           hasHistory={!wide && chats.length > 0}
           canStartNew={thread.length > 0}
           showAvatar={thread.length > 0}
@@ -515,39 +720,43 @@ export default function TutorScreen() {
           onNewChat={newChat}
         />
       }
-      footerBlur
-      footerBackground={glass(0.85)}
-      footerShadow="0 -4px 16px rgba(25,25,48,0.06)"
+      footerBackground={quiet().page}
+      footerShadow="none"
       footerOffset={keyboard}
       footer={
         <View className="pt-2">
           {/* While a question is spoken in an ongoing chat, Ollie listens above the box (the home shows it when empty). */}
           {recording && thread.length > 0 ? (
-            <Animated.View entering={FadeInUp.duration(200)} className="mb-1 flex-row items-center gap-2 px-space-md" accessibilityLiveRegion="polite">
-              <AnimatedOllie move="listening" height={52} />
-              <Text variant="label-lg" weight="800" className="text-on-surface">
+            <Animated.View entering={FadeInUp.duration(200)} className="mb-2 items-center gap-1 px-space-md" accessibilityLiveRegion="polite">
+              <AnimatedOllie move="listening" height={110} />
+              <Text variant="headline-sm" weight="900" className="text-on-surface">
                 {t('tutor.listeningNow')}
+              </Text>
+              <Text variant="body-sm" className="text-center" style={{ color: quiet().sub }}>
+                Ask your question out loud. Tap the tick when you are done.
               </Text>
             </Animated.View>
           ) : null}
           {transcribing ? (
             <View className="mb-1 flex-row items-center gap-2 px-space-md" accessibilityLiveRegion="polite">
-              <Icon name="graphic_eq" size={18} color={colors.primary} />
-              <Text variant="label-md" weight="800" className="text-primary">
+              <Icon name="graphic_eq" size={18} color={quiet().sub} />
+              <Text variant="label-md" weight="700" style={{ color: quiet().sub }}>
                 Turning your voice into text…
               </Text>
             </View>
           ) : null}
+          {chips ? <ContextChips chips={chips} onChip={onChip} /> : null}
+          {quote ? <QuotePin quote={quote} onClear={() => setQuote(null)} /> : null}
           {!premium && left <= 3 ? (
             <View className="mb-1.5 flex-row items-center justify-between px-space-md">
-              <View className="min-w-0 shrink flex-row items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-0.5">
-                <Icon name="bolt" size={14} color={left === 0 ? colors.error : colors['secondary-container']} />
-                <Text variant="label-sm" numberOfLines={1} className="shrink text-on-surface-variant">
+              <View className="min-w-0 shrink flex-row items-center gap-1.5 rounded-full px-2.5 py-1" style={{ backgroundColor: quiet().field }}>
+                <Icon name="bolt" size={14} color={left === 0 ? colors.error : quiet().accent} />
+                <Text variant="label-sm" numberOfLines={1} className="shrink" style={{ color: quiet().sub }}>
                   {t('tutor.quota', { left, total: FREE_TUTOR_QUESTIONS_PER_DAY })}
                 </Text>
               </View>
               <Pressable accessibilityRole="link" onPress={() => router.push('/premium')} className="pl-3">
-                <Text variant="label-sm" weight="700" numberOfLines={1} className="text-primary">
+                <Text variant="label-sm" weight="800" numberOfLines={1} style={{ color: quiet().accentInk }}>
                   {t('tutor.unlimited')}
                 </Text>
               </Pressable>
@@ -555,13 +764,13 @@ export default function TutorScreen() {
           ) : null}
 
           <View className="px-space-md pb-2">
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, padding: 6, borderRadius: 28, borderWidth: 1.5, borderColor: recording ? colors.error : kp().line, backgroundColor: kp().card, boxShadow: `0 3px 0 0 ${recording ? colors.error : kp().line}` }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, padding: 6, borderRadius: 28, borderWidth: 1.5, borderColor: recording ? '#d6ccff' : quiet().line, backgroundColor: recording ? quiet().accentSoft : quiet().field }}>
               {recording ? (
                 <RecordingBar getLevel={voice.getLevel} onCancel={voice.cancel} onDone={voice.toggle} />
               ) : (
                 <>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Scan a question" onPress={() => router.push('/scanner')} className="h-11 w-11 items-center justify-center rounded-full">
-                    <ArtIcon name="scan-single" size={28} />
+                  <Pressable accessibilityRole="button" accessibilityLabel="Scan a question" onPress={() => router.push('/scanner')} className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: quiet().page, boxShadow: '0 1px 2px rgba(20,20,43,0.08)' }}>
+                    <ArtIcon name="ask-scan" size={26} />
                   </Pressable>
                   <MicButton state={voice.state} onPress={voice.toggle} onCancel={voice.cancel} />
                   <TextInput
@@ -570,10 +779,10 @@ export default function TutorScreen() {
                     value={input}
                     onChangeText={setInput}
                     multiline
-                    placeholder={transcribing ? t('tutor.transcribing') : 'Ask Ollie anything about your studies…'}
-                    placeholderTextColor={colors.outline}
-                    className="min-w-0 flex-1 px-1 text-on-surface"
-                    style={{ fontFamily: 'NunitoSans_500Medium', fontSize: 15, lineHeight: 20, maxHeight: 112, paddingTop: 10, paddingBottom: 10 }}
+                    placeholder={transcribing ? t('tutor.transcribing') : quote ? 'Ask your question…' : thread.length ? 'Ask a follow-up…' : 'Ask Ollie anything about your studies…'}
+                    placeholderTextColor={quiet().mute}
+                    className="min-w-0 flex-1 px-1"
+                    style={{ color: quiet().text, fontFamily: 'NunitoSans_500Medium', fontSize: 16, lineHeight: 21, maxHeight: 112, paddingTop: 9, paddingBottom: 9 }}
                     accessibilityLabel="Your question"
                   />
                   <Pressable
@@ -582,54 +791,29 @@ export default function TutorScreen() {
                     accessibilityState={{ disabled: !busy && !canSend }}
                     disabled={!busy && !canSend}
                     onPress={busy ? stop : () => void send()}
-                    className="h-11 w-11 items-center justify-center rounded-full"
-                    style={{ backgroundColor: busy ? colors['on-surface'] : canSend ? '#7C4DFF' : kp().track, boxShadow: !busy && canSend ? '0 3px 0 0 #5b32c9' : undefined }}
+                    className="h-10 w-10 items-center justify-center rounded-full"
+                    style={{ backgroundColor: busy ? quiet().ink : canSend ? quiet().accent : quiet().line, boxShadow: canSend && !busy ? `0 3px 0 0 ${quiet().accentEdge}` : undefined }}
                   >
-                    <Icon name={busy ? 'stop' : 'send'} size={20} color={busy ? colors.surface : canSend ? '#ffffff' : colors.outline} fill />
+                    {busy ? <View style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: quiet().onInk }} /> : <Icon name="arrow_upward" size={21} color={canSend ? quiet().onAccent : quiet().mute} />}
                   </Pressable>
                 </>
               )}
             </View>
+            {thread.length === 0 && !recording ? (
+              <Text variant="body-sm" className="pt-2 text-center" style={{ color: quiet().sub, fontSize: 11, lineHeight: 15 }}>
+                Ollie can make mistakes. Check important answers with your notes.
+              </Text>
+            ) : null}
           </View>
         </View>
       }
     >
       <View
-        className="gap-space-md px-space-md pt-space-sm"
+        className="gap-6 px-space-md pt-space-sm"
         onLayout={(e: LayoutChangeEvent) => {
           containerY.current = e.nativeEvent.layout.y;
         }}
       >
-        {/* Subject and teaching style: chips on the empty home; once a chat has started they sit in the header. */}
-        {thread.length === 0 ? (
-          <View className="flex-row gap-2">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Subject: ${subjectName ?? 'all subjects'}. Change`}
-              onPress={() => setSheet('subject')}
-              className="h-10 min-w-0 flex-1 flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
-            >
-              {options.subject && subjectArt(options.subject) ? <SubjectMark subjectId={options.subject} size={24} /> : <Icon name={(options.subject && getSubject(options.subject)?.icon) || 'apps'} size={18} color={colors['on-surface-variant']} />}
-              <Text variant="label-md" weight="800" numberOfLines={1} className="flex-1 text-on-surface">
-                {subjectName ?? 'All subjects'}
-              </Text>
-              <Icon name="expand_more" size={18} color={colors['on-surface-variant']} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Level: ${level === 'simpler' ? 'Simpler' : level === 'challenge' ? 'Challenge' : 'Normal'}. Change`}
-              onPress={() => setSheet('mode')}
-              className="h-10 flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
-            >
-              <Icon name="tune" size={18} color={colors['on-surface-variant']} />
-              <Text variant="label-md" weight="800" className="text-on-surface">
-                {level === 'simpler' ? 'Simpler' : level === 'challenge' ? 'Challenge' : 'Normal'}
-              </Text>
-              <Icon name="expand_more" size={18} color={colors['on-surface-variant']} />
-            </Pressable>
-          </View>
-        ) : null}
-
         {thread.length === 0 ? (
           <TutorHome
             profile={profile}
@@ -658,7 +842,7 @@ export default function TutorScreen() {
                 positions.current[m.id] = e.nativeEvent.layout.y;
               }}
             >
-              <View style={{ backgroundColor: '#3d5afe', padding: 14, borderRadius: BUBBLE_RADIUS + 2, borderBottomRightRadius: 6 }}>
+              <View style={{ backgroundColor: quiet().bubble, paddingVertical: 10, paddingHorizontal: 15, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 20, borderBottomRightRadius: 6 }}>
                 <UserText text={m.text} />
               </View>
             </Animated.View>
@@ -670,10 +854,11 @@ export default function TutorScreen() {
               style={{ maxWidth: '96%' }}
               onLayout={(e: LayoutChangeEvent) => {
                 positions.current[m.id] = e.nativeEvent.layout.y;
+                heights.current[m.id] = e.nativeEvent.layout.height;
               }}
             >
               {m.error ? (
-                <Problem text={m.text} offline={m.text === 'offline'} latest={i === thread.length - 1 && !busy} onRetry={retry} onEdit={editLast} />
+                <Problem text={m.text} offline={m.text === 'offline'} latest={i === thread.length - 1 && !busy} waiting={waiting} kept={thread[i - 1]?.role === 'assistant' && !!thread[i - 1]?.stopped} onRetry={retry} onEdit={editLast} />
               ) : (
                 <AnswerCard
                   message={m}
@@ -683,13 +868,48 @@ export default function TutorScreen() {
                   onAction={(action) => onAnswer(m.id, action)}
                   onAsk={(prompt) => void send(prompt)}
                   handlers={m.blocks?.length ? blockHandlers(m.id) : undefined}
+                  level={level}
+                  onLevel={changeLevel}
+                  onJump={(y) => jumpTo(m.id, y)}
+                  onMapLayout={(y, h) => {
+                    lessonGeo.current[m.id] = { mapY: y, mapH: h };
+                  }}
+                  onJumper={(jump) => {
+                    jumpers.current[m.id] = jump;
+                  }}
                 />
               )}
             </Animated.View>
           ),
         )}
 
-        {live ? <Streaming status={live.status} seen={live.seen} text={live.text} blocks={live.blocks} plan={live.plan} /> : null}
+        {live ? (
+          <View
+            onLayout={(e: LayoutChangeEvent) => {
+              positions.current.live = e.nativeEvent.layout.y;
+              heights.current.live = e.nativeEvent.layout.height;
+            }}
+          >
+            <Streaming
+              status={live.status}
+              seen={live.seen}
+              text={live.text}
+              blocks={live.blocks}
+              plan={live.plan}
+              exam={exam}
+              level={rebuilding ?? level}
+              rebuilding={!!rebuilding}
+              onMapLayout={(y, h) => {
+                lessonGeo.current.live = { mapY: y, mapH: h };
+              }}
+              onJumper={(jump) => {
+                jumpers.current.live = jump;
+              }}
+            />
+          </View>
+        ) : null}
+
+        {limitHit && !busy ? <LimitCard total={FREE_TUTOR_QUESTIONS_PER_DAY} onRevise={() => router.push('/revise')} onPremium={() => router.push('/premium')} /> : null}
       </View>
     </Screen>
   );
@@ -736,10 +956,10 @@ export default function TutorScreen() {
         chatHasAnswers={thread.some((m) => m.role === 'assistant' && !m.error)}
         onClose={() => setSheet(null)}
         onChoose={chooseSubject}
-        styleLabel={`${mode === 'direct' ? 'Direct' : 'Guided'}${level === 'simpler' ? ' · Simpler' : level === 'challenge' ? ' · Challenge' : ''}`}
-        onStyle={() => setSheet('mode')}
+        mode={mode}
+        level={level}
+        onTeach={(next) => useTutorStore.getState().setOptions(profile.path, next)}
       />
-      <ModeSheet visible={sheet === 'mode'} mode={mode} level={level} onClose={() => setSheet(null)} onChange={(next) => useTutorStore.getState().setOptions(profile.path, next)} />
       <FeedbackSheet
         visible={feedbackFor !== null}
         onClose={() => setFeedbackFor(null)}

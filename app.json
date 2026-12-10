@@ -3,6 +3,12 @@
     "name": "BoshPlus",
     "slug": "boshplus",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/cade7f14-2e5c-4e17-a437-bd788a5a658f"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "boshplus",
