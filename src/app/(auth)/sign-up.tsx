@@ -7,6 +7,7 @@ import { accountsEnabled } from '@/auth/config';
 import { EMAIL_TAKEN_ERROR } from '@/auth/errors';
 import { signOutStudent } from '@/auth/signout';
 import { useSignUpController } from '@/auth/useSignUpController';
+import { images } from '@/assets';
 import { useSocialSignIn } from '@/auth/useSocialSignIn';
 import { AuthField, DoneBadge } from '@/components/auth/AuthField';
 import { AuthProblem, EmailTakenSheet } from '@/components/auth/AuthMoments';
@@ -15,12 +16,14 @@ import { CodeStep } from '@/components/auth/CodeStep';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { PlayerCard } from '@/components/auth/PlayerCard';
+import { SetupFrame } from '@/components/setup/SetupFrame';
 import { SocialButtons } from '@/components/auth/SocialButtons';
 import { AppleMark, GoogleMark } from '@/components/auth/SocialMarks';
 import { ConfettiRain } from '@/components/game/ConfettiRain';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { LEGAL } from '@/legal/documents';
 import { useAcademicStore } from '@/store/academic';
 import { useDraftPath, useOnboardingStore, useSetupXp } from '@/store/onboarding';
@@ -37,6 +40,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export default function SignUpScreen() {
   const router = useRouter();
+  const t = useT();
   const setupXp = useSetupXp();
   const draftPath = useDraftPath();
   const savedPath = useAcademicStore((s) => s.profile?.path ?? null);
@@ -83,8 +87,6 @@ export default function SignUpScreen() {
         : !finishingSetup && !longEnough
           ? 'Use at least 8 characters for your password.'
           : 'Tick the box to agree to the terms.';
-  // The parts of the player card: name, then email and password, then the terms.
-  const questDone = (name.trim() ? 1 : 0) + (emailOk && longEnough ? 1 : 0) + (agreed ? 1 : 0);
   const note = (text: string) => (
     <Text variant="body-sm" className="text-center text-on-surface-variant">
       {text}
@@ -181,20 +183,15 @@ export default function SignUpScreen() {
   }
 
   return (
-    <AuthScreen journey quest={questDone}>
-      <PlayerCard name={name} exam={exam} avatar={avatar} xp={setupXp} greet={questDone < 3} />
-
-      <View className="mb-4 mt-4 gap-0.5">
-        <Text variant="headline-lg-mobile" weight="900" accessibilityRole="header">
-          Join the Quest
-        </Text>
-        <Text variant="body-md" className="text-on-surface-variant">
-          {accountsEnabled ? 'Save your card so your XP and streak follow you to any phone.' : 'Save your card and start your first lesson.'}
-        </Text>
-      </View>
-
-      <SocialButtons social={social} disabled={account.busy} />
-
+    <SetupFrame
+      step="account"
+      pose={images.wave}
+      eyebrow={t('setup.signup.eyebrow')}
+      title={[t('setup.signup.t1'), t('setup.signup.t2')]}
+      body={accountsEnabled ? t('setup.signup.bodyAccounts') : t('setup.signup.body')}
+      active="name"
+      card={{ name, caret: name.trim().length > 0 && !account.busy }}
+    >
       <View className="gap-3">
         <AuthField
           label="What should Ollie call you?"
@@ -211,6 +208,7 @@ export default function SignUpScreen() {
           submitBehavior="submit"
           onSubmitEditing={() => emailInput.current?.focus()}
         />
+        <SocialButtons social={social} disabled={account.busy} />
         <AuthField
           inputRef={emailInput}
           label="Email address"
@@ -254,7 +252,6 @@ export default function SignUpScreen() {
           <TactileButton
             label={account.busy ? 'Saving your card…' : setupXp > 0 ? `Claim +${setupXp} XP and save my card` : 'Save my card'}
             tone={setupXp > 0 ? 'reward' : 'primary'}
-           
             labelWeight="900"
             leadingIcon={account.busy || setupXp === 0 ? undefined : 'bolt'}
             trailingIcon={account.busy || setupXp > 0 ? undefined : 'arrow_forward'}
@@ -265,7 +262,7 @@ export default function SignUpScreen() {
         {missing ? note(missing) : accountsEnabled ? note('Next: a 6-digit code to your email, so we know it’s yours.') : null}
       </View>
 
-      <View className="mt-auto flex-row items-center justify-center pt-8">
+      <View className="flex-row items-center justify-center pt-2">
         <Text variant="body-md" className="text-on-surface-variant">
           Already have an account?
         </Text>
@@ -289,7 +286,7 @@ export default function SignUpScreen() {
           emailInput.current?.focus();
         }}
       />
-    </AuthScreen>
+    </SetupFrame>
   );
 }
 

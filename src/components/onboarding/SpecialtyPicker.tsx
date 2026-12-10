@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { memo, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { memo, useMemo, useRef, useState, type RefObject } from 'react';
+import { View, type ViewInstance } from 'react-native';
 
 import { getSpecializations, type AcademicPath, type Specialization } from '@/academic';
 import { programmeArt } from '@/academic/subject-art';
@@ -33,8 +33,12 @@ function iconFor(field: string, title: string): { icon: string; tone: Tone } {
   return { icon: 'school', tone: 'violet' };
 }
 
-const ProgRow = memo(function ProgRow({ item, selected, last, onSelect }: { item: Specialization; selected: boolean; last: boolean; onSelect: (id: string) => void }) {
+/** Picking a programme also says where its picture was, so the setup flow can fly it onto the player card. */
+type OnSelect = (id: string, from?: RefObject<ViewInstance | null>) => void;
+
+const ProgRow = memo(function ProgRow({ item, selected, last, onSelect, xpBadge }: { item: Specialization; selected: boolean; last: boolean; onSelect: OnSelect; xpBadge: boolean }) {
   const p = kp();
+  const pic = useRef<ViewInstance>(null);
   const look = iconFor(item.blurb, item.title);
   const art = programmeArt(item.id);
   return (
@@ -46,9 +50,10 @@ const ProgRow = memo(function ProgRow({ item, selected, last, onSelect }: { item
       accessibilityLabel={item.title}
       onPress={() => {
         Haptics.selectionAsync().catch(() => {});
-        onSelect(item.id);
+        onSelect(item.id, pic);
       }}
     >
+      <View ref={pic} collapsable={false}>
       {/* The programme's picture (one of eight, by field), or the guessed icon when it has none. */}
       {art ? (
         <Image source={art} contentFit="contain" style={{ width: 36, height: 36 }} accessible={false} accessibilityIgnoresInvertColors />
@@ -57,11 +62,12 @@ const ProgRow = memo(function ProgRow({ item, selected, last, onSelect }: { item
       ) : (
         <Ico size="sm" icon={look.icon} tone={look.tone} />
       )}
+      </View>
       <Col gap={4} f1>
         <T k="b" w={selected ? '800' : '700'}>
           {item.title}
         </T>
-        {selected ? (
+        {selected && xpBadge ? (
           <Row>
             <Pop>
               <KPill xp icon="bolt" label={`+${SETUP_STEP_XP} XP`} />
@@ -78,7 +84,7 @@ const ProgRow = memo(function ProgRow({ item, selected, last, onSelect }: { item
  * Searchable list of the official HND / BTS specialties, grouped by the ministry's fields of study.
  * 100+ entries, so it filters as you type instead of scrolling a long list of cards.
  */
-export function SpecialtyPicker({ path, selected, onSelect }: { path: AcademicPath; selected: string | null | undefined; onSelect: (id: string) => void }) {
+export function SpecialtyPicker({ path, selected, onSelect, xpBadge = true }: { path: AcademicPath; selected: string | null | undefined; onSelect: OnSelect; xpBadge?: boolean }) {
   const t = useT();
   const p = kp();
   const [query, setQuery] = useState('');
@@ -123,7 +129,7 @@ export function SpecialtyPicker({ path, selected, onSelect }: { path: AcademicPa
                   </T>
                 </View>
                 {items.map((item, i) => (
-                  <ProgRow key={item.id} item={item} selected={selected === item.id} last={i === items.length - 1} onSelect={onSelect} />
+                  <ProgRow key={item.id} item={item} selected={selected === item.id} last={i === items.length - 1} onSelect={onSelect} xpBadge={xpBadge} />
                 ))}
               </View>
             ))}
