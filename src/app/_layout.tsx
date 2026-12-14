@@ -59,9 +59,13 @@ function RootStack() {
     return () => clearTimeout(id);
   }, []);
 
+  // The native splash is plain white; once the fonts are in, the animated splash (drawn in the same white) takes over and
+  // keeps covering the app while stored data and the login service finish loading.
+  const fontsReady = fontsLoaded || !!fontError;
+  const appShown = fontsReady && hydrated;
   useEffect(() => {
-    if ((fontsLoaded || fontError) && hydrated) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError, hydrated]);
+    if (fontsReady) SplashScreen.hideAsync();
+  }, [fontsReady]);
 
   // The app still opens when a font fails to load (icons then draw as empty boxes): say why, so it is not a silent mystery.
   useEffect(() => {
@@ -94,8 +98,16 @@ function RootStack() {
   // The home-screen widget (iOS) keeps showing the student's real streak and next lesson.
   useEffect(() => startWidgets(), []);
 
-  if ((!fontsLoaded && !fontError) || !hydrated) return null;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      {appShown ? <AppTree scheme={scheme} ready={ready} /> : null}
+      <SplashHandoff fontsReady={fontsReady} appReady={appShown} />
+    </View>
+  );
+}
 
+/** The app itself, shown once fonts and stored data are loaded (the splash stays over it until it has played). */
+function AppTree({ scheme, ready }: { scheme: ReturnType<typeof useColorScheme>; ready: boolean }) {
   return (
     // Keyed on the theme: when the system switches between light and dark, the tree remounts so every inline
     // colour (read from `colors` while rendering) is recomputed. Persisted data and the session are untouched.
@@ -168,7 +180,6 @@ function RootStack() {
       {/* The Premium unlock moment, once the server turns Premium on while the app is open. */}
       {ready ? <PremiumMomentHost /> : null}
       <AppMomentHost />
-      <SplashHandoff />
       </View>
     </SafeAreaProvider>
   );
