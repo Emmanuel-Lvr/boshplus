@@ -22,7 +22,6 @@ export interface Card {
   ai?: { bankKey: string; question: BankQuestion };
 }
 
-export const KIND_LABEL: Record<CardKind, string> = { definition: 'Definition', formula: 'Formula', idea: 'Key idea', example: 'Worked example', question: 'AI question' };
 export const KIND_ICON: Record<CardKind, string> = { definition: 'menu_book', formula: 'functions', idea: 'lightbulb', example: 'edit_note', question: 'auto_awesome' };
 
 const idFor = (lesson: Lesson, kind: CardKind, front: string, back: string) => `${lesson.id}:${kind}:${(hashString(`${front}\n${back}`) >>> 0).toString(36)}`;

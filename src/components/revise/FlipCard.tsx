@@ -6,12 +6,14 @@ import Animated, { Easing, Keyframe, useAnimatedStyle, useSharedValue, withDelay
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { images } from '@/assets';
-import { K, KPill, T, kp } from '@/components/kit';
-import { GameIcon } from '@/components/ui/GameIcon';
+import { answerInk } from '@/components/game/AnswerSheet';
+import { Col, K, KPill, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
 import type { Grade } from '@/srs/schedule';
+import { isDark } from '@/theme';
 
 /**
- * The revision card as a real card on a deck (canvas "Flashcards redesign"):
+ * The revision card as a real card on a deck (canvases "Flashcards redesign" and "BoshPlus Mistakes + Revision redesign"):
  * - it deals in off the deck and floats gently while it is read;
  * - it turns over in 3D to show its answer, after a small shake on a wrong pick;
  * - its edge glows green after a right answer;
@@ -49,11 +51,12 @@ const LEAVE: Record<Grade, { x: number; y: number; r: number; s: number }> = {
 /** How long the card takes to fly off (the screen waits this long before the next card). */
 export const LEAVE_MS = 480;
 
-/** How long the card takes to turn over. The reward (confetti, +XP, Ollie) waits until it has landed. */
+/** How long the card takes to turn over. The reward (confetti, Ollie, +XP) waits until it has landed. */
 const FLIP_MS = 620;
 const AFTER_FLIP = FLIP_MS + 60;
 
-const MIN_HEIGHT = 380;
+const MIN_HEIGHT = 340;
+const RADIUS = 24;
 
 /** The card rising off the deck with a tilt and settling with a little overshoot. Undefined where Keyframe is missing (tests). */
 const DEAL =
@@ -73,6 +76,7 @@ export function FlipCard({
   glow,
   leaving,
   behind,
+  minHeight = MIN_HEIGHT,
   overlay,
   swipe,
   accessibilityLabel,
@@ -91,17 +95,20 @@ export function FlipCard({
   leaving: Grade | null;
   /** How many cards wait under this one (0 to 2). */
   behind: number;
-  /** Drawn over the card and moving with it (confetti, +XP, Ollie). */
+  /** As tall as the page has room for, so a short card still fills it. */
+  minHeight?: number;
+  /** Drawn over the card and moving with it (confetti). */
   overlay?: ReactNode;
   /** Swipe to grade once the card is turned over: only these grades, each with its stamp. */
   swipe?: { stamps: Partial<Record<Grade, SwipeStamp>>; onSwipe: (grade: Grade) => void };
   accessibilityLabel: string;
 }) {
   const p = kp();
+  const s = soft();
   // Both faces are as tall as the taller one, so the card keeps one size while it turns.
   const [frontH, setFrontH] = useState(0);
   const [backH, setBackH] = useState(0);
-  const height = Math.max(MIN_HEIGHT, frontH, backH);
+  const height = Math.max(minHeight, frontH, backH);
   const measure = (set: (h: number) => void) => (e: LayoutChangeEvent) => set(Math.ceil(e.nativeEvent.layout.height));
 
   /* ---- flip */
@@ -208,10 +215,8 @@ export function FlipCard({
     left: 0,
     right: 0,
     minHeight: height,
-    padding: 16,
-    gap: 14,
-    borderRadius: 22,
-    borderWidth: 1.5,
+    borderRadius: RADIUS,
+    overflow: 'hidden' as const,
     backgroundColor: p.card,
     backfaceVisibility: 'hidden' as const,
   };
@@ -225,8 +230,8 @@ export function FlipCard({
       <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: height + 6 }, leaveStyle]}>
         <Animated.View entering={calm ? undefined : DEAL} style={{ flex: 1 }}>
           <Animated.View accessibilityLabel={accessibilityLabel} style={[{ flex: 1 }, floatStyle]}>
-            {glow ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -7, left: -7, right: -7, height: height + 14, borderRadius: 29, borderWidth: 7, borderColor: 'rgba(34,197,94,0.25)' }, glowStyle]} /> : null}
-            <Animated.View pointerEvents={flipped ? 'none' : 'auto'} accessibilityElementsHidden={flipped} importantForAccessibility={flipped ? 'no-hide-descendants' : 'auto'} onLayout={measure(setFrontH)} style={[face, { borderColor: p.line, boxShadow: `0 6px 0 0 ${p.line}` }, frontStyle]}>
+            {glow ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -7, left: -7, right: -7, height: height + 14, borderRadius: RADIUS + 7, borderWidth: 7, borderColor: 'rgba(34,197,94,0.25)' }, glowStyle]} /> : null}
+            <Animated.View pointerEvents={flipped ? 'none' : 'auto'} accessibilityElementsHidden={flipped} importantForAccessibility={flipped ? 'no-hide-descendants' : 'auto'} onLayout={measure(setFrontH)} style={[face, { boxShadow: `0 5px 0 0 ${s.bigLip}` }, frontStyle]}>
               {front}
             </Animated.View>
             <Animated.View
@@ -234,7 +239,7 @@ export function FlipCard({
               accessibilityElementsHidden={!flipped}
               importantForAccessibility={flipped ? 'auto' : 'no-hide-descendants'}
               onLayout={measure(setBackH)}
-              style={[face, { borderColor: glow ? K.mint : p.line, boxShadow: `0 6px 0 0 ${glow ? '#16A34A' : p.line}` }, backStyle]}
+              style={[face, { boxShadow: `0 5px 0 0 ${glow ? '#16A34A' : s.bigLip}` }, backStyle]}
             >
               {back}
             </Animated.View>
@@ -275,13 +280,15 @@ function Stamp({ grade, stamp, dx, dy }: { grade: Grade; stamp: SwipeStamp; dx: 
 
 /** A card waiting under the top one: lower and a little smaller the further down it is. */
 function BehindCard({ place, height, advancing, calm }: { place: number; height: number; advancing: boolean; calm: boolean }) {
-  const p = kp();
+  const colour = isDark() ? (place === 1 ? '#2d2950' : '#3a3364') : place === 1 ? '#e0d7ff' : '#cfc2ff';
+  // Shrinking lifts the bottom edge by half of what is lost, so the card is lowered by that much and a little more.
+  const drop = height * 0.0225 + 11;
   const at = useSharedValue(place);
   useEffect(() => {
     setValue(at, advancing && !calm ? withTiming(place - 1, { duration: LEAVE_MS, easing: Easing.out(Easing.cubic) }) : withTiming(place, { duration: 0 }));
   }, [advancing, calm, place, at]);
-  const style = useAnimatedStyle(() => ({ opacity: 1 - at.value * 0.25, transform: [{ translateY: at.value * 13 }, { scale: 1 - at.value * 0.045 }] }));
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height, borderRadius: 22, borderWidth: 1.5, borderColor: p.line, backgroundColor: p.card, boxShadow: `0 6px 0 0 ${p.line}` }, style]} />;
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: at.value * drop }, { scale: 1 - at.value * 0.045 }] }));
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height, borderRadius: RADIUS, backgroundColor: colour }, style]} />;
 }
 
 /* ------------------------------------------------------------------ the reward after a right answer */
@@ -316,55 +323,43 @@ function Piece({ dx, dy, rot, colour, w, h, round, delay }: (typeof PIECES)[numb
   return <Animated.View style={[{ position: 'absolute', width: w, height: h, borderRadius: round ? 99 : 3, backgroundColor: colour }, style]} />;
 }
 
-const RISE =
+const pop = (from: number, after: number) =>
   typeof Keyframe === 'function'
     ? new Keyframe({
-        0: { opacity: 0, transform: [{ translateY: 16 }, { scale: 0.8 }] },
-        25: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1.08 }] },
-        70: { opacity: 1, transform: [{ translateY: -20 }, { scale: 1 }] },
-        100: { opacity: 0, transform: [{ translateY: -46 }, { scale: 1 }] },
-      })
-        .duration(1600)
-        .delay(AFTER_FLIP)
-    : undefined;
-
-/** "+3 XP" floating up from the top corner of the card, then fading. */
-export function XpFloat({ xp, calm }: { xp: number; calm: boolean }) {
-  return (
-    <Animated.View entering={calm ? undefined : RISE} pointerEvents="none" style={{ position: 'absolute', right: 14, top: 14, opacity: calm ? 0 : undefined }}>
-      <KPill xp lg icon="bolt" label={`+${xp} XP`} />
-    </Animated.View>
-  );
-}
-
-const POP =
-  typeof Keyframe === 'function'
-    ? new Keyframe({
-        0: { opacity: 0, transform: [{ translateY: 40 }, { scale: 0.4 }, { rotate: '-8deg' }] },
-        60: { opacity: 1, transform: [{ translateY: -6 }, { scale: 1.08 }, { rotate: '3deg' }] },
+        0: { opacity: 0, transform: [{ translateY: from }, { scale: 0.4 }, { rotate: '-8deg' }] },
+        60: { opacity: 1, transform: [{ translateY: -4 }, { scale: 1.08 }, { rotate: '3deg' }] },
         100: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }, { rotate: '0deg' }] },
       })
         .duration(550)
-        .delay(AFTER_FLIP)
+        .delay(AFTER_FLIP + after)
     : undefined;
+const OLLIE_IN = pop(30, 0);
+const XP_IN = pop(16, 160);
 
-/** Ollie popping up at the corner of the card: cheering after a right answer, wincing kindly after a wrong one. */
-export function OlliePop({ right, calm }: { right: boolean; calm: boolean }) {
+/**
+ * The top of a question card's back: Ollie cheering or wincing kindly, what happened, and the XP it earns. `shown` once the
+ * card has turned over, which is when Ollie and the XP pop in.
+ */
+export function Verdict({ right, title, sub, xp, shown, calm }: { right: boolean; title: string; sub: string; xp: number; shown: boolean; calm: boolean }) {
+  const moves = shown && !calm;
   return (
-    <Animated.View entering={calm ? undefined : POP} pointerEvents="none" style={{ position: 'absolute', right: -10, bottom: -34 }}>
-      <Image source={right ? images.celebrate : images.oops} contentFit="contain" style={{ width: 96, height: 106 }} accessibilityLabel={right ? 'Ollie cheering' : 'Ollie wincing kindly'} />
-    </Animated.View>
-  );
-}
-
-/** The verdict on the back of a question card: the tick or cross picture and Correct! / Not quite. */
-export function Verdict({ right, title }: { right: boolean; title: string }) {
-  return (
-    <View style={{ alignItems: 'center', gap: 6, paddingTop: 4 }}>
-      <GameIcon name={right ? 'check_circle' : 'cancel'} size={64} />
-      <T k="h2" center accessibilityRole="header" color={right ? kp().mintInk : kp().roseInk}>
-        {title}
-      </T>
-    </View>
+    <Row gap={12}>
+      <Animated.View key={`ollie-${shown}`} entering={moves ? OLLIE_IN : undefined}>
+        <Image source={right ? images.celebrate : images.oops} contentFit="contain" style={{ width: 80, height: 80 }} accessible={false} accessibilityIgnoresInvertColors />
+      </Animated.View>
+      <Col gap={2} f1>
+        <T k="h2" size={22} lh={28} accessibilityRole="header" color={answerInk(right).title}>
+          {title}
+        </T>
+        <T k="sm" size={14} lh={19} w="700" color={kp().sub}>
+          {sub}
+        </T>
+      </Col>
+      {xp > 0 ? (
+        <Animated.View key={`xp-${shown}`} entering={moves ? XP_IN : undefined}>
+          <KPill xp lg icon="bolt" label={`+${xp} XP`} />
+        </Animated.View>
+      ) : null}
+    </Row>
   );
 }

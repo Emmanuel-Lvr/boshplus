@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { DeckCleared, ShimmerSegs } from '@/components/revise/DeckParts';
-import { Confetti, FlipCard, OlliePop, Verdict, XpFloat } from '@/components/revise/FlipCard';
+import { Confetti, FlipCard, Verdict } from '@/components/revise/FlipCard';
 
 const render = async (el: React.ReactElement) => {
   let root: ReactTestRenderer | undefined;
@@ -66,18 +66,13 @@ describe('the reward after a right answer', () => {
     expect(layer.findAll((n) => typeof n.type !== 'string' && n.props.dx !== undefined).length).toBe(18);
   });
 
-  it('shows the XP a card earns and Ollie cheering or wincing', async () => {
-    const xp = await render(<XpFloat xp={3} calm={false} />);
-    expect(JSON.stringify(xp.toJSON())).toContain('+3 XP');
-    const cheer = await render(<OlliePop right calm={false} />);
-    expect(cheer.root.findAll((n) => n.props.accessibilityLabel === 'Ollie cheering').length).toBeGreaterThan(0);
-    const wince = await render(<OlliePop right={false} calm />);
-    expect(wince.root.findAll((n) => n.props.accessibilityLabel === 'Ollie wincing kindly').length).toBeGreaterThan(0);
-  });
-
-  it('says whether the answer was right', async () => {
-    const yes = await render(<Verdict right title="Correct!" />);
-    expect(JSON.stringify(yes.toJSON())).toContain('Correct!');
+  it('says whether the answer was right, and shows the XP only when there is some', async () => {
+    const yes = JSON.stringify((await render(<Verdict right title="Correct!" sub="You remembered it." xp={3} shown calm={false} />)).toJSON());
+    expect(yes).toContain('Correct!');
+    expect(yes).toContain('+3 XP');
+    const no = JSON.stringify((await render(<Verdict right={false} title="Not quite" sub="This card comes back soon." xp={0} shown calm />)).toJSON());
+    expect(no).toContain('This card comes back soon.');
+    expect(no).not.toContain('XP');
   });
 });
 
@@ -96,16 +91,14 @@ describe('swipe to grade', () => {
 });
 
 describe('the end of the deck', () => {
-  it('says the deck is cleared, what was remembered and the XP, and goes on to the summary', async () => {
-    let went = 0;
-    const root = await render(<DeckCleared calm title="Deck cleared!" line="3 of 4 remembered." xp={9} continueLabel="Continue" onContinue={() => went++} />);
+  it('says the deck is cleared, what was remembered, the XP and when the cards come back', async () => {
+    const root = await render(<DeckCleared calm title="Deck cleared!" line="You remembered 3 of 4." xp={9} forecastTitle="When they come back" forecastNote="Just in time." forecast={[{ day: 'Tomorrow', cards: '3 cards', n: 3 }, { day: 'In 3 days', cards: '1 card', n: 1 }]} />);
     const json = JSON.stringify(root.toJSON());
-    expect(json).toContain('Deck cleared!');
-    expect(json).toContain('3 of 4 remembered.');
-    expect(json).toContain('+9 XP');
-    const button = root.root.findAll((n) => n.props.accessibilityLabel === 'Continue' && typeof n.props.onPress === 'function')[0];
-    await act(async () => button.props.onPress());
-    expect(went).toBe(1);
+    for (const text of ['Deck cleared!', 'You remembered 3 of 4.', '+9 XP', 'When they come back']) expect(json).toContain(text);
+    expect(root.root.findAll((n) => n.props.accessibilityLabel === 'Tomorrow: 3 cards').length).toBeGreaterThan(0);
+    // The busiest day fills its bar; the others are a share of it.
+    expect(json).toContain('"width":"100%"');
+    expect(json).toContain('"width":"33%"');
   });
 
   it('draws one progress segment per card, labelled for the screen reader', async () => {

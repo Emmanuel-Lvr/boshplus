@@ -1,14 +1,16 @@
-import type { AcademicPath } from '@/academic';
 import { CommunityError } from '@/community/api';
 import { t } from '@/i18n';
-import type { LeagueBoard, LeagueRow, LeagueYou } from '@/server/league';
+import type { LeagueBoard, LeagueRow, LeagueScope, LeagueYou } from '@/server/league';
 import { currentToken } from '@/sync/auth';
 
-export type { LeagueBoard, LeagueRow, LeagueYou };
+export type { LeagueBoard, LeagueRow, LeagueScope, LeagueYou };
+
+/** The all-courses board's `path` (the server's ALL_COURSES; kept here so the app does not import server code). */
+export const ALL_COURSES = 'ALL' as const;
 
 export interface LeagueApi {
   /** This week's board, or with `week: 'last'` the week that just ended (for the Monday result). */
-  board(path: AcademicPath, week?: 'this' | 'last'): Promise<LeagueBoard>;
+  board(path: LeagueScope, week?: 'this' | 'last'): Promise<LeagueBoard>;
 }
 
 const TIMEOUT_MS = 20_000;

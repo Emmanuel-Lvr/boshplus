@@ -7,7 +7,8 @@ import { images } from '@/assets';
 import { QuestionGrid } from '@/components/exam-centre/QuestionGrid';
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
-import { QuizFeedbackBar } from '@/components/game/QuizFeedbackBar';
+import { QuizFeedbackBar, sheetFooter } from '@/components/game/QuizFeedbackBar';
+import { soft } from '@/components/kit/soft';
 import { StateCard } from '@/components/hnd/HndUi';
 import { Bar, Btn, Col, Foot, Hdr, Hero, IconBtn, K, KCard, KPill, LinkBtn, Ms, Note, Row, T, kp } from '@/components/kit';
 import { Screen } from '@/components/layout/Screen';
@@ -271,7 +272,7 @@ function Sitting({ paper, attempt }: { paper: PastPaper; attempt: LocalAttempt }
   );
 
   return (
-    <Screen tabBar={false} footer={footer} bottomPad={24}>
+    <Screen tabBar={false} footer={footer} bottomPad={24} {...(exam ? {} : { ...sheetFooter(checked ? 'correct' : 'idle'), background: soft().page })}>
       <Hdr
         inset={false}
         title={t('exams.questionOf', { n: current + 1, total: paper.questions.length })}

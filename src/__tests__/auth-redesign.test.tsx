@@ -156,7 +156,8 @@ describe('sign-up', () => {
     mockSignUp = { step: 'code', codeEmail: 'amara@example.com' };
     const r = render(<SignUpScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('Check Your Email');
+    expect(text).toContain('Check your');
+    expect(text).toContain('6 secret digits');
     expect(text).toContain('I sent 6 secret digits to');
     expect(text).toContain('Unlock my card');
   });
@@ -187,7 +188,7 @@ describe('log-in', () => {
     mockLogIn = { step: 'newPassword' };
     const r = render(<LogInScreen />);
     expect(labelled(r, 'Three stops')[0].props.accessibilityLabel).toContain('stop 3');
-    expect(textOf(r.root)).toContain('Pick a New Password');
+    expect(textOf(r.root)).toContain('Pick a new');
     expect(r.root.findAll((n) => n.props.placeholder === 'Type it again')).toHaveLength(0);
   });
 });

@@ -329,7 +329,7 @@ export function hasUnsyncedChanges(base: Partial<Record<Adapter['key'], Doc>>): 
 export function wipeLocalAccountData(): void {
   useUserStore.setState({ name: 'Student', avatar: null, email: null, totalXp: 0, xpLedger: {}, streak: 0, longestStreak: 0, lastActive: null, freezesEarned: 0, frozenDays: [], streakMilestone: null, pathStats: {}, lessonsDone: [], scores: {}, daily: {}, lastReward: null });
   usePapersStore.setState({ best: {}, last: null, sessions: {}, saved: [], downloads: {} });
-  useMistakesStore.setState({ items: {}, lastReview: null });
+  useMistakesStore.setState({ items: {}, lastReview: null, fixedToday: null });
   // Saved AI-written questions are made for this student's lessons and mistakes, so they go too.
   useQuestionBank.getState().clear();
   useAiPapers.getState().clear();

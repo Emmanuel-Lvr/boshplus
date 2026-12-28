@@ -135,10 +135,15 @@ afterEach(() => {
 });
 
 describe('the Practice tab with the Exam Centre on', () => {
+  // Someone who has practised before: a first day has its own card (see practice-screen.test.tsx).
+  beforeEach(() => {
+    useUserStore.setState({ pathStats: { GCE_OL: { answered: 20, correct: 10 }, GCE_AL: { answered: 20, correct: 10 } } });
+  });
+
   it('is the same Practice for students who have not switched the Exam Centre on, with a link to Papers instead', () => {
     useSettingsStore.setState({ examCentreBeta: false });
     const text = textOf(render().root);
-    expect(text).toContain("Today’s practice");
+    expect(text).toContain('Today’s training');
     expect(text).toContain('Open Papers');
     expect(text).not.toContain('Open the Exam Centre');
   });
@@ -147,7 +152,7 @@ describe('the Practice tab with the Exam Centre on', () => {
     const text = textOf(render().root);
     expect(text).not.toContain('Create an exam');
     expect(text).toContain('Ready for a full paper?');
-    expect(text).toContain("Today’s practice");
+    expect(text).toContain('Today’s training');
     expect(text).toContain('Start today with a quick drill');
     expect(text).toContain('Quick Power-Ups');
     expect(text).toContain('Practise a topic and it shows up here');
@@ -159,12 +164,12 @@ describe('the Practice tab with the Exam Centre on', () => {
     useTopicPractice.setState({ history: { k: { title: 'Probability', subjectId: 'ol-math', subjectName: 'Mathematics', best: 2, total: 5, last: 1, attempts: 1, at: Date.now() - 2 * DAY } } });
     const r = render();
     const text = textOf(r.root);
-    expect(text).toContain('21 questions to today’s goal');
+    expect(text).toContain('21 more and today’s goal is done');
     expect(text).toContain('Review 12 cards');
     expect(text).toContain('A quick drill on Probability');
     expect(text).toContain('Needs work');
     // Drills start here: nothing sends the student to the Exam Centre to revise.
-    const drill = r.root.findAll((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('A quick drill on Probability'))[0];
+    const drill = r.root.findAll((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('A quick drill on Probability'))[0];
     act(() => drill.props.onPress());
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/practice-topic', params: { subject: 'ol-math', topic: 'Probability' } });
   });

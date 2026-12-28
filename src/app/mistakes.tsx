@@ -3,9 +3,13 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { MistakeCard } from '@/components/game/MistakeCard';
-import { Btn, Chip, Col, Foot, Hdr, IconBtn, K, KCard, KPill, Ms, Note, Row, T, kp } from '@/components/kit';
+import { Btn, Col, Foot, KPill, Rise, Row, T } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { OllieBubble, SoftChip, TitleRow } from '@/components/kit/SoftParts';
+import { CalmScreen } from '@/components/layout/CalmScreen';
 import { Screen } from '@/components/layout/Screen';
 import { showMoment } from '@/components/moments/host';
 import { useMayPlay } from '@/components/moments/kit';
@@ -15,8 +19,42 @@ import { weakSpotsPrompt } from '@/data/tutor-handoff';
 import { useT } from '@/i18n';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { useAcademicPath } from '@/store/academic';
-import { useMistakesStore } from '@/store/mistakes';
+import { useMistakesStore, type ReviewSummary } from '@/store/mistakes';
 import { useSettingsStore } from '@/store/settings';
+import { useUserStore } from '@/store/user';
+
+/** After this many cards Ollie offers to look for the pattern, so a long pile does not bury him. */
+const BUBBLE_AFTER = 2;
+
+/** The big card at the top (canvas "BoshPlus Mistakes + Revision redesign"): how many are left, or what was just fixed. */
+function PileTicket({ count, review, name }: { count: number; review: ReviewSummary | null; name: string }) {
+  const t = useT();
+  const won = !!review && review.fixed > 0;
+  const line = won ? [name ? t('ms.niceName', { name }) : t('ms.nice'), count === 1 ? t('ms.leftOne') : t('ms.leftMany', { n: count })].join('\n') : review ? t('ms.noneFixed') : t('ms.leaves');
+  return (
+    <Rise>
+      <View style={{ paddingTop: 14, paddingLeft: 18, paddingRight: 10, borderRadius: 24, flexDirection: 'row', alignItems: 'flex-end', gap: 8, backgroundColor: won ? '#11803c' : '#7c4dff', marginBottom: 5, boxShadow: `0 5px 0 0 ${won ? '#0a5c2a' : '#5a2fd6'}` }}>
+        <Col gap={4} f1 style={{ paddingBottom: 16 }}>
+          <Row gap={8} wrap accessible accessibilityRole="header" accessibilityLabel={won ? t('ms.fixedOf', { fixed: review.fixed, total: review.total }) : t('ms.toFix', { n: count })} style={{ alignItems: 'baseline' }}>
+            <T size={44} lh={50} w="900" color="#ffffff" maxFontSizeMultiplier={1.1}>
+              {won ? review.fixed : count}
+            </T>
+            <T size={20} lh={26} w="900" color="#ffffff">
+              {won ? t('ms.ofFixed', { n: review.total }) : t('ms.toFixWord')}
+            </T>
+          </Row>
+          <T lh={21} w="700" color="#ffffff">
+            {line}
+          </T>
+          {won ? <KPill xp icon="bolt" label={t('qz.xpGain', { xp: review.fixed * 10 })} style={{ marginTop: 6 }} /> : null}
+        </Col>
+        <PopIn delay={120}>
+          <Image source={won ? images.celebrate : images.thinking} contentFit="contain" style={{ width: won ? 112 : 98, height: won ? 112 : 98 }} accessible={false} accessibilityIgnoresInvertColors />
+        </PopIn>
+      </View>
+    </Rise>
+  );
+}
 
 export default function MistakesScreen() {
   const router = useRouter();
@@ -24,8 +62,9 @@ export default function MistakesScreen() {
   const language = useSettingsStore((st) => st.language);
   const path = useAcademicPath();
   const items = useMistakesStore((s) => s.items);
-  const lastReview = useMistakesStore((s) => s.lastReview);
-  const setLastReview = useMistakesStore((s) => s.setLastReview);
+  const name = useUserStore((st) => st.name).trim().split(/\s+/)[0] ?? '';
+  // What the last review fixed, shown on this visit only.
+  const [review] = useState(() => useMistakesStore.getState().lastReview);
   const [filter, setFilter] = useState<string | null>(null);
 
   const all = useMemo(() => prioritise(resolveMistakes(path, items)), [path, items]);
@@ -48,9 +87,9 @@ export default function MistakesScreen() {
   // once over this screen.
   const mayPlay = useMayPlay();
   useEffect(() => {
-    const review = useMistakesStore.getState().lastReview;
-    if (!review?.example || review.played || review.fixed === 0) return;
-    useMistakesStore.getState().setLastReview({ ...review, played: true });
+    if (!review) return;
+    useMistakesStore.getState().setLastReview(null);
+    if (!review.example || review.fixed === 0) return;
     if (!mayPlay) return;
     const rest = all.slice(0, 2).map((e) => ({ subject: e.subject.name, question: e.question.prompt, was: e.question.options[e.mistake.lastPicked] ?? '' }));
     showMoment({ kind: 'mistake', props: { fixed: { subject: review.example.subject, question: review.example.question, was: review.example.was }, now: review.example.now, rest, before: all.length + review.fixed, after: all.length } });
@@ -59,7 +98,6 @@ export default function MistakesScreen() {
   }, []);
 
   const startReview = () => {
-    setLastReview(null);
     router.push({ pathname: '/quiz', params: { mode: 'mistakes', ...(activeFilter ? { subject: activeFilter } : {}) } });
   };
 
@@ -73,92 +111,64 @@ export default function MistakesScreen() {
       ),
     );
 
-  const p = kp();
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  if (all.length === 0) {
+    return (
+      <CalmScreen
+        title={t('ms.title')}
+        onBack={back}
+        image={images.celebrate}
+        heading={t('ms.emptyTitle')}
+        body={t('ms.emptyBody')}
+        extra={review && review.fixed > 0 ? <KPill xp lg icon="bolt" label={t('qz.xpGain', { xp: review.fixed * 10 })} /> : undefined}
+        primary={{ label: t('ms.emptyCta'), onPress: () => router.replace('/past-questions') }}
+        secondary={{ label: t('rv.backPractice'), onPress: () => router.replace('/(tabs)/practice') }}
+      />
+    );
+  }
+
+  const s = soft();
+  const bubble = (
+    <OllieBubble
+      avatar={<Image source={images.tutorAvatar} contentFit="cover" style={{ width: 50, height: 50, borderRadius: 25 }} accessible={false} accessibilityIgnoresInvertColors />}
+      title={t('mistakes.coach')}
+      body={t('ms.coachBody')}
+      onPress={coach}
+    />
+  );
   return (
     <Screen
       tabBar={false}
-      bottomPad={visible.length ? 24 : 40}
+      background={s.page}
+      bottomPad={24}
+      footerBackground={s.page}
+      footerShadow="none"
       footer={
-        visible.length ? (
-          <Foot>
-            <Btn tone="gold" label={t('ms.fixNow', { n: batch, xp: batch * 10 })} trailingIcon="arrow_forward" onPress={startReview} />
-          </Foot>
-        ) : undefined
+        <Foot style={{ backgroundColor: s.page, borderTopColor: s.lip }}>
+          <Btn tone="gold" label={t(review ? 'ms.fixMore' : 'ms.fixNow', { n: batch, xp: batch * 10 })} trailingIcon="arrow_forward" onPress={startReview} />
+        </Foot>
       }
     >
-      <Hdr
-        inset={false}
-        title={t('ms.title')}
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        right={all.length ? <KPill lg tone="rose" label={t('ms.toFix', { n: all.length })} style={{ marginRight: 10 }} /> : undefined}
-      />
+      <TitleRow title={t('ms.title')} onBack={back} />
       <View style={{ paddingHorizontal: 16, gap: 14 }}>
-        {lastReview ? (
-          <Note icon={lastReview.fixed === lastReview.total ? 'verified' : 'trending_up'} iconColor={p.mintInk} style={{ backgroundColor: p.mintBg }}>
-            <Row gap={8}>
-              <T k="sm" color={p.mintInk} style={{ flex: 1 }}>
-                <T k="sm" w="900" color={p.mintInk}>
-                  {`${lastReview.fixed === lastReview.total ? t('ms.perfect') : lastReview.fixed === 0 ? t('ms.keepGoing') : t('ms.nice')} `}
-                </T>
-                {t('ms.fixedOf', { fixed: lastReview.fixed, total: lastReview.total })}
-                {lastReview.fixed < lastReview.total ? ` ${t('ms.restStay')}` : ''}
-              </T>
-              <IconBtn icon="close" size={18} color={p.mintInk} label={t('ms.dismiss')} onPress={() => setLastReview(null)} />
-            </Row>
-          </Note>
+        <PileTicket count={all.length} review={review} name={name} />
+
+        {bySubject.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            <SoftChip label={t('ms.all', { n: all.length })} on={activeFilter === null} onPress={() => setFilter(null)} />
+            {bySubject.map(([id, x]) => (
+              <SoftChip key={id} label={`${x.name} ${x.count}`} art={subjectArt(id)} on={activeFilter === id} onPress={() => setFilter(id)} />
+            ))}
+          </ScrollView>
         ) : null}
 
-        {all.length === 0 ? (
-          <KCard flat style={{ alignItems: 'center', gap: 10 }}>
-            <PopIn>
-              <Image source={images.done} contentFit="contain" style={{ width: 154, height: 144 }} accessibilityLabel="Ollie with a finished checklist" />
-            </PopIn>
-            <T k="h2" center>
-              {t('ms.emptyTitle')}
-            </T>
-            <T k="b" center color={p.sub}>
-              {t('ms.emptyBody')}
-            </T>
-            <View style={{ alignSelf: 'stretch', marginTop: 4 }}>
-              <Btn label={t('ms.emptyCta')} trailingIcon="arrow_forward" onPress={() => router.replace('/past-questions')} />
-            </View>
-          </KCard>
-        ) : (
-          <>
-            <Row gap={12}>
-              <Image source={images.oops} contentFit="contain" style={{ width: 72, height: 72 }} accessibilityIgnoresInvertColors />
-              <Col gap={4} f1>
-                <T w="800">{t('ms.waiting')}</T>
-                <T k="sm" color={p.sub}>
-                  {t('ms.clear')}
-                </T>
-              </Col>
-            </Row>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              <Chip label={t('ms.all', { n: all.length })} on={activeFilter === null} onPress={() => setFilter(null)} />
-              {bySubject.map(([id, s]) => (
-                <Chip key={id} label={`${s.name} · ${s.count}`} on={activeFilter === id} onPress={() => setFilter(id)} />
-              ))}
-            </ScrollView>
-
-            <KCard tight onPress={coach} accessibilityLabel={t('mistakes.coach')} bg={p.violetBg} borderColor={K.violet} lipColor={K.violet}>
-              <Row gap={12}>
-                <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 22 }} accessibilityIgnoresInvertColors />
-                <T w="800" color={p.violetInk} style={{ flex: 1 }}>
-                  {t('mistakes.coach')}
-                </T>
-                <Ms name="arrow_forward" color={p.violetInk} />
-              </Row>
-            </KCard>
-
-            <Col gap={14}>
-              {visible.map((e) => (
-                <MistakeCard key={e.mistake.key} entry={e} />
-              ))}
-            </Col>
-          </>
-        )}
+        {visible.slice(0, BUBBLE_AFTER).map((e) => (
+          <MistakeCard key={e.mistake.key} entry={e} />
+        ))}
+        {bubble}
+        {visible.slice(BUBBLE_AFTER).map((e) => (
+          <MistakeCard key={e.mistake.key} entry={e} />
+        ))}
       </View>
     </Screen>
   );

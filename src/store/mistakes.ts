@@ -2,6 +2,8 @@ import { appStorage } from './storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { dayKey } from '@/lib/progress';
+
 /** A question kept whole, for ones that are not in a fixed bank (the AI writes new questions, so a reference could never be looked up again). */
 export interface MistakeQuestion {
   prompt: string;
@@ -40,15 +42,16 @@ export interface Mistake extends Partial<MistakeSnapshot> {
 export interface ReviewSummary {
   fixed: number;
   total: number;
-  /** One of the questions just fixed, for the "mistake fixed" moment; `played` once it has been shown. */
+  /** One of the questions just fixed, for the "mistake fixed" moment. */
   example?: { subject: string; question: string; was: string; now: string };
-  played?: boolean;
 }
 
 interface MistakesState {
   items: Record<string, Mistake>;
-  /** Shown once on the My Mistakes screen after a review session. */
+  /** Shown once on the Fix my mistakes screen after a review session. */
   lastReview: ReviewSummary | null;
+  /** How many mistakes were fixed on the last day any was, for the Practice tab's goal-done card. This phone only. */
+  fixedToday: { day: string; n: number } | null;
   /** Called when a question is answered wrongly (in a paper or in review). */
   record: (paperId: string, questionId: string, picked: number, snapshot?: MistakeSnapshot) => void;
   /** Called when a question is answered correctly in review: it is cleared from the bank. */
@@ -63,6 +66,7 @@ export const useMistakesStore = create<MistakesState>()(
     (set) => ({
       items: {},
       lastReview: null,
+      fixedToday: null,
       record: (paperId, questionId, picked, snapshot) =>
         set((s) => {
           const key = mistakeKey(paperId, questionId);
@@ -90,14 +94,15 @@ export const useMistakesStore = create<MistakesState>()(
         set((s) => {
           if (!s.items[key]) return s;
           const { [key]: _removed, ...rest } = s.items;
-          return { items: rest };
+          const today = dayKey();
+          return { items: rest, fixedToday: { day: today, n: (s.fixedToday?.day === today ? s.fixedToday.n : 0) + 1 } };
         }),
       setLastReview: (lastReview) => set({ lastReview }),
     }),
     {
       name: 'boshplus-mistakes',
       storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ items: s.items }),
+      partialize: (s) => ({ items: s.items, fixedToday: s.fixedToday }),
     },
   ),
 );

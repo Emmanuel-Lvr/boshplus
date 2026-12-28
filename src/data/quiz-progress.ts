@@ -3,6 +3,7 @@
  * row are right, and what Ollie says about it. Kept out of the screen so they can be tested.
  */
 
+import { english, type Translate } from '@/i18n';
 import type { SoundName } from '@/lib/sounds';
 
 export type SegmentState = 'correct' | 'wrong' | 'current' | 'todo';
@@ -37,10 +38,10 @@ export function runOfCorrect(results: readonly boolean[]): number {
 }
 
 /** What the feedback sheet says for a right answer, growing with the run. */
-export function comboTitle(run: number): string {
-  if (run >= 5) return `On fire! ${run} in a row`;
-  if (run === 4) return 'Four in a row!';
-  if (run === 3) return 'Three in a row!';
-  if (run === 2) return 'Two in a row! Nice!';
-  return "Awesome! That’s correct!";
+export function comboTitle(run: number, t: Translate = english): string {
+  if (run >= 5) return t('qz.run5', { n: run });
+  if (run === 4) return t('qz.run4');
+  if (run === 3) return t('qz.run3');
+  if (run === 2) return t('qz.run2');
+  return t('qz.right');
 }

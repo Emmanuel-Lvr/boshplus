@@ -17,8 +17,12 @@ import { useT } from '@/i18n';
 import { useDraftPath, useOnboardingStore, useSetupXp } from '@/store/onboarding';
 import { isDark } from '@/theme';
 
+/** The sign-in screens that are not setup steps: log in, the 6-digit code, the password reset and bringing progress back. */
+export type AuthRoom = 'login' | 'verify' | 'reset' | 'restore';
+const isAuthRoom = (step: string): step is AuthRoom => step === 'login' || step === 'verify' || step === 'reset' || step === 'restore';
+
 /** Each step is its own soft room, like the intro slides: the stage colour and a deeper blob colour. */
-const ROOMS: Record<JourneyScreen | 'journey' | 'login', { light: [string, string]; dark: [string, string] }> = {
+const ROOMS: Record<JourneyScreen | 'journey' | AuthRoom, { light: [string, string]; dark: [string, string] }> = {
   journey: { light: ['#efe9ff', '#e2d7ff'], dark: ['#1f1a38', '#2a2350'] },
   path: { light: ['#e4f0ff', '#d3e6ff'], dark: ['#142238', '#1b2f4d'] },
   level: { light: ['#ffe9f2', '#ffd6e6'], dark: ['#2a1626', '#3a1e34'] },
@@ -30,8 +34,11 @@ const ROOMS: Record<JourneyScreen | 'journey' | 'login', { light: [string, strin
   avatar: { light: ['#ffe6ef', '#ffd1e2'], dark: ['#2a1622', '#3a1e2f'] },
   account: { light: ['#efe9ff', '#e2d7ff'], dark: ['#1f1a38', '#2a2350'] },
   login: { light: ['#e4f0ff', '#d3e6ff'], dark: ['#142238', '#1b2f4d'] },
+  verify: { light: ['#efe9ff', '#e2d7ff'], dark: ['#1f1a38', '#2a2350'] },
+  reset: { light: ['#fff3d1', '#ffe7a6'], dark: ['#2b2410', '#3a3014'] },
+  restore: { light: ['#e2f7ec', '#c9efd9'], dark: ['#10291f', '#163a2b'] },
 };
-export function roomOf(key: JourneyScreen | 'journey' | 'login') {
+export function roomOf(key: JourneyScreen | 'journey' | AuthRoom) {
   const [stage, deep] = isDark() ? ROOMS[key].dark : ROOMS[key].light;
   return { stage, deep };
 }
@@ -225,8 +232,8 @@ function Eyebrow({ label, xp }: { label: string; xp: boolean }) {
 }
 
 export interface SetupFrameProps {
-  /** The setup step, or 'login' for the log-in screen (its own room, a plain top bar). */
-  step: JourneyScreen | 'login';
+  /** The setup step, or a sign-in room (log in, code, reset, restore): its own room and a plain top bar. */
+  step: JourneyScreen | AuthRoom;
   /** Ollie's picture for this step. */
   pose: ImageSource | number;
   eyebrow: string;
@@ -282,7 +289,7 @@ function Frame({ step, pose, eyebrow, xp = false, title, body, active, card, chi
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: room.stage }}>
       <View style={{ paddingTop: insets.top, zIndex: 8 }}>
-        {step === 'login' ? <PlainBar /> : <TopBar step={step} onSkip={onSkip} />}
+        {isAuthRoom(step) ? <PlainBar /> : <TopBar step={step} onSkip={onSkip} />}
       </View>
 
       <View style={{ height: heroH, zIndex: 5, overflow: 'hidden' }}>

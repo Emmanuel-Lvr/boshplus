@@ -1,3 +1,4 @@
+import { english, type Translate } from '@/i18n';
 import { addDays } from '@/lib/progress';
 
 import type { Card } from './cards';
@@ -69,11 +70,32 @@ export function previewIntervals(prev: CardState | undefined, today: string): Re
 }
 
 /** A gap in days as a short label: "Soon", "1 day", "5 days", "2 mo". */
-export function intervalLabel(days: number): string {
-  if (days <= 0) return 'Soon';
-  if (days === 1) return '1 day';
-  if (days < 30) return `${days} days`;
-  return `${Math.round(days / 30)} mo`;
+export function intervalLabel(days: number, t: Translate = english): string {
+  if (days <= 0) return t('rv.gapSoon');
+  if (days === 1) return t('rv.gapDay');
+  if (days < 30) return t('rv.gapDays', { n: days });
+  return t('rv.gapMonths', { n: Math.round(days / 30) });
+}
+
+/** One line of "When they come back": this many cards, this many days from today. `later` gathers everything after that day. */
+export interface ComingBack {
+  days: number;
+  n: number;
+  later: boolean;
+}
+
+/** When the cards just revised are next due, soonest first, in at most `rows` lines (the last one gathers the rest). */
+export function comingBack(ids: Iterable<string>, states: Record<string, CardState>, today: string, rows = 4): ComingBack[] {
+  const at = new Map<number, number>();
+  for (const id of new Set(ids)) {
+    if (!states[id]) continue;
+    const days = Math.max(0, Math.round((Date.parse(states[id].due) - Date.parse(today)) / 86_400_000));
+    at.set(days, (at.get(days) ?? 0) + 1);
+  }
+  const all = [...at].sort((a, b) => a[0] - b[0]).map(([days, n]) => ({ days, n, later: false }));
+  if (all.length <= rows) return all;
+  const rest = all.slice(rows - 1);
+  return [...all.slice(0, rows - 1), { days: rest[0].days, n: rest.reduce((sum, r) => sum + r.n, 0), later: true }];
 }
 
 export interface Queue {
@@ -87,6 +109,8 @@ export interface Queue {
   freshTotal: number;
   /** The next day a card falls due after today, when nothing is due now. */
   nextDue: string | null;
+  /** How many cards fall due on that day. */
+  nextCount: number;
 }
 
 export function buildQueue(cards: readonly Card[], states: Record<string, CardState>, today: string, limits = DEFAULT_LIMITS): Queue {
@@ -104,6 +128,7 @@ export function buildQueue(cards: readonly Card[], states: Record<string, CardSt
     dueTotal: dueAll.length,
     freshTotal: freshAll.length,
     nextDue: upcoming[0] ?? null,
+    nextCount: upcoming.filter((d) => d === upcoming[0]).length,
   };
 }
 

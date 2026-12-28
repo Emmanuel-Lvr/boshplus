@@ -38,7 +38,7 @@ function Chip({ label, art, filled }: { label: string; art?: number; filled: boo
  * Log-in's player card: the same card the setup flow fills in, shown locked. It carries what this phone already knows
  * (picture, name, exam, streak, XP) and dashed spaces for the rest. The padlock wiggles while logging in.
  */
-export function LoginCard({ busy }: { busy: boolean }) {
+export function LoginCard({ busy, open = false }: { busy: boolean; /** Logged in: the card reads UNLOCKED and the padlock falls away. */ open?: boolean }) {
   const t = useT();
   const dark = isDark();
   const streak = useStreak();
@@ -50,14 +50,14 @@ export function LoginCard({ busy }: { busy: boolean }) {
   const exam = path ? pathInfo(path).short : null;
 
   const card = (
-    <View accessible accessibilityLabel={[t('login.card.said'), name, exam].filter(Boolean).join(', ')} style={{ width: CARD_W, borderRadius: 22, backgroundColor: dark ? '#221d3b' : '#ffffff', boxShadow: '0 16px 34px rgba(40,20,120,0.16)', overflow: 'hidden' }}>
+    <View accessible accessibilityLabel={[t(open ? 'auth.hero.cardOpen' : 'login.card.said'), name, exam].filter(Boolean).join(', ')} style={{ width: CARD_W, borderRadius: 22, backgroundColor: dark ? '#221d3b' : '#ffffff', boxShadow: '0 16px 34px rgba(40,20,120,0.16)', overflow: 'hidden' }}>
       <View style={{ height: 34, backgroundColor: K.violet, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12 }}>
         <Image source={images.logo} contentFit="cover" style={{ width: 20, height: 20, borderRadius: 6 }} />
         <T k="tag" size={11} lh={14} w="900" color="#ffffff" maxFontSizeMultiplier={1} style={{ flex: 1, letterSpacing: 1.4 }}>
           {t('setup.card.title')}
         </T>
         <T k="tag" size={11} lh={14} w="900" color="#ffffff" maxFontSizeMultiplier={1} style={{ letterSpacing: 0.8 }}>
-          {busy ? t('login.card.opening') : t('login.card.locked')}
+          {open ? t('auth.hero.unlocked') : busy ? t('login.card.opening') : t('login.card.locked')}
         </T>
       </View>
 
@@ -101,9 +101,16 @@ export function LoginCard({ busy }: { busy: boolean }) {
         {card}
         {/* The padlock hanging off the card's corner: drops in, then wiggles while the account opens. */}
         <Moves frames={{ y: [-30, 4, 0], opacity: [0, 1, 1] }} at={[0, 0.7, 1]} duration={600} delay={900} pointerEvents="none" style={{ position: 'absolute', left: -12, bottom: -18 }}>
-          <Moves key={busy ? 'busy' : 'still'} frames={busy ? { rotate: [0, -14, 12, -8, 0] } : { rotate: [0, 0] }} duration={700} loop={busy} ease="inOut" origin="top">
-            <Image source={ICON_ART['ui-lock']} contentFit="contain" style={{ width: 52, height: 52 }} accessible={false} />
-          </Moves>
+          {open ? (
+            // Unlocked: the padlock shivers, its shackle springs, and it tumbles off the card.
+            <Moves frames={{ rotate: [0, -12, 10, -6, -28, 80], y: [0, 0, 0, -12, -18, 150], x: [0, 0, 0, -4, -10, -30], opacity: [1, 1, 1, 1, 1, 0] }} at={[0, 0.12, 0.24, 0.4, 0.5, 1]} duration={1300} delay={1300} origin="top">
+              <Image source={ICON_ART['icon-unlocked']} contentFit="contain" style={{ width: 52, height: 52 }} accessible={false} />
+            </Moves>
+          ) : (
+            <Moves key={busy ? 'busy' : 'still'} frames={busy ? { rotate: [0, -14, 12, -8, 0] } : { rotate: [0, 0] }} duration={700} loop={busy} ease="inOut" origin="top">
+              <Image source={ICON_ART['ui-lock']} contentFit="contain" style={{ width: 52, height: 52 }} accessible={false} />
+            </Moves>
+          )}
         </Moves>
       </Moves>
     </Moves>

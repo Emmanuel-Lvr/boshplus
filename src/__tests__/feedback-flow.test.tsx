@@ -3,6 +3,7 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 
 import FeedbackScreen from '@/app/feedback';
 import { useAcademicStore } from '@/store/academic';
+import { useMistakesStore } from '@/store/mistakes';
 import { useUserStore, type Reward } from '@/store/user';
 
 const mockReplace = jest.fn();
@@ -86,8 +87,38 @@ describe('the reward screen leads somewhere', () => {
   it('still closes to where it was going', () => {
     mockParams = { to: '/(tabs)/learn' };
     const r = render();
-    pressText(r, 'Continue');
+    pressText(r, 'Done for now');
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/learn');
+  });
+});
+
+describe('the result ticket', () => {
+  it('shows the score, the XP, the streak and the time in one place', () => {
+    useUserStore.setState({ lastReward: { ...REWARD, seconds: 168 } });
+    const text = textOf(render().root);
+    for (const part of ['Quiz complete', 'Outstanding work', '5', 'of 6', '4 days', '2:48', 'Level 4']) expect(text).toContain(part);
+  });
+
+  it('leaves the time out when nothing was timed', () => {
+    expect(textOf(render().root)).not.toContain('Time');
+  });
+
+  it('offers the wrong ones again, but only when they are in Fix my mistakes', () => {
+    useMistakesStore.setState({ items: {} });
+    expect(textOf(render().root)).not.toContain('to fix');
+    useMistakesStore.setState({ items: { k: {} as never } });
+    const r = render();
+    expect(textOf(r.root)).toContain('1 question to fix');
+    pressText(r, '1 question to fix');
+    expect(mockReplace).toHaveBeenCalledWith('/mistakes');
+    useMistakesStore.setState({ items: {} });
+  });
+
+  it('has a plain Continue when there is no next lesson', () => {
+    mockParams = { to: '/study-tools/lab' };
+    const r = render();
+    pressText(r, 'Continue');
+    expect(mockReplace).toHaveBeenCalledWith('/study-tools/lab');
   });
 });
 

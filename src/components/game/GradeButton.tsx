@@ -16,8 +16,8 @@ export interface GradeButtonProps {
   art?: number;
   /** The colour of the card's edge, lip and icon. */
   color: string;
-  /** The darker colour of the lip. */
-  edge: string;
+  /** Its pale background. */
+  bg: string;
   /** Place in the row: buttons rise in one after another, left to right. */
   index?: number;
   /** `chosen` swells (this is the answer just given), `faded` steps back while it does. */
@@ -27,11 +27,11 @@ export interface GradeButtonProps {
 }
 
 /**
- * One answer button of a revision card (board "Revise"): a small card with a coloured edge, an icon, the label and when the card
+ * One answer button of a revision card (canvas "BoshPlus Mistakes + Revision redesign"): a tinted tile with a coloured edge, a face, the label and when the card
  * comes back. It rises in with its neighbours in turn, and when it is the one chosen it swells while the others fade. All of it
  * stands still when the phone is set to reduce motion.
  */
-export function GradeButton({ label, sub, icon, art, color, edge, index = 0, mode = 'idle', accessibilityLabel, onPress }: GradeButtonProps) {
+export function GradeButton({ label, sub, icon, art, color, bg, index = 0, mode = 'idle', accessibilityLabel, onPress }: GradeButtonProps) {
   const calm = useReducedMotion();
   const p = kp();
   const scale = useSharedValue(1);
@@ -54,10 +54,12 @@ export function GradeButton({ label, sub, icon, art, color, edge, index = 0, mod
   return (
     <Animated.View entering={calm ? undefined : FadeInUp.delay(index * 60).duration(320).easing(Easing.out(Easing.cubic))} style={{ flex: 1 }}>
       <Animated.View style={anim}>
-        <KCard tight onPress={onPress} disabled={mode !== 'idle'} accessibilityLabel={accessibilityLabel} borderColor={color} lipColor={edge} style={{ alignItems: 'center', gap: 2 }}>
+        <KCard tight onPress={onPress} disabled={mode !== 'idle'} accessibilityLabel={accessibilityLabel} borderColor={color} lipColor={color} bg={bg} style={{ alignItems: 'center', gap: 2 }}>
           {art ? <Image source={art} contentFit="contain" style={{ width: 34, height: 34, marginVertical: -3 }} accessible={false} accessibilityIgnoresInvertColors /> : <Ms name={icon} color={color} />}
-          <T k="lbl">{label}</T>
-          <T k="tag" color={p.sub} center numberOfLines={1}>
+          <T w="900" lh={20} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {label}
+          </T>
+          <T k="sm" size={13} lh={17} w="700" color={p.sub} center numberOfLines={1}>
             {sub}
           </T>
         </KCard>

@@ -6,15 +6,20 @@ import { Alert, View } from 'react-native';
 import { pathInfo } from '@/academic';
 import { images } from '@/assets';
 import { AnswerTile, type AnswerState } from '@/components/game/AnswerTile';
-import { QuizFeedbackBar, type FeedbackState } from '@/components/game/QuizFeedbackBar';
-import { QuizPreparing, SourceChip } from '@/components/game/QuizPreparing';
-import { Bar, Btn, Col, Hdr, IconBtn, KPill, LinkBtn, Row, Segs, T, kp, type SegState } from '@/components/kit';
+import { QuizFeedbackBar, sheetFooter, type FeedbackState } from '@/components/game/QuizFeedbackBar';
+import { QuizPreparing, sourceLabel } from '@/components/game/QuizPreparing';
+import { Btn, Col, Hdr, IconBtn, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { Eyebrow, OllieBubble, Rich, RoundBtn, SoftCard, StepBar, TopRow, type StepState } from '@/components/kit/SoftParts';
 import { Screen } from '@/components/layout/Screen';
-import { PopIn, Reveal, SwapIn } from '@/components/ui/motion';
-import { isComboRun, MAX_SEGMENTS, runOfCorrect, segmentStates } from '@/data/quiz-progress';
+import { ArtIcon } from '@/components/ui/ArtIcon';
+import { Reveal, SwapIn } from '@/components/ui/motion';
+import { findLesson } from '@/content';
+import { isComboRun, runOfCorrect, segmentStates } from '@/data/quiz-progress';
 import { reviewBatch, snapshotOf } from '@/data/mistakes';
 import { getPaper, getPaperSubject } from '@/data/past-questions';
 import { quizSession, type QuizQuestion } from '@/data/quiz';
+import { useAnswerInView } from '@/hooks/use-answer-in-view';
 import { useListen } from '@/hooks/use-listen';
 import { useT } from '@/i18n';
 import { ensureAiConsent } from '@/lib/consent';
@@ -65,7 +70,7 @@ export default function QuizScreen() {
       const only = subjectFilter ? reviewItems[0]?.subject.name : undefined;
       return {
         ...quizSession,
-        title: 'Fix My Mistakes',
+        title: 'Fix my mistakes',
         subjectLabel: `MISTAKE BANK · ${only ? only.toUpperCase() + ' · ' : ''}${reviewItems.length} TO FIX`,
         startNumber: 1,
         total: questions.length,
@@ -113,6 +118,9 @@ export default function QuizScreen() {
     stopListening();
   }, [index, checked, stopListening]);
 
+  // The page moves up when the answer sheet would cover the answers.
+  const { scrollRef, lowTile, bar, onScroll } = useAnswerInView(checked);
+
   // Leaving by a swipe from the edge or the Android back button must ask first, exactly as the close button does: otherwise a
   // slip of the thumb throws the session away. The swipe is switched off on this screen (an iOS swipe cannot be taken back once
   // it starts), and the back button is intercepted. `leaving` lets the screen's own exits (finishing, or "Leave") through.
@@ -137,7 +145,11 @@ export default function QuizScreen() {
     ]);
   });
 
-  if (prepared.loading) return <QuizPreparing lesson={!!lessonParam} unit={!!unitParam} />;
+  if (prepared.loading) {
+    const about = lessonParam ? findLesson(path, lessonParam)?.lesson : undefined;
+    const tip = about?.blocks.find((b) => b.type === 'takeaway');
+    return <QuizPreparing lesson={!!lessonParam} unit={!!unitParam} about={about?.title} tip={tip?.type === 'takeaway' ? tip.text : undefined} />;
+  }
 
   // Nothing to review (for example, opened from a stale link): go back to the bank.
   if (reviewMode && questions.length === 0) return <Redirect href="/mistakes" />;
@@ -163,10 +175,8 @@ export default function QuizScreen() {
 
   // What the student has got right and wrong so far, this question included once it is checked.
   const results = [...answers.map((a, i) => a === questions[i].correct), ...(checked ? [selected === question.correct] : [])];
-  const answered = results.length;
   const correctSoFar = results.filter(Boolean).length;
   const run = runOfCorrect(results);
-  const progressPct = Math.round((answered / session.total) * 100);
   const remaining = paper ? Math.max(0, paper.durationMin * 60 - elapsed) : 0;
   const timerText = paper ? mmss(remaining) : mmss(elapsed);
   const tip = question.tip ?? session.tutor.quote.replace(/^"|"$/g, '');
@@ -231,7 +241,7 @@ export default function QuizScreen() {
         router.replace('/paper-results');
       } else {
         const correct = nextAnswers.filter((a, i) => a === questions[i].correct).length;
-        completeSession({ academicPath: path, xp: earnedXp, answered: questions.length, correct, source: 'quiz' });
+        completeSession({ academicPath: path, xp: earnedXp, answered: questions.length, correct, source: 'quiz', seconds: elapsed });
         if (study?.scoreKey) useUserStore.getState().recordScore(study.scoreKey, correct, questions.length);
         router.replace({ pathname: '/feedback', params: { to: study?.returnTo ?? '/(tabs)' } });
       }
@@ -243,116 +253,124 @@ export default function QuizScreen() {
     setSelected(null);
     setChecked(false);
     setHintShown(false);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
   const p = kp();
-  const segStates = segmentStates(results, session.total, !checked);
-  const segMap: Record<string, SegState> = { correct: 'ok', wrong: 'no', current: 'now', todo: 'off' };
+  const s = soft();
+  const segMap: Record<string, StepState> = { correct: 'ok', wrong: 'no', current: 'now', todo: 'off' };
+  const progress = segmentStates(results, session.total, !checked).map((state) => segMap[state]);
   const xpNow = session.runningXp + earnedXp;
+  // Wrong answers go into Fix my mistakes from a review, a paper, and any question whose lesson or topic is known (see onCheck).
+  const saved = reviewMode || !!paper || !!study?.origins[question.id];
+  const longPrompt = question.prompt.length > 110;
 
   return (
     <Screen
       tabBar={false}
+      background={s.page}
+      scrollRef={scrollRef}
+      onScroll={onScroll}
+      {...sheetFooter(feedback)}
       footer={
-        <QuizFeedbackBar
+        <View ref={bar} collapsable={false}>
+          <QuizFeedbackBar
           state={feedback}
           question={question}
           canCheck={selected !== null}
           isLast={isLast}
-          hintShown={hintShown}
           run={run}
-          onHint={() => undefined}
+          saved={saved}
           onCheck={onCheck}
           onContinue={onContinue}
           onFlag={() => Alert.alert('Thanks', 'We flagged this question for review.')}
           onListen={() => listen.toggle(explanationForSpeech(question.explanation))}
           listenState={listen.state}
         />
+        </View>
       }
     >
-      <Hdr
-        inset={false}
-        title={t('qz.qOf', { n: number, total: session.total })}
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        backIcon="close"
-        backLabel={t('qz.close')}
-        right={
-          <Row gap={8} style={{ paddingRight: 10 }}>
-            <KPill lg icon="timer" iconFill={false} label={timerText} accessibilityLabel={t('qz.timeA11y', { time: timerText })} />
-            <KPill lg xp icon="bolt" label={String(xpNow)} accessibilityLabel={t('qz.xpSoFar', { xp: xpNow })} />
-          </Row>
-        }
-      />
-      <View style={{ paddingHorizontal: 16, gap: 14, paddingBottom: 24 }}>
-        {/* One segment per question, so the whole session reads at a glance; a long paper keeps a plain bar. */}
-        {session.total <= MAX_SEGMENTS ? (
-          <Segs items={segStates.map((s) => segMap[s])} accessibilityLabel={`${t('qz.qOf', { n: Math.min(answered + 1, session.total), total: session.total })}. ${correctSoFar}/${answered}`} />
-        ) : (
-          <Bar thick value={progressPct} />
-        )}
-
+      <TopRow>
+        <RoundBtn icon="close" label={t('qz.close')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <StepBar items={progress} label={`${t('qz.qOf', { n: number, total: session.total })}. ${t('qz.rightSoFar', { n: correctSoFar })}`} />
+        <View accessible accessibilityLabel={t('qz.xpSoFar', { xp: xpNow })} style={{ height: 36, paddingLeft: 6, paddingRight: 12, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: p.card, marginBottom: 3, boxShadow: `0 3px 0 0 ${s.lip}` }}>
+          <ArtIcon name="ui-xp" size={24} />
+          <T w="900" lh={20} maxFontSizeMultiplier={1.1}>
+            {xpNow}
+          </T>
+        </View>
+      </TopRow>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
         {/* Keyed by question: each new question slides in, and its answers follow one after another. */}
         <SwapIn key={index} style={{ gap: 14 }}>
-          <Row gap={8} wrap>
-            {run >= 2 ? (
-              <PopIn key={run}>
-                <KPill fill="orange" icon="local_fire_department" label={t('qz.inRow', { n: run })} />
-              </PopIn>
-            ) : null}
-            <KPill label={session.subjectLabel} style={{ maxWidth: 220 }} />
-            {study ? <SourceChip source={study.source} status={study.status} /> : null}
-            <View style={{ flex: 1 }} />
-            <IconBtn solid icon="volume_up" color={p.primary} label={t('qz.listenQ')} onPress={() => listen.toggle(questionForSpeech(question.prompt, question.options))} />
-          </Row>
-
-          <T k="h2" accessibilityRole="header">
-            {question.prompt}
-          </T>
-
-          {hintShown ? (
-            <PopIn>
-              <Row gap={10} top>
-                <Image source={images.hint} contentFit="contain" style={{ width: 55, height: 62 }} accessibilityLabel={t('qz.ollieHint')} />
-                <View style={{ flex: 1, padding: 12, borderRadius: 18, backgroundColor: p.violetBg }}>
-                  <T k="b" color={p.violetInk}>
-                    <T k="b" w="900" color={p.violetInk}>
-                      {t('qz.hint')}{' '}
-                    </T>
-                    {tip}
+          <SoftCard
+            headStyle={{ minHeight: 48, paddingLeft: 16, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            head={
+              <>
+                <View style={{ flex: 1 }}>
+                  <Eyebrow color="#ffffff">{t('qz.qOf', { n: number, total: session.total })}</Eyebrow>
+                </View>
+                <View accessible accessibilityLabel={t('qz.timeA11y', { time: timerText })} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <ArtIcon name="ui-clock" size={22} />
+                  <T k="lbl" w="900" size={14} lh={18} color="#ffffff" maxFontSizeMultiplier={1.1} style={{ fontVariant: ['tabular-nums'] }}>
+                    {timerText}
                   </T>
                 </View>
-              </Row>
-            </PopIn>
-          ) : !checked ? (
-            <LinkBtn
-              icon="lightbulb"
-              color={p.violetInk}
-              label={t('qz.needHint')}
-              onPress={() => {
-                haptic.success();
-                playSound('reply');
-                setHintShown(true);
-              }}
-            />
-          ) : null}
+                <IconBtn icon={listen.state !== 'idle' && !checked ? 'stop' : 'volume_up'} color="#ffffff" label={listen.state !== 'idle' && !checked ? t('tutor.stopListening') : t('qz.listenQ')} onPress={() => listen.toggle(questionForSpeech(question.prompt, question.options))} />
+              </>
+            }
+          >
+            <Col gap={10} style={{ padding: 16, paddingBottom: 18 }}>
+              <Rich k="h2" size={longPrompt ? 19 : 22} lh={longPrompt ? 26 : 30} text={question.prompt} accessibilityRole="header" />
+              {checked ? null : (
+                <Row gap={6} top>
+                  {study && study.source !== 'backup' ? <ArtIcon name="ui-sparkles" size={20} /> : null}
+                  <T k="sm" w="700" color={p.sub} style={{ flex: 1, paddingTop: 1 }}>
+                    {study ? `${sourceLabel(study.source, study.status, t)} · ${study.label.split(' · ').pop()}` : session.subjectLabel}
+                  </T>
+                </Row>
+              )}
+            </Col>
+          </SoftCard>
 
-          <Col gap={10}>
+          <Col gap={8}>
             {question.options.map((text, i) => (
               <Reveal key={`${index}-${i}`} index={i} step={70}>
-                <AnswerTile
-                  letter={LETTERS[i]}
-                  text={text}
-                  state={tileState(i)}
-                  xp={question.xp}
-                  disabled={checked}
-                  onPress={() => {
-                    playSound('select');
-                    setSelected(i);
-                  }}
-                />
+                <View ref={i === Math.max(question.correct, selected ?? 0) ? lowTile : undefined} collapsable={false}>
+                  <AnswerTile
+                    letter={LETTERS[i]}
+                    text={text}
+                    state={tileState(i)}
+                    xp={question.xp}
+                    disabled={checked}
+                    onPress={() => {
+                      playSound('select');
+                      setSelected(i);
+                    }}
+                  />
+                </View>
               </Reveal>
             ))}
           </Col>
+
+          {checked ? null : (
+            <View accessibilityLiveRegion="polite">
+              <OllieBubble
+                avatar={<Image source={images.tutorAvatar} contentFit="cover" style={{ width: 50, height: 50, borderRadius: 25 }} accessible={false} accessibilityIgnoresInvertColors />}
+                title={hintShown ? t('qz.hint') : t('qz.needHint')}
+                body={hintShown ? tip : t('qz.hintBody')}
+                onPress={
+                  hintShown
+                    ? undefined
+                    : () => {
+                        haptic.success();
+                        playSound('reply');
+                        setHintShown(true);
+                      }
+                }
+              />
+            </View>
+          )}
         </SwapIn>
       </View>
     </Screen>

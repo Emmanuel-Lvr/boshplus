@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { dailyRun, dailyWeek } from '@/lib/daily-run';
+import { dailyRun, dailyWeek, lastSevenDays } from '@/lib/daily-run';
 import { wipeLocalAccountData } from '@/sync/documents';
 import { useDailyQuestion } from '@/store/dailyQuestion';
 
@@ -28,6 +28,15 @@ describe('the daily question run of days', () => {
     expect(sunday[0].day).toBe('2026-12-07');
     expect(sunday.filter((d) => d.on).map((d) => d.day)).toEqual(['2026-12-10', '2026-12-12']);
     expect(sunday[6]).toEqual({ day: '2026-12-13', on: false, today: true });
+  });
+});
+
+describe('the last seven days', () => {
+  it('ends today and keeps yesterday in sight on a Monday', () => {
+    const strip = lastSevenDays(['2026-12-05', '2026-12-06'], '2026-12-07');
+    expect(strip.map((d) => d.day)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07']);
+    expect(strip.map((d) => d.on)).toEqual([false, false, false, false, true, true, false]);
+    expect(strip.filter((d) => d.today).map((d) => d.day)).toEqual(['2026-12-07']);
   });
 });
 

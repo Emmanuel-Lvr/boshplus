@@ -10,11 +10,11 @@ import { useLogInController, type LogInStep } from '@/auth/useLogInController';
 import { useSocialSignIn } from '@/auth/useSocialSignIn';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthProblem } from '@/components/auth/AuthMoments';
-import { AuthHero, AuthScreen } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
-import { NewPasswordStep, ResetEmailStep, ResetStops, RestoringStep } from '@/components/auth/LogInSteps';
+import { NewPasswordStep, ResetEmailStep, RestoreRows } from '@/components/auth/LogInSteps';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { SocialButtons } from '@/components/auth/SocialButtons';
+import { MailHero, ResetPathHero, RestoreHero } from '@/components/setup/AuthHeroes';
 import { LoginCard } from '@/components/setup/LoginCard';
 import { SetupFrame } from '@/components/setup/SetupFrame';
 import { gamePicture } from '@/components/ui/GameIcon';
@@ -57,6 +57,15 @@ export default function LogInScreen() {
   const shake = useShake(!!account.error);
   // Counted while rendering (React's "state from a changed value" pattern), not in an effect.
   const [tries, setTries] = useState(0);
+  // Digits typed into a code and the new password's lock level, for the pictures above those steps.
+  const [digits, setDigits] = useState(0);
+  const [strength, setStrength] = useState(0);
+  const [seenStep, setSeenStep] = useState(account.step);
+  if (account.step !== seenStep) {
+    setSeenStep(account.step);
+    setDigits(0);
+    setStrength(0);
+  }
   const [seenError, setSeenError] = useState(account.error);
   if (account.error !== seenError) {
     setSeenError(account.error);
@@ -94,17 +103,26 @@ export default function LogInScreen() {
   const createAccount = () => (router.canGoBack() ? router.back() : router.replace('/(auth)/journey'));
 
   if (account.step === 'restoring') {
+    const failed = account.restoreFailed;
+    const named = knownName && knownName !== 'Student' ? knownName : '';
     return (
-      <AuthScreen label="Log in">
-        <RestoringStep failed={account.restoreFailed} onRetry={account.retryRestore} name={knownName && knownName !== 'Student' ? knownName : undefined} newPassword={fromReset} />
-      </AuthScreen>
+      <SetupFrame
+        step="restore"
+        pose={failed ? images.offline : images.chest}
+        eyebrow={failed ? t('auth.restore.failEyebrow') : fromReset ? t('auth.restore.newEyebrow') : named ? t('auth.restore.eyebrowName', { name: named }) : t('auth.restore.eyebrow')}
+        title={failed ? [t('auth.restore.failT1'), t('auth.restore.failT2')] : fromReset ? [t('auth.restore.newT1'), t('auth.restore.newT2')] : [t('auth.restore.t1'), t('auth.restore.t2')]}
+        body={failed ? t('auth.restore.failBody') : t('auth.restore.body')}
+        hero={<RestoreHero failed={failed} />}
+        cta={failed ? { label: t('auth.restore.retry'), on: true, onPress: account.retryRestore } : undefined}
+      >
+        {failed ? null : <RestoreRows />}
+      </SetupFrame>
     );
   }
 
   if (account.step === 'code') {
     return (
-      <AuthScreen label="Log in">
-        <AuthHero pose="locked" bubble="New phone?" title="Is It Really You?" />
+      <SetupFrame step="verify" pose={images.locked} eyebrow={t('auth.code.eyebrow')} title={[t('auth.code.t1'), t('auth.code.t2')]} body={t('auth.code.body')} hero={<MailHero filled={digits} busy={account.busy} />} shake={tries}>
         <CodeStep
           email={account.email}
           busy={account.busy}
@@ -114,28 +132,25 @@ export default function LogInScreen() {
           onSubmit={account.verifyCode}
           onResend={account.resendCode}
           onBack={account.back}
+          onProgress={setDigits}
           reason="Only you can open your email, so nobody else can log in to your XP and streak on their phone."
         />
-      </AuthScreen>
+      </SetupFrame>
     );
   }
 
   if (account.step === 'resetEmail') {
     return (
-      <AuthScreen label="New password">
-        <ResetStops at={1} />
-        <AuthHero layout="side" pose="search" title="Forgot Your Password?" subtitle="It happens to everyone. Let’s make a new one." size={100} />
+      <SetupFrame step="reset" pose={images.search} eyebrow={t('auth.reset1.eyebrow')} title={[t('auth.reset1.t1'), t('auth.reset1.t2')]} body={t('auth.reset1.body')} hero={<ResetPathHero at={1} />} shake={tries}>
         <ResetEmailStep initialEmail={email} busy={account.busy} error={account.error} onSubmit={account.sendResetCode} />
         <BackToLogIn onPress={account.back} />
-      </AuthScreen>
+      </SetupFrame>
     );
   }
 
   if (account.step === 'resetCode') {
     return (
-      <AuthScreen label="New password">
-        <ResetStops at={2} />
-        <AuthHero layout="side" pose="mail" title="Check Your Email" size={100} />
+      <SetupFrame step="reset" pose={images.mail} eyebrow={t('auth.reset2.eyebrow')} title={[t('auth.reset2.t1'), t('auth.reset2.t2')]} body={t('auth.reset2.body')} hero={<ResetPathHero at={2} />} shake={tries}>
         <CodeStep
           reason="Only someone who can open your email can change your password."
           hedge
@@ -148,24 +163,15 @@ export default function LogInScreen() {
           onBack={account.back}
           backLabel="Back to log in"
         />
-      </AuthScreen>
+      </SetupFrame>
     );
   }
 
   if (account.step === 'newPassword') {
     return (
-      <AuthScreen label="New password">
-        <ResetStops at={3} />
-        <View className="mb-4 gap-1">
-          <Text variant="headline-lg-mobile" weight="900" accessibilityRole="header">
-            Pick a New Password
-          </Text>
-          <Text variant="body-md" className="text-on-surface-variant">
-            Last stop. Make it one you’ll remember.
-          </Text>
-        </View>
-        <NewPasswordStep busy={account.busy} error={account.error} onSubmit={account.saveNewPassword} />
-      </AuthScreen>
+      <SetupFrame step="reset" pose={images.thinking} eyebrow={t('auth.reset3.eyebrow')} title={[t('auth.reset3.t1'), t('auth.reset3.t2')]} body={t('auth.reset3.body')} hero={<ResetPathHero at={3} level={strength} />} shake={tries}>
+        <NewPasswordStep busy={account.busy} error={account.error} onSubmit={account.saveNewPassword} onLevel={setStrength} />
+      </SetupFrame>
     );
   }
 

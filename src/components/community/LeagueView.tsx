@@ -14,7 +14,7 @@ import { Screen } from '@/components/layout/Screen';
 import { MascotImage } from '@/components/ollie/MascotImage';
 import { ArtIcon } from '@/components/ui/ArtIcon';
 import { GameIcon } from '@/components/ui/GameIcon';
-import { leagueApi, type LeagueBoard, type LeagueRow } from '@/league/api';
+import { ALL_COURSES, leagueApi, type LeagueBoard, type LeagueRow } from '@/league/api';
 import { xpText } from '@/league/format';
 import { useBoard } from '@/league/useBoard';
 import { useT } from '@/i18n';
@@ -278,7 +278,7 @@ function BoardRow({ row, crown }: { row: LeagueRow; crown?: boolean }) {
   const t = useT();
   const p = kp();
   return (
-    <View accessible accessibilityLabel={`${row.rank}. ${row.name}, ${t('league.level', { n: row.level })}, ${xpText(row.xp)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, backgroundColor: p.card }}>
+    <View accessible accessibilityLabel={`${row.rank}. ${row.name}, ${row.course ? `${pathInfo(row.course).short}, ` : ''}${t('league.level', { n: row.level })}, ${xpText(row.xp)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, backgroundColor: p.card }}>
       {crown ? (
         <ArtIcon name="ui-crown" size={24} />
       ) : (
@@ -289,7 +289,7 @@ function BoardRow({ row, crown }: { row: LeagueRow; crown?: boolean }) {
       <Face name={row.name} avatar={row.avatar} size={32} />
       <T w="800" size={14} lh={19} numberOfLines={1} style={{ flex: 1 }}>
         {row.name}
-        {crown ? '' : <T size={11} lh={14} color={p.sub}>{`  LV ${row.level}`}</T>}
+        {crown ? '' : <T size={11} lh={14} color={p.sub}>{`  ${row.course ? `${pathInfo(row.course).short} · ` : ''}LV ${row.level}`}</T>}
       </T>
       <T w="900" size={14} lh={19}>
         {crown ? xpText(row.xp) : row.xp.toLocaleString('en-US')}
@@ -376,6 +376,41 @@ function NewWeekCard({ board, cohort, onStart }: { board: LeagueBoard; cohort: s
   );
 }
 
+/* ------------------------------------------------------------------ which board */
+
+/** Two pills over the board: your own course, or every course together. */
+function ScopeSwitch({ scope, cohort, onChange }: { scope: 'course' | 'all'; cohort: string; onChange: (next: 'course' | 'all') => void }) {
+  const t = useT();
+  const p = kp();
+  const pills = [
+    { key: 'course' as const, label: cohort, icon: 'alert-league' as const },
+    { key: 'all' as const, label: t('lg.scope.all'), icon: 'explore-world' as const },
+  ];
+  return (
+    <View accessibilityLabel={t('lg.scope.a11y')} style={{ flexDirection: 'row', gap: 8, padding: 4, borderRadius: 999, backgroundColor: p.halo }}>
+      {pills.map((pill) => {
+        const on = scope === pill.key;
+        return (
+          <Pressable
+            key={pill.key}
+            accessibilityRole="button"
+            accessibilityLabel={pill.label}
+            accessibilityState={{ selected: on }}
+            onPressIn={() => haptic.tap()}
+            onPress={() => onChange(pill.key)}
+            style={{ flex: 1, height: 40, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: on ? p.card : 'transparent', boxShadow: on ? `0 2px 0 0 ${p.line}` : 'none' }}
+          >
+            <ArtIcon name={pill.icon} size={22} />
+            <T w="900" size={14} lh={18} color={on ? p.text : p.sub}>
+              {pill.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /* ------------------------------------------------------------------ the tab */
 
 export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }) {
@@ -383,10 +418,12 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }
   const t = useT();
   const p = kp();
   const path = useAcademicPath();
-  const cohort = pathInfo(path).short;
+  // Your course's board, or every course together (handy while each course has only a few students).
+  const [scope, setScope] = useState<'course' | 'all'>('course');
+  const cohort = scope === 'all' ? t('lg.scope.all') : pathInfo(path).short;
   const joined = useSettingsStore((s) => s.leagueJoined);
   const setJoined = useSettingsStore((s) => s.setLeagueJoined);
-  const { status, board, error, refresh, reload } = useBoard(path);
+  const { status, board, error, refresh, reload } = useBoard(scope === 'all' ? ALL_COURSES : path);
   const [busy, setBusy] = useState(false);
   const reauth = useReauth();
 
@@ -414,7 +451,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }
   const calm = useReducedMotion();
   const today = dayKey();
   const ready = status === 'ready' && !!board;
-  const weekKey = board ? `${path}:${board.week.number}` : null;
+  const weekKey = board ? `${scope === 'all' ? ALL_COURSES : path}:${board.week.number}` : null;
   const myRank = joined ? (board?.you?.rank ?? null) : null;
   const seenRank = useCommunityMoments((s) => (weekKey ? s.ranks[weekKey] : undefined));
   const podiumDay = useCommunityMoments((s) => s.podiumDay);
@@ -469,6 +506,7 @@ export function LeagueView({ onSwitch }: { onSwitch: (v: CommunityTab) => void }
       <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 12 }}>
         <SquareHeader title={t('fo.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
         {signedOut ? null : <SquareTabs active="league" onChange={onSwitch} />}
+        {signedOut ? null : <ScopeSwitch scope={scope} cohort={pathInfo(path).short} onChange={setScope} />}
 
         {status === 'loading' ? (
           <>

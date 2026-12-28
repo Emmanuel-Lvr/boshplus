@@ -1,14 +1,15 @@
-import { Image } from 'expo-image';
-import { Platform, View } from 'react-native';
+import { Platform } from 'react-native';
 
-import { images } from '@/assets';
-import { Btn, Col, Foot, IconBtn, K, KPill, Row, T, kp } from '@/components/kit';
-import { PopIn, Rise, SheetIn } from '@/components/ui/motion';
+import { Btn, Foot, IconBtn, Rise, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { Rich } from '@/components/kit/SoftParts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { comboTitle } from '@/data/quiz-progress';
 import type { QuizQuestion } from '@/data/quiz';
 import { useT } from '@/i18n';
 import type { SpeakState } from '@/lib/speech';
-import { game } from '@/theme';
+
+import { AnswerSheet, answerInk } from './AnswerSheet';
 
 export type FeedbackState = 'idle' | 'correct' | 'incorrect';
 
@@ -21,6 +22,8 @@ export interface QuizFeedbackBarProps {
   hintShown?: boolean;
   /** How many answers in a row are right, counting this one when it is. */
   run?: number;
+  /** A wrong answer went into Fix my mistakes, so the sheet may say so. */
+  saved?: boolean;
   onHint?: () => void;
   onCheck: () => void;
   onContinue: () => void;
@@ -32,78 +35,63 @@ export interface QuizFeedbackBarProps {
 
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-/** Pinned action bar: Check while answering, then the colour-coded feedback sheet (board "Quiz"). */
-export function QuizFeedbackBar({ state, question, canCheck, isLast, run = 1, onCheck, onContinue, onFlag, onListen, listenState = 'idle' }: QuizFeedbackBarProps) {
+/**
+ * Pinned action bar: Check while answering, then the answer sheet (canvas "BoshPlus Lesson + Quiz redesign"): a white sheet
+ * with a green or red edge that slides up with what was right and why. The screen's footer must have no background of its
+ * own while the sheet shows (`sheetFooter`), so the page is seen behind its round corners.
+ */
+export function QuizFeedbackBar({ state, question, canCheck, isLast, run = 1, saved, onCheck, onContinue, onFlag, onListen, listenState = 'idle' }: QuizFeedbackBarProps) {
   const t = useT();
   const p = kp();
+  const s = soft();
   if (state === 'idle') {
     return (
-      <Foot>
-        <Btn label={t('qz.check')} tone={canCheck ? 'primary' : 'off'} disabled={!canCheck} onPress={onCheck} />
+      <Foot style={{ backgroundColor: s.page, borderTopColor: s.lip }}>
+        <Btn label={t('qz.check')} tone={canCheck ? 'violet' : 'off'} disabled={!canCheck} onPress={onCheck} />
       </Foot>
     );
   }
 
   const right = state === 'correct';
-  const ink = right ? p.mintInk : p.roseInk;
-  const title = right ? (run >= 2 ? comboTitle(run) : t('qz.right')) : t('qz.wrong');
+  const { ink, bg } = answerInk(right);
   const listening = listenState !== 'idle';
   return (
-    <SheetIn>
-      <Foot style={{ backgroundColor: right ? p.mintBg : p.roseBg, borderTopColor: right ? K.mint : K.rose, gap: 12 }} >
-        <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
-          <Rise delay={50}>
-            <Row gap={12} top>
-              <PopIn delay={120}>
-                <Image source={right ? images.celebrate : images.oops} contentFit="contain" style={{ width: 64, height: 64 }} accessibilityLabel={right ? '' : t('qz.oopsA11y')} />
-              </PopIn>
-              <Col gap={2} f1>
-                <T k="h3" color={ink} accessibilityRole="header">
-                  {title}
+    <AnswerSheet right={right} title={right ? (run >= 2 ? comboTitle(run, t) : t('qz.right')) : t('qz.wrong')} sub={right ? (run >= 2 ? t('qz.keepGoing') : t('qz.whyRight')) : t('qz.howWorks')} xp={right ? question.xp : undefined}>
+      <Rise delay={120}>
+        <Row gap={0} style={{ paddingVertical: 8, paddingLeft: 14, paddingRight: 4, borderRadius: 16, backgroundColor: bg }}>
+          <T lh={22} w="700" color={ink} style={{ flex: 1, paddingVertical: 4 }}>
+            {question.explanation.map((seg, i) =>
+              seg.style === 'code' ? (
+                <T key={i} color={ink} style={{ fontFamily: MONO }}>
+                  {` ${seg.text} `}
                 </T>
-                {right && run >= 2 ? (
-                  <T k="sm" w="700" color={ink}>
-                    {t('qz.rowKeep', { n: run })}
-                  </T>
-                ) : null}
-              </Col>
-              {right ? (
-                <PopIn delay={220}>
-                  <KPill xp lg label={t('qz.xpGain', { xp: question.xp })} />
-                </PopIn>
-              ) : null}
-            </Row>
-          </Rise>
+              ) : (
+                <Rich key={i} text={seg.text} lh={22} w={seg.style === 'bold' ? '900' : '700'} color={ink} />
+              ),
+            )}
+          </T>
+          {onListen ? <IconBtn icon={listening ? 'stop' : 'volume_up'} label={listening ? t('tutor.stopListening') : t('qz.listenExplain')} color={ink} onPress={onListen} /> : null}
+          <IconBtn icon="flag" size={22} label={t('qz.flag')} color={ink} onPress={onFlag} style={{ marginLeft: -6 }} />
+        </Row>
+      </Rise>
 
-          <Rise delay={120}>
-            <Row gap={4} top>
-              <T k="sm" color={ink} style={{ flex: 1, lineHeight: 21 }}>
-                {question.explanation.map((seg, i) =>
-                  seg.style === 'code' ? (
-                    <T key={i} k="sm" color={ink} style={{ fontFamily: MONO }}>
-                      {` ${seg.text} `}
-                    </T>
-                  ) : (
-                    <T key={i} k="sm" w={seg.style === 'bold' ? '900' : '700'} color={ink}>
-                      {seg.text}
-                    </T>
-                  ),
-                )}
-              </T>
-              <Col>
-                {onListen ? <IconBtn icon={listening ? 'stop' : 'volume_up'} label={listening ? t('tutor.stopListening') : t('qz.listenExplain')} color={ink} onPress={onListen} /> : null}
-                <IconBtn icon="flag" label={t('qz.flag')} color={ink} onPress={onFlag} />
-              </Col>
-            </Row>
-          </Rise>
+      {!right && saved ? (
+        <Rise delay={160}>
+          <Row gap={10}>
+            <ArtIcon name="mistakes" size={32} />
+            <T k="sm" size={14} lh={19} w="700" color={p.sub} style={{ flex: 1 }}>
+              {t('qz.saved')}
+            </T>
+          </Row>
+        </Rise>
+      ) : null}
 
-          <Rise delay={190}>
-            <Btn tone={right ? 'mint' : 'danger'} label={isLast ? t('qz.finish') : t('qz.continue')} onPress={onContinue} />
-          </Rise>
-        </View>
-      </Foot>
-    </SheetIn>
+      <Rise delay={190}>
+        <Btn tone={right ? 'right' : 'wrong'} label={isLast ? t('qz.finish') : t('qz.continue')} trailingIcon="arrow_forward" onPress={onContinue} />
+      </Rise>
+    </AnswerSheet>
   );
 }
 
-export const feedbackColors = { correct: '#22c55e', get incorrect() { return game.rose; } };
+/** What the screen passes to `Screen` around this bar: the page colour under Check, nothing at all behind the sheet. */
+export const sheetFooter = (state: FeedbackState) => ({ footerBackground: state === 'idle' ? soft().page : 'transparent', footerShadow: 'none' });

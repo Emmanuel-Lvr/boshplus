@@ -16,6 +16,7 @@ import { CodeStep } from '@/components/auth/CodeStep';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { PlayerCard } from '@/components/auth/PlayerCard';
+import { MailHero } from '@/components/setup/AuthHeroes';
 import { SetupFrame } from '@/components/setup/SetupFrame';
 import { SocialButtons } from '@/components/auth/SocialButtons';
 import { AppleMark, GoogleMark } from '@/components/auth/SocialMarks';
@@ -60,6 +61,8 @@ export default function SignUpScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
+  // Digits typed into the email code, for the letter's slots in the picture above.
+  const [digits, setDigits] = useState(0);
   const [emailTouched, setEmailTouched] = useState(false);
   // The "We’ve met before!" sheet, until the student picks another email.
   const [takenClosed, setTakenClosed] = useState(false);
@@ -103,8 +106,7 @@ export default function SignUpScreen() {
 
   if (account.step === 'code') {
     return (
-      <AuthScreen journey quest="code">
-        <AuthHero pose="mail" title="Check Your Email" />
+      <SetupFrame step="account" pose={images.mail} eyebrow={t('auth.verify.eyebrow')} title={[t('auth.verify.t1'), t('auth.verify.t2')]} body={t('auth.verify.body')} hero={<MailHero filled={digits} busy={account.busy} />}>
         <CodeStep
           email={account.codeEmail}
           busy={account.busy}
@@ -114,9 +116,10 @@ export default function SignUpScreen() {
           onSubmit={account.verify}
           onResend={account.resend}
           onBack={account.backToForm}
+          onProgress={setDigits}
           reason="It proves the email is yours before your XP is saved to it."
         />
-      </AuthScreen>
+      </SetupFrame>
     );
   }
 
