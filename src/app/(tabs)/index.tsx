@@ -12,6 +12,7 @@ import { DayDoneCard, DayFlip, UpNextCard } from '@/components/home/UpNextCard';
 import { useHomeMomentsRun } from '@/components/home/useHomeMomentsRun';
 import { useHomeExtras } from '@/components/home/useHomeExtras';
 import { Reveal } from '@/components/ui/motion';
+import { GiftHomeCard } from '@/components/invite/GiftHomeCard';
 import { Screen } from '@/components/layout/Screen';
 import { MR_OLI_CLEARANCE } from '@/components/tutor/FloatingMrOli';
 import { dailyGoalFor, pathInfo } from '@/academic';
@@ -184,6 +185,7 @@ function HomeBody() {
           <Reveal index={0} step={80}>
             <LevelExamChips level={level} xp={xp} xpForNextLevel={xpForNextLevel} examDays={examDays} examShort={info.short} levelMoment={levelMoment} examMoment={examMoment} />
           </Reveal>
+          <GiftHomeCard />
           <Reveal index={1} step={80}>
             {dayComplete && at?.dayDone != null ? (
               <DayFlip at={at.dayDone} front={upNextCard} back={dayDoneCard(at.dayDone + 600)} />

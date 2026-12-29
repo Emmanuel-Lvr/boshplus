@@ -43,7 +43,7 @@ export default function QuizScreen() {
   // Time spent here counts towards the student's study time.
   useStudyTimer();
   const router = useRouter();
-  const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam, quick: quickParam } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string; quick?: string }>();
+  const { paper: paperId, mode, subject: subjectFilter, lesson: lessonParam, unit: unitParam, quick: quickParam, from } = useLocalSearchParams<{ paper?: string; mode?: string; subject?: string; lesson?: string; unit?: string; quick?: string; from?: string }>();
   const quick = Math.max(0, Math.min(10, Number(quickParam) || 0));
   const profile = useAcademicProfile();
   const path = profile.path;
@@ -57,7 +57,7 @@ export default function QuizScreen() {
 
   // The review batch is fixed when the session starts, so clearing a question mid-session
   // does not shift the list under the student.
-  const [reviewItems] = useState(() => (reviewMode ? reviewBatch(path, useMistakesStore.getState().items, subjectFilter) : []));
+  const [reviewItems] = useState(() => (reviewMode ? reviewBatch(path, useMistakesStore.getState().items, subjectFilter, from) : []));
 
   // Lesson quiz, unit test or daily practice. The questions are AI-written for this student's lesson or syllabus (saved ones first,
   // new ones written when needed), and fixed when the session starts so they cannot reshuffle mid-quiz.
@@ -231,7 +231,7 @@ export default function QuizScreen() {
         setLastReview({
           fixed,
           total: questions.length,
-          ...(fixedEntry ? { example: { subject: fixedEntry.subject.name, question: fixedEntry.question.prompt, was: fixedEntry.question.options[fixedEntry.mistake.lastPicked] ?? '', now: fixedEntry.question.options[fixedEntry.question.correct] ?? '' } } : {}),
+          ...(fixedEntry ? { example: { subject: fixedEntry.subject.name, question: fixedEntry.question.prompt, was: fixedEntry.question.options[fixedEntry.mistake.lastPicked] ?? '–', now: fixedEntry.question.options[fixedEntry.question.correct] ?? '' } } : {}),
         });
         router.replace('/mistakes');
       } else if (paper) {

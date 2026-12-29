@@ -154,6 +154,8 @@ export async function stepJob(clientId: string, deps: WriterDeps = defaults()): 
     if (snap.status === 'failed' || snap.status === 'cancelled') return 'failed';
     if (snap.status === 'ready' && snap.paperRef) {
       const paper = toPastPaper(await deps.api.paper(snap.paperRef));
+      // Cancelled, or signed out, while the paper was on its way: nothing is kept.
+      if (!useExamJobs.getState().jobs[clientId]) return 'error';
       deps.save(paper);
       useExamJobs.getState().patch(clientId, { paperRef: paper.id });
       return 'ready';
@@ -194,6 +196,20 @@ export async function runJob(clientId: string, keepGoing: () => boolean, deps: W
   } finally {
     running.delete(clientId);
   }
+}
+
+const following = new Map<string, Promise<StepOutcome>>();
+
+/**
+ * Keeps a paper being written for as long as it is wanted and the app is open, whichever screen the student is on. Asked twice
+ * for the same job (the writing screen, then the Exam Centre), both get the one run and how it ended.
+ */
+export function followJob(clientId: string, run: (clientId: string, keepGoing: () => boolean) => Promise<StepOutcome> = runJob): Promise<StepOutcome> {
+  const going = following.get(clientId);
+  if (going) return going;
+  const next = run(clientId, () => !!useExamJobs.getState().jobs[clientId]).finally(() => following.delete(clientId));
+  following.set(clientId, next);
+  return next;
 }
 
 export async function cancelJob(clientId: string, deps: WriterDeps = defaults()): Promise<void> {

@@ -216,7 +216,7 @@ export const Divider = ({ style }: { style?: StyleProp<ViewStyle> }) => <View st
 
 /* ---------- buttons ---------- */
 
-export type BtnTone = 'primary' | 'gold' | 'mint' | 'violet' | 'soft' | 'lilac' | 'ghost' | 'danger' | 'off' | 'right' | 'wrong';
+export type BtnTone = 'primary' | 'gold' | 'mint' | 'violet' | 'soft' | 'lilac' | 'ghost' | 'danger' | 'off' | 'right' | 'wrong' | 'white';
 
 function btnColours(tone: BtnTone): { bg: string; fg: string; edge: string | null; border?: string } {
   const p = kp();
@@ -243,6 +243,9 @@ function btnColours(tone: BtnTone): { bg: string; fg: string; edge: string | nul
       return { bg: '#11803c', fg: '#ffffff', edge: '#0a5c2a' };
     case 'wrong':
       return { bg: '#c2183f', fg: '#ffffff', edge: '#8f0f2d' };
+    // On a violet card, so the same in both themes.
+    case 'white':
+      return { bg: '#ffffff', fg: '#4a2bd1', edge: '#d9ceff' };
     case 'off':
       return { bg: p.track, fg: p.mute, edge: null };
   }

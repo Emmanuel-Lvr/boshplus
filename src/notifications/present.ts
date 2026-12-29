@@ -45,5 +45,11 @@ export function notificationText(n: NotificationJson, t: Translate): { title: st
         detail: t('notifications.leagueBody', { rank: rank || 0, total: total || 0 }),
       };
     }
+    case 'invite': {
+      const name = n.actor ?? t('notifications.someone');
+      if (n.subject === 'cheer') return { title: t('notifications.inviteCheer', { name }), detail: t(n.body === '2' ? 'invite.cheer2' : n.body === '3' ? 'invite.cheer3' : 'invite.cheer1') };
+      if (n.subject === 'done') return { title: t('notifications.inviteDone', { name }), detail: t(n.body === '3' ? 'notifications.inviteDoneBody' : 'notifications.inviteDoneLate') };
+      return { title: t('notifications.inviteJoined', { name }), detail: t('notifications.inviteJoinedBody') };
+    }
   }
 }

@@ -69,8 +69,9 @@ export function prioritise(entries: MistakeEntry[]): MistakeEntry[] {
   return [...entries].sort((a, b) => b.mistake.wrongCount - a.mistake.wrongCount || a.mistake.addedAt - b.mistake.addedAt);
 }
 
-/** The questions for one review session, optionally limited to a single subject. */
-export function reviewBatch(path: AcademicPath, items: Record<string, Mistake>, subjectId?: string): MistakeEntry[] {
+/** The questions for one review session, optionally of a single subject; or, with `paperId`, everything missed in that one paper. */
+export function reviewBatch(path: AcademicPath, items: Record<string, Mistake>, subjectId?: string, paperId?: string): MistakeEntry[] {
+  if (paperId) return resolveMistakes(path, items).filter((e) => e.mistake.paperId === paperId);
   const all = resolveMistakes(path, items).filter((e) => !subjectId || e.subject.id === subjectId);
   return prioritise(all).slice(0, REVIEW_BATCH);
 }

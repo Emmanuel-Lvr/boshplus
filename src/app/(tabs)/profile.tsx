@@ -1,12 +1,13 @@
 import type { AcademicPath } from '@/academic/types';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { getSpecialization, pathInfo } from '@/academic';
 import { Col, Ico, IconBtn, KCard, KPill, LinkBtn, List, Ms, Rise, Row, RowI, Sect, T, kp, type Tone } from '@/components/kit';
 import { soft } from '@/components/kit/soft';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { Gift } from '@/components/invite/GiftArt';
 import { Screen } from '@/components/layout/Screen';
 import { AvatarPicker } from '@/components/profile/AvatarPicker';
 import { PlayerCard } from '@/components/profile/PlayerCard';
@@ -16,6 +17,7 @@ import { useActivity } from '@/community/activity';
 import { getActiveCourse } from '@/content';
 import { badgeList, courseMasteryRow, masteryRows, weekActivity } from '@/data/profile';
 import { useT } from '@/i18n';
+import { useInvite } from '@/invite/store';
 import { addDays, dayKey } from '@/lib/progress';
 import { weekStart } from '@/lib/study-time';
 import { usePremium } from '@/premium/store';
@@ -39,6 +41,7 @@ export default function ProfileScreen() {
   const lessonsDone = useUserStore((s) => s.lessonsDone.length);
   const [pickingAvatar, setPickingAvatar] = useState(false);
   const premium = usePremium();
+  const gold = useInvite((s) => !!s.state?.gold);
   const news = useActivity();
   const { name, streak, longestStreak, level, xp, xpForNextLevel, totalXp } = progress;
   const bestScores = usePapersStore((st) => st.best);
@@ -97,6 +100,7 @@ export default function ProfileScreen() {
           badges={{ earned, total: badges.length }}
           chips={[pathLine, ...(examChip ? [examChip] : [])]}
           premium={premium}
+          gold={gold}
           color={FAMILY_COLOUR[profile.path === 'HND' ? 'hnd' : profile.path === 'BTS' ? 'bts' : 'gce']}
           onPicture={() => setPickingAvatar(true)}
           onPremium={() => router.push('/premium')}
@@ -134,6 +138,7 @@ export default function ProfileScreen() {
           <List style={{ borderColor: p.card }}>
             <MoreRow art={PATH_ART[profile.path]} icon={info.icon} tone="blue" title={t('profile.tileAcademic')} detail={pathLine} onPress={() => router.push('/academic-profile')} />
             <MoreRow art="community" title={t('profile.communityTitle')} detail={t('profile.communityBody')} pill={news.total > 0 ? t('forum.newBadge', { n: news.total }) : undefined} onPress={() => router.push('/community')} />
+            <MoreRow pic={<Gift size={36} shadow={false} style={{ marginHorizontal: 2 }} />} title={t('invite.title')} detail={t('invite.rowBody')} onPress={() => router.push('/invite')} />
             <MoreRow art="study-tools" title={t('profile.toolsTitle')} detail={t('profile.toolsBody')} onPress={() => router.push('/study-tools')} />
             <MoreRow art="explore" title={t('profile.exploreTitle')} detail={t('profile.exploreBody')} onPress={() => router.push('/explore')} />
             <MoreRow art="study-plan" title={t('profile.studyPlanTitle')} detail={profile.examDate ? undefined : t('profile.planSet')} onPress={() => router.push('/study-plan')} />
@@ -159,11 +164,12 @@ export default function ProfileScreen() {
 /** The academic-path row's picture: GCE (O and A Level), HND or BTS. */
 const PATH_ART: Record<AcademicPath, ArtName> = { GCE_OL: 'path-gce', GCE_AL: 'path-gce', HND: 'path-hnd', BTS: 'path-bts' };
 
-function MoreRow({ art, icon, tone = 'blue', title, detail, pill, last, onPress }: { art?: ArtName; icon?: string; tone?: Tone; title: string; detail?: string; pill?: string; last?: boolean; onPress: () => void }) {
+function MoreRow({ pic, art, icon, tone = 'blue', title, detail, pill, last, onPress }: { pic?: ReactNode; art?: ArtName; icon?: string; tone?: Tone; title: string; detail?: string; pill?: string; last?: boolean; onPress: () => void }) {
   const p = kp();
   return (
     <RowI last={last} onPress={onPress} accessibilityLabel={[title, detail, pill].filter(Boolean).join('. ')}>
-      {art ? <ArtIcon name={art} size={40} /> : <Ico size="sm" tone={tone} icon={icon} />}
+      {pic ?? null}
+      {pic ? null : art ? <ArtIcon name={art} size={40} /> : <Ico size="sm" tone={tone} icon={icon} />}
       <Col f1>
         <T w="800">{title}</T>
         {detail ? (

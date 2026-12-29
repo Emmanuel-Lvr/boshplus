@@ -40,6 +40,9 @@ import { MAX_FROZEN_DAYS } from '@/lib/streak-freeze';
 import { mergeMilestoneRecords } from '@/lib/streak-milestones';
 import { useUserStore } from '@/store/user';
 import { useLearnStore } from '@/learn/store';
+import { useInvite } from '@/invite/store';
+import { clearMockReminders } from '@/mock/reminders';
+import { useMock } from '@/mock/store';
 
 import type { Adapter, Doc } from './engine';
 import { canonical, mergeChats, mergeFields, mergeMistakes, mergeProgress, mergeRevision, mergeStudyLog, same } from './merge';
@@ -358,6 +361,10 @@ export function wipeLocalAccountData(): void {
   useStudyLog.getState().reset();
   // Their Learn choices: which course they study and their weekly lesson goal.
   useLearnStore.getState().reset();
+  // Their invite code and friends, and their Mock Exam Day seat, papers and reminders.
+  useInvite.getState().reset();
+  void clearMockReminders();
+  useMock.getState().reset();
   // What they practised by topic is theirs too (kept on this phone only).
   useTopicPractice.getState().reset();
   // And the minutes they focused in study rooms.

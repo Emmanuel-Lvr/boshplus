@@ -1,14 +1,12 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { getSubject } from '@/academic';
-import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
-import { StateCard } from '@/components/hnd/HndUi';
-import { Btn, Chip, Col, Foot, Hdr, Ico, K, KCard, Ms, Note, Row, Seg, T, kp } from '@/components/kit';
-import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { Choice, Choices, QuietLine, SoftFoot, SoftState, SubjectPic, Tag, softPage } from '@/components/exam-centre/ExamParts';
+import { Btn, Col, K, Rise, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { Eyebrow, SoftChip, TitleRow } from '@/components/kit/SoftParts';
 import { Screen } from '@/components/layout/Screen';
 import type { PaperKind } from '@/exams/types';
 import { newPaper } from '@/exams/writer';
@@ -23,13 +21,17 @@ import { useSettingsStore } from '@/store/settings';
 
 /**
  * Asking Professor Ollie for a new exam: which subject, a full mock over the whole syllabus or a paper on chosen topics, how
- * many questions and how long. The server plans and writes it (src/exams/writer.ts); the next screen follows the writing.
+ * many questions and how long. The card at the top is the paper so far, so every tap shows what it changed. The server plans and writes it (src/exams/writer.ts); the next screen follows the writing.
  */
 
 const COUNTS = [10, 20, 40] as const;
 const MAX_TOPICS = 3;
 /** Time choices, in minutes per question. */
 const PACES = [1, 2, 3] as const;
+const SIDE_BY_SIDE = 3;
+
+/** The writer takes papers of 5 to 180 minutes. */
+const examMinutes = (count: number, pace: number) => Math.min(180, Math.max(5, count * pace));
 
 interface TopicOption {
   id: string;
@@ -77,13 +79,14 @@ export default function ExamCreateScreen() {
   }, [profile, topicsKey, params.topic]);
 
   const list = topics?.key === topicsKey ? topics.list : [];
-  const minutes = Math.min(180, Math.max(5, count * pace));
-  const batches = Math.ceil(count / 5);
-  const spread = kind === 'mock' ? Math.min(batches, list.length || batches) : chosen.length;
+  const named = list.filter((x) => chosen.includes(x.id)).map((x) => x.title);
+  // Few subjects stand side by side; more scroll, with the one the screen opened on first.
+  const [first] = useState(subjectId);
+  const tiles = subjects.length > SIDE_BY_SIDE ? [...subjects].sort((a, b) => Number(b.subjectId === first) - Number(a.subjectId === first)) : subjects;
+  const minutes = examMinutes(count, pace);
   const ready = !!subject && (kind === 'mock' || chosen.length > 0) && !busy;
 
   const toggleTopic = (id: string) => {
-    haptic.select();
     setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= MAX_TOPICS ? c : [...c, id]));
   };
 
@@ -101,144 +104,136 @@ export default function ExamCreateScreen() {
   };
 
   const p = kp();
+  const s = soft();
   if (!subject) {
     return (
-      <Screen tabBar={false}>
-        <Hdr inset={false} title={t('exams.createTitle')} onBack={back} />
+      <Screen tabBar={false} background={s.page}>
+        <TitleRow title={t('xn.makeOwn')} onBack={back} />
         <View style={{ paddingHorizontal: 16 }}>
-          <StateCard image={images.thinking} title={t('exams.noSubjects')} action={t('exams.backToExams')} onAction={back} />
+          <SoftState image={images.thinking} title={t('exams.noSubjects')}>
+            <Btn tone="violet" label={t('exams.backToExams')} onPress={back} />
+          </SoftState>
         </View>
       </Screen>
     );
   }
 
+  const pickSubject = (id: string) => {
+    if (id === subjectId) return;
+    setSubjectId(id);
+    setChosen([]);
+  };
+  const tile = (x: (typeof subjects)[number]) => (
+    <Choice key={x.subjectId} label={x.name} pic={<SubjectPic subjectId={x.subjectId} name={x.name} size={38} />} on={x.subjectId === subjectId} height={82} size={13} onPress={() => pickSubject(x.subjectId)} style={subjects.length > SIDE_BY_SIDE ? { width: 106 } : { flex: 1, minWidth: 0 }} />
+  );
+
   return (
-    <Screen tabBar={false} bottomPad={24} footer={<Foot><Btn tone={ready ? 'gold' : 'off'} disabled={!ready} icon="auto_awesome" label={busy ? t('library.loading') : t('exams.writeIt')} onPress={() => void write()} /></Foot>}>
-      <Hdr inset={false} title={t('exams.createTitle')} onBack={back} />
+    <Screen
+      tabBar={false}
+      bottomPad={24}
+      {...softPage()}
+      footer={
+        <SoftFoot>
+          <Btn tone={ready ? 'gold' : 'off'} disabled={!ready} trailingIcon="arrow_forward" label={busy ? t('library.loading') : t('xn.writeIt')} onPress={() => void write()} />
+        </SoftFoot>
+      }
+    >
+      <TitleRow title={t('xn.makeOwn')} onBack={back} />
       <View style={{ paddingHorizontal: 16, gap: 20 }}>
-        <Row gap={12}>
-          <Col gap={4} f1>
-            <T k="h1" accessibilityRole="header">
-              {t('xc.title')}
-            </T>
-            <T k="sm" color={p.sub}>
-              {t('xc.sub')}
-            </T>
-          </Col>
-          <Image source={images.exam} contentFit="contain" style={{ width: 84, height: 84 }} accessibilityLabel="Professor Ollie with an exam paper" />
-        </Row>
+        <Rise>
+          <View style={{ paddingVertical: 14, paddingLeft: 20, paddingRight: 14, borderRadius: 20, backgroundColor: p.card, overflow: 'hidden', gap: 9, marginBottom: 5, boxShadow: `0 5px 0 0 ${s.bigLip}` }}>
+            <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 7, backgroundColor: K.violet }} />
+            <Row gap={10} style={{ alignItems: 'flex-start' }}>
+              <Col f1>
+                <Eyebrow>{t('xn.yourPaper')}</Eyebrow>
+                <T size={22} lh={28} w="900" accessibilityRole="header" style={{ marginTop: 2 }}>
+                  {subject.name}
+                </T>
+                <T size={14} lh={20} w="700" color={p.sub}>
+                  {kind === 'mock' ? t('xn.kindMock') : named.length ? named.join(' · ') : t('exams.kindTopicsBody', { n: MAX_TOPICS })}
+                </T>
+              </Col>
+              <SubjectPic subjectId={subject.subjectId} name={subject.name} size={62} />
+            </Row>
+            <Row gap={6} wrap>
+              <Tag label={t('xn.nQuestions', { n: count })} />
+              <Tag art="ui-clock" label={t('exams.minutes', { n: minutes })} />
+              <Tag art="ui-xp" tone="gold" label={t('xn.upToXp', { n: count * 10 })} />
+            </Row>
+          </View>
+        </Rise>
 
         {subjects.length > 1 ? (
-          <Section n={1} title={t('exams.stepSubject')}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {subjects.map((s) => (
-                <Chip
-                  key={s.subjectId}
-                  icon={getSubject(s.subjectId)?.icon}
-                  art={subjectArt(s.subjectId)}
-                  label={s.name}
-                  on={s.subjectId === subjectId}
-                  onPress={() => {
-                    setSubjectId(s.subjectId);
-                    setChosen([]);
-                  }}
-                />
-              ))}
-            </ScrollView>
+          <Section title={t('exams.stepSubject')}>
+            {subjects.length > SIDE_BY_SIDE ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t('exams.stepSubject')} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+                {tiles.map(tile)}
+              </ScrollView>
+            ) : (
+              <View accessibilityRole="radiogroup" accessibilityLabel={t('exams.stepSubject')} style={{ flexDirection: 'row', gap: 10 }}>
+                {tiles.map(tile)}
+              </View>
+            )}
           </Section>
-        ) : (
-          <T k="h2" accessibilityRole="header">
-            {subject.name}
-          </T>
-        )}
+        ) : null}
 
-        <Section n={subjects.length > 1 ? 2 : 1} title={t('exams.stepType')}>
-          <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-            <Choice on={kind === 'mock'} icon="workspace_premium" art="plan-exam" tone="blue" title={t('exams.kindMock')} body={t('exams.kindMockBody')} onPress={() => setKind('mock')} />
-            <Choice on={kind === 'topics'} icon="target" art="icon-syllabus" tone="violet" title={t('exams.kindTopics')} body={t('exams.kindTopicsBody', { n: MAX_TOPICS })} onPress={() => setKind('topics')} />
-          </View>
+        <Section title={t('xn.whatIsIn')}>
+          <Choices
+            label={t('xn.whatIsIn')}
+            size={15}
+            value={kind}
+            onChange={setKind}
+            items={[
+              { key: 'mock', label: t('xn.kindMock') },
+              { key: 'topics', label: t('exams.kindTopics') },
+            ]}
+          />
         </Section>
 
         {kind === 'topics' ? (
-          <Section n={0} title={t('exams.stepTopics', { n: chosen.length, max: MAX_TOPICS })}>
+          <Section title={t('exams.stepTopics', { n: chosen.length, max: MAX_TOPICS })}>
             {topics?.key !== topicsKey ? (
-              <T k="sm" color={p.sub}>
+              <T size={14} lh={20} w="600" color={p.sub} style={{ marginHorizontal: 2 }}>
                 {t('library.loading')}
               </T>
             ) : topics.failed ? (
-              <T k="sm" color={p.sub}>
-                {t('exams.topicsOffline')}
+              <T size={14} lh={20} w="600" color={p.sub} style={{ marginHorizontal: 2 }}>
+                {t('xn.topicsOffline')}
               </T>
             ) : (
               <Row gap={8} wrap>
                 {list.map((x) => (
-                  <Chip key={x.id} label={x.title} on={chosen.includes(x.id)} onPress={() => toggleTopic(x.id)} />
+                  <SoftChip key={x.id} label={x.title} on={chosen.includes(x.id)} onPress={() => toggleTopic(x.id)} />
                 ))}
               </Row>
             )}
           </Section>
         ) : null}
 
-        <Section n={subjects.length > 1 ? 3 : 2} title={t('exams.stepCount')}>
-          <Seg accessibilityLabel={t('exams.stepCount')} value={String(count)} onChange={(v) => setCount(Number(v))} items={COUNTS.map((n) => ({ key: String(n), label: String(n) }))} />
+        <Section title={t('xn.howMany')}>
+          <Choices label={t('xn.howMany')} value={count} onChange={setCount} items={COUNTS.map((n) => ({ key: n, label: String(n) }))} />
         </Section>
 
-        <Section n={subjects.length > 1 ? 4 : 3} title={t('exams.stepTime')}>
-          <Seg accessibilityLabel={t('exams.stepTime')} value={String(pace)} onChange={(v) => setPace(Number(v))} items={PACES.map((x) => ({ key: String(x), label: t('exams.minutes', { n: Math.min(180, Math.max(5, count * x)) }) }))} />
+        <Section title={t('xn.timeEach')}>
+          <Choices label={t('xn.timeEach')} value={pace} onChange={setPace} items={PACES.map((x) => ({ key: x, label: t('exams.minutes', { n: x }) }))} />
         </Section>
 
-        <KCard bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} style={{ gap: 10 }}>
-          <Row gap={10}>
-            <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 22 }} accessibilityIgnoresInvertColors />
-            <T k="h3" color={p.violetInk} style={{ flex: 1 }}>
-              {t('exams.planTitle')}
-            </T>
-          </Row>
-          <T k="b" color={p.violetInk}>
-            {kind === 'mock' ? t('exams.planMock', { n: count, k: spread, m: minutes }) : t('exams.planTopics', { n: count, k: chosen.length, m: minutes })}
-          </T>
-        </KCard>
-
-        {!premium ? <Note icon="redeem" iconColor={p.primary}>{t('exams.planFree')}</Note> : null}
+        <Col gap={10}>
+          <QuietLine art="ui-done">{t('xn.checkedTwice')}</QuietLine>
+          {!premium ? <QuietLine art="ui-crown">{t('exams.planFree')}</QuietLine> : null}
+        </Col>
       </View>
     </Screen>
   );
 }
 
-function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Col gap={10}>
-      <Row gap={8}>
-        {n > 0 ? (
-          <Ico size="sm" round fill="blue">
-            <T k="lbl" color="#ffffff">
-              {n}
-            </T>
-          </Ico>
-        ) : null}
-        <T k="h3" accessibilityRole="header">
-          {title}
-        </T>
-      </Row>
+    <Col gap={9}>
+      <T size={17} lh={22} w="900" accessibilityRole="header" style={{ marginHorizontal: 2 }}>
+        {title}
+      </T>
       {children}
     </Col>
-  );
-}
-
-function Choice({ on, icon, art, tone, title, body, onPress }: { on: boolean; icon: string; art?: ArtName; tone: 'blue' | 'violet'; title: string; body: string; onPress: () => void }) {
-  const p = kp();
-  return (
-    <KCard sel={on} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${title}. ${body}`}>
-      <Row gap={12}>
-        {art ? <ArtIcon name={art} size={44} /> : <Ico tone={tone} fill={on ? 'blue' : undefined} icon={icon} iconFill={on} />}
-        <Col f1>
-          <T w="800">{title}</T>
-          <T k="sm" color={p.sub}>
-            {body}
-          </T>
-        </Col>
-        <Ms name={on ? 'check_circle' : 'radio_button_unchecked'} color={on ? p.primary : p.mute} fill={on} />
-      </Row>
-    </KCard>
   );
 }

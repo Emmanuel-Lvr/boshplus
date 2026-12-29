@@ -10,10 +10,12 @@ import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { artForSubjectName } from '@/components/hnd/HndUi';
 import { Bar, Btn, Chip, Col, Hero, Ico, IconBtn, K, KCard, KPill, List, Ms, Note, Rise, Row, RowI, SearchBox, Sect, T, kp } from '@/components/kit';
+import { RowCard, SoftRow, softField } from '@/components/exam-centre/ExamParts';
+import { SoftChip } from '@/components/kit/SoftParts';
 import { Screen } from '@/components/layout/Screen';
 import { LibraryPaperCard, type PdfState } from '@/components/library/LibraryPaperCard';
 import { OfflinePromoCard } from '@/components/library/LibraryCards';
-import { MakePaperCard, type PaperLength } from '@/components/library/MakePaperCard';
+import { MakePaperCard } from '@/components/library/MakePaperCard';
 import type { NewPaperOption } from '@/components/library/NewPaperCard';
 import { PdfPaywallSheet } from '@/components/library/PdfPaywallSheet';
 import { ArtIcon } from '@/components/ui/ArtIcon';
@@ -34,8 +36,8 @@ import { useProgress } from '@/store/user';
 
 /**
  * The Papers tab's content: search, filters, the student's subjects, Ollie's practice papers and the doorways to the PDF library
- * and the typed HND papers. Shown on its own on the Papers tab, or as the Exams part of the Exam Centre (`embedded`), where the
- * page title and Smart Practice live elsewhere.
+ * and the typed HND papers. Shown on its own on the Papers tab, or as the full list of Ollie's papers in the Exam Centre
+ * (`embedded`), in its lilac look and without what the Exam Centre already shows elsewhere.
  */
 export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
@@ -155,13 +157,8 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
     router.push('/premium');
   };
 
-  const write = async (option: NewPaperOption, length: PaperLength | null = null) => {
+  const write = async (option: NewPaperOption) => {
     if (writing) return;
-    // In the Exam Centre Ollie writes papers on the server, where the student checks the kind of paper and the time first.
-    if (embedded) {
-      router.push({ pathname: '/exam-create', params: { subject: option.subjectId, ...(length ? { count: String(length.count) } : {}) } });
-      return;
-    }
     if (option.locked) {
       router.push('/paywall');
       return;
@@ -174,7 +171,7 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
       const result = await writePaper(profile, subject, option.number, useSettingsStore.getState().language, () => useSettingsStore.getState().aiConsent);
       if (result.status === 'ok' && result.paper) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.push(embedded ? { pathname: '/exam', params: { paper: result.paper.id } } : { pathname: '/quiz', params: { paper: result.paper.id } });
+        router.push({ pathname: '/quiz', params: { paper: result.paper.id } });
       } else {
         Alert.alert(
           result.status === 'offline' ? t('papers.offlineTitle') : t('papers.writeFailedTitle'),
@@ -189,7 +186,7 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
   const chipLabel = (id: LibraryChip) => t(`papers.chip.${id}`);
   const sectionTitle = searching ? (list.length === 1 ? t('papers.resultOne') : t('papers.results', { n: list.length })) : chip === 'for-you' ? t('papers.recommended') : chipLabel(chip);
   const sectionSub = searching ? t('papers.matching', { q: query.trim() }) : chip === 'for-you' ? t('papers.basedOn') : list.length === 1 ? t('papers.countOne') : t('papers.count', { n: list.length });
-  const showExtras = !searching && (chip === 'for-you' || chip === 'all');
+  const showExtras = !embedded && !searching && (chip === 'for-you' || chip === 'all');
 
   const body = (
     <>
@@ -210,9 +207,14 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
           </Col>
         )}
 
-        {!searching && newPaperOptions.length ? (
+        {embedded && !searching && newPaperOptions.length ? (
+          <RowCard>
+            <SoftRow first pic={<ArtIcon name="exam-ai-write" size={42} />} title={t('xn.makeOwn')} sub={t('xn.makeOwnBody')} onPress={() => router.push('/exam-create')} />
+          </RowCard>
+        ) : null}
+        {!embedded && !searching && newPaperOptions.length ? (
           <Rise>
-            <MakePaperCard options={newPaperOptions} writing={writing} lengths={embedded} short={info.short} onWrite={write} />
+            <MakePaperCard options={newPaperOptions} writing={writing} short={info.short} onWrite={write} />
           </Rise>
         ) : null}
 
@@ -222,26 +224,35 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
           placeholder={t('papers.search')}
           returnKeyType="search"
           autoCorrect={false}
+          style={embedded ? softField() : undefined}
           right={searching ? <IconBtn icon="close" label={t('papers.clearSearch')} onPress={() => setQuery('')} size={36} /> : undefined}
         />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-          {LIBRARY_CHIPS.map((c) => (
-            <Chip
-              key={c.id}
-              icon={CHIP_ICON[c.id]}
-              label={chipLabel(c.id)}
-              on={!searching && chip === c.id}
-              onPress={() => {
-                haptic.select();
-                setChip(c.id);
-                setQuery('');
-              }}
-            />
-          ))}
+          {LIBRARY_CHIPS.map((c) => {
+            const on = !searching && chip === c.id;
+            const pick = () => {
+              setChip(c.id);
+              setQuery('');
+            };
+            return embedded ? (
+              <SoftChip key={c.id} label={chipLabel(c.id)} on={on} onPress={pick} />
+            ) : (
+              <Chip
+                key={c.id}
+                icon={CHIP_ICON[c.id]}
+                label={chipLabel(c.id)}
+                on={on}
+                onPress={() => {
+                  haptic.select();
+                  pick();
+                }}
+              />
+            );
+          })}
         </ScrollView>
 
-        {!searching && chip === 'for-you' && resume ? (
+        {!embedded && !searching && chip === 'for-you' && resume ? (
           <Rise>
             <Hero style={{ gap: 12 }}>
               <T k="tag" color={K.gold}>
@@ -267,20 +278,31 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
           <Col gap={10}>
             <Sect title={info.family === 'GCE' ? t('papers.yourSubjects') : t('papers.yourProgramme')} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              <Chip label={t('exams.sourceAll')} on={!subjectFilter} onPress={() => setSubjectFilter(null)} />
-              {subjectCards.map((s) => (
-                <Chip
-                  key={s.id}
-                  icon={s.icon}
-                  art={subjectArt(s.id) ?? artForSubjectName(s.name)}
-                  label={s.name}
-                  on={subjectFilter === s.id}
-                  onPress={() => {
-                    haptic.select();
-                    setSubjectFilter((cur) => (cur === s.id ? null : s.id));
-                  }}
-                />
-              ))}
+              {embedded ? (
+                <>
+                  <SoftChip label={t('exams.sourceAll')} on={!subjectFilter} onPress={() => setSubjectFilter(null)} />
+                  {subjectCards.map((s) => (
+                    <SoftChip key={s.id} art={subjectArt(s.id) ?? artForSubjectName(s.name)} label={s.name} on={subjectFilter === s.id} onPress={() => setSubjectFilter((cur) => (cur === s.id ? null : s.id))} />
+                  ))}
+                </>
+              ) : (
+                <>
+                  <Chip label={t('exams.sourceAll')} on={!subjectFilter} onPress={() => setSubjectFilter(null)} />
+                  {subjectCards.map((s) => (
+                    <Chip
+                      key={s.id}
+                      icon={s.icon}
+                      art={subjectArt(s.id) ?? artForSubjectName(s.name)}
+                      label={s.name}
+                      on={subjectFilter === s.id}
+                      onPress={() => {
+                        haptic.select();
+                        setSubjectFilter((cur) => (cur === s.id ? null : s.id));
+                      }}
+                    />
+                  ))}
+                </>
+              )}
             </ScrollView>
           </Col>
         ) : null}
@@ -299,6 +321,7 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
             list.map((paper, i) => (
               <Rise key={paper.id} delay={Math.min(i, 5) * 40}>
                 <LibraryPaperCard
+                  lilac={embedded}
                   paper={paper}
                   progress={progressPct(ctx, paper)}
                   best={best[paper.id]}
@@ -332,7 +355,7 @@ export function PapersCatalogue({ embedded = false }: { embedded?: boolean }) {
           )}
         </Col>
 
-        {!searching ? (
+        {!embedded && !searching ? (
           <Col gap={10}>
             <Sect title={t('ec.realThing')} />
             <List>

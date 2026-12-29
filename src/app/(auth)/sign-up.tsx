@@ -20,6 +20,7 @@ import { MailHero } from '@/components/setup/AuthHeroes';
 import { SetupFrame } from '@/components/setup/SetupFrame';
 import { SocialButtons } from '@/components/auth/SocialButtons';
 import { AppleMark, GoogleMark } from '@/components/auth/SocialMarks';
+import { FriendInviteLink } from '@/components/invite/FriendInviteLink';
 import { ConfettiRain } from '@/components/game/ConfettiRain';
 import { Icon } from '@/components/ui/Icon';
 import { TactileButton } from '@/components/ui/TactileButton';
@@ -159,6 +160,7 @@ export default function SignUpScreen() {
         </View>
 
         <View className="mt-4">{terms}</View>
+        <FriendInviteLink />
         <View className="mt-3">
           <AuthProblem error={account.error} onRetry={create} />
         </View>
@@ -248,6 +250,7 @@ export default function SignUpScreen() {
           <PasswordStrength password={password} />
         </View>
         <View className="mt-1">{terms}</View>
+        {accountsEnabled ? <FriendInviteLink /> : null}
 
         <AuthProblem error={account.error} onRetry={create} />
 

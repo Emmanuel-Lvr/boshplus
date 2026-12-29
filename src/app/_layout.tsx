@@ -19,6 +19,8 @@ import { startWidgets } from '@/widgets';
 import { useAcademicStore } from '@/store/academic';
 import { useOnboardingStore } from '@/store/onboarding';
 import { useSessionStore } from '@/store/session';
+import { startInvites } from '@/invite/keep-fresh';
+import { startMockDay } from '@/mock/keep-fresh';
 import { startPush } from '@/push';
 import { useUserStore } from '@/store/user';
 import { colors, FONT_ASSETS } from '@/theme';
@@ -92,6 +94,12 @@ function RootStack() {
   // Phone alerts about the student's questions: registered while signed in, tapping one opens its discussion.
   useEffect(() => (ready ? startPush() : undefined), [ready]);
 
+  // A friend's gift: the code from sign-up is handed in, and a finished lesson opens it.
+  useEffect(() => (hydrated && ready ? startInvites() : undefined), [hydrated, ready]);
+
+  // Mock Exam Day: the locked papers come to the phone early, and answers given without signal are sent as soon as there is some.
+  useEffect(() => (hydrated && ready ? startMockDay() : undefined), [hydrated, ready]);
+
   // Study reminders keep themselves matching the student's settings for as long as the app is running.
   useEffect(() => startReminders(), []);
 
@@ -142,6 +150,7 @@ function AppTree({ scheme, ready }: { scheme: ReturnType<typeof useColorScheme>;
           <Stack.Screen name="exam-paper" />
           <Stack.Screen name="exam" options={{ gestureEnabled: false }} />
           <Stack.Screen name="exam-results" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="exam-answers" />
           <Stack.Screen name="exam-create" />
           <Stack.Screen name="exam-writing" />
           <Stack.Screen name="study-library" />
@@ -156,6 +165,24 @@ function AppTree({ scheme, ready }: { scheme: ReturnType<typeof useColorScheme>;
           <Stack.Screen name="change-path" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="notifications" />
+          <Stack.Screen name="invite" />
+          <Stack.Screen name="invite-message" />
+          <Stack.Screen name="invite-class" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="invite-week" />
+          <Stack.Screen name="mock-day" />
+          <Stack.Screen name="mock-seat" />
+          <Stack.Screen name="mock-ready" />
+          <Stack.Screen name="mock-check" />
+          <Stack.Screen name="mock-wait" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="mock-paper" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="mock-handed" options={{ animation: 'fade' }} />
+          <Stack.Screen name="mock-reveal" options={{ animation: 'fade' }} />
+          <Stack.Screen name="mock-result" options={{ animation: 'fade' }} />
+          <Stack.Screen name="mock-everyone" />
+          <Stack.Screen name="mock-plan" />
+          <Stack.Screen name="mock-share" />
+          <Stack.Screen name="invite-gift" />
+          <Stack.Screen name="gift-code" />
           <Stack.Screen name="study-time" />
           <Stack.Screen name="study-plan" />
           <Stack.Screen name="discussion" />

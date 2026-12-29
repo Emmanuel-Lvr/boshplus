@@ -11,40 +11,28 @@ import { useT } from '@/i18n';
 
 import type { NewPaperOption } from './NewPaperCard';
 
-/** The lengths the Exam Centre's paper writer takes (exam-create's 10, 20 or 40 questions, at its usual 2 minutes each). */
-export const PAPER_LENGTHS = [
-  { id: 'quick', count: 10, minutes: 20 },
-  { id: 'standard', count: 20, minutes: 40 },
-  { id: 'long', count: 40, minutes: 80 },
-] as const;
-export type PaperLength = (typeof PAPER_LENGTHS)[number];
-
 export interface MakePaperCardProps {
   options: NewPaperOption[];
   /** The subject being written right now, or null. */
   writing: string | null;
-  /** Show the "how long" step: only where the writer can make papers of different lengths (the Exam Centre). */
-  lengths: boolean;
   /** The student's exam, for "not an official … paper". */
   short: string;
-  onWrite: (option: NewPaperOption, length: PaperLength | null) => void;
+  onWrite: (option: NewPaperOption) => void;
 }
 
 /**
- * Board "Papers": a dark card where the student picks a subject (and, in the Exam Centre, a length) and Ollie writes the paper.
+ * Board "Papers": a dark card where the student picks a subject and Ollie writes the paper.
  * Says plainly that it is written from the syllabus, not an official paper.
  */
-export function MakePaperCard({ options, writing, lengths, short, onWrite }: MakePaperCardProps) {
+export function MakePaperCard({ options, writing, short, onWrite }: MakePaperCardProps) {
   const t = useT();
   const p = kp();
   const [subjectId, setSubjectId] = useState(options[0]?.subjectId ?? '');
-  const [lengthId, setLengthId] = useState<PaperLength['id']>('quick');
   const option = options.find((o) => o.subjectId === subjectId) ?? options[0];
-  const length = PAPER_LENGTHS.find((l) => l.id === lengthId) ?? PAPER_LENGTHS[0];
   const busy = writing !== null;
   if (!option) return null;
 
-  const cta = lengths ? t('mp.writeCount', { n: length.count }) : option.locked ? t('mp.unlock', { n: option.number }) : t('mp.write', { subject: option.name, n: option.number });
+  const cta = option.locked ? t('mp.unlock', { n: option.number }) : t('mp.write', { subject: option.name, n: option.number });
 
   return (
     <Hero style={{ gap: 14 }}>
@@ -88,39 +76,9 @@ export function MakePaperCard({ options, writing, lengths, short, onWrite }: Mak
         </Col>
       ) : null}
 
-      {lengths ? (
-        <Col gap={8}>
-          <T k="tag" color={p.heroSub}>
-            {options.length > 1 ? t('mp.length') : t('mp.lengthOnly')}
-          </T>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, padding: 4, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.1)' }}>
-            {PAPER_LENGTHS.map((l) => {
-              const on = l.id === length.id;
-              return (
-                <Pressable
-                  key={l.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={t('mp.lengthA11y', { n: l.count, m: l.minutes })}
-                  onPress={() => setLengthId(l.id)}
-                  style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: 12, backgroundColor: on ? '#ffffff' : 'transparent', boxShadow: on ? '0 3px 0 0 #c3c7ff' : undefined }}
-                >
-                  <T w="900" size={14} lh={18} color={on ? '#191930' : '#ffffff'}>
-                    {t(`mp.len.${l.id}`)}
-                  </T>
-                  <T k="sm" w="700" size={11} lh={14} color={on ? p.sub : p.heroSub}>
-                    {t('mp.lenNote', { n: l.count, m: l.minutes })}
-                  </T>
-                </Pressable>
-              );
-            })}
-          </View>
-        </Col>
-      ) : (
-        <T k="sm" color={p.heroSub}>
-          {t('mp.sizeLocal')}
-        </T>
-      )}
+      <T k="sm" color={p.heroSub}>
+        {t('mp.sizeLocal')}
+      </T>
 
       {busy ? (
         <View accessibilityRole="progressbar" accessibilityLabel={t('papers.writingA11y', { subject: option.name })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)' }}>
@@ -130,8 +88,8 @@ export function MakePaperCard({ options, writing, lengths, short, onWrite }: Mak
           </T>
         </View>
       ) : (
-        <KCard bg={K.gold} borderColor={K.gold} lipColor={K.goldEdge} onPress={() => onWrite(option, lengths ? length : null)} accessibilityLabel={cta} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, paddingVertical: 10 }}>
-          <ArtIcon name={option.locked && !lengths ? 'ui-lock' : 'exam-ai-write'} size={26} />
+        <KCard bg={K.gold} borderColor={K.gold} lipColor={K.goldEdge} onPress={() => onWrite(option)} accessibilityLabel={cta} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, paddingVertical: 10 }}>
+          <ArtIcon name={option.locked ? 'ui-lock' : 'exam-ai-write'} size={26} />
           <T w="900" size={16} color="#14142B" numberOfLines={1} style={{ flexShrink: 1 }}>
             {cta}
           </T>

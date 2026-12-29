@@ -1,41 +1,136 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { SubjectTile } from '@/components/exam-centre/SubjectTile';
-import { Btn, Col, K, KCard, KPill, List, Note, Ring, Row, RowI, T, kp, type Tone } from '@/components/kit';
+import { Bar, Col, K, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { SoftCard } from '@/components/kit/SoftParts';
 import { band, MIN_SESSIONS, type Evidence, type Readiness } from '@/exam-centre/readiness';
 import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
+import { useSettingsStore } from '@/store/settings';
+import { isDark } from '@/theme';
 
-/** Progress pieces of the Exam Centre (boards "Exam Centre" and "Exam Progress"): readiness, the week, scores and recent exams. */
+import { PartHead, RowCard, SoftRow, SubjectPic, Tag, type TagTone } from './ExamParts';
 
-const BAND_COLOR = { strong: K.mint, getting: K.blue, weak: K.orange } as const;
-const BAND_TONE = { strong: 'mint', getting: 'gold', weak: 'rose' } as const;
-const SUBJECT_TONES: Tone[] = ['blue', 'violet', 'pink', 'orange', 'teal', 'lime'];
+/** The Progress part of the Exam Centre (canvas "BoshPlus Exams redesign"): readiness by subject, the last exams and the week. */
 
-/** Home's summary: the average readiness of the subjects that have one, and how long is left. */
-export function ReadinessSummary({ score, daysLine, strongest, onOpen }: { score: number | null; daysLine: string | null; strongest: string | null; onOpen: () => void }) {
+const BAND: Record<ReturnType<typeof band>, { bar: string; tag: TagTone }> = { strong: { bar: '#22c55e', tag: 'mint' }, getting: { bar: K.gold, tag: 'amber' }, weak: { bar: '#ff4d6d', tag: 'rose' } };
+
+/** The quieter bars of a chart: every one but the newest. */
+const pale = () => (isDark() ? '#51438f' : '#c9bbff');
+
+/** One subject: where it stands, its number, and the topic to work on. Opens a new paper in it. */
+export function SubjectReadiness({ r, first, onTakeExam }: { r: Readiness; first: boolean; onTakeExam: () => void }) {
   const t = useT();
-  const label = score === null ? t('progress.readinessNone') : t('ec.readinessA11y', { n: score, days: daysLine ?? '' }).replace('  ', ' ');
+  const p = kp();
+  const s = soft();
+  const b = r.score === null ? null : band(r.score);
+  const left = Math.max(1, MIN_SESSIONS - r.sessions);
+  const line = r.score === null ? (r.sessions === 0 ? t('progress.noneYet') : left === 1 ? t('progress.oneMore') : t('progress.moreNeeded', { n: left })) : b !== 'strong' && r.weakest ? t('xn.workOn', { topic: r.weakest.topic }) : null;
+  // A long name keeps its line, with where it stands below it.
+  const long = r.name.length > 16;
+  const where = b ? t(`xn.band.${b}`) : t('xn.band.none');
   return (
-    <KCard onPress={onOpen} accessibilityLabel={label}>
-      <Row gap={14}>
-        <Ring size="md" value={score ?? 0} color={score === null ? K.blue : BAND_COLOR[band(score)]}>
-          <T k="num">{score === null ? '–' : `${score}%`}</T>
-          <T k="tag" color={kp().sub}>
-            {t('ec.ready')}
-          </T>
-        </Ring>
-        <Col gap={4} f1>
-          <T k="tag" color={kp().primary}>
-            {t('ec.yourReadiness')}
-          </T>
-          <T k="h3">{daysLine ?? (score === null ? t('progress.readinessNone') : t('progress.readinessGuide'))}</T>
-          <T k="sm" color={kp().sub}>
-            {score === null ? t('progress.readinessNoneBody', { n: MIN_SESSIONS }) : strongest ? t('ec.strongest', { subject: strongest }) : t('progress.readinessGuide')}
-          </T>
-        </Col>
-      </Row>
-    </KCard>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[r.name, r.score === null ? null : t('progress.readinessA11y', { n: r.score }), where, line, t('progress.takeExam')].filter(Boolean).join('. ')}
+      onPress={() => {
+        haptic.tap();
+        onTakeExam();
+      }}
+    >
+      {({ pressed }) => (
+        <View style={{ paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: s.line, opacity: pressed ? 0.6 : 1 }}>
+          <SubjectPic subjectId={r.subjectId} name={r.name} size={40} />
+          <Col gap={6} f1>
+            <View style={{ flexDirection: long ? 'column' : 'row', gap: long ? 4 : 8 }}>
+              <T size={16} lh={21} w="900" numberOfLines={2} style={{ flex: long ? undefined : 1 }}>
+                {r.name}
+              </T>
+              <Tag small tone={b ? BAND[b].tag : 'lilac'} label={where} />
+            </View>
+            {b ? <Bar value={r.score as number} color={BAND[b].bar} track={s.track} /> : null}
+            {line ? (
+              <T size={13} lh={18} w="600" color={p.sub}>
+                {line}
+              </T>
+            ) : null}
+          </Col>
+          {r.score === null ? null : (
+            <T size={18} lh={24} w="900" style={{ minWidth: 44, textAlign: 'right' }} maxFontSizeMultiplier={1.1}>
+              {`${r.score}%`}
+            </T>
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const pctOf = (e: Evidence) => Math.round((e.right / Math.max(1, e.total)) * 100);
+const nameOf = (e: Evidence) => (e.label ?? '').split(' · ')[0];
+const SHOWN = 5;
+
+/** The last exams handed in as bars, oldest first, and all of them as a list on request. Each opens its marked paper. */
+export function RecentExams({ exams, now }: { exams: Evidence[]; now: number }) {
+  const t = useT();
+  const router = useRouter();
+  const p = kp();
+  const [all, setAll] = useState(false);
+  const chart = exams.slice(0, SHOWN).reverse();
+  // One exam is not a chart: it goes straight to the list.
+  const listed = all || exams.length === 1;
+  const open = (e: Evidence) => e.clientId && router.push({ pathname: '/exam-results', params: { attempt: e.clientId } });
+  const when = (at: number) => {
+    const days = Math.floor((now - at) / 86_400_000);
+    return days <= 0 ? t('progress.today') : days === 1 ? t('progress.yesterday') : t('progress.daysAgo', { n: days });
+  };
+  return (
+    <Col gap={10}>
+      <PartHead title={exams.length === 1 ? t('xn.lastExam') : t('xn.lastExams', { n: chart.length })} link={exams.length === 1 ? undefined : t(all ? 'xn.showLess' : 'exams.seeAll')} onLink={() => setAll((v) => !v)} />
+      {exams.length > 1 ? (
+        <SoftCard style={{ paddingVertical: 14, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+          {chart.map((e, i) => {
+            const pct = pctOf(e);
+            const newest = i === chart.length - 1;
+            return (
+              <Pressable key={e.clientId ?? i} accessibilityRole="button" accessibilityLabel={`${e.label}. ${pct}%. ${when(e.at)}`} onPress={() => open(e)} style={{ flex: 1, minWidth: 0 }}>
+                {({ pressed }) => (
+                  <View style={{ alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 }}>
+                    <T size={14} lh={18} w="900" maxFontSizeMultiplier={1.1}>
+                      {`${pct}%`}
+                    </T>
+                    <View style={{ width: 34, height: Math.max(8, Math.round(pct * 0.5)), borderTopLeftRadius: 10, borderTopRightRadius: 10, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: newest ? K.violet : pale() }} />
+                    <SubjectPic subjectId={e.subjectId} name={nameOf(e)} size={26} />
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </SoftCard>
+      ) : null}
+      {listed ? (
+        <RowCard>
+          {exams.map((e, i) => (
+            <SoftRow
+              key={e.clientId ?? i}
+              first={i === 0}
+              pic={<SubjectPic subjectId={e.subjectId} name={nameOf(e)} size={36} />}
+              title={e.label ?? ''}
+              sub={t('ec.marks', { right: e.right, total: e.total, when: when(e.at) })}
+              accessibilityLabel={`${e.label}. ${pctOf(e)}%. ${when(e.at)}`}
+              end={
+                <T size={16} lh={21} w="900" color={p.text}>
+                  {`${pctOf(e)}%`}
+                </T>
+              }
+              onPress={() => open(e)}
+            />
+          ))}
+        </RowCard>
+      ) : null}
+    </Col>
   );
 }
 
@@ -43,158 +138,35 @@ export function ReadinessSummary({ score, daysLine, strongest, onOpen }: { score
 export function WeekChart({ days }: { days: { day: string; questions: number }[] }) {
   const t = useT();
   const p = kp();
+  const s = soft();
+  // The day's name follows the app's language, not the phone's.
+  const language = useSettingsStore((st) => st.language);
   const max = Math.max(10, ...days.map((d) => d.questions));
   const total = days.reduce((n, d) => n + d.questions, 0);
   const best = days.reduce((a, d) => (d.questions > a.questions ? d : a), days[0]);
   const at = (d: { day: string }) => new Date(`${d.day}T12:00:00`);
   return (
-    <KCard flat style={{ gap: 12, borderWidth: 1.5 }}>
-      <T k="h3" accessibilityRole="header">
-        {t('progress.thisWeek')}
-      </T>
-      <View accessible accessibilityRole="image" accessibilityLabel={t('progress.weekA11y', { list: days.map((d) => d.questions).join(', ') })} style={{ height: 96, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-        {days.map((d, i) => {
-          const today = i === days.length - 1;
-          return (
-            <View key={d.day} style={{ flex: 1, gap: 4, alignItems: 'stretch' }}>
-              <View style={{ height: d.questions ? Math.max(8, Math.round((d.questions / max) * 72)) : 6, borderRadius: 8, backgroundColor: today ? (d.questions ? K.blue : p.track) : d.questions ? p.tintEdge : p.track }} />
-              <T k="tag" center color={today ? p.primary : p.sub}>
-                {at(d).toLocaleDateString(undefined, { weekday: 'narrow' })}
-              </T>
-            </View>
-          );
-        })}
-      </View>
-      <T k="sm" color={p.sub}>
-        {t('ec.weekTotal', { n: total })}
-        {best && best.questions > 0 ? ` ${t('ec.weekBest', { day: at(best).toLocaleDateString(undefined, { weekday: 'long' }) })}` : ''}
-      </T>
-    </KCard>
-  );
-}
-
-/** One subject: a small ring with its score, the exams behind it, and where it stands. */
-export function ReadinessCard({ r, index, onTakeExam }: { r: Readiness; index: number; onTakeExam: () => void }) {
-  const t = useT();
-  const p = kp();
-  const tone = SUBJECT_TONES[index % SUBJECT_TONES.length];
-  if (r.score === null) {
-    const left = Math.max(1, MIN_SESSIONS - r.sessions);
-    return (
-      <KCard lock onPress={onTakeExam} accessibilityLabel={`${r.name}. ${t('progress.takeExam')}`}>
-        <Row gap={12}>
-          <SubjectTile subjectId={r.subjectId} tone="grey" fallback="target" />
-          <Col f1>
-            <T w="800" numberOfLines={2}>
-              {r.name}
-            </T>
-            <T k="sm" color={p.sub}>
-              {r.sessions === 0 ? t('progress.noneYet') : left === 1 ? t('progress.oneMore') : t('progress.moreNeeded', { n: left })}
-            </T>
-          </Col>
-          <KPill label={t('progress.notEnough')} />
-        </Row>
-      </KCard>
-    );
-  }
-  const b = band(r.score);
-  const line = [r.sessions === 1 ? t('ec.examsOne') : t('progress.sittings', { n: r.sessions }), r.trend ? t(`progress.trend.${r.trend}`) : null, r.weakest ? t('progress.weakest', { topic: r.weakest.topic }) : null].filter(Boolean).join(' · ');
-  return (
-    <KCard onPress={onTakeExam} accessibilityLabel={`${r.name}. ${t('progress.readinessA11y', { n: r.score })}. ${line}`}>
-      <Row gap={12}>
-        <Ring size="sm" value={r.score} color={tintInk(tone)}>
-          <T k="lbl">{r.score}</T>
-        </Ring>
-        <Col gap={2} f1>
-          <T w="800" numberOfLines={2}>
-            {r.name}
-          </T>
-          <T k="sm" color={p.sub}>
-            {line}
-          </T>
-        </Col>
-        <KPill tone={BAND_TONE[b]} label={t(`ec.band.${b}`)} />
-      </Row>
-    </KCard>
-  );
-}
-
-const TONE_INK: Record<string, string> = { blue: K.blue, violet: K.violet, pink: '#EC4899', orange: K.orange, teal: '#14B8A6', lime: '#84CC16' };
-const tintInk = (tone: Tone) => TONE_INK[tone] ?? K.blue;
-
-const pctOf = (e: Evidence) => Math.round((e.right / Math.max(1, e.total)) * 100);
-const nameOf = (e: Evidence) => (e.label ?? '').split(' · ')[0];
-
-/** The last exams as bars, oldest to newest. */
-export function ScoresChart({ exams }: { exams: Evidence[] }) {
-  const t = useT();
-  const p = kp();
-  const shown = exams.slice(0, 6).reverse();
-  if (shown.length < 2) return null;
-  const change = pctOf(shown[shown.length - 1]) - pctOf(shown[0]);
-  return (
-    <KCard flat style={{ gap: 12, borderWidth: 1.5 }}>
-      <Row between>
-        <T k="h3" accessibilityRole="header">
-          {t('ec.yourScores')}
-        </T>
-        {change !== 0 ? (
-          <T k="tag" color={change > 0 ? p.mintInk : p.roseInk}>
-            {t(change > 0 ? 'ec.up' : 'ec.down', { n: Math.abs(change) })}
-          </T>
-        ) : null}
-      </Row>
-      <View accessible accessibilityRole="image" accessibilityLabel={t('progress.overTimeA11y', { list: shown.map((e) => `${pctOf(e)}%`).join(', ') })} style={{ height: 120, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-        {shown.map((e, i) => (
-          <View key={e.clientId ?? i} style={{ flex: 1, gap: 4, alignItems: 'stretch' }}>
-            <T k="lbl" center>
-              {pctOf(e)}%
-            </T>
-            <View style={{ height: Math.max(8, Math.round((pctOf(e) / 100) * 70)), borderRadius: 10, backgroundColor: i === shown.length - 1 ? K.blue : p.tintEdge }} />
-            <T k="tag" center color={p.sub} numberOfLines={1}>
-              {nameOf(e).slice(0, 6)}
-            </T>
-          </View>
-        ))}
-      </View>
-    </KCard>
-  );
-}
-
-/** The exams handed in, newest first, each opening its results. */
-export function RecentExams({ exams, now, onSitAnother }: { exams: Evidence[]; now: number; onSitAnother: () => void }) {
-  const t = useT();
-  const router = useRouter();
-  if (!exams.length) return null;
-  const when = (at: number) => {
-    const days = Math.floor((now - at) / 86_400_000);
-    return days <= 0 ? t('progress.today') : days === 1 ? t('progress.yesterday') : t('progress.daysAgo', { n: days });
-  };
-  return (
     <Col gap={10}>
-      <T k="h3" accessibilityRole="header">
-        {t('ec.recent')}
-      </T>
-      <List>
-        {exams.slice(0, 5).map((e, i, all) => {
-          const pct = pctOf(e);
-          return (
-            <RowI key={e.clientId} last={i === all.length - 1} onPress={() => e.clientId && router.push({ pathname: '/exam-results', params: { attempt: e.clientId } })} accessibilityLabel={`${e.label}. ${pct}%`}>
-              <SubjectTile size="sm" subjectId={e.subjectId} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} fallback="target" />
-              <Col f1>
-                <T w="800" numberOfLines={1}>
-                  {e.label}
+      <PartHead title={t('progress.thisWeek')} />
+      <SoftCard style={{ gap: 12 }}>
+        <View accessible accessibilityRole="image" accessibilityLabel={t('progress.weekA11y', { list: days.map((d) => d.questions).join(', ') })} style={{ height: 96, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          {days.map((d, i) => {
+            const today = i === days.length - 1;
+            return (
+              <View key={d.day} style={{ flex: 1, gap: 4, alignItems: 'stretch' }}>
+                <View style={{ height: d.questions ? Math.max(8, Math.round((d.questions / max) * 72)) : 6, borderRadius: 8, backgroundColor: !d.questions ? s.track : today ? K.violet : pale() }} />
+                <T k="tag" center color={today ? s.ink : p.sub} maxFontSizeMultiplier={1.1}>
+                  {at(d).toLocaleDateString(language, { weekday: 'narrow' })}
                 </T>
-                <T k="sm" color={kp().sub}>
-                  {t('ec.marks', { right: e.right, total: e.total, when: when(e.at) })}
-                </T>
-              </Col>
-              <KPill tone={BAND_TONE[band(pct)]} label={`${pct}%`} />
-            </RowI>
-          );
-        })}
-      </List>
-      <Btn tone="soft" label={t('ec.sitAnother')} trailingIcon="arrow_forward" onPress={onSitAnother} />
+              </View>
+            );
+          })}
+        </View>
+        <T size={14} lh={20} w="600" color={p.sub}>
+          {t('ec.weekTotal', { n: total })}
+          {best && best.questions > 0 ? ` ${t('ec.weekBest', { day: at(best).toLocaleDateString(language, { weekday: 'long' }) })}` : ''}
+        </T>
+      </SoftCard>
     </Col>
   );
 }
@@ -202,5 +174,9 @@ export function RecentExams({ exams, now, onSitAnother }: { exams: Evidence[]; n
 /** The honest note under the readiness list. */
 export function GuideNote() {
   const t = useT();
-  return <Note icon="info">{t('progress.guideNote')}</Note>;
+  return (
+    <T size={14} lh={20} w="600" color={kp().sub} style={{ marginHorizontal: 2 }}>
+      {t('xn.guide')}
+    </T>
+  );
 }

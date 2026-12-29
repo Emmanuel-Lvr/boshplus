@@ -91,7 +91,7 @@ export default function MistakesScreen() {
     useMistakesStore.getState().setLastReview(null);
     if (!review.example || review.fixed === 0) return;
     if (!mayPlay) return;
-    const rest = all.slice(0, 2).map((e) => ({ subject: e.subject.name, question: e.question.prompt, was: e.question.options[e.mistake.lastPicked] ?? '' }));
+    const rest = all.slice(0, 2).map((e) => ({ subject: e.subject.name, question: e.question.prompt, was: e.question.options[e.mistake.lastPicked] ?? '–' }));
     showMoment({ kind: 'mistake', props: { fixed: { subject: review.example.subject, question: review.example.question, was: review.example.was }, now: review.example.now, rest, before: all.length + review.fixed, after: all.length } });
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps

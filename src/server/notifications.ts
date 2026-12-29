@@ -8,7 +8,7 @@ import { rpc, type DbConfig } from './supabase';
  * something happens in the forum; who is asking is decided in the route, from the session token.
  */
 
-export const NOTIFICATION_KINDS = ['reply', 'answer', 'like', 'announcement', 'badge', 'goal', 'league'] as const;
+export const NOTIFICATION_KINDS = ['reply', 'answer', 'like', 'announcement', 'badge', 'goal', 'league', 'invite'] as const;
 /** The Profile badges a "badge" notification may name (src/data/profile.ts). */
 export const BADGE_IDS = ['streak7', 'solved100', 'lesson1', 'quizmaster'] as const;
 export type BadgeId = (typeof BADGE_IDS)[number];

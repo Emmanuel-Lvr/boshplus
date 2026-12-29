@@ -50,6 +50,7 @@ const ICON: Record<NotificationJson["kind"], { name: string; tone: Tone }> = {
   badge: { name: "military_tech", tone: "violet" },
   goal: { name: "flag", tone: "mint" },
   league: { name: "trophy", tone: "gold" },
+  invite: { name: "group", tone: "violet" },
 };
 
 /** Each kind's illustrated icon (a badge alert shows the badge's own picture instead). */
@@ -78,6 +79,7 @@ export default function NotificationsScreen() {
     else if (n.kind === "goal") router.push("/study-time");
     else if (n.kind === "league")
       router.push({ pathname: "/community", params: { view: "league" } });
+    else if (n.kind === "invite") router.push("/invite");
   };
   const confirmClear = () =>
     Alert.alert(t("notifications.clearTitle"), t("notifications.clearBody"), [

@@ -15,25 +15,8 @@ import { haptic } from '@/lib/haptics';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { useSettingsStore } from '@/store/settings';
 
+import { AnswerBox, answersWide } from './AnswerBox';
 import { answerInk } from './AnswerSheet';
-
-/** Answers up to this long stand side by side; longer ones go one under the other. */
-const SHORT = 14;
-
-function AnswerBox({ right, label, text, wide }: { right: boolean; label: string; text: string; wide: boolean }) {
-  const { ink, bg } = answerInk(right);
-  return (
-    <View style={{ flex: wide ? undefined : 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: bg, gap: 2 }}>
-      <Row gap={5}>
-        <ArtIcon name={right ? 'ui-done' : 'ui-wrong'} size={18} />
-        <T k="lbl" size={13} lh={18} w="800" color={ink} style={{ flex: 1 }}>
-          {label}
-        </T>
-      </Row>
-      <Rich text={text} w="800" size={wide ? 16 : 20} lh={wide ? 22 : 27} color={ink} />
-    </View>
-  );
-}
 
 /** One question in the pile (canvas "BoshPlus Mistakes + Revision redesign"): tap it to see your answer beside the right one, and why. */
 export function MistakeCard({ entry }: { entry: MistakeEntry }) {
@@ -43,9 +26,12 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
   const s = soft();
   const language = useSettingsStore((st) => st.language);
   const { mistake, origin, subject, question } = entry;
-  const said = question.options[mistake.lastPicked] ?? '–';
+  // An exam question that was left empty has no answer to show.
+  const empty = mistake.lastPicked < 0;
+  const said = empty ? null : (question.options[mistake.lastPicked] ?? '–');
+  const line = said === null ? t('xn.leftEmpty') : t('ms.said', { a: said });
   const answer = question.options[question.correct];
-  const wide = said.length > SHORT || answer.length > SHORT;
+  const wide = answersWide(said ?? '', answer);
   const art = subjectArt(subject.id);
 
   return (
@@ -53,7 +39,7 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${subject.name}, ${origin.label}. ${question.prompt}${open ? '' : `. ${t('ms.said', { a: said })}`}`}
+        accessibilityLabel={`${subject.name}, ${origin.label}. ${question.prompt}${open ? '' : `. ${line}`}`}
         accessibilityHint={t(open ? 'ms.hide' : 'ms.show')}
         onPress={() => {
           haptic.tap();
@@ -79,8 +65,8 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
                 <Rich text={question.prompt} w="900" size={17} lh={23} />
                 {open ? null : (
                   <Row gap={7} top>
-                    <ArtIcon name="ui-wrong" size={20} />
-                    <Rich text={t('ms.said', { a: said })} k="sm" size={14} lh={20} w="700" color={answerInk(false).ink} style={{ flex: 1 }} />
+                    <ArtIcon name={empty ? 'ui-blank' : 'ui-wrong'} size={20} />
+                    <Rich text={line} k="sm" size={14} lh={20} w="700" color={empty ? p.sub : answerInk(false).ink} style={{ flex: 1 }} />
                   </Row>
                 )}
               </Col>
@@ -93,8 +79,8 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
       {open ? (
         <Col gap={12} style={{ padding: 14, paddingTop: 12 }}>
           <View style={{ flexDirection: wide ? 'column' : 'row', gap: 8 }}>
-            <AnswerBox right={false} label={t('ms.youSaid')} text={said} wide={wide} />
-            <AnswerBox right label={t('ms.right')} text={answer} wide={wide} />
+            <AnswerBox kind={empty ? 'empty' : 'wrong'} label={empty ? t('xn.leftEmpty') : t('ms.youSaid')} text={said} wide={wide} />
+            <AnswerBox kind="right" label={t('ms.right')} text={answer} wide={wide} />
           </View>
           <Rich text={question.explanation.map((seg) => seg.text).join('')} lh={22} w="600" style={{ marginHorizontal: 2 }} />
           <Pressable

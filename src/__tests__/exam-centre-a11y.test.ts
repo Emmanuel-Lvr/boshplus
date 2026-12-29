@@ -13,6 +13,7 @@ const FILES = [
   'components/practice/PracticeNext.tsx',
   'app/exam.tsx',
   'app/exam-results.tsx',
+  'app/exam-answers.tsx',
   'app/exam-create.tsx',
   'app/exam-writing.tsx',
   'app/exam-paper.tsx',

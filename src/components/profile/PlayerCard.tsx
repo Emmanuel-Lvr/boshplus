@@ -36,6 +36,8 @@ export interface PlayerCardProps {
   /** The exam and its date, as chips. */
   chips: string[];
   premium: boolean;
+  /** Five friends invited in one month: the picture wears a gold frame. */
+  gold?: boolean;
   /** The header colour: the student's exam family, as in setup. */
   color: string;
   onPicture: () => void;
@@ -144,7 +146,7 @@ function Chip({ label, gold, onPress }: { label: string; gold?: boolean; onPress
   );
 }
 
-function Front({ name, avatar, level, xp, xpForNextLevel, chips, premium, color, onPicture, onPremium, onTurn }: PlayerCardProps & { onTurn: () => void }) {
+function Front({ name, avatar, level, xp, xpForNextLevel, chips, premium, gold, color, onPicture, onPremium, onTurn }: PlayerCardProps & { onTurn: () => void }) {
   const t = useT();
   const p = kp();
   const s = soft();
@@ -161,9 +163,14 @@ function Front({ name, avatar, level, xp, xpForNextLevel, chips, premium, color,
       </Row>
       <Row gap={16} style={{ padding: 16 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('avatar.change')} onPress={onPicture} hitSlop={6}>
-          <View style={{ borderRadius: 999, borderWidth: 4, borderColor: s.track }}>
+          <View accessible={gold || undefined} accessibilityLabel={gold ? t('invite.goldFrame') : undefined} style={[{ borderRadius: 999, borderWidth: 4, borderColor: gold ? '#FFC93C' : s.track }, gold ? { boxShadow: '0 0 0 2px #d9a313, 0 4px 0 1px #d9a313' } : null]}>
             <StudentAvatar id={avatar} size={84} />
           </View>
+          {gold ? (
+            <View style={{ position: 'absolute', left: 0, right: 0, top: -17, alignItems: 'center' }}>
+              <ArtIcon name="ui-crown" size={30} />
+            </View>
+          ) : null}
           <View style={{ position: 'absolute', left: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: K.gold, borderWidth: 2, borderColor: p.card }}>
             <Ms name="edit" size={14} color={K.ink} />
           </View>

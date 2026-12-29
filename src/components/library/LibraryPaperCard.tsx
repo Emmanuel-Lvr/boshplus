@@ -26,6 +26,8 @@ export interface LibraryPaperCardProps {
   onToggleSaved: () => void;
   onPdf: () => void;
   onMore: () => void;
+  /** The look of the Exam Centre's lilac pages: no outline, a violet button (canvas "BoshPlus Exams redesign"). */
+  lilac?: boolean;
 }
 
 const TONES: Tone[] = ['blue', 'violet', 'pink', 'orange', 'teal', 'lime'];
@@ -33,7 +35,7 @@ const TONES: Tone[] = ['blue', 'violet', 'pink', 'orange', 'teal', 'lime'];
 export const toneFor = (id: string): Tone => TONES[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length];
 
 /** One paper in the exam library (board "Papers"): subject icon, name, size, status pills, progress, and the Practice / PDF actions. */
-export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pdf, downloadPct, downloadBytes, onPractice, onToggleSaved, onPdf, onMore }: LibraryPaperCardProps) {
+export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pdf, downloadPct, downloadBytes, onPractice, onToggleSaved, onPdf, onMore, lilac }: LibraryPaperCardProps) {
   const t = useT();
   const p = kp();
   const subject = getPaperSubject(paper);
@@ -41,7 +43,7 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
   const bestPct = best ? Math.round((best.correct / Math.max(1, best.total)) * 100) : null;
 
   return (
-    <KCard style={{ gap: 10 }}>
+    <KCard borderColor={lilac ? 'transparent' : undefined} style={{ gap: 10 }}>
       <Row gap={10}>
         {(paper.subjectId ? subjectArt(paper.subjectId) : undefined) ? <Image source={subjectArt(paper.subjectId!)} contentFit="contain" style={{ width: 44, height: 44 }} accessible={false} /> : <Ico tone={toneFor(paper.subjectId)} icon={subject.icon ?? 'description'} iconFill={false} />}
         <Col f1>
@@ -104,17 +106,17 @@ export function LibraryPaperCard({ paper, progress, best, saved, paperLocked, pd
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Btn sm label={started ? t('papers.continue') : best ? t('papers.retry') : t('papers.practice')} icon="play_arrow" onPress={onPractice} />
+          <Btn sm tone={lilac ? 'violet' : 'primary'} label={started ? t('papers.continue') : best ? t('papers.retry') : t('papers.practice')} icon="play_arrow" onPress={onPractice} />
         </View>
         <View style={{ flex: 1 }}>
           {pdf === 'locked' ? (
             <Btn sm tone="gold" label="PDF" icon="lock" trailingIcon="workspace_premium" onPress={onPdf} />
           ) : pdf === 'ready' ? (
-            <Btn sm tone="soft" label={t('papers.downloadPdf')} icon="download" onPress={onPdf} />
+            <Btn sm tone={lilac ? 'lilac' : 'soft'} label={t('papers.downloadPdf')} icon="download" onPress={onPdf} />
           ) : pdf === 'downloading' ? (
             <Btn sm tone="violet" label={`${downloadPct}%`} icon="downloading" onPress={() => undefined} />
           ) : (
-            <Btn sm tone="soft" label={t('papers.openPdf')} icon="description" onPress={onPdf} />
+            <Btn sm tone={lilac ? 'lilac' : 'soft'} label={t('papers.openPdf')} icon="description" onPress={onPdf} />
           )}
         </View>
       </View>

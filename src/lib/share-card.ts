@@ -21,3 +21,10 @@ export async function shareCard(ref: RefObject<HostInstance | null>, dialogTitle
   const uri = await captureRef(ref, { format: 'jpg', quality: 0.9, width: 1080 / unit, height: 1920 / unit, result: 'tmpfile' });
   await Sharing.shareAsync(uri, { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle });
 }
+
+/** Shares a smaller picture laid out at `size` points, saved about 1300 pixels wide. */
+export async function sharePicture(ref: RefObject<HostInstance | null>, size: { w: number; h: number }, dialogTitle: string) {
+  const unit = Platform.OS === 'ios' ? PixelRatio.get() : 1;
+  const uri = await captureRef(ref, { format: 'jpg', quality: 0.92, width: (size.w * 4) / unit, height: (size.h * 4) / unit, result: 'tmpfile' });
+  await Sharing.shareAsync(uri, { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle });
+}

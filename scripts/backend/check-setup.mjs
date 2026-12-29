@@ -31,6 +31,8 @@ export const MIGRATIONS = [
   { file: '0020_smartscan.sql', what: 'SmartScan (the questions of a past paper)', fn: 'ss_admin_docs', args: { p_limit: 1 } },
   { file: '0022_website_rate_limit.sql', what: "the website's shared send limit (forms)", fn: 'website_rate_limit_ready', args: {} },
   { file: '0023_pawapay.sql', what: 'mobile money payments (pawaPay: Premium and donations)', fn: 'pay_get', args: { p_deposit_id: '00000000-0000-4000-8000-000000000000' } },
+  { file: '0031_invites.sql', what: 'Invite a friend', fn: 'invite_lookup', args: { p_code: 'setup-check' } },
+  { file: '0032_mock_exam_day.sql', what: 'Mock Exam Day', fn: 'mock_home', args: { p_user: 'setup-check', p_path: 'GCE_AL' } },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */
