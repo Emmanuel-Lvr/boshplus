@@ -1,22 +1,27 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 import { images } from '@/assets';
+import { QuietLink, SoftFoot, SoftState, softPage } from '@/components/exam-centre/ExamParts';
 import { SourceBadge } from '@/components/exam-centre/SourceBadge';
-import { StateCard } from '@/components/hnd/HndUi';
-import { Bar, Btn, Col, Foot, Hdr, Ico, K, KCard, KPill, LinkBtn, Note, Ring, Row, T, kp } from '@/components/kit';
-import { Pulse } from '@/components/kit/motion';
+import { Btn, Col, K, Ms, Rise, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { Eyebrow, SoftCard, TitleRow } from '@/components/kit/SoftParts';
 import { Screen } from '@/components/layout/Screen';
+import { BOB, Moves } from '@/components/onboarding/introMotion';
 import { ArtIcon } from '@/components/ui/ArtIcon';
-import { cancelJob, newPaper, runJob, useExamJobs, type StepOutcome } from '@/exams/writer';
+import { PopIn } from '@/components/ui/motion';
+import { cancelJob, followJob, newPaper, useExamJobs, type StepOutcome } from '@/exams/writer';
 import { useT } from '@/i18n';
+import { isDark } from '@/theme';
 
 /**
- * Following Professor Ollie as he writes an exam: how many questions are ready, which step he is on, and how many questions
- * the checks threw out and he wrote again. The writing goes on while this screen is open; leaving pauses it, and coming back
- * (from Home) carries on. When the paper is ready it is on the phone and can be sat straight away.
+ * Following Professor Ollie as he writes an exam: one square for each question that fills as it is ready, which step he is on,
+ * and how many questions the checks threw out and he wrote again. The writing goes on when this screen is left, for as long as
+ * the app is open (`followJob`); the Exam Centre shows it, and picks it up again after the app was closed. When the paper is
+ * ready it is on the phone and can be sat straight away.
  */
 export default function ExamWritingScreen() {
   const t = useT();
@@ -25,27 +30,29 @@ export default function ExamWritingScreen() {
   const job = useExamJobs((s) => (clientId ? s.jobs[clientId] : undefined));
   const [outcome, setOutcome] = useState<StepOutcome | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const open = useRef(true);
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/past-questions'));
 
   useEffect(() => {
-    open.current = true;
     if (!clientId) return;
-    void runJob(clientId, () => open.current).then((o) => {
-      if (open.current) setOutcome(o);
+    let here = true;
+    void followJob(clientId).then((o) => {
+      if (here) setOutcome(o);
     });
     return () => {
-      open.current = false;
+      here = false;
     };
   }, [clientId, attempt]);
 
   const p = kp();
+  const s = soft();
   if (!job) {
     return (
-      <Screen tabBar={false}>
-        <Hdr inset={false} title={t('exams.writingTitle')} onBack={back} />
+      <Screen tabBar={false} background={s.page}>
+        <TitleRow title={t('xn.newPaper')} onBack={back} />
         <View style={{ paddingHorizontal: 16 }}>
-          <StateCard image={images.thinking} title={t('exams.jobGone')} action={t('exams.backToExams')} onAction={back} />
+          <SoftState image={images.paperProblem} title={t('exams.jobGone')}>
+            <Btn tone="violet" label={t('exams.backToExams')} onPress={back} />
+          </SoftState>
         </View>
       </Screen>
     );
@@ -54,10 +61,10 @@ export default function ExamWritingScreen() {
   const snap = job.snapshot;
   const total = snap?.questionCount ?? job.input.count;
   const written = Math.min(total, snap?.written ?? 0);
-  const pct = Math.round((written / Math.max(1, total)) * 100);
   const isReady = !!job.paperRef;
   const isFailed = snap?.status === 'failed' || snap?.status === 'cancelled' || outcome === 'failed';
-  const stalled = !isReady && !isFailed && !job.refusal && (outcome === 'offline' || outcome === 'error');
+  const stopped = !!job.refusal || isFailed;
+  const stalled = !isReady && !stopped && (outcome === 'offline' || outcome === 'error');
   const planned = !!snap;
   const allIn = !!snap && snap.done >= snap.batches;
 
@@ -67,117 +74,164 @@ export default function ExamWritingScreen() {
     router.replace({ pathname: '/exam-writing', params: { job: next } });
   };
 
-  const live = !job.refusal && !isFailed;
   const foot = isReady ? (
     <Btn tone="gold" label={t('exams.startPaper')} trailingIcon="arrow_forward" onPress={() => router.replace({ pathname: '/exam', params: { paper: job.paperRef! } })} />
   ) : job.refusal ? (
     job.refusal.code === 'premium_required' ? (
-      <Btn tone="gold" label={t('exams.getPremium')} onPress={() => router.push('/premium')} />
+      <Btn tone="gold" label={t('exams.getPremium')} trailingIcon="arrow_forward" onPress={() => router.push('/premium')} />
     ) : (
-      <Btn tone="soft" label={t('exams.backToExams')} onPress={back} />
+      <Btn tone="violet" label={t('exams.backToExams')} onPress={back} />
     )
   ) : isFailed ? (
-    <Btn icon="replay" label={t('exams.tryAgain')} onPress={() => void retryAll()} />
+    <Btn tone="gold" label={t('exams.tryAgain')} onPress={() => void retryAll()} />
   ) : stalled ? (
-    <Btn tone="soft" label={t('library.tryAgain')} onPress={() => setAttempt((n) => n + 1)} />
+    <Btn
+      tone="gold"
+      label={t('library.tryAgain')}
+      onPress={() => {
+        setOutcome(null);
+        setAttempt((n) => n + 1);
+      }}
+    />
   ) : (
-    <Btn tone="off" disabled label={t('exams.startWhenReady')} onPress={() => undefined} />
+    <Btn tone="violet" label={t('xn.keepStudying')} onPress={() => router.navigate('/')} />
   );
+
+  const headline = job.refusal ? t('exams.cannotWrite') : isFailed ? t('exams.writeFailed') : isReady ? t('exams.paperReady') : t('xn.questionsReady', { n: written, total });
+  const kind = job.input.kind === 'topics' ? t('xn.topicPaper') : t('xn.kindMock');
 
   return (
     <Screen
       tabBar={false}
       bottomPad={24}
+      {...softPage()}
       footer={
-        <Foot style={{ gap: 4 }}>
+        <SoftFoot style={{ gap: 2 }}>
           {foot}
-          {!isReady && !job.refusal ? (
-            <LinkBtn
-              center
-              color={p.roseInk}
-              label={t('exams.cancelPaper')}
-              onPress={() => {
-                open.current = false;
-                void cancelJob(job.clientId).then(back);
-              }}
-            />
-          ) : null}
-        </Foot>
+          {!isReady && !job.refusal ? <QuietLink label={t('exams.cancelPaper')} color={p.roseInk} onPress={() => void cancelJob(job.clientId).then(back)} /> : null}
+        </SoftFoot>
       }
     >
-      <Hdr inset={false} title={`${job.subject}`} onBack={back} backLabel={t('exams.backToExams')} />
+      <TitleRow title={t('xn.newPaper')} onBack={back} label={t('exams.backToExams')} />
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
-        <Col gap={10} style={{ alignItems: 'center' }}>
-          <Ring value={live ? pct : isReady ? 100 : 0} color={isReady ? K.mint : K.violet} style={{ width: 168, height: 168 }} accessibilityLabel={live ? t('exams.readyCount', { n: written, total }) : undefined}>
-            <Image source={isReady ? images.celebrate : images.thinking} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityLabel={t('papers.ollieThinking')} />
-          </Ring>
-          <T k="h1" center accessibilityRole="header">
-            {job.refusal ? t('exams.cannotWrite') : isReady ? t('exams.paperReady') : isFailed ? t('exams.writeFailed') : t('exams.writingNow')}
-          </T>
-          {live && !isReady ? (
-            <View>
-              <KPill lg tone="violet" icon="edit_note" label={t('exams.readyCount', { n: written, total })} />
-            </View>
-          ) : null}
-          <T k="b" center color={p.sub}>
-            {job.refusal ? job.refusal.message : isFailed ? t('exams.writeFailedBody') : t('exams.writingBody', { n: total })}
-          </T>
-          <SourceBadge source="ai" />
-        </Col>
+        <View style={{ height: 150, alignItems: 'center', justifyContent: 'flex-end', marginBottom: -14 }}>
+          {isReady || stopped || stalled ? (
+            <PopIn>
+              <Image source={isReady ? images.celebrate : stalled ? images.offline : images.paperProblem} contentFit="contain" style={{ width: 150, height: 150 }} accessible={false} accessibilityIgnoresInvertColors />
+            </PopIn>
+          ) : (
+            <Moves frames={BOB} duration={3000} loop ease="inOut">
+              <Image source={images.writing} contentFit="contain" style={{ width: 160, height: 150 }} accessibilityLabel={t('papers.ollieThinking')} accessibilityIgnoresInvertColors />
+            </Moves>
+          )}
+        </View>
 
-        {live ? (
-          <KCard style={{ gap: 14 }}>
-            <Step state="done" title={t('exams.stepSyllabus')} />
-            <Step state={planned ? 'done' : 'now'} title={t('exams.stepPlan')} detail={snap ? snap.topics.slice(0, 4).join(' · ') : undefined} />
-            <Step state={allIn ? 'done' : planned ? 'now' : 'todo'} title={t('exams.stepWrite')} detail={snap && snap.replaced > 0 ? t('exams.replaced', { n: snap.replaced }) : undefined} progress={planned && !allIn ? pct : undefined} />
-            <Step state={isReady ? 'done' : allIn ? 'now' : 'todo'} title={t('exams.stepFinal')} />
-          </KCard>
-        ) : null}
+        <Rise>
+          <SoftCard big style={{ borderRadius: 20, gap: 4 }}>
+            <View style={{ alignItems: 'center' }}>
+              <Eyebrow>{`${job.subject} · ${kind}`}</Eyebrow>
+            </View>
+            <T size={24} lh={30} w="900" center accessibilityRole="header">
+              {headline}
+            </T>
+            {stopped ? (
+              <T lh={22} w="600" center color={p.sub}>
+                {job.refusal ? (job.refusal.code === 'unauthorized' ? t('xn.signInToWrite') : job.refusal.message) : t('exams.writeFailedBody')}
+              </T>
+            ) : (
+              <Slots written={isReady ? total : written} total={total} busy={!isReady && !stalled} label={t('exams.readyCount', { n: isReady ? total : written, total })} />
+            )}
+          </SoftCard>
+        </Rise>
 
         {stalled ? (
-          <Note icon="wifi_off" iconColor={p.roseInk} style={{ backgroundColor: p.roseBg }}>
-            <T k="sm" color={p.roseInk}>
+          <View accessibilityLiveRegion="polite" style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: p.roseBg }}>
+            <T lh={21} w="800" color={p.roseInk}>
               {t('exams.writingStalled')}
             </T>
-          </Note>
+          </View>
         ) : null}
 
-        {!isReady && live ? <Note icon="info" iconColor={p.primary}>{t('exams.canLeave')}</Note> : null}
+        {stopped ? null : (
+          <SoftCard style={{ paddingVertical: 8, paddingHorizontal: 14 }}>
+            <Step state="done" title={t('exams.stepSyllabus')} />
+            <Step state={planned ? 'done' : stalled ? 'todo' : 'now'} title={t('exams.stepPlan')} />
+            <Step state={allIn ? 'done' : planned && !stalled ? 'now' : 'todo'} title={t('exams.stepWrite')} detail={snap && snap.replaced > 0 ? t('exams.replaced', { n: snap.replaced }) : undefined} />
+            <Step state={isReady ? 'done' : allIn && !stalled ? 'now' : 'todo'} title={t('xn.finalCheck')} />
+          </SoftCard>
+        )}
+
+        {isReady ? (
+          <View style={{ alignItems: 'center' }}>
+            <SourceBadge source="ai" />
+          </View>
+        ) : !stopped && !stalled ? (
+          <T lh={22} w="700" center color={p.sub} style={{ marginHorizontal: 14 }}>
+            {t('xn.canLeave')}
+          </T>
+        ) : null}
       </View>
     </Screen>
   );
 }
 
-/** One step of the writing (board "Exam Writing"): a tick when done, a pulsing pen now, a quiet icon to come. */
-function Step({ state, title, detail, progress }: { state: 'done' | 'now' | 'todo'; title: string; detail?: string; progress?: number }) {
+const IN_A_ROW = 10;
+
+/** One square for each question: a tick when it is ready, violet while it is being written, its number until then. */
+function Slots({ written, total, busy, label }: { written: number; total: number; busy: boolean; label: string }) {
+  const p = kp();
+  const s = soft();
+  const dark = isDark();
+  const rows = Array.from({ length: Math.ceil(total / IN_A_ROW) }, (_, r) => r);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: total, now: written }} style={{ gap: 5, marginTop: 10 }}>
+      {rows.map((r) => (
+        <View key={r} style={{ flexDirection: 'row', gap: 5 }}>
+          {Array.from({ length: IN_A_ROW }, (_, c) => {
+            const i = r * IN_A_ROW + c;
+            if (i >= total) return <View key={c} style={{ flex: 1 }} />;
+            const done = i < written;
+            const now = busy && i === written;
+            return (
+              <View key={c} style={{ flex: 1, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? (dark ? p.mintBg : '#dcf7e6') : now ? K.violet : dark ? s.track : '#f3f0ff' }}>
+                {done ? (
+                  <PopIn>
+                    <Ms name="check" size={20} color={dark ? p.mintInk : '#11803c'} />
+                  </PopIn>
+                ) : (
+                  <T size={14} lh={18} w="900" color={now ? '#ffffff' : p.sub} maxFontSizeMultiplier={1.05}>
+                    {i + 1}
+                  </T>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** One step of the writing: a tick when done, turning now, an empty ring to come. */
+function Step({ state, title, detail }: { state: 'done' | 'now' | 'todo'; title: string; detail?: string }) {
   const t = useT();
   const p = kp();
+  const word = state === 'done' ? t('exams.stepDone') : state === 'now' ? t('exams.stepNow') : t('exams.stepNext');
   return (
-    <Col gap={8}>
-      <Row gap={12}>
-        {state === 'now' ? (
-          <View>
-            <Pulse size={36} color="rgba(124,77,255,0.35)" spread={8} style={{ position: 'absolute' }} />
-            <ArtIcon name="exam-ai-write" size={36} />
-          </View>
-        ) : (
-          <Ico size="sm" round fill={state === 'done' ? 'mint' : undefined} tone={state === 'todo' ? 'grey' : undefined} icon={state === 'done' ? 'check' : 'fact_check'} iconSize={20} iconFill={false} />
-        )}
-        <Col f1>
-          <T w={state === 'todo' ? '700' : '800'} color={state === 'todo' ? p.mute : p.text}>
-            {title}
-          </T>
-          {detail ? (
-            <T k="sm" color={p.sub} numberOfLines={2}>
-              {detail}
-            </T>
-          ) : null}
-        </Col>
-        <T k="tag" color={state === 'done' ? p.mintInk : state === 'now' ? p.violetInk : p.mute}>
-          {state === 'done' ? t('exams.stepDone') : state === 'now' ? t('exams.stepNow') : t('exams.stepNext')}
+    <Row accessible accessibilityLabel={[title, word, detail].filter(Boolean).join('. ')} gap={10} style={{ minHeight: 36, paddingVertical: 4 }}>
+      <View style={{ width: 26, alignItems: 'center' }}>
+        {state === 'done' ? <ArtIcon name="ui-done" size={26} /> : state === 'now' ? <ActivityIndicator size="small" color={soft().ink} /> : <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: soft().track }} />}
+      </View>
+      <Col f1>
+        <T lh={20} w={state === 'now' ? '900' : '700'} color={state === 'todo' ? p.sub : p.text}>
+          {title}
         </T>
-      </Row>
-      {progress !== undefined ? <Bar tone="violet" value={progress} style={{ marginLeft: 48 }} /> : null}
-    </Col>
+        {detail ? (
+          <T size={13} lh={18} w="600" color={p.sub}>
+            {detail}
+          </T>
+        ) : null}
+      </Col>
+    </Row>
   );
 }

@@ -8,7 +8,7 @@ import { rpc, type DbConfig } from './supabase';
 export interface Entitlement {
   /** True only while the student has Premium that has not run out. */
   premium: boolean;
-  source: 'manual' | 'payment' | null;
+  source: 'manual' | 'payment' | 'invite' | null;
   /** When it ends, as an ISO time; null for "no end date" or when there is no Premium. */
   expiresAt: string | null;
 }
@@ -21,7 +21,7 @@ export function shapeEntitlement(raw: any, now: number = Date.now()): Entitlemen
   const expiresAt = typeof raw.expiresAt === 'string' && !Number.isNaN(Date.parse(raw.expiresAt)) ? new Date(raw.expiresAt).toISOString() : null;
   // A grant whose end has already passed is not Premium, whatever the database said.
   if (expiresAt && Date.parse(expiresAt) <= now) return NONE;
-  return { premium: true, source: raw.source === 'payment' ? 'payment' : 'manual', expiresAt };
+  return { premium: true, source: raw.source === 'payment' || raw.source === 'invite' ? raw.source : 'manual', expiresAt };
 }
 
 export async function entitlementOf(userId: string, config?: DbConfig | null): Promise<Entitlement> {

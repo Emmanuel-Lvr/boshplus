@@ -56,6 +56,16 @@ export const images = {
   levelBadge: require('../assets/images/mascot/level-badge.webp'),
   /** Gown, headset and books: Ollie ready with an answer (the still of the "answering" animation's look). */
   books: require('../assets/images/mascot/mascot-books.webp'),
+  /** Pencil and clipboard: a new exam paper being written. */
+  writing: require('../assets/images/mascot/mascot-writing.webp'),
+  /** Pencil up, fist raised: a low exam score, on to the next try. */
+  keepGoing: require('../assets/images/mascot/mascot-keep-going.webp'),
+  /** Holding out a finished paper: before handing an exam in. */
+  handIn: require('../assets/images/mascot/mascot-hand-in.webp'),
+  /** A crumpled page and a shrug: a paper that is gone or could not be made. */
+  paperProblem: require('../assets/images/mascot/mascot-paper-problem.webp'),
+  /** Looking into an empty folder: no papers downloaded yet. */
+  emptyFolder: require('../assets/images/mascot/mascot-empty-folder.webp'),
   /** The Practical Lab poses: Ollie in a lab coat and goggles. */
   lab: require('../assets/images/mascot/mascot-lab.webp'),
   labCheer: require('../assets/images/mascot/mascot-lab-cheer.webp'),

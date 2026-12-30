@@ -1,8 +1,13 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Btn, Col, KCard, KPill, Ms, Row, T, kp } from '@/components/kit';
-import { toneFor } from '@/components/library/LibraryPaperCard';
+import { subjectArt } from '@/academic/subject-art';
+import { images } from '@/assets';
+import { Col, KPill, Ms, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { Rich, SoftCard } from '@/components/kit/SoftParts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import type { MistakeEntry } from '@/data/mistakes';
 import { explainMistakePrompt } from '@/data/tutor-handoff';
 import { useT } from '@/i18n';
@@ -10,73 +15,92 @@ import { haptic } from '@/lib/haptics';
 import { openTutorWith } from '@/lib/tutor-handoff';
 import { useSettingsStore } from '@/store/settings';
 
-/** One question in the bank (board "Mistakes"): its subject and topic, the question, what you said, and the right answer once opened. */
+import { AnswerBox, answersWide } from './AnswerBox';
+import { answerInk } from './AnswerSheet';
+
+/** One question in the pile (canvas "BoshPlus Mistakes + Revision redesign"): tap it to see your answer beside the right one, and why. */
 export function MistakeCard({ entry }: { entry: MistakeEntry }) {
   const [open, setOpen] = useState(false);
   const t = useT();
   const p = kp();
+  const s = soft();
   const language = useSettingsStore((st) => st.language);
   const { mistake, origin, subject, question } = entry;
+  // An exam question that was left empty has no answer to show.
+  const empty = mistake.lastPicked < 0;
+  const said = empty ? null : (question.options[mistake.lastPicked] ?? '–');
+  const line = said === null ? t('xn.leftEmpty') : t('ms.said', { a: said });
+  const answer = question.options[question.correct];
+  const wide = answersWide(said ?? '', answer);
+  const art = subjectArt(subject.id);
 
   return (
-    <KCard
-      onPress={() => {
-        haptic.tap();
-        setOpen((v) => !v);
-      }}
-      accessibilityState={{ expanded: open }}
-      accessibilityLabel={`${subject.name}, ${origin.label}. ${question.prompt}`}
-      style={{ gap: 10 }}
-    >
-      <Row gap={8}>
-        <KPill tone={toneFor(subject.id)} label={subject.name} upper style={{ maxWidth: '55%' }} />
-        <T k="tag" color={p.sub} numberOfLines={1} style={{ flex: 1 }}>
-          {origin.label}
-        </T>
-        {mistake.wrongCount > 1 ? <KPill tone="rose" label={t('ms.missed', { n: mistake.wrongCount })} /> : null}
-      </Row>
-
-      <T w="800">{question.prompt}</T>
-
-      <Row gap={8} top>
-        <Ms name="cancel" size={18} color={p.roseInk} fill />
-        <T k="sm" w="700" color={p.roseInk} style={{ flex: 1 }}>
-          {t('ms.said', { a: question.options[mistake.lastPicked] ?? '–' })}
-        </T>
-      </Row>
+    <SoftCard style={{ padding: 0 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${subject.name}, ${origin.label}. ${question.prompt}${open ? '' : `. ${line}`}`}
+        accessibilityHint={t(open ? 'ms.hide' : 'ms.show')}
+        onPress={() => {
+          haptic.tap();
+          setOpen((v) => !v);
+        }}
+      >
+        {({ pressed }) => (
+          <View style={{ padding: 14, paddingBottom: open ? 0 : 14, gap: 10, opacity: pressed ? 0.75 : 1 }}>
+            <Row gap={10}>
+              {art ? <Image source={art} contentFit="contain" style={{ width: 36, height: 36 }} accessible={false} /> : <ArtIcon name="mistakes" size={36} />}
+              <Col f1>
+                <T k="sm" size={13} lh={17} w="900" color={s.ink} numberOfLines={1}>
+                  {subject.name}
+                </T>
+                <T k="sm" size={13} lh={17} w="700" color={p.sub} numberOfLines={1}>
+                  {origin.label}
+                </T>
+              </Col>
+              {mistake.wrongCount > 1 ? <KPill tone="rose" label={t('ms.missed', { n: mistake.wrongCount })} /> : null}
+            </Row>
+            <Row gap={8} style={{ alignItems: 'flex-end' }}>
+              <Col gap={8} f1>
+                <Rich text={question.prompt} w="900" size={17} lh={23} />
+                {open ? null : (
+                  <Row gap={7} top>
+                    <ArtIcon name={empty ? 'ui-blank' : 'ui-wrong'} size={20} />
+                    <Rich text={line} k="sm" size={14} lh={20} w="700" color={empty ? p.sub : answerInk(false).ink} style={{ flex: 1 }} />
+                  </Row>
+                )}
+              </Col>
+              <Ms name={open ? 'expand_less' : 'expand_more'} size={24} color={s.ink} />
+            </Row>
+          </View>
+        )}
+      </Pressable>
 
       {open ? (
-        <Col gap={10}>
-          <Row gap={8} top>
-            <Ms name="check_circle" size={18} color={p.mintInk} fill />
-            <T k="sm" w="800" color={p.mintInk} style={{ flex: 1 }}>
-              {t('ms.answer', { a: question.options[question.correct] })}
-            </T>
-          </Row>
-          <T k="sm" color={p.sub} style={{ lineHeight: 19 }}>
-            {question.explanation.map((seg) => seg.text).join('')}
-          </T>
-          <View>
-            <Btn
-              sm
-              tone="violet"
-              icon="smart_toy"
-              label={t('mistakes.explain')}
-              onPress={() => {
-                haptic.tap();
-                openTutorWith(explainMistakePrompt(question, mistake.lastPicked, language));
-              }}
-            />
+        <Col gap={12} style={{ padding: 14, paddingTop: 12 }}>
+          <View style={{ flexDirection: wide ? 'column' : 'row', gap: 8 }}>
+            <AnswerBox kind={empty ? 'empty' : 'wrong'} label={empty ? t('xn.leftEmpty') : t('ms.youSaid')} text={said} wide={wide} />
+            <AnswerBox kind="right" label={t('ms.right')} text={answer} wide={wide} />
           </View>
+          <Rich text={question.explanation.map((seg) => seg.text).join('')} lh={22} w="600" style={{ marginHorizontal: 2 }} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              haptic.tap();
+              openTutorWith(explainMistakePrompt(question, mistake.lastPicked, language));
+            }}
+          >
+            {({ pressed }) => (
+              <View style={{ minHeight: 46, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: s.wash, opacity: pressed ? 0.75 : 1 }}>
+                <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 28, height: 28, borderRadius: 14 }} accessible={false} accessibilityIgnoresInvertColors />
+                <T w="900" lh={20} color={s.ink}>
+                  {t('mistakes.explain')}
+                </T>
+              </View>
+            )}
+          </Pressable>
         </Col>
       ) : null}
-
-      <Row gap={4}>
-        <Ms name={open ? 'expand_less' : 'expand_more'} size={18} color={p.primary} />
-        <T k="tag" color={p.primary}>
-          {open ? t('ms.hide') : t('ms.show')}
-        </T>
-      </Row>
-    </KCard>
+    </SoftCard>
   );
 }

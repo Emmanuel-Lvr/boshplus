@@ -6,7 +6,7 @@ import { DbError, dbConfigFromEnv } from '@/server/supabase';
 /**
  * Does the signed-in student have BoshPlus Premium?
  *
- *   GET  ->  { premium: boolean, source: 'manual' | 'payment' | null, expiresAt: string | null }
+ *   GET  ->  { premium: boolean, source: 'manual' | 'payment' | 'invite' | null, expiresAt: string | null }
  *
  * Answered from our database for the student whose Clerk token this is (`Authorization: Bearer <token>`); the app cannot say
  * "I am premium", it can only ask. Premium is granted by the owner for now (supabase/migrations/0004_entitlements.sql).

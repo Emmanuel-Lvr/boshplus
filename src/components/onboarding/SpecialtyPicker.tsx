@@ -6,6 +6,7 @@ import { View, type ViewInstance } from 'react-native';
 import { getSpecializations, type AcademicPath, type Specialization } from '@/academic';
 import { programmeArt } from '@/academic/subject-art';
 import { Col, IconBtn, Ico, KPill, List, Ms, Pop, Row, RowI, SearchBox, T, kp, type Tone } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { SETUP_STEP_XP } from '@/data/onboarding';
 import { useT } from '@/i18n';
 
@@ -75,7 +76,7 @@ const ProgRow = memo(function ProgRow({ item, selected, last, onSelect, xpBadge 
           </Row>
         ) : null}
       </Col>
-      {selected ? <Ms name="check_circle" fill color={p.primary} /> : <Ms name="radio_button_unchecked" color={p.mute} />}
+      {selected ? <GameIcon name="check_circle" size={24} /> : <Ms name="radio_button_unchecked" color={p.mute} />}
     </RowI>
   );
 });

@@ -8,6 +8,8 @@ import { eraseQuizRooms, eraseRooms } from './room';
 import { eraseEntitlement } from './entitlement';
 import { erasePayments } from './pawapay';
 import { eraseHndPdfs } from './hnd';
+import { eraseInvites } from './invites';
+import { eraseMock } from './mock';
 import { erasePaperDownloads } from './papers';
 import { eraseScanRequests } from './smartscan';
 import { DbError, rpc, type DbConfig } from './supabase';
@@ -167,6 +169,20 @@ export async function eraseUser(userId: string, config?: DbConfig | null, env: R
   } catch (error) {
     if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
     console.warn('[sync] SmartScan requests could not be removed (is supabase/migrations/0020_smartscan.sql applied?)');
+  }
+  // Their invite code and the invitations they are part of (a friend keeps the days they were given).
+  try {
+    await eraseInvites(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] invitations could not be removed (is supabase/migrations/0031_invites.sql applied?)');
+  }
+  // Their Mock Exam Day seat, papers and answers.
+  try {
+    await eraseMock(userId, config);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.code !== 'rejected') throw error;
+    console.warn('[sync] mock exam papers could not be removed (is supabase/migrations/0032_mock_exam_day.sql applied?)');
   }
   // So does their Premium record. (Same tolerance: a database without that migration has nothing to remove.)
   try {

@@ -169,8 +169,8 @@ afterEach(() => {
 
 let n = 0;
 const newUser = () => `user_qroom${String(++n).padStart(4, '0')}`;
-async function get(who: string | null, query: string) {
-  const headers: Record<string, string> = { 'x-forwarded-for': '10.4.4.4' };
+async function get(who: string | null, query: string, extra: Record<string, string> = {}) {
+  const headers: Record<string, string> = { 'x-forwarded-for': '10.4.4.4', ...extra };
   if (who) headers.authorization = `Bearer ${await tokenFor(who)}`;
   const r = await GET(new Request(`http://localhost/api/study-rooms?${query}`, { headers }));
   return { status: r.status, body: (await r.json()) as any };
@@ -195,6 +195,15 @@ describe('/api/study-rooms', () => {
     expect(r.status).toBe(200);
     expect(dbCalls).toEqual([{ fn: 'qr_state', args: { p_user: who, p_room: ROOM, p_since: 7 } }]);
     expect(r.body.room.code).toBe('BOSH-7K9P');
+  });
+
+  it('keeps the new award from an older app, which has no picture or name for it', async () => {
+    const standing = { pid: PID, name: 'Ada', you: true, rank: 1, score: 273, correct: 2, wrong: 1, unanswered: 0, accuracy: 67, avgMs: 6400, longestStreak: 2, awards: ['most_improved', 'speed_demon'] };
+    dbAnswer = () => snapshot({ final: { sessionId: SESSION, winnerTeam: null, standings: [standing], rewards: [] } });
+    const older = await get(newUser(), `view=state&room=${ROOM}`);
+    expect(older.body.final.standings[0]).toMatchObject({ score: 273, awards: ['speed_demon'] });
+    const now = await get(newUser(), `view=state&room=${ROOM}`, { 'x-quiz-awards': '2' });
+    expect(now.body.final.standings[0].awards).toEqual(['most_improved', 'speed_demon']);
   });
 
   it('sends an answer to the database, which decides; a second answer comes back as already answered', async () => {

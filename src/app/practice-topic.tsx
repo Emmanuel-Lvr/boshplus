@@ -111,7 +111,8 @@ export default function TopicPracticeScreen() {
     fetchTopics(profile)
       .then((g) => {
         setGroups(g);
-        setGroupId((cur) => cur ?? g[0]?.id ?? null);
+        // A subject picked on the way here (the Practice tab's first training) opens on that subject.
+        setGroupId((cur) => cur ?? (g.find((x) => x.id === wanted.subject) ?? g[0])?.id ?? null);
         const topic = wanted.topic?.trim();
         if (!topic || autoStarted.current || g.length === 0) return;
         autoStarted.current = true;

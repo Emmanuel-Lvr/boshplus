@@ -41,7 +41,7 @@ function LevelCard({ level, index, on, dim }: { level: (typeof LEVELS)[number]; 
     const first = !s.earnedSteps.includes('level');
     s.setLevel(level.id);
     s.earn('level');
-    fx?.fly({ from: tile, to: 'level', look: { text: level.letter, size: 52, bg: K.violet }, earned: first, emote: ['auto_stories', K.violet] });
+    fx?.fly({ from: tile, to: 'level', look: { text: level.letter, size: 52, bg: K.violet }, earned: first, emote: ['plan-lesson', K.violet] });
   };
 
   return (

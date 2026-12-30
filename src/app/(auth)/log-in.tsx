@@ -4,21 +4,25 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View, type TextInputInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { images } from '@/assets';
 import { NETWORK_ERROR, TOO_MANY_ERROR } from '@/auth/errors';
 import { useLogInController, type LogInStep } from '@/auth/useLogInController';
 import { useSocialSignIn } from '@/auth/useSocialSignIn';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthProblem } from '@/components/auth/AuthMoments';
-import { AuthHero, AuthScreen, InfoCard } from '@/components/auth/AuthScreen';
 import { CodeStep } from '@/components/auth/CodeStep';
-import { NewPasswordStep, ResetEmailStep, ResetStops, RestoringStep } from '@/components/auth/LogInSteps';
+import { NewPasswordStep, ResetEmailStep, RestoreRows } from '@/components/auth/LogInSteps';
 import { PasswordField } from '@/components/auth/PasswordField';
 import { SocialButtons } from '@/components/auth/SocialButtons';
+import { MailHero, ResetPathHero, RestoreHero } from '@/components/setup/AuthHeroes';
+import { LoginCard } from '@/components/setup/LoginCard';
+import { SetupFrame } from '@/components/setup/SetupFrame';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { Icon } from '@/components/ui/Icon';
 import { useShake } from '@/components/ui/motion';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { dayKey } from '@/lib/progress';
 import { useStreak, useUserStore } from '@/store/user';
@@ -33,6 +37,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export default function LogInScreen() {
   const router = useRouter();
+  const t = useT();
   const streak = useStreak();
   const account = useLogInController();
   // Google or Apple signs the account in; the 'restoring' step below then brings back its saved progress.
@@ -48,8 +53,24 @@ export default function LogInScreen() {
   const emailProblem = emailTouched && email.trim().length > 0 && !EMAIL.test(email.trim());
   const studiedToday = useUserStore((s) => s.lastActive === dayKey());
   const knownName = useUserStore((s) => (s.email ? s.name : ''));
-  // A wrong password shakes the field once.
+  // A wrong password shakes the field once, and the card up top with it.
   const shake = useShake(!!account.error);
+  // Counted while rendering (React's "state from a changed value" pattern), not in an effect.
+  const [tries, setTries] = useState(0);
+  // Digits typed into a code and the new password's lock level, for the pictures above those steps.
+  const [digits, setDigits] = useState(0);
+  const [strength, setStrength] = useState(0);
+  const [seenStep, setSeenStep] = useState(account.step);
+  if (account.step !== seenStep) {
+    setSeenStep(account.step);
+    setDigits(0);
+    setStrength(0);
+  }
+  const [seenError, setSeenError] = useState(account.error);
+  if (account.error !== seenError) {
+    setSeenError(account.error);
+    if (account.error) setTries(tries + 1);
+  }
   // Restoring right after a new password: that screen says the password is saved.
   const lastStep = useRef<LogInStep>(account.step);
   const [fromReset, setFromReset] = useState(false);
@@ -82,17 +103,26 @@ export default function LogInScreen() {
   const createAccount = () => (router.canGoBack() ? router.back() : router.replace('/(auth)/journey'));
 
   if (account.step === 'restoring') {
+    const failed = account.restoreFailed;
+    const named = knownName && knownName !== 'Student' ? knownName : '';
     return (
-      <AuthScreen label="Log in">
-        <RestoringStep failed={account.restoreFailed} onRetry={account.retryRestore} name={knownName && knownName !== 'Student' ? knownName : undefined} newPassword={fromReset} />
-      </AuthScreen>
+      <SetupFrame
+        step="restore"
+        pose={failed ? images.offline : images.chest}
+        eyebrow={failed ? t('auth.restore.failEyebrow') : fromReset ? t('auth.restore.newEyebrow') : named ? t('auth.restore.eyebrowName', { name: named }) : t('auth.restore.eyebrow')}
+        title={failed ? [t('auth.restore.failT1'), t('auth.restore.failT2')] : fromReset ? [t('auth.restore.newT1'), t('auth.restore.newT2')] : [t('auth.restore.t1'), t('auth.restore.t2')]}
+        body={failed ? t('auth.restore.failBody') : t('auth.restore.body')}
+        hero={<RestoreHero failed={failed} />}
+        cta={failed ? { label: t('auth.restore.retry'), on: true, onPress: account.retryRestore } : undefined}
+      >
+        {failed ? null : <RestoreRows />}
+      </SetupFrame>
     );
   }
 
   if (account.step === 'code') {
     return (
-      <AuthScreen label="Log in">
-        <AuthHero pose="locked" bubble="New phone?" title="Is It Really You?" />
+      <SetupFrame step="verify" pose={images.locked} eyebrow={t('auth.code.eyebrow')} title={[t('auth.code.t1'), t('auth.code.t2')]} body={t('auth.code.body')} hero={<MailHero filled={digits} busy={account.busy} />} shake={tries}>
         <CodeStep
           email={account.email}
           busy={account.busy}
@@ -102,28 +132,25 @@ export default function LogInScreen() {
           onSubmit={account.verifyCode}
           onResend={account.resendCode}
           onBack={account.back}
+          onProgress={setDigits}
           reason="Only you can open your email, so nobody else can log in to your XP and streak on their phone."
         />
-      </AuthScreen>
+      </SetupFrame>
     );
   }
 
   if (account.step === 'resetEmail') {
     return (
-      <AuthScreen label="New password">
-        <ResetStops at={1} />
-        <AuthHero layout="side" pose="search" title="Forgot Your Password?" subtitle="It happens to everyone. Let’s make a new one." size={100} />
+      <SetupFrame step="reset" pose={images.search} eyebrow={t('auth.reset1.eyebrow')} title={[t('auth.reset1.t1'), t('auth.reset1.t2')]} body={t('auth.reset1.body')} hero={<ResetPathHero at={1} />} shake={tries}>
         <ResetEmailStep initialEmail={email} busy={account.busy} error={account.error} onSubmit={account.sendResetCode} />
         <BackToLogIn onPress={account.back} />
-      </AuthScreen>
+      </SetupFrame>
     );
   }
 
   if (account.step === 'resetCode') {
     return (
-      <AuthScreen label="New password">
-        <ResetStops at={2} />
-        <AuthHero layout="side" pose="mail" title="Check Your Email" size={100} />
+      <SetupFrame step="reset" pose={images.mail} eyebrow={t('auth.reset2.eyebrow')} title={[t('auth.reset2.t1'), t('auth.reset2.t2')]} body={t('auth.reset2.body')} hero={<ResetPathHero at={2} />} shake={tries}>
         <CodeStep
           reason="Only someone who can open your email can change your password."
           hedge
@@ -136,51 +163,32 @@ export default function LogInScreen() {
           onBack={account.back}
           backLabel="Back to log in"
         />
-      </AuthScreen>
+      </SetupFrame>
     );
   }
 
   if (account.step === 'newPassword') {
     return (
-      <AuthScreen label="New password">
-        <ResetStops at={3} />
-        <View className="mb-4 gap-1">
-          <Text variant="headline-lg-mobile" weight="900" accessibilityRole="header">
-            Pick a New Password
-          </Text>
-          <Text variant="body-md" className="text-on-surface-variant">
-            Last stop. Make it one you’ll remember.
-          </Text>
-        </View>
-        <NewPasswordStep busy={account.busy} error={account.error} onSubmit={account.saveNewPassword} />
-      </AuthScreen>
+      <SetupFrame step="reset" pose={images.thinking} eyebrow={t('auth.reset3.eyebrow')} title={[t('auth.reset3.t1'), t('auth.reset3.t2')]} body={t('auth.reset3.body')} hero={<ResetPathHero at={3} level={strength} />} shake={tries}>
+        <NewPasswordStep busy={account.busy} error={account.error} onSubmit={account.saveNewPassword} onLevel={setStrength} />
+      </SetupFrame>
     );
   }
 
   // A wrong email or password (not a lost connection or a short break): Ollie winces and the way to a new password shows.
   const wrong = !!account.error && account.error !== NETWORK_ERROR && account.error !== TOO_MANY_ERROR;
   return (
-    <AuthScreen label="Log in">
-      <AuthHero
-        layout="side"
-        pose={wrong ? 'oops' : 'wave'}
-        title={wrong ? 'Not Quite' : 'Welcome Back'}
-        bubble={wrong ? 'Hmm, that key didn’t fit.' : streak > 0 ? 'I missed you!' : 'Hello again!'}
-      />
-      {streak > 0 ? (
-        <View className="mb-4">
-          <InfoCard
-            picture={gamePicture('local_fire_department') ?? 0}
-            tone="flame"
-            title={studiedToday ? `${streak}-day streak, done for today.` : `Your ${streak}-day streak is waiting.`}
-            body={studiedToday ? 'Log in and pick up where you left off.' : 'Log in and one lesson keeps it alive.'}
-          />
-        </View>
-      ) : null}
-
-      <SocialButtons social={social} disabled={account.busy} />
-
+    <SetupFrame
+      step="login"
+      pose={wrong ? images.oops : images.wave}
+      eyebrow={t('login.eyebrow')}
+      title={wrong ? [t('login.wrong1'), t('login.wrong2')] : [t('login.t1'), t('login.t2')]}
+      body={streak > 0 ? t(studiedToday ? 'login.bodyStreakDone' : 'login.bodyStreak', { n: streak }) : t('login.body')}
+      hero={<LoginCard busy={account.busy} />}
+      shake={tries}
+    >
       <View className="gap-3">
+        <SocialButtons social={social} disabled={account.busy} />
         <AuthField
           inputRef={emailInput}
           label="Email address"
@@ -228,15 +236,16 @@ export default function LogInScreen() {
         {/* A wrong password gets the "Forgot it?" card below; only the short break carries the way to a new password itself. */}
         <AuthProblem error={account.error} onRetry={submit} action={account.error === TOO_MANY_ERROR ? { label: 'Not sure of the password? Make a new one', onPress: account.forgotPassword } : undefined} />
 
-        <TactileButton
-          label={account.busy ? 'Logging in…' : wrong ? 'Try again' : 'Log in'}
-          leadingIcon={wrong && !account.busy ? 'refresh' : undefined}
-          trailingIcon={wrong || account.busy ? undefined : 'arrow_forward'}
-         
-          labelWeight="900"
-          disabled={account.busy}
-          onPress={submit}
-        />
+        <View className="pt-1">
+          <TactileButton
+            label={account.busy ? 'Logging in…' : wrong ? 'Try again' : 'Log in'}
+            leadingIcon={wrong && !account.busy ? 'refresh' : undefined}
+            trailingIcon={wrong || account.busy ? undefined : 'arrow_forward'}
+            labelWeight="900"
+            disabled={account.busy}
+            onPress={submit}
+          />
+        </View>
         {missing && !ready ? (
           <Text variant="body-sm" weight="800" className="text-center text-error" accessibilityLiveRegion="polite">
             {missing}
@@ -245,7 +254,7 @@ export default function LogInScreen() {
         {wrong ? <ForgotCard onPress={account.forgotPassword} /> : null}
       </View>
 
-      <View className="mt-auto flex-row items-center justify-center pt-8">
+      <View className="flex-row items-center justify-center pt-2">
         <Text variant="body-md" className="text-on-surface-variant">
           New here?
         </Text>
@@ -255,7 +264,7 @@ export default function LogInScreen() {
           </Text>
         </Pressable>
       </View>
-    </AuthScreen>
+    </SetupFrame>
   );
 }
 

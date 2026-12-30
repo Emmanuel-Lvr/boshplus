@@ -1,21 +1,23 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { ActivityIndicator, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccessibilityInfo, ActivityIndicator, View, type ScrollViewInstance } from 'react-native';
 
 import { images } from '@/assets';
-import { Btn, Chip, Col, Foot, Hdr, KCard, KPill, Ms, Row, Rise, Segs, T, kp, type SegState } from '@/components/kit';
+import { Btn, Foot, Ms, Rise, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { OllieBubble, RoundBtn, StepBar, TopRow, type StepState } from '@/components/kit/SoftParts';
 import { Screen } from '@/components/layout/Screen';
 import { LessonDownload } from '@/components/lesson/LessonDownload';
-import { Block } from '@/components/lesson/LessonBlocks';
+import { DoneSteps, LessonHead, StepBody } from '@/components/lesson/LessonSteps';
 import { VideoCard } from '@/components/lesson/VideoCard';
 import { LessonDoneMoment } from '@/components/moments/LessonDone';
 import { useMayPlay } from '@/components/moments/kit';
 import { PopIn } from '@/components/ui/motion';
 import { videosFor } from '@/content/videos';
 import { findLesson } from '@/content';
-import { finishesUnit, lessonSections } from '@/data/learn';
+import { finishesUnit } from '@/data/learn';
+import { lessonSteps, stepOfBlock, type LessonStep } from '@/data/lesson-steps';
 import { lessonHelpPrompt } from '@/data/tutor-handoff';
 import { useListen } from '@/hooks/use-listen';
 import { useLearnStore } from '@/learn/store';
@@ -61,34 +63,15 @@ export default function LessonScreen() {
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  // Where the student is in the lesson (board "Pick up where you stopped"): the named section on screen is remembered as they
-  // read, Learn offers to continue from it, and opening with `resume` scrolls back to it once that section has been laid out.
+  // The lesson opens one step at a time (canvas "BoshPlus Lesson + Quiz redesign"). Each new step is remembered, Learn offers
+  // to continue from it, and opening with `resume` starts there. A lesson already finished is for looking things up: it is
+  // shown whole.
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const bodyY = useRef(0);
-  const blockY = useRef<Record<number, number>>({});
-  const resumed = useRef(false);
-  // The page scrolls under the status bar, so a resumed section is placed below it with room for its title.
-  const topInset = useSafeAreaInsets().top;
-  const sections = useMemo(() => (ref && !ref.lesson.remote ? lessonSections(ref.lesson) : []), [ref]);
-  const saved = useLearnStore((st) => (id ? st.places[id] : undefined));
-  const [startPlace] = useState(() => (resume === '1' && id ? useLearnStore.getState().places[id] ?? null : null));
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (!id || !sections.length || completion !== 'idle') return;
-    const seen = e.nativeEvent.contentOffset.y + 160;
-    let here: (typeof sections)[number] | null = null;
-    for (const sec of sections) {
-      const y = blockY.current[sec.block];
-      if (y !== undefined && bodyY.current + y <= seen) here = sec;
-    }
-    if (here && here.block > 0 && saved?.block !== here.block) useLearnStore.getState().setPlace(id, here.block, here.title);
-  };
-  const onBlockLayout = (index: number, y: number) => {
-    blockY.current[index] = y;
-    if (startPlace && !resumed.current && index === startPlace.block) {
-      resumed.current = true;
-      scrollRef.current?.scrollTo({ y: Math.max(0, bodyY.current + y - topInset - 16), animated: false });
-    }
-  };
+  const steps = useMemo(() => (ref && !ref.lesson.remote ? lessonSteps(ref.lesson.blocks) : []), [ref]);
+  const [startPlace] = useState(() => (resume === '1' && id ? (useLearnStore.getState().places[id] ?? null) : null));
+  const [moved, setMoved] = useState<number | null>(null);
+  const at = Math.min(moved ?? stepOfBlock(steps, startPlace?.block), Math.max(0, steps.length - 1));
+  const [lookBack, setLookBack] = useState(false);
 
   // Opened without a valid lesson (for example a stale link): go to the path.
   if (!ref) return <Redirect href="/(tabs)/learn" />;
@@ -96,8 +79,21 @@ export default function LessonScreen() {
   if (ref.lesson.remote) return <LessonDownload id={ref.lesson.id} title={ref.lesson.title} crumb={`${ref.course.subject} · ${ref.unit.title}`} />;
   const { lesson, unit, numberInUnit } = ref;
   const inUnit = unit.lessons.length;
-  // The lessons before this one, plus this one once it is finished: a lesson just opened is not shown as done.
-  const doneInUnit = numberInUnit - 1 + (completion === 'idle' ? 0 : 1);
+  const onLast = at >= steps.length - 1;
+
+  const nameOf = (step: LessonStep, i: number) => step.title ?? (step.kind === 'example' ? t('ls.example') : step.kind === 'last' ? t('ls.check') : t('ls.stepN', { n: i + 1 }));
+  const onContinue = () => {
+    const next = Math.min(at + 1, steps.length - 1);
+    setMoved(next);
+    setLookBack(false);
+    haptic.select();
+    playSound('select');
+    // Learn says where the student stopped, by the name of the step (or of the last one that has a name).
+    const named = steps.slice(0, next + 1).findLast((step) => step.title);
+    useLearnStore.getState().setPlace(lesson.id, steps[next].start, named?.title ?? nameOf(steps[next], next));
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    AccessibilityInfo.announceForAccessibility(t('ls.stepOf', { n: next + 1, total: steps.length }));
+  };
 
   const onComplete = () => {
     if (completion !== 'idle') return;
@@ -125,22 +121,38 @@ export default function LessonScreen() {
   };
 
   const p = kp();
-  const segs: SegState[] = Array.from({ length: inUnit }, (_, i) => (i < doneInUnit ? 'ok' : i === doneInUnit ? 'now' : 'off'));
+  const s = soft();
+  const bar: StepState[] = steps.map((_, i) => (alreadyDone || i < at ? 'done' : i === at ? 'now' : 'off'));
+  const stepLabel = (i: number) => t('ls.stepOf', { n: i + 1, total: steps.length });
   const listening = listen.state !== 'idle';
+  // The voice reads from the step on screen to the end, so the student can follow along with Continue.
+  const toRead = alreadyDone || at === 0 ? lesson : { ...lesson, title: '', blocks: lesson.blocks.slice(steps[at].start) };
 
   const toQuiz = () => router.replace({ pathname: '/quiz', params: { lesson: lesson.id } });
+  const showTutor = alreadyDone || at > 0 || steps.length < 2;
+  const head = <LessonHead unit={unit.short} place={t('ls.lessonOf', { n: numberInUnit, total: inUnit })} title={lesson.title} minutes={lesson.minutes} xp={alreadyDone ? null : lesson.xp} />;
+  // The videos come right under the first idea.
+  const videos = videosFor(lesson.id).map((video) => <VideoCard key={video.id} video={video} />);
+  const whole = (step: LessonStep, i: number) => (
+    <Fragment key={i}>
+      <StepBody blocks={lesson.blocks.slice(step.start, step.end)} label={stepLabel(i)} />
+      {i === 0 ? videos : null}
+    </Fragment>
+  );
 
   return (
     <>
     <Screen
       scrollRef={scrollRef}
-      onScroll={onScroll}
+      background={s.page}
       tabBar={false}
+      footerBackground={s.page}
+      footerShadow="none"
       footer={
-        <Foot>
+        <Foot style={{ backgroundColor: s.page, borderTopColor: s.lip }}>
           {completion === 'done' ? (
             <PopIn>
-              <View style={{ height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.goldBg }}>
+              <View style={{ height: 56, marginBottom: 5, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.goldBg }}>
                 <Ms name="celebration" color={p.goldInk} fill />
                 <T w="900" color={p.goldInk}>
                   {alreadyDone ? t('ls.finished') : t('ls.earned', { xp: lesson.xp })}
@@ -148,76 +160,57 @@ export default function LessonScreen() {
               </View>
             </PopIn>
           ) : completion === 'completing' ? (
-            <View style={{ height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#3d5afe' }}>
+            <View style={{ height: 56, marginBottom: 5, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#7c4dff' }}>
               <ActivityIndicator color="#ffffff" />
               <T w="900" color="#ffffff">
                 {t('ls.completing')}
               </T>
             </View>
+          ) : alreadyDone || onLast ? (
+            <Btn tone="gold" label={alreadyDone ? t('ls.again') : t('ls.finish', { xp: lesson.xp })} onPress={onComplete} />
           ) : (
-            <Btn tone="gold" label={alreadyDone ? t('ls.again') : t('ls.complete', { xp: lesson.xp })} onPress={onComplete} />
+            <Btn tone="violet" label={t('qz.continue')} trailingIcon="arrow_forward" onPress={onContinue} />
           )}
         </Foot>
       }
     >
-      <Hdr
-        inset={false}
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        backLabel={t('ls.back')}
-        right={
-          <Row gap={10} f1 style={{ flex: 1 }}>
-            <Col f1>
-              <T k="tag" color={p.primary} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {ref.course.subject} · {unit.title}
-              </T>
-              <T k="lbl">{t('ls.lessonOf', { n: numberInUnit, total: inUnit })}</T>
-            </Col>
-            <Chip icon={listening ? 'stop' : 'volume_up'} on={listening} label={listening ? t('tutor.stopListening') : t('tutor.listen')} accessibilityLabel={listening ? t('tutor.stopListening') : t('tutor.listen')} onPress={() => listen.toggle(lessonForSpeech(lesson))} />
-          </Row>
-        }
-      />
-      <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 24 }} onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}>
-        <Segs items={segs} accessibilityLabel={`${t('ls.lessonOf', { n: numberInUnit, total: inUnit })}. ${t('ls.unitDone', { pct: Math.round((doneInUnit / inUnit) * 100) })}`} />
+      <TopRow>
+        <RoundBtn icon="arrow_back" label={t('ls.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <StepBar items={bar} label={alreadyDone ? t('ls.stepsDone', { n: steps.length }) : stepLabel(at)} />
+        <RoundBtn {...(listening ? { icon: 'stop' } : { art: 'ui-listen' as const })} on={listening} label={listening ? t('tutor.stopListening') : t('ls.listen')} onPress={() => listen.toggle(lessonForSpeech(toRead))} />
+      </TopRow>
+      <View style={{ paddingHorizontal: 16, gap: 14, paddingBottom: 24 }}>
+        {alreadyDone ? (
+          <>
+            {head}
+            {steps.map(whole)}
+          </>
+        ) : (
+          <>
+            {at === 0 ? head : <DoneSteps label={at === 1 ? nameOf(steps[0], 0) : t('ls.stepsDone', { n: at })} open={lookBack} onToggle={() => setLookBack((v) => !v)} />}
+            {at > 0 && lookBack ? (
+              <>
+                {head}
+                {steps.slice(0, at).map(whole)}
+              </>
+            ) : null}
+            {steps[at] ? (
+              <Rise key={at} delay={60}>
+                <StepBody blocks={lesson.blocks.slice(steps[at].start, steps[at].end)} label={stepLabel(at)} stepwise />
+              </Rise>
+            ) : null}
+            {at === 0 ? videos : null}
+          </>
+        )}
 
-        <Row gap={12} top>
-          <Col gap={8} f1>
-            <T k="h1" accessibilityRole="header">
-              {lesson.title}
-            </T>
-            <Row gap={6} wrap>
-              <KPill icon="schedule" iconFill={false} label={t('ls.min', { n: lesson.minutes })} />
-              {alreadyDone ? <KPill label={t('ls.xpDone')} /> : <KPill xp icon="bolt" label={t('ls.xpOn', { xp: lesson.xp })} />}
-            </Row>
-          </Col>
-          <Image source={images.reading} contentFit="contain" style={{ width: 84, height: 88 }} accessibilityLabel="Ollie reading" />
-        </Row>
-
-        {videosFor(lesson.id).map((video) => (
-          <VideoCard key={video.id} video={video} />
-        ))}
-
-        {lesson.blocks.map((block, i) => (
-          <View key={i} onLayout={(e) => onBlockLayout(i, e.nativeEvent.layout.y)}>
-            <Rise delay={Math.min(i, 6) * 50}>
-              <Block block={block} />
-            </Rise>
-          </View>
-        ))}
-
-        <KCard borderColor="#7C4DFF" lipColor="#7C4DFF" style={{ gap: 12 }}>
-          <Row gap={12}>
-            <Image source={images.tutorAvatar} contentFit="cover" style={{ width: 44, height: 44, borderRadius: 22 }} accessibilityIgnoresInvertColors />
-            <Col f1>
-              <T k="tag" color={p.violetInk}>
-                {t('ls.tutor')}
-              </T>
-              <T k="sm" color={p.sub}>
-                {t('ls.tutorBody')}
-              </T>
-            </Col>
-          </Row>
-          <Btn sm tone="violet" icon="auto_awesome" label={t('lesson.another').replace(' →', '')} onPress={() => openTutorWith(lessonHelpPrompt(lesson.title, ref.course.subject, language), lesson.id)} />
-        </KCard>
+        {showTutor ? (
+          <OllieBubble
+            avatar={<Image source={images.tutorAvatar} contentFit="cover" style={{ width: 50, height: 50, borderRadius: 25 }} accessible={false} accessibilityIgnoresInvertColors />}
+            title={t('ls.stuck')}
+            body={t('ls.stuckBody')}
+            onPress={() => openTutorWith(lessonHelpPrompt(lesson.title, ref.course.subject, language), lesson.id)}
+          />
+        ) : null}
       </View>
     </Screen>
     {moment ? <LessonDoneMoment title={lesson.title} xp={alreadyDone ? null : lesson.xp} onDone={toQuiz} /> : null}

@@ -1,42 +1,42 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { images } from '@/assets';
-import { Bar, Btn, Col, Grid, Hero, Ico, K, KCard, KPill, Row, Rise, Seg, T, kp, type Tone } from '@/components/kit';
-import { Pulse } from '@/components/kit/motion';
-import { Screen } from '@/components/layout/Screen';
-import { Icon } from '@/components/ui/Icon';
-import { MascotImage } from '@/components/ollie/MascotImage';
-import { Image } from 'expo-image';
 import { pathInfo } from '@/academic';
+import { images } from '@/assets';
+import { Bar, Btn, Col, K, Ms, Ring, Rise, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { SoftCard } from '@/components/kit/SoftParts';
+import { Screen } from '@/components/layout/Screen';
+import { MockHomeCard } from '@/components/mock/MockHomeCard';
+import { ArtIcon } from '@/components/ui/ArtIcon';
 import { examDaysLeft } from '@/data/home';
 import { continuePaper, type LibraryContext } from '@/data/library';
 import { getPastPapers, type PastPaper } from '@/data/past-questions';
+import { nextSubject, readyJob, stuckJob } from '@/exam-centre/home';
+import { MIN_SESSIONS } from '@/exam-centre/readiness';
 import { EXAM_SECTIONS, sectionFrom, type ExamSection } from '@/exam-centre/summary';
 import { useReadiness } from '@/exam-centre/useReadiness';
-import { counts } from '@/exams/rules';
-import { openAttempts, useExams } from '@/exams/store';
+import { clock, secondsLeft } from '@/exams/rules';
+import { openAttempts, useExams, type LocalAttempt } from '@/exams/store';
 import { syncAll } from '@/exams/sync';
-import { jobsInProgress, useExamJobs } from '@/exams/writer';
+import { followJob, jobsInProgress, useExamJobs, type LocalJob } from '@/exams/writer';
 import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { usePremium } from '@/premium/store';
 import { useAcademicProfile } from '@/store/academic';
 import { useAiPapers } from '@/store/ai-papers';
 import { usePapersStore } from '@/store/papers';
-import { useProgress } from '@/store/user';
 
 import { ExamCatalogue } from './ExamCatalogue';
-import { GuideNote, ReadinessCard, ReadinessSummary, RecentExams, ScoresChart, WeekChart } from './ProgressParts';
-import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
-import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
+import { ExamHero, PartHead, RowCard, SoftRow, SoftState, Tag } from './ExamParts';
+import { GuideNote, RecentExams, SubjectReadiness, WeekChart } from './ProgressParts';
 
 /**
- * The Exam Centre: the Papers tab when its switch is on (src/exam-centre/flag.ts); boards "Exam Centre", "Papers" and "Exam
- * Progress". Three parts along the top: Home (readiness, the exam to carry on, creating one), Exams (the catalogue) and
- * Progress. Short daily practice (revision cards, the mistake bank, topic drills, Smart Revision) lives on the Practice tab only.
- * The open part is the `section` link parameter, so other screens can open a part directly.
+ * The Exam Centre: the Papers tab when its switch is on (src/exam-centre/flag.ts); canvas "BoshPlus Exams redesign". Three parts
+ * along the top: Home (one big card with the next step, readiness, choosing a paper), Papers (the catalogue) and Progress. Short
+ * daily practice (revision cards, the mistake pile, topic drills) lives on the Practice tab only. The open part is the
+ * `section` link parameter, so other screens can open a part directly.
  */
 export function ExamCentre() {
   const t = useT();
@@ -47,20 +47,16 @@ export function ExamCentre() {
     haptic.select();
     router.setParams({ section: next });
   };
-  const icons: Record<ExamSection, string> = { home: 'home', exams: 'edit_note', progress: 'insights' };
 
   return (
-    <Screen bottomPad={24}>
+    <Screen bottomPad={24} background={soft().page}>
       <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 16 }}>
-        <Col gap={4}>
-          <T k="h1" accessibilityRole="header">
+        <Col gap={10}>
+          <T k="h1" size={28} lh={36} w="900" accessibilityRole="header" style={{ marginHorizontal: 2 }}>
             {t('exams.title')}
           </T>
-          <T k="sm" color={kp().sub}>
-            {t('exams.intro')}
-          </T>
+          <PartTabs value={section} onChange={open} />
         </Col>
-        <Seg accessibilityLabel={t('exams.title')} value={section} onChange={open} items={EXAM_SECTIONS.map((s) => ({ key: s, label: t(`exams.section.${s}`), icon: icons[s] }))} />
         {section === 'home' ? <HomePart onOpen={open} /> : null}
         {section === 'exams' ? <ExamCatalogue /> : null}
         {section === 'progress' ? <ProgressPart onOpen={open} /> : null}
@@ -69,10 +65,29 @@ export function ExamCentre() {
   );
 }
 
-/** The student's practice papers on their path, and what is needed to start or resume one. */
+function PartTabs({ value, onChange }: { value: ExamSection; onChange: (s: ExamSection) => void }) {
+  const t = useT();
+  const s = soft();
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={t('exams.title')} style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18, backgroundColor: s.track }}>
+      {EXAM_SECTIONS.map((key) => {
+        const on = key === value;
+        return (
+          <Pressable key={key} accessibilityRole="tab" accessibilityLabel={t(`exams.section.${key}`)} accessibilityState={{ selected: on }} onPress={() => onChange(key)} style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? K.violet : 'transparent', boxShadow: on ? `0 3px 0 0 ${K.violetEdge}` : undefined }}>
+              <T w="900" lh={20} color={on ? '#ffffff' : s.ink} numberOfLines={1}>
+                {t(`exams.section.${key}`)}
+              </T>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The student's practice papers on their path, and an old practice paper left half done. */
 function usePapers() {
-  const router = useRouter();
-  const premium = usePremium();
   const profile = useAcademicProfile();
   const aiPapers = useAiPapers((s) => s.papers);
   const saved = usePapersStore((s) => s.saved);
@@ -81,204 +96,258 @@ function usePapers() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the store is read through `getPastPapers`; `aiPapers` says when to read it again.
   const papers = useMemo(() => getPastPapers(profile.path), [profile.path, aiPapers]);
   const ctx: LibraryContext = useMemo(() => ({ academicPath: profile.path, papers, subjectIds: profile.subjects, saved, downloads, sessions }), [profile.path, papers, profile.subjects, saved, downloads, sessions]);
-  const practice = (paper: PastPaper) => {
-    if (!paper.free && !premium) router.push('/paywall');
-    else router.push({ pathname: '/quiz', params: { paper: paper.id } });
-  };
-  return { papers, sessions, resume: continuePaper(ctx), practice, path: profile.path };
+  return { papers, sessions, resume: continuePaper(ctx), path: profile.path };
 }
 
 function HomePart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
   const t = useT();
   const router = useRouter();
-  const p = kp();
-  const { papers, sessions, resume, practice, path } = usePapers();
+  const premium = usePremium();
+  const { papers, sessions, resume, path } = usePapers();
   const progress = useReadiness();
-  const profile = useAcademicProfile();
-  const short = pathInfo(path).short;
-  const days = examDaysLeft(profile.examDate);
   const attempts = useExams((s) => s.attempts);
-  const open = useMemo(() => openAttempts(attempts).flatMap((a) => {
-    const paper = papers.find((x) => x.id === a.paperRef);
-    return paper ? [{ a, paper }] : [];
-  })[0], [attempts, papers]);
-
+  const best = usePapersStore((s) => s.best);
   const jobs = useExamJobs((s) => s.jobs);
-  const writing = useMemo(() => jobsInProgress(jobs)[0], [jobs]);
-  const strongest = useMemo(() => progress.list.filter((r) => r.score !== null).sort((a, b) => (b.score as number) - (a.score as number))[0], [progress.list]);
 
-  // Anything not yet sent (answers given offline, a hand-in waiting for a connection) goes now.
+  const open = useMemo(
+    () =>
+      openAttempts(attempts).flatMap((a) => {
+        const paper = papers.find((x) => x.id === a.paperRef);
+        return paper ? [{ a, paper }] : [];
+      })[0],
+    [attempts, papers],
+  );
+  const writing = useMemo(() => jobsInProgress(jobs)[0], [jobs]);
+  const stuck = useMemo(() => stuckJob(jobs, progress.now), [jobs, progress.now]);
+  const ready = useMemo(() => {
+    const job = readyJob(jobs, attempts, best);
+    return job ? papers.find((x) => x.id === job.paperRef) : undefined;
+  }, [jobs, attempts, best, papers]);
+  const next = useMemo(() => nextSubject(progress.list), [progress.list]);
+  const started = Object.keys(attempts).length > 0 || progress.list.some((r) => r.sessions > 0);
+
+  // Anything not yet sent (answers given offline, a hand-in waiting for a connection) goes now, and a paper Ollie was writing
+  // when the app was closed carries on.
   useEffect(() => {
     void syncAll();
   }, []);
+  const writingId = writing?.clientId;
+  useEffect(() => {
+    if (writingId) void followJob(writingId);
+  }, [writingId]);
 
-  const carry = open
-    ? { title: t('exams.continueExam'), name: `${open.paper.subject} · ${open.paper.label}`, answered: counts(open.a.answers, open.a.flags).answered, total: open.paper.questions.length, go: () => router.push({ pathname: '/exam', params: { attempt: open.a.clientId } }) }
-    : resume
-      ? { title: t('exams.continueExam'), name: `${resume.subject} · ${resume.label}`, answered: sessions[resume.id].answers.length, total: resume.questions.length, go: () => practice(resume) }
-      : null;
+  const openPaper = (paper: PastPaper) => router.push({ pathname: '/exam', params: { paper: paper.id } });
+  const openWriting = (job: LocalJob) => router.push({ pathname: '/exam-writing', params: { job: job.clientId } });
+
+  const top = open ? 'open' : ready ? 'ready' : writing ? 'writing' : resume ? 'resume' : !started ? 'first' : 'next';
+  const hero =
+    top === 'open' && open ? (
+      <OpenExamHero attempt={open.a} paper={open.paper} />
+    ) : top === 'ready' && ready ? (
+      <ExamHero green tag={t('xn.readyTag')} title={ready.subject} sub={t('xn.sizeLine', { n: ready.questions.length, m: ready.durationMin })} image={images.celebrate}>
+        <Btn tone="gold" label={t('xn.openPaper')} trailingIcon="arrow_forward" onPress={() => openPaper(ready)} />
+      </ExamHero>
+    ) : top === 'writing' && writing ? (
+      <ExamHero tag={t('xn.writingTag')} title={writing.subject} sub={t('xn.readyCount', countOf(writing))} image={images.writing}>
+        <Bar tone="gold" track="rgba(255,255,255,0.28)" value={(countOf(writing).n / Math.max(1, countOf(writing).total)) * 100} style={{ marginBottom: 14 }} />
+        <Btn tone="white" label={t('xn.seeWriting')} trailingIcon="arrow_forward" onPress={() => openWriting(writing)} />
+      </ExamHero>
+    ) : top === 'resume' && resume ? (
+      <ExamHero tag={t('xn.paperOpenTag')} title={resume.subject} sub={t('exams.answeredOf', { n: sessions[resume.id].answers.length, total: resume.questions.length })} image={images.exam}>
+        <Bar tone="gold" track="rgba(255,255,255,0.28)" value={(sessions[resume.id].answers.length / Math.max(1, resume.questions.length)) * 100} style={{ marginBottom: 14 }} />
+        <Btn tone="gold" label={t('xn.continuePaper')} trailingIcon="arrow_forward" onPress={() => (!resume.free && !premium ? router.push('/paywall') : router.push({ pathname: '/quiz', params: { paper: resume.id } }))} />
+      </ExamHero>
+    ) : top === 'first' || !next ? (
+      <ExamHero tag={t('xn.firstTag')} title={t('xn.firstTitle')} sub={premium ? t('xn.makeOwnBody') : t('exams.planFree')} image={images.exam} size={120}>
+        <Btn tone="gold" label={t('xn.makeFirst')} trailingIcon="arrow_forward" onPress={() => router.push('/exam-create')} />
+      </ExamHero>
+    ) : (
+      <ExamHero tag={t('xn.nextTag')} title={next.name} sub={next.why === 'weakest' ? t('xn.weakest') : next.why === 'new' ? t('xn.notSatYet') : next.why === 'more' ? (next.left === 1 ? t('xn.oneMore') : t('xn.nMore', { n: next.left })) : t('xn.keepUp')} image={images.thinking}>
+        <Btn tone="gold" label={t('xn.makeThis')} trailingIcon="arrow_forward" onPress={() => router.push({ pathname: '/exam-create', params: { subject: next.subjectId } })} />
+      </ExamHero>
+    );
+
+  // What the big card is not about still gets a line, so nothing Ollie is doing goes unseen.
+  const also = [
+    ready && top !== 'ready' ? { key: 'ready', title: t('xn.alsoReady'), sub: `${ready.subject} · ${ready.label}`, art: 'ui-done' as const, go: () => openPaper(ready) } : null,
+    writing && top !== 'writing' ? { key: 'writing', title: t('exams.writingTile'), sub: `${writing.subject} · ${t('xn.readyCount', countOf(writing))}`, art: 'exam-ai-write' as const, go: () => openWriting(writing) } : null,
+    stuck ? { key: 'stuck', title: t('xn.stuck'), sub: `${stuck.subject} · ${t('xn.stuckSub')}`, art: 'ui-wrong' as const, go: () => openWriting(stuck) } : null,
+  ].filter((x) => x !== null);
 
   return (
-    <View style={{ gap: 16 }}>
-      <Rise>
-        <ReadinessSummary score={progress.overall} daysLine={days !== null ? t('home.examDays', { n: days, short }) : null} strongest={strongest?.name ?? null} onOpen={() => onOpen('progress')} />
+    <View style={{ gap: 14 }}>
+      <MockHomeCard />
+      {hero}
+      {also.length ? (
+        <RowCard>
+          {also.map((x, i) => (
+            <SoftRow key={x.key} first={i === 0} pic={<ArtIcon name={x.art} size={36} />} title={x.title} sub={x.sub} onPress={x.go} />
+          ))}
+        </RowCard>
+      ) : null}
+
+      <Rise delay={60}>
+        <ReadinessRow score={progress.overall} strongest={strongestOf(progress.list)} onOpen={() => onOpen('progress')} />
       </Rise>
 
-      {carry ? (
-        <Rise delay={60}>
-          <Hero style={{ gap: 12 }}>
-            <Row gap={12}>
-              <Image source={images.exam} contentFit="contain" style={{ width: 72, height: 76 }} accessibilityLabel={t('papers.ollieThinking')} />
-              <Col gap={4} f1>
-                <T k="tag" color={K.gold}>
-                  {carry.title}
-                </T>
-                <T k="h3" color="#ffffff" numberOfLines={2}>
-                  {carry.name}
-                </T>
-                <T k="sm" color={p.heroSub}>
-                  {t('exams.answeredOf', { n: carry.answered, total: carry.total })}
-                </T>
-              </Col>
-            </Row>
-            <Bar tone="gold" track="rgba(255,255,255,0.18)" value={Math.round((carry.answered / Math.max(1, carry.total)) * 100)} />
-            <Btn tone="gold" label={t('ec.continue')} trailingIcon="arrow_forward" onPress={carry.go} />
-          </Hero>
-        </Rise>
-      ) : null}
-
-      {writing ? (
-        <Rise delay={120}>
-          <KCard onPress={() => router.push({ pathname: '/exam-writing', params: { job: writing.clientId } })} accessibilityLabel={`${t('exams.writingTile')}. ${t('exams.writingTileBody', { subject: writing.subject, n: writing.snapshot?.written ?? 0, total: writing.snapshot?.questionCount ?? writing.input.count })}`}>
-            <Row gap={12}>
-              <View>
-                <Pulse size={44} color="rgba(124,77,255,0.35)" spread={10} style={{ position: 'absolute' }} />
-                <ArtIcon name="exam-ai-write" size={44} />
-              </View>
-              <Col gap={6} f1>
-                <T w="800">{t('exams.writingTile')}</T>
-                <T k="sm" color={p.sub}>
-                  {t('exams.writingTileBody', { subject: writing.subject, n: writing.snapshot?.written ?? 0, total: writing.snapshot?.questionCount ?? writing.input.count })}
-                </T>
-                <Bar tone="violet" thin value={Math.round(((writing.snapshot?.written ?? 0) / Math.max(1, writing.snapshot?.questionCount ?? writing.input.count)) * 100)} />
-              </Col>
-              <Icon name="chevron_right" size={24} color={p.mute} />
-            </Row>
-          </KCard>
-        </Rise>
-      ) : null}
-
-      <Col gap={10}>
-        <T k="h3" accessibilityRole="header">
-          {t('ec.challenge')}
-        </T>
-        <Grid cols={2}>
-          <Challenge icon="auto_awesome" art="exam-ai-write" tone="violet" title={t('exams.createExam')} body={t('exams.createExamBody')} pill={t('ec.madeForYou')} violet onPress={() => router.push('/exam-create')} />
-          <Challenge icon="edit_note" art="exam-practice" tone="blue" title={t('exams.tilePractice')} body={t('exams.tilePracticeBody')} onPress={() => router.setParams({ section: 'exams', source: 'ai' })} />
-          <Challenge icon="picture_as_pdf" art="premium-papers" tone="rose" title={t('papers.originalsTitle')} body={t('papers.originalsBody', { short })} onPress={() => router.setParams({ section: 'exams', source: 'official' })} />
-          {path === 'HND' ? <Challenge icon="history_edu" art="plan-paper" tone="teal" title={t('papers.typedTitle')} body={t('papers.typedBody')} onPress={() => router.setParams({ section: 'exams', source: 'typed' })} /> : null}
-        </Grid>
+      <Col gap={10} style={{ marginTop: 8 }}>
+        <PartHead title={top === 'first' ? t('xn.orChoose') : t('xn.choose')} />
+        <RowCard>
+          <SoftRow first pic={<ArtIcon name="exam-ai-write" size={42} />} title={t('xn.makeOwn')} sub={t('xn.makeOwnBody')} onPress={() => router.push('/exam-create')} />
+          <SoftRow pic={<ArtIcon name="exam-practice" size={42} />} title={t('exams.sourceAi')} sub={t('xn.olliesBody')} onPress={() => router.setParams({ section: 'exams', source: 'ai' })} />
+          <SoftRow pic={<ArtIcon name="premium-papers" size={42} />} title={t('exams.officialTitle')} sub={t('xn.officialBody')} onPress={() => router.setParams({ section: 'exams', source: 'official' })} />
+          {path === 'HND' ? <SoftRow pic={<ArtIcon name="plan-paper" size={42} />} title={t('exams.typedTitle')} sub={t('exams.typedNote')} onPress={() => router.setParams({ section: 'exams', source: 'typed' })} /> : null}
+        </RowCard>
       </Col>
-
-      <WeekChart days={progress.week} />
-
-      <KCard onPress={() => router.push('/study-library')} accessibilityLabel={`${t('studyLibrary.title')}. ${t('studyLibrary.tileBody')}`}>
-        <Row gap={12}>
-          <ArtIcon name="icon-saved" size={44} />
-          <Col f1>
-            <T w="800">{t('studyLibrary.title')}</T>
-            <T k="sm" color={p.sub}>
-              {t('studyLibrary.tileBody')}
-            </T>
-          </Col>
-          <Icon name="chevron_right" size={24} color={p.mute} />
-        </Row>
-      </KCard>
     </View>
   );
 }
 
-function Challenge({ icon, art, tone, title, body, pill, violet, onPress }: { icon: string; /** A picture, shown instead of the icon. */ art?: ArtName; tone: Tone; title: string; body: string; pill?: string; violet?: boolean; onPress: () => void }) {
-  const p = kp();
+const countOf = (job: LocalJob) => {
+  const total = job.snapshot?.questionCount ?? job.input.count;
+  return { n: Math.min(total, job.snapshot?.written ?? 0), total };
+};
+
+const strongestOf = (list: ReturnType<typeof useReadiness>['list']) => list.filter((r) => r.score !== null).sort((a, b) => (b.score as number) - (a.score as number))[0]?.name ?? null;
+
+/** An exam that was left open. In Exam mode the clock goes on without the student, so the card says so and counts it down. */
+function OpenExamHero({ attempt, paper }: { attempt: LocalAttempt; paper: PastPaper }) {
+  const t = useT();
+  const router = useRouter();
+  const [now, setNow] = useState(() => Date.now());
+  const timed = attempt.deadline !== null;
+  useEffect(() => {
+    if (!timed) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [timed]);
+  const left = secondsLeft(attempt.deadline, now);
+  const over = left === 0;
+  const total = paper.questions.length;
+  const answered = attempt.answers.filter((a) => a !== null).length;
+  const at = t('exams.questionOf', { n: attempt.current + 1, total });
   return (
-    <KCard tight onPress={onPress} accessibilityLabel={`${title}. ${body}`} borderColor={violet ? K.violet : undefined} lipColor={violet ? K.violet : undefined} style={{ gap: 8, minHeight: 150 }}>
-      {art ? <ArtIcon name={art} size={48} /> : <Ico tone={tone} icon={icon} iconFill={!!violet} />}
-      <T w="800">{title}</T>
-      <T k="sm" color={p.sub}>
-        {body}
-      </T>
-      {pill ? (
-        <View style={{ alignSelf: 'flex-start' }}>
-          <KPill tone="violet" label={pill} />
-        </View>
-      ) : null}
-    </KCard>
+    <ExamHero tag={timed ? t('xn.openTag') : t('xn.paperOpenTag')} title={paper.subject} sub={over ? t('xn.timeOver') : timed ? `${at}.\n${t('xn.clockRunning')}` : `${at}.`} image={images.exam}>
+      <Row gap={10} style={{ marginBottom: 14 }}>
+        <Bar tone="gold" track="rgba(255,255,255,0.28)" value={(answered / Math.max(1, total)) * 100} accessibilityLabel={t('exams.answeredOf', { n: answered, total })} style={{ flex: 1 }} />
+        {left !== null && !over ? <Tag tone="white" art="ui-clock" label={t('xn.left', { time: clock(left) })} accessibilityLabel={t('exams.timeLeftA11y', { time: clock(left) })} /> : null}
+      </Row>
+      <Btn tone="gold" label={over ? t('xn.seeMarks') : timed ? t('xn.continueExam') : t('xn.continuePaper')} trailingIcon="arrow_forward" onPress={() => router.push({ pathname: '/exam', params: { attempt: attempt.clientId } })} />
+    </ExamHero>
   );
+}
+
+/** How ready the student is and how long is left, in one row that opens Progress. */
+function ReadinessRow({ score, strongest, onOpen }: { score: number | null; strongest: string | null; onOpen: () => void }) {
+  const t = useT();
+  const p = kp();
+  const s = soft();
+  const days = useDaysLine();
+  const title = score === null ? t('xn.howReady') : (days ?? t('exams.section.progress'));
+  const sub = score === null ? t('xn.howReadyBody', { n: MIN_SESSIONS }) : strongest ? t('ec.strongest', { subject: strongest }) : t('progress.readinessGuide');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={score === null ? `${title}. ${sub}` : t('ec.readinessA11y', { n: score, days: days ?? '' }).replace('  ', ' ')}
+      onPress={() => {
+        haptic.tap();
+        onOpen();
+      }}
+    >
+      {({ pressed }) => (
+        <SoftCard style={{ padding: 14, opacity: pressed ? 0.8 : 1 }}>
+          <Row gap={14}>
+            <Ring size="sm" value={score ?? 0} color={K.violet} track={s.track}>
+              <T size={score === null ? 20 : 15} lh={22} w="900" color={score === null ? s.ink : p.text} maxFontSizeMultiplier={1.1}>
+                {score === null ? '?' : `${score}%`}
+              </T>
+            </Ring>
+            <Col f1>
+              <T size={17} lh={23} w="900">
+                {title}
+              </T>
+              <T size={14} lh={19} w="600" color={p.sub}>
+                {sub}
+              </T>
+            </Col>
+            <Ms name="chevron_right" size={24} color={s.ink} />
+          </Row>
+        </SoftCard>
+      )}
+    </Pressable>
+  );
+}
+
+/** "155 days to your A Level exam", or null without a date ahead. */
+function useDaysLine() {
+  const t = useT();
+  const profile = useAcademicProfile();
+  const days = examDaysLeft(profile.examDate);
+  const short = pathInfo(profile.path).short;
+  if (days === null) return null;
+  // A word joiner keeps "A/L" on one line.
+  return (days === 1 ? t('home.examDay', { short }) : t('home.examDays', { n: days, short })).replace(/\//g, '/\u2060');
 }
 
 function ProgressPart({ onOpen }: { onOpen: (s: ExamSection) => void }) {
   const t = useT();
   const router = useRouter();
-  const progress = useProgress();
   const r = useReadiness();
-  const p = kp();
+  const days = useDaysLine();
+  const done = r.recent.length;
 
   return (
     <View style={{ gap: 16 }}>
-      <Grid cols={3}>
-        <Stat index={0} icon="local_fire_department" color={K.orange} value={String(progress.streak)} label={t('exams.statStreak')} />
-        <Stat index={1} icon="bolt" color={K.xp} value={progress.totalXp.toLocaleString('en-US')} label={t('exams.statXp')} />
-        <Stat index={2} icon="check_circle" color={K.mint} value={String(r.recent.length)} label={t('progress.statExams')} />
-      </Grid>
+      <Rise>
+        <View style={{ padding: 16, borderRadius: 24, backgroundColor: K.violet, marginBottom: 5, boxShadow: `0 5px 0 0 ${K.violetEdge}` }}>
+          <Row gap={14}>
+            <View style={{ padding: 5, borderRadius: 999, backgroundColor: '#ffffff' }}>
+              <Ring size="sm" value={r.overall ?? 0} color={K.violet} track="#ece8ff" hole="#ffffff" accessibilityLabel={r.overall === null ? t('progress.readinessNone') : t('progress.readinessA11y', { n: r.overall })}>
+                <T size={r.overall === null ? 20 : 15} lh={22} w="900" color={r.overall === null ? '#4a2bd1' : '#191930'} maxFontSizeMultiplier={1.1}>
+                  {r.overall === null ? '?' : `${r.overall}%`}
+                </T>
+              </Ring>
+            </View>
+            <Col gap={3} f1>
+              <T k="tag" w="900" color="#ffffff" style={{ letterSpacing: 1.2 }}>
+                {t('xn.readyFor')}
+              </T>
+              <T size={21} lh={27} w="900" color="#ffffff" accessibilityRole="header">
+                {days ?? (r.overall === null ? t('progress.readinessNone') : t('exams.section.progress'))}
+              </T>
+              <T size={14} lh={20} w="700" color="#ffffff">
+                {done === 0 ? t('xn.howReadyBody', { n: MIN_SESSIONS }) : done === 1 ? t('xn.handedInOne') : t('xn.handedIn', { n: done })}
+              </T>
+            </Col>
+          </Row>
+        </View>
+      </Rise>
 
       {r.list.length ? (
         <Col gap={10}>
-          <T k="h3" accessibilityRole="header">
-            {t('ec.bySubject')}
-          </T>
-          {r.list.map((x, i) => (
-            <Rise key={x.subjectId} delay={i * 40}>
-              <ReadinessCard r={x} index={i} onTakeExam={() => router.push({ pathname: '/exam-create', params: { subject: x.subjectId } })} />
-            </Rise>
-          ))}
+          <PartHead title={t('exams.bySubject')} />
+          <RowCard>
+            {r.list.map((x, i) => (
+              <SubjectReadiness key={x.subjectId} r={x} first={i === 0} onTakeExam={() => router.push({ pathname: '/exam-create', params: { subject: x.subjectId } })} />
+            ))}
+          </RowCard>
           <GuideNote />
         </Col>
       ) : null}
 
-      <ScoresChart exams={r.recent} />
-      <RecentExams exams={r.recent} now={r.now} onSitAnother={() => router.push('/exam-create')} />
+      {done ? (
+        <RecentExams exams={r.recent} now={r.now} />
+      ) : (
+        <SoftState image={images.thinking} title={t('exams.noScoresTitle')} body={t('exams.noScoresBody')}>
+          <Btn tone="violet" label={t('exams.findPaper')} trailingIcon="arrow_forward" onPress={() => onOpen('exams')} />
+        </SoftState>
+      )}
 
-      {r.recent.length === 0 ? (
-        <KCard flat style={{ alignItems: 'center', gap: 8 }}>
-          <MascotImage source={images.thinking} contentFit="contain" style={{ width: 118, height: 128 }} accessibilityLabel={t('papers.ollieThinking')} />
-          <T k="h3" center>
-            {t('exams.noScoresTitle')}
-          </T>
-          <T k="b" center color={p.sub}>
-            {t('exams.noScoresBody')}
-          </T>
-          <View style={{ alignSelf: 'stretch', marginTop: 4 }}>
-            <Btn label={t('exams.findPaper')} trailingIcon="arrow_forward" onPress={() => onOpen('exams')} />
-          </View>
-        </KCard>
-      ) : null}
+      <WeekChart days={r.week} />
+
+      <RowCard>
+        <SoftRow first pic={<ArtIcon name="icon-saved" size={42} />} title={t('studyLibrary.title')} sub={t('studyLibrary.tileBody')} onPress={() => router.push('/study-library')} />
+      </RowCard>
     </View>
-  );
-}
-
-function Stat({ index, icon, color, value, label }: { index: number; icon: string; color: string; value: string; label: string }) {
-  const p = kp();
-  return (
-    <Rise delay={index * 50}>
-      <KCard tight style={{ alignItems: 'center', gap: 4 }}>
-        {gamePicture(icon) ? <GameIcon name={icon} size={28} /> : <Icon name={icon} size={28} color={color} fill />}
-        <T k="num" numberOfLines={1}>
-          {value}
-        </T>
-        <T k="tag" center color={p.sub} numberOfLines={2}>
-          {label}
-        </T>
-      </KCard>
-    </Rise>
   );
 }

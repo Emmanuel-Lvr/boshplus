@@ -2,13 +2,13 @@
 
 The Exam Centre is the new Papers tab, for full papers and exams. It has three parts:
 
-- **Home**: readiness, continue your exam, create an exam, explore, and this week's activity.
-- **Exams**: one catalogue of official past papers, typed HND papers and Ollie's practice papers.
-- **Progress**: readiness by subject, scores over time and recent exams.
+- **Home**: one top card with the next step (an open exam, a paper that is ready, Ollie writing, your first paper, or the next subject), how ready you are, and three ways to choose a paper. The order is in `src/exam-centre/home.ts`.
+- **Papers**: Ollie's practice papers, official past papers, typed HND papers, and what is saved on this phone.
+- **Progress**: readiness by subject, the last 5 exams, this week, and **My Study Library**.
 
-Home also opens **My Study Library** and has one link to the Practice tab.
+The screens after that are Make my own, Your new paper (writing), Get ready, the exam with its "All questions" list, Your marked paper, and My answers (`/exam-answers`). Handing in lives in "All questions" and on the last question only.
 
-**Revision lives on the Practice tab only**: today's plan, Smart Revision, revision cards, the Mistake Bank, topic drills and "Your topics". The two tabs never show the same feature; Practice links to the Exam Centre once ("Open the Exam Centre").
+**Revision lives on the Practice tab only**: today's plan, Smart Revision, revision cards, the Mistake Bank, topic drills and "Your topics". The two tabs never show the same feature; Practice links to the Exam Centre once ("Open the Exam Centre"). "Fix these" on a marked paper opens the mistakes quiz with that paper's questions only (`/quiz?mode=mistakes&from=<paper id>`).
 
 It also covers the exam screen (Learning and Exam modes), Ollie writing papers on the server, My Study Library, "Report a problem", and the redesigned Practice tab.
 
@@ -74,6 +74,7 @@ Limits per student:
 - **Repeats are safe:** starting is idempotent (the phone names the attempt), and so is handing in.
 - **Exam mode time limit:** the deadline comes from the database clock, with 2 minutes of grace for a phone that lost its connection at the end. After that, the next call hands the attempt in with what was saved.
 - **Answers stay hidden:** right answers are never sent before hand-in.
+- **Mistakes pile:** wrong answers and empty questions both go to the mistakes pile once the exam is handed in (`src/exams/rewards.ts`). A paper with no answer at all adds nothing.
 - **Offline results:** the phone marks the paper itself straight away (`markLocal`, which mirrors `ex_mark`) and shows "Not confirmed yet" until the server's result arrives.
 
 ### Ollie writing a paper (`src/server/exam-writer.ts`, `src/exams/writer.ts`, `0018`)
@@ -83,7 +84,7 @@ Limits per student:
 3. **Finishing:** once every batch is in, the questions are mixed and stored as a fixed paper, with topics and hints.
 4. **Not enough good questions:** if fewer than 70% of the requested questions survive, the job fails instead of making a thin paper.
 
-The phone runs the job while the Writing screen is open. Leaving pauses it, and Home shows "Ollie is writing your exam" so the student can carry on.
+The phone keeps the job going while the app is open, on the writing screen or anywhere else after leaving it (`followJob`). Closing the app pauses it, and the Exam Centre's Home picks it up again. Cancelling throws away a paper that arrives late.
 
 ### Readiness and Smart Revision (`src/exam-centre/readiness.ts`)
 

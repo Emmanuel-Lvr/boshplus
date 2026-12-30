@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useT } from '@/i18n';
 import type { ReminderPermission } from '@/reminders/platform';
 
 import { planRoomAlerts } from './alerts';
@@ -22,6 +23,7 @@ export interface RoomAlerts {
  */
 export function useRoomAlerts(settings: TimerSettings, startedMs: number | null, nowMs: number, finished: boolean, platform: RoomAlertPlatform = roomAlertPlatform): RoomAlerts {
   const [permission, setPermission] = useState<RoomAlerts['permission']>('checking');
+  const t = useT();
   const latestNow = useRef(nowMs);
   useEffect(() => {
     latestNow.current = nowMs;
@@ -47,12 +49,12 @@ export function useRoomAlerts(settings: TimerSettings, startedMs: number | null,
     if (permission !== 'granted') return;
     const timerNow = latestNow.current;
     const phoneNow = Date.now();
-    const planned = startedMs === null || finished ? [] : planRoomAlerts({ focusSec, breakSec, rounds }, startedMs, timerNow);
+    const planned = startedMs === null || finished ? [] : planRoomAlerts({ focusSec, breakSec, rounds }, startedMs, timerNow, t);
     const scheduled = planned.map((a) => ({ id: a.id, at: new Date(phoneNow + (a.atMs - timerNow)), title: a.title, body: a.body }));
     void (scheduled.length > 0 ? platform.replace(scheduled) : platform.cancel()).catch(() => {
       // The phone refused or has no notifications: the timer on screen still works.
     });
-  }, [permission, startedMs, finished, focusSec, breakSec, rounds, platform]);
+  }, [permission, startedMs, finished, focusSec, breakSec, rounds, platform, t]);
 
   const ask = useCallback(async () => {
     try {

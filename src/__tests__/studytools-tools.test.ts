@@ -23,7 +23,7 @@ describe('the tool list', () => {
       'Visualize mathematical functions.',
       'Calculate molar masses, moles, and balance equations.',
       'Write and run code, and build web pages.',
-      'Quiz battles with students anywhere, or focus together on a shared timer.',
+      'A quiz show with students anywhere, or focus together on a shared timer.',
       'Practise the GCE practical exam: titrations, reading apparatus, results tables, ion tests and circuits.',
     ]);
     expect(TOOL_CATEGORIES.map((c) => c.label)).toEqual(['All', 'Mathematics', 'Chemistry', 'Physics', 'Engineering', 'Coding', 'General']);

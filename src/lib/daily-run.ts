@@ -1,6 +1,6 @@
 import { addDays } from './progress';
 
-/** One day of the Daily Question week strip, Monday to Sunday. */
+/** One day of a Daily Question strip. */
 export interface DailyDot {
   /** The day as `YYYY-MM-DD`. */
   day: string;
@@ -34,5 +34,14 @@ export function dailyWeek(days: readonly string[], today: string): DailyDot[] {
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);
     return { day, on: set.has(day), today: day === today };
+  });
+}
+
+/** The seven days up to `today`, oldest first, with the days a daily question was answered. */
+export function lastSevenDays(days: readonly string[], today: string): DailyDot[] {
+  const set = new Set(days);
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(today, i - 6);
+    return { day, on: set.has(day), today: i === 6 };
   });
 }

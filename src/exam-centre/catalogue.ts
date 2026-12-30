@@ -8,18 +8,20 @@ import type { LibraryPaper } from '@/library/api';
  */
 
 export type ExamSource = 'official' | 'typed' | 'ai';
-export type SourceFilter = 'all' | ExamSource;
+/** `phone` is the papers saved on this phone: it needs no connection. */
+export type SourceFilter = 'all' | ExamSource | 'phone';
 
 /** The sources a student on `path` can see, in display order. Typed papers exist for HND only. */
-export const sourcesFor = (path: AcademicPath): ExamSource[] => (path === 'HND' ? ['official', 'typed', 'ai'] : ['official', 'ai']);
+export const sourcesFor = (path: AcademicPath): ExamSource[] => (path === 'HND' ? ['ai', 'official', 'typed'] : ['ai', 'official']);
 
-export const filtersFor = (path: AcademicPath): SourceFilter[] => ['all', ...sourcesFor(path)];
+export const filtersFor = (path: AcademicPath): SourceFilter[] => ['all', ...sourcesFor(path), 'phone'];
 
 /** A source filter from a link parameter; anything this student cannot see falls back to all. */
 export const sourceFrom = (path: AcademicPath, value: unknown): SourceFilter => (filtersFor(path).includes(value as SourceFilter) ? (value as SourceFilter) : 'all');
 
-/** How many papers of each source "All" shows before its "See all". */
+/** How many papers of each source "All" shows before its "See all" (Ollie's stand side by side, so a few more fit). */
 export const PREVIEW = 3;
+export const PREVIEW_AI = 6;
 
 /** A search is sent once it has this many characters (the servers ignore shorter ones). */
 export const MIN_QUERY = 2;

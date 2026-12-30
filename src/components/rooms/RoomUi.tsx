@@ -18,7 +18,7 @@ import type { Difficulty, RoomLanguage, RoomLevel, RoomStatus } from '@/rooms/qu
 import type { Player, RoomCard, RoomEvent } from '@/rooms/quiz/types';
 import { colors } from '@/theme';
 
-/** Shared pieces of the Study Rooms screens. */
+/** Shared pieces of the Quiz Battles screens. */
 
 export type Translate = ReturnType<typeof useT>;
 

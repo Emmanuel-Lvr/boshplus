@@ -3,8 +3,11 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 import { Alert } from 'react-native';
 
 import ExamScreen from '@/app/exam';
+import ExamAnswersScreen from '@/app/exam-answers';
 import ExamResultsScreen from '@/app/exam-results';
+import { reviewBatch } from '@/data/mistakes';
 import type { PastPaper } from '@/data/past-questions';
+import { resultLine, topicToStart } from '@/exam-centre/result';
 import { ExamError, type ExamsApi } from '@/exams/api';
 import { rewardAttempt } from '@/exams/rewards';
 import { clock, counts, examInput, localDeadline, markLocal, newClientId, pendingEvents, secondsLeft } from '@/exams/rules';
@@ -181,7 +184,16 @@ describe('an attempt on the phone', () => {
     rewardAttempt(id, paper());
     expect(useUserStore.getState().totalXp - before).toBeGreaterThanOrEqual(10);
     expect(usePapersStore.getState().best[paper().id]).toEqual({ correct: 1, total: 4 });
-    expect(Object.keys(useMistakesStore.getState().items)).toHaveLength(1);
+    // The wrong one, and the two left empty.
+    expect(Object.values(useMistakesStore.getState().items).map((m) => m.lastPicked).sort()).toEqual([-1, -1, 0]);
+  });
+
+  it('keeps a paper handed in with no answer at all out of the mistake bank', () => {
+    const s = useExams.getState();
+    const id = s.begin(paper(), 'exam', 0, 'ex_test_empty');
+    s.handIn(id, paper(), 'time', 60_000);
+    rewardAttempt(id, paper());
+    expect(useMistakesStore.getState().items).toEqual({});
   });
 });
 
@@ -281,7 +293,7 @@ describe('the exam screen', () => {
     press(button('All questions'));
     expect(textOf(tree!.root)).toContain('Ready to hand in?');
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Hand in')?.onPress?.());
-    press(button('Hand in'));
+    press(button('Hand in my exam'));
     expect(alert).toHaveBeenCalled();
     expect(useExams.getState().attempts[id].status).toBe('handed_in');
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/exam-results', params: { attempt: id } });
@@ -306,7 +318,47 @@ describe('the exam screen', () => {
     press((n) => n.props.letter === 'B' && typeof n.props.onPress === 'function');
     press(button('Check'));
     expect(Object.values(useExams.getState().attempts)[0].checked[0]).toBe(true);
-    expect(textOf(tree!.root)).toContain('Because 0.');
+    const text = textOf(tree!.root);
+    expect(text).toContain('Because 0.');
+    expect(text).toContain('Not quite');
+    expect(text).toContain('Now you know it for the exam.');
+    press(button('Next question'));
+    expect(textOf(tree!.root)).toContain('Question 2 of 4');
+  });
+
+  it('gives a hint in Learning mode, and never in Exam mode', () => {
+    useExams.getState().begin(paper(), 'learning', Date.now(), 'ex_hint_01');
+    mockParams.attempt = 'ex_hint_01';
+    render(<ExamScreen />);
+    expect(textOf(tree!.root)).toContain('No timer');
+    expect(textOf(tree!.root)).not.toContain('Tip 0');
+    press((n) => String(n.props.accessibilityLabel ?? '').startsWith('Need a hint?'));
+    expect(textOf(tree!.root)).toContain('Tip 0');
+    act(() => tree?.unmount());
+    useExams.getState().begin(paper(), 'exam', Date.now(), 'ex_hint_02');
+    mockParams.attempt = 'ex_hint_02';
+    render(<ExamScreen />);
+    expect(textOf(tree!.root)).not.toContain('Need a hint?');
+  });
+
+  it('warns in the last five minutes with how many questions are empty, and leads to one', () => {
+    const id = useExams.getState().begin(paper(), 'exam', Date.now(), 'ex_low_01');
+    useExams.getState().choose(id, 0, 0);
+    mockParams.attempt = id;
+    render(<ExamScreen />);
+    expect(textOf(tree!.root)).not.toContain('Last 5 minutes');
+    act(() => {
+      jest.advanceTimersByTime(3 * 60_000 + 1500);
+    });
+    expect(textOf(tree!.root)).toContain('Last 5 minutes. 3 questions are empty.');
+    press(button('All questions'));
+    press(button('Go to an empty question'));
+    expect(useExams.getState().attempts[id].current).toBe(1);
+    act(() => {
+      for (const i of [1, 2, 3]) useExams.getState().choose(id, i, 0);
+    });
+    expect(textOf(tree!.root)).toContain('Every question has an answer.');
+    expect(tree!.root.findAll((n) => n.props.accessibilityLabel === 'Go to an empty question')).toHaveLength(0);
   });
 
   it('sends a student without Premium to the paywall for a Premium paper', () => {
@@ -337,12 +389,84 @@ describe('the results screen', () => {
     render(<ExamResultsScreen />);
     const text = textOf(tree!.root);
     expect(text).toContain('25%');
-    expect(text).toContain('1 of 4 marks');
+    expect(tree!.root.findAll((n) => n.props.accessibilityLabel === '1 of 4 marks').length).toBeGreaterThan(0);
     expect(text).toContain('Not confirmed yet');
-    expect(text).toContain('Right answer: Beta');
-    expect(text).toContain('Your answer: Delta');
     expect(useExams.getState().attempts[id].rewarded).toBe(true);
-    press((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === 'Mistakes only');
-    expect(textOf(tree!.root)).not.toContain('SYNTHETIC question 0?');
+    // One wrong and two empty: all three are in the pile, and the button asks just those.
+    press(button('Fix these 3 now'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/quiz', params: { mode: 'mistakes', from: 'ai-HND-math-1' } });
+    expect(reviewBatch('HND', useMistakesStore.getState().items, undefined, 'ai-HND-math-1')).toHaveLength(3);
+    press(button('See my answers'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/exam-answers', params: { attempt: id } });
+  });
+
+  it('stops offering to fix what has been fixed since', () => {
+    const id = useExams.getState().begin(paper(), 'exam', 0, 'ex_result_02');
+    useExams.getState().choose(id, 0, 3);
+    useExams.getState().handIn(id, paper(), 'student', 120_000);
+    mockParams.attempt = id;
+    render(<ExamResultsScreen />);
+    expect(textOf(tree!.root)).toContain('Fix these 4 now');
+    act(() => {
+      useMistakesStore.setState({ items: {} });
+    });
+    expect(textOf(tree!.root)).not.toContain('Fix these');
+    expect(textOf(tree!.root)).toContain('See my answers');
+  });
+});
+
+describe('the answers screen', () => {
+  const sat = () => {
+    const id = useExams.getState().begin(paper(), 'exam', 0, 'ex_answers_01');
+    useExams.getState().choose(id, 0, 0);
+    useExams.getState().choose(id, 1, 3);
+    useExams.getState().handIn(id, paper(), 'student', 120_000);
+    mockParams.attempt = id;
+    render(<ExamAnswersScreen />);
+  };
+
+  it('starts with what is to fix, the first one open with both answers and the working', () => {
+    sat();
+    const text = textOf(tree!.root);
+    expect(text).toContain('3 to fix');
+    expect(text).toContain('1 right');
+    expect(text).not.toContain('SYNTHETIC question 0?');
+    expect(text).toContain('You said');
+    expect(text).toContain('Delta');
+    expect(text).toContain('Right answer');
+    expect(text).toContain('Because 1.');
+    expect(text).toContain('You left this one empty');
+    expect(text).not.toContain('Because 2.');
+  });
+
+  it('shows the right ones on their own, and opens and closes a question', () => {
+    sat();
+    press(button('1 right'));
+    expect(textOf(tree!.root)).toContain('SYNTHETIC question 0?');
+    expect(textOf(tree!.root)).not.toContain('SYNTHETIC question 1?');
+    press((n) => String(n.props.accessibilityLabel ?? '').startsWith('Question 1, right'));
+    expect(textOf(tree!.root)).toContain('Because 0.');
+    press((n) => String(n.props.accessibilityLabel ?? '').startsWith('Question 1, right'));
+    expect(textOf(tree!.root)).not.toContain('Because 0.');
+  });
+});
+
+describe('the line under the marks', () => {
+  const topics = [
+    { topic: 'Algebra', right: 5, total: 6 },
+    { topic: 'Calculus', right: 1, total: 6 },
+  ];
+
+  it('says "your best" only when it beats an earlier exam', () => {
+    expect(resultLine({ pct: 70, missed: 3, earlier: [60, 50], topics })).toEqual({ kind: 'best' });
+    expect(resultLine({ pct: 70, missed: 3, earlier: [], topics })).toEqual({ kind: 'topic', topic: 'Calculus' });
+    expect(resultLine({ pct: 70, missed: 3, earlier: [70], topics })).toEqual({ kind: 'topic', topic: 'Calculus' });
+    expect(resultLine({ pct: 30, missed: 7, earlier: [20], topics: [] })).toEqual({ kind: 'plain' });
+    expect(resultLine({ pct: 100, missed: 0, earlier: [100], topics })).toEqual({ kind: 'perfect' });
+  });
+
+  it('names a topic only from two questions up, and only when it is low', () => {
+    expect(topicToStart([{ topic: 'One', right: 0, total: 1 }])).toBeNull();
+    expect(topicToStart([topics[0]])).toBeNull();
   });
 });

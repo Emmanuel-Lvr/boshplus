@@ -50,6 +50,8 @@ export interface Reward {
   answered: number;
   correct: number;
   source: 'quiz' | 'paper' | 'review' | 'lesson' | 'trial';
+  /** How long the questions took, when that was timed. */
+  seconds?: number;
   /** When the reward was earned; lets a quiz that follows a lesson fold it in. */
   at: number;
 }
@@ -61,6 +63,7 @@ interface SessionInput {
   answered: number;
   correct: number;
   source: Reward['source'];
+  seconds?: number;
 }
 
 interface UserState {
@@ -167,6 +170,7 @@ function apply(state: UserState, input: SessionInput, extra: { lessonId?: string
     answered: input.answered,
     correct: input.correct,
     source: input.source,
+    ...(input.seconds !== undefined ? { seconds: input.seconds } : {}),
     at: Date.now(),
   };
 

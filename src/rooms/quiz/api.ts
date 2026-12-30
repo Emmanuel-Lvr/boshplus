@@ -88,6 +88,7 @@ const SLOW_TIMEOUT_MS = 75_000;
 
 /** The client of our own `/api/study-rooms` route. */
 export function createQuizRoomApi(getToken: () => Promise<string | null> = currentToken, fetchImpl: typeof fetch = fetch, clock: () => number = Date.now): QuizRoomApi {
+  // `x-quiz-awards` tells the server this app can draw every award there is.
   async function call(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<{ data: any; sentAt: number; receivedAt: number }> {
     const token = await getToken();
     if (!token) throw new QuizRoomError(401, 'unauthorized', errorText('unauthorized'));
@@ -96,7 +97,7 @@ export function createQuizRoomApi(getToken: () => Promise<string | null> = curre
     const sentAt = clock();
     let response: Response;
     try {
-      response = await fetchImpl(path, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), authorization: `Bearer ${token}` }, signal: controller.signal });
+      response = await fetchImpl(path, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), authorization: `Bearer ${token}`, 'x-quiz-awards': '2' }, signal: controller.signal });
     } catch {
       throw new QuizRoomError(0, 'offline', errorText('offline'));
     } finally {

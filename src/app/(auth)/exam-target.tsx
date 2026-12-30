@@ -149,7 +149,7 @@ function TargetBody() {
     const s = useOnboardingStore.getState();
     const first = !s.earnedSteps.includes('target');
     s.earn('target');
-    fx?.fly({ from: tile, to: 'date', look: { source: ICON_ART['exam-countdown'], size: 48 }, earned: first, emote: ['event_available', '#e5484d'] });
+    fx?.fly({ from: tile, to: 'date', look: { source: ICON_ART['exam-countdown'], size: 48 }, earned: first, emote: ['exam-countdown', '#e5484d'] });
   };
   const pickMonth = (m: number) => {
     setExam({ horizon: horizonOf(year), month: m, year });

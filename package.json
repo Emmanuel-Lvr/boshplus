@@ -99,7 +99,7 @@
     "test:papers": "node --test \"scripts/papers/*.test.mjs\"",
     "check:setup": "node scripts/backend/check-setup.mjs",
     "eas-build-pre-install": "node scripts/check-build-env.js",
-    "update:preview": "EXPO_PUBLIC_EXAM_CENTRE=beta npx eas-cli@latest update --channel preview --environment preview"
+    "update:preview": "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=\"$(grep '^EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=' .env.local | cut -d= -f2-)\" EXPO_PUBLIC_EXAM_CENTRE=beta npx eas-cli@latest update --channel preview --environment preview"
   },
   "private": true,
   "jest": {

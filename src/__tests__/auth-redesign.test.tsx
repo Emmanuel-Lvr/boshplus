@@ -156,7 +156,8 @@ describe('sign-up', () => {
     mockSignUp = { step: 'code', codeEmail: 'amara@example.com' };
     const r = render(<SignUpScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('Check Your Email');
+    expect(text).toContain('Check your');
+    expect(text).toContain('6 secret digits');
     expect(text).toContain('I sent 6 secret digits to');
     expect(text).toContain('Unlock my card');
   });
@@ -168,7 +169,7 @@ describe('log-in', () => {
     // Studied yesterday: the streak is still alive today (a fixed date would break the test as the calendar moves on).
     useUserStore.setState({ streak: 12, lastActive: dayKey(new Date(Date.now() - 86_400_000)) });
     const text = textOf(render(<LogInScreen />).root);
-    expect(text).toContain('Welcome Back');
+    expect(text).toContain('Welcome back');
     expect(text).toContain('Your 12-day streak is waiting.');
   });
 
@@ -176,7 +177,7 @@ describe('log-in', () => {
     mockLogIn = { error: 'That email and password don’t match. Check them and try again.' };
     const r = render(<LogInScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('Not Quite');
+    expect(text).toContain('Not quite.');
     expect(text).toContain('Forgot it? Make a new one');
     expect(text).toContain('Try again');
   });
@@ -187,7 +188,7 @@ describe('log-in', () => {
     mockLogIn = { step: 'newPassword' };
     const r = render(<LogInScreen />);
     expect(labelled(r, 'Three stops')[0].props.accessibilityLabel).toContain('stop 3');
-    expect(textOf(r.root)).toContain('Pick a New Password');
+    expect(textOf(r.root)).toContain('Pick a new');
     expect(r.root.findAll((n) => n.props.placeholder === 'Type it again')).toHaveLength(0);
   });
 });

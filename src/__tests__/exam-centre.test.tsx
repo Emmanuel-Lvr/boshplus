@@ -5,9 +5,13 @@ import PapersTab from '@/app/(tabs)/past-questions';
 import StudySettings from '@/app/settings/study';
 import type { PastPaper } from '@/data/past-questions';
 import { EXAM_CENTRE_ROLLOUT, examCentreOn, parseRollout } from '@/exam-centre/flag';
+import { nextSubject, readyJob, stuckJob } from '@/exam-centre/home';
+import type { Readiness } from '@/exam-centre/readiness';
 import { scoreSummary, sectionFrom } from '@/exam-centre/summary';
+import { usePremiumStore } from '@/premium/store';
 import { useAcademicStore } from '@/store/academic';
 import { useExams } from '@/exams/store';
+import { useExamJobs, type LocalJob } from '@/exams/writer';
 import { useAiPapers } from '@/store/ai-papers';
 import { useMistakesStore } from '@/store/mistakes';
 import { usePapersStore } from '@/store/papers';
@@ -31,6 +35,9 @@ jest.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
 jest.mock('@/components/layout/Screen', () => ({ Screen: ({ children }: { children?: unknown }) => <>{children as never}</> }));
 // The catalogue’s servers and downloads are covered in exam-catalogue.test.tsx: here they answer with nothing.
 jest.mock('@/library/api', () => ({ ...jest.requireActual<typeof import('@/library/api')>('@/library/api'), libraryApi: { facets: async () => null, papers: async () => ({ items: [], next: null }) } }));
+const mockFollow = jest.fn(async (_id: string) => 'writing');
+jest.mock('@/exams/writer', () => ({ ...jest.requireActual<typeof import('@/exams/writer')>('@/exams/writer'), followJob: (id: string) => mockFollow(id) }));
+jest.mock('@/exams/sync', () => ({ ...jest.requireActual<typeof import('@/exams/sync')>('@/exams/sync'), syncAttempt: jest.fn(async () => 'offline'), syncAll: jest.fn(async () => undefined) }));
 jest.mock('@/hnd/api', () => ({ ...jest.requireActual<typeof import('@/hnd/api')>('@/hnd/api'), hndApi: { papers: async () => ({ items: [], next: null }) } }));
 jest.mock('@/library/runtime', () => ({
   libraryManager: async () => ({}),
@@ -40,7 +47,7 @@ jest.mock('@/library/runtime', () => ({
 
 const paper = (id: string, subjectId: string, subject: string, extra: Partial<PastPaper> = {}): PastPaper => ({
   id, academicPath: 'GCE_AL', subjectId, subject, year: 2099, paper: 1, label: 'Practice Paper 1', title: `SYNTHETIC ${id}`, durationMin: 20, difficulty: 'Medium', free: true,
-  questions: Array.from({ length: 10 }, (_, i) => ({ id: `${id}-q${i}`, question: 'SYNTHETIC?', options: ['a', 'b', 'c', 'd'], correctIndex: 0, explanation: 'SYNTHETIC' })) as never,
+  questions: Array.from({ length: 10 }, (_, i) => ({ id: `${id}-q${i}`, prompt: 'SYNTHETIC?', options: ['a', 'b', 'c', 'd'], correct: 0, explanation: [{ text: 'SYNTHETIC' }], xp: 10 })),
   ai: true, createdAt: 1, ...extra,
 });
 
@@ -122,6 +129,9 @@ beforeEach(() => {
   usePapersStore.setState({ best: {}, sessions: {}, saved: [], downloads: {} });
   useMistakesStore.setState({ items: {} as never });
   useExams.getState().clear();
+  useExamJobs.getState().clear();
+  usePremiumStore.getState().reset();
+  mockFollow.mockClear();
 });
 afterEach(() => {
   mounted.splice(0).forEach((r) =>
@@ -147,7 +157,7 @@ describe('the Papers tab', () => {
     const r = render(<PapersTab />);
     const text = textOf(r.root);
     expect(text).toContain('Exam Centre');
-    for (const name of ['Home', 'Exams', 'Progress']) expect(r.root.findAll(tab(name)).length).toBeGreaterThan(0);
+    for (const name of ['Home', 'Papers', 'Progress']) expect(r.root.findAll(tab(name)).length).toBeGreaterThan(0);
     expect(r.root.findAll(tab('Revise'))).toHaveLength(0);
     expect(r.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityState?.selected).map((n) => n.props.accessibilityLabel)).toContain('Home');
     press(r, tab('Progress'));
@@ -156,14 +166,14 @@ describe('the Papers tab', () => {
 
   it('sends Home to each source of the catalogue, and shows the typed HND papers only to HND students', () => {
     const r = render(<PapersTab />);
-    expect(textOf(r.root)).not.toContain('HND past papers');
-    press(r, labelled('Original past papers'));
+    expect(textOf(r.root)).not.toContain('Typed past papers');
+    press(r, labelled('Official past papers'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'exams', source: 'official' });
-    press(r, labelled("Ollie’s practice papers"));
+    press(r, labelled('Ollie’s papers'));
     expect(mockSetParams).toHaveBeenLastCalledWith({ section: 'exams', source: 'ai' });
   });
 
-  it('lists the papers under Exams without repeating the page title', () => {
+  it('lists the papers under Papers without repeating the page title', () => {
     useAiPapers.setState({ papers: { a1: paper('a1', 'al-math', 'Mathematics') } });
     mockParams.section = 'exams';
     const text = textOf(render(<PapersTab />).root);
@@ -176,7 +186,11 @@ describe('the Papers tab', () => {
     const r = render(<PapersTab />);
     const text = textOf(r.root);
     for (const absent of ['Smart Revision', 'Smart Practice', 'Mistake bank', 'Revision cards', 'Practise by topic', 'Revise weak topics']) expect(text).not.toContain(absent);
-    press(r, labelled('My Study Library'));
+  });
+
+  it('keeps My Study Library on Progress', () => {
+    mockParams.section = 'progress';
+    press(render(<PapersTab />), labelled('My Study Library'));
     expect(mockPush).toHaveBeenCalledWith('/study-library');
   });
 
@@ -194,16 +208,126 @@ describe('the Papers tab', () => {
     const now = Date.now();
     for (let i = 0; i < 3; i++) {
       const id = useExams.getState().begin(p, 'exam', now - (3 - i) * 86_400_000, `ex_progress_${i}`);
-      for (let q = 0; q < 10; q++) useExams.getState().choose(id, q, q < 7 ? 0 : 1);
+      for (let q = 0; q < 10; q++) useExams.getState().choose(id, q, q < 9 ? 0 : 1);
       useExams.getState().handIn(id, p, 'student', now - (3 - i) * 86_400_000 + 1000);
     }
     mockParams.section = 'progress';
-    const text = textOf(render(<PapersTab />).root);
-    expect(text).toContain('Readiness by Subject');
-    expect(text).toContain('3 exams and drills');
-    expect(text).toContain('Recent Exams');
+    const r = render(<PapersTab />);
+    let text = textOf(r.root);
+    expect(text).toContain('By subject');
+    expect(text).toContain('On track');
+    expect(text).toContain('3 exams handed in');
+    expect(text).toContain('Your last 3 exams');
+    expect(text).toContain('90%');
+    expect(text).not.toContain('No score yet');
+    // The bars open their marked paper, and "See all" lists every exam.
+    press(r, labelled('Mathematics · Practice Paper 1'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exam-results', params: { attempt: 'ex_progress_0' } });
+    press(r, labelled('See all'));
+    text = textOf(r.root);
+    expect(text).toContain('9 of 10 marks');
     expect(text).toContain('Mathematics · Practice Paper 1');
-    expect(text).not.toContain('Not enough data yet');
+  });
+});
+
+describe('the one big card on Home', () => {
+  const job = (over: Partial<LocalJob> = {}): LocalJob => ({
+    clientId: 'ex_job_1', serverId: 'srv', input: { clientId: 'ex_job_1', subjectId: 'al-math', kind: 'mock', topics: [], count: 20, minutes: 40, language: 'en' }, subject: 'Mathematics',
+    snapshot: { questionCount: 20, written: 12, status: 'writing' } as never, paperRef: null, refusal: null, createdAt: 5, ...over,
+  });
+
+  it('offers a first paper to a student with nothing yet, and says the first is free', () => {
+    const r = render(<PapersTab />);
+    expect(textOf(r.root)).toContain('Let’s see what you can do');
+    expect(textOf(r.root)).toContain('Your first paper in each subject is free.');
+    press(r, labelled('Make my first paper'));
+    expect(mockPush).toHaveBeenCalledWith('/exam-create');
+  });
+
+  it('puts an exam left open first, with the time still running', () => {
+    const p = paper('a1', 'al-math', 'Mathematics');
+    useAiPapers.setState({ papers: { a1: p } });
+    useExamJobs.setState({ jobs: { ex_job_1: job() } });
+    const id = useExams.getState().begin(p, 'exam', Date.now(), 'ex_open_1');
+    useExams.getState().choose(id, 0, 1);
+    useExams.getState().go(id, 7);
+    const r = render(<PapersTab />);
+    const text = textOf(r.root);
+    expect(text).toContain('YOU LEFT AN EXAM OPEN');
+    expect(text).toContain('Question 8 of 10');
+    expect(text).toContain('The clock is still running.');
+    expect(text).toMatch(/(20:00|19:5\d) left/);
+    // The paper being written is not lost behind it.
+    expect(text).toContain('12 of 20 questions ready');
+    press(r, labelled('Continue the exam'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exam', params: { attempt: 'ex_open_1' } });
+  });
+
+  it('does not say a clock is running in Learning mode, and leads to the marks once the time is up', () => {
+    const p = paper('a1', 'al-math', 'Mathematics');
+    useAiPapers.setState({ papers: { a1: p } });
+    useExams.getState().begin(p, 'learning', Date.now(), 'ex_learn_1');
+    let text = textOf(render(<PapersTab />).root);
+    expect(text).toContain('YOU STARTED THIS PAPER');
+    expect(text).not.toContain('clock');
+    act(() => {
+      useExams.getState().clear();
+      useExams.getState().begin(p, 'exam', Date.now() - 3 * 3_600_000, 'ex_over_1');
+    });
+    const r = render(<PapersTab />);
+    text = textOf(r.root);
+    expect(text).toContain('Time is up. Your marks are ready.');
+    expect(r.root.findAll(labelled('See my marks')).length).toBeGreaterThan(0);
+  });
+
+  it('shows a paper being written and keeps it going, then offers it when it is ready', () => {
+    useExamJobs.setState({ jobs: { ex_job_1: job() } });
+    let r = render(<PapersTab />);
+    expect(textOf(r.root)).toContain('OLLIE IS WRITING');
+    expect(mockFollow).toHaveBeenCalledWith('ex_job_1');
+    press(r, labelled('See how it is going'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exam-writing', params: { job: 'ex_job_1' } });
+    act(() => {
+      useAiPapers.setState({ papers: { a1: paper('a1', 'al-math', 'Mathematics') } });
+      useExamJobs.setState({ jobs: { ex_job_1: job({ paperRef: 'a1' }) } });
+    });
+    r = render(<PapersTab />);
+    expect(textOf(r.root)).toContain('READY TO SIT');
+    press(r, labelled('Open my paper'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/exam', params: { paper: 'a1' } });
+  });
+
+  it('says so when a paper could not be written while the student was away', () => {
+    useExamJobs.setState({ jobs: { ex_job_1: job({ createdAt: Date.now(), snapshot: { questionCount: 20, written: 3, status: 'failed' } as never }) } });
+    const r = render(<PapersTab />);
+    expect(textOf(r.root)).toContain('This paper could not be written');
+  });
+});
+
+describe('which subject comes next', () => {
+  const at = (subjectId: string, score: number | null, sessions: number) => ({ subjectId, name: subjectId, score, sessions }) as unknown as Readiness;
+
+  it('names the weakest only when there are two scores to compare', () => {
+    expect(nextSubject([at('a', 80, 3), at('b', 50, 4), at('c', null, 0)])).toMatchObject({ subjectId: 'b', why: 'weakest' });
+    expect(nextSubject([at('a', 80, 3), at('b', null, 1), at('c', null, 0)])).toMatchObject({ subjectId: 'c', why: 'new' });
+    expect(nextSubject([at('a', null, 2), at('b', null, 3)])).toMatchObject({ subjectId: 'a', why: 'more', left: 1 });
+    expect(nextSubject([at('a', 80, 3)])).toMatchObject({ subjectId: 'a', why: 'again' });
+    expect(nextSubject([])).toBeUndefined();
+  });
+
+  it('stops mentioning a paper that failed after a day, or once a newer one was asked for', () => {
+    const failed = { clientId: 'f', createdAt: 1000, paperRef: null, refusal: null, snapshot: { status: 'failed' } } as unknown as LocalJob;
+    const newer = { ...failed, clientId: 'n', createdAt: 2000, snapshot: { status: 'writing' } } as unknown as LocalJob;
+    expect(stuckJob({ f: failed }, 2000)?.clientId).toBe('f');
+    expect(stuckJob({ f: failed }, 1000 + 25 * 3_600_000)).toBeUndefined();
+    expect(stuckJob({ f: failed, n: newer }, 2000)).toBeUndefined();
+  });
+
+  it('offers a written paper only until it has been opened', () => {
+    const done = { clientId: 'd', createdAt: 1, paperRef: 'p1' } as unknown as LocalJob;
+    expect(readyJob({ d: done }, {}, {})?.clientId).toBe('d');
+    expect(readyJob({ d: done }, { x: { paperRef: 'p1' } as never }, {})).toBeUndefined();
+    expect(readyJob({ d: done }, {}, { p1: {} })).toBeUndefined();
   });
 });
 

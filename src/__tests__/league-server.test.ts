@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { GET } from '@/app/api/league+api';
-import { boardName, parseLeagueQuery, shapeBoard, weekWindow } from '@/server/league';
+import { boardName, mergeBoards, parseLeagueQuery, shapeBoard, weekWindow, type LeagueBoard } from '@/server/league';
 
 const wat = (iso: string) => Date.parse(`${iso}+01:00`); // a moment in Cameroon time
 
@@ -81,6 +81,7 @@ describe('the board the app receives', () => {
     expect(parseLeagueQuery(new URLSearchParams('path=HND&week=last'))).toEqual({ path: 'HND', last: true });
     expect(parseLeagueQuery(new URLSearchParams('path=HND&week=next'))).toHaveProperty('error');
     expect(parseLeagueQuery(new URLSearchParams('path=MBA'))).toHaveProperty('error');
+    expect(parseLeagueQuery(new URLSearchParams('path=ALL'))).toEqual({ path: 'ALL', last: false });
     expect(parseLeagueQuery(new URLSearchParams(''))).toHaveProperty('error');
   });
 });
@@ -147,6 +148,50 @@ async function get(who: string | null, query = 'path=GCE_AL') {
   const r = await GET(new Request(`http://localhost/api/league?${query}`, { headers }));
   return { status: r.status, body: (await r.json()) as any };
 }
+
+describe('the all-courses board', () => {
+  const week = weekWindow(Date.UTC(2026, 11, 10, 12));
+  const row = (name: string, xp: number, mine = false) => ({ rank: 1, name, avatar: null, level: 2, xp, mine });
+  const board = (rows: ReturnType<typeof row>[], you: LeagueBoard['you'] = null): LeagueBoard => ({ week, total: rows.length, rows, you });
+
+  it('ranks every course together, tags each row with its course, and shares ranks on ties', () => {
+    const merged = mergeBoards(
+      [
+        { path: 'HND', board: board([row('Ada', 120), row('Ben', 40)]) },
+        { path: 'BTS', board: board([row('Cleo', 120)]) },
+        { path: 'GCE_AL', board: board([row('Dan', 300)]) },
+        { path: 'GCE_OL', board: board([]) },
+      ],
+      week,
+    );
+    expect(merged.total).toBe(4);
+    expect(merged.rows.map((r) => [r.rank, r.name, r.course])).toEqual([
+      [1, 'Dan', 'GCE_AL'],
+      [2, 'Ada', 'HND'],
+      [2, 'Cleo', 'BTS'],
+      [4, 'Ben', 'HND'],
+    ]);
+    expect(merged.you).toBeNull();
+  });
+
+  it('puts "you" in the overall order, with the nearest student ahead from any course', () => {
+    const you = { name: 'Ben', avatar: null, level: 2, xp: 40, rank: 2, above: { rank: 1, name: 'Ada', avatar: null, xp: 120 } };
+    const merged = mergeBoards(
+      [
+        { path: 'HND', board: board([row('Ada', 120), row('Ben', 40, true)], you) },
+        { path: 'BTS', board: board([row('Cleo', 60)]) },
+      ],
+      week,
+    );
+    expect(merged.you).toMatchObject({ rank: 3, above: { rank: 2, name: 'Cleo', xp: 60 } });
+  });
+
+  it('keeps a joined student with no XP yet unranked', () => {
+    const you = { name: 'Ben', avatar: null, level: 1, xp: 0, rank: null, above: null };
+    const merged = mergeBoards([{ path: 'HND', board: board([row('Ada', 120)], you) }], week);
+    expect(merged.you).toMatchObject({ rank: null, above: { name: 'Ada' } });
+  });
+});
 
 describe('GET /api/league', () => {
   it('answers 503 when the server is not set up, and 401 without a valid login', async () => {

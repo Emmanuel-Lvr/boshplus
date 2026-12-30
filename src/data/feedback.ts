@@ -1,34 +1,26 @@
+import { english, type StringKey, type Translate } from '@/i18n';
 import { STREAK_MILESTONE_STEP } from '@/lib/streak-milestones';
 import type { Reward } from '@/store/user';
 
-const SOURCE_TAG: Record<Reward['source'], string> = {
-  quiz: 'Quiz Complete',
-  paper: 'Paper Complete',
-  review: 'Review Complete',
-  lesson: 'Lesson Complete',
-  trial: 'Trial Complete',
+const SOURCE_TAG: Record<Reward['source'], StringKey> = {
+  quiz: 'fb.tagQuiz',
+  paper: 'fb.tagPaper',
+  review: 'fb.tagReview',
+  lesson: 'fb.tagLesson',
+  trial: 'fb.tagTrial',
 };
 
-/** Words for the reward card; never shames a low score. */
-export function rewardCopy(r: Reward, name: string) {
+/** Words for the top of the result; never shames a low score. */
+export function rewardCopy(r: Reward, name: string, t: Translate = english) {
   const leveledUp = r.toLevel > r.fromLevel;
-  const score = r.answered ? `${r.correct} of ${r.answered} correct` : '';
   const pct = r.answered ? r.correct / r.answered : 1;
-  const cheer = pct >= 0.8 ? 'Outstanding work' : pct >= 0.5 ? 'Nice work' : 'Every attempt builds your memory';
-
-  if (leveledUp) {
-    return {
-      leveledUp,
-      tag: 'Rank Ascent Unlocked',
-      title: `LEVEL ${r.toLevel} UNLOCKED!`,
-      body: `Outstanding work, ${name}! You earned +${r.xp} XP${score ? ` with ${score}` : ''}.`,
-    };
-  }
+  const cheer = pct >= 0.8 ? t('fb.cheerGreat', { name }) : pct >= 0.5 ? t('fb.cheerNice', { name }) : t('fb.cheerKeep');
   return {
     leveledUp,
-    tag: SOURCE_TAG[r.source],
-    title: r.xp ? `+${r.xp} XP EARNED` : 'WELL DONE!',
-    body: r.source === 'trial' ? `Trial cleared, ${name}. A fresh one is waiting for you tomorrow.` : r.source === 'lesson' ? (r.xp ? `Lesson done, ${name}. Keep the momentum going.` : `Lesson revisited, ${name}. Revision keeps it fresh.`) : `${cheer}, ${name}. ${score}.`,
+    tag: t(SOURCE_TAG[r.source]),
+    title: leveledUp ? t('fb.levelUp', { n: r.toLevel }) : r.answered ? cheer : t('fb.wellDone', { name }),
+    /** A line for a session with no questions to score; the score ring says the rest. */
+    body: r.source === 'trial' ? t('fb.trialBody') : r.source === 'lesson' ? t(r.xp ? 'fb.lessonBody' : 'fb.lessonAgainBody') : null,
   };
 }
 

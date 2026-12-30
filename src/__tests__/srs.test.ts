@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { getActiveCourse } from '@/content';
 import type { Lesson } from '@/content';
 import { cardsForCourse, cardsForLesson } from '@/srs/cards';
-import { buildQueue, intervalLabel, MAX_INTERVAL, MIN_EASE, nextState, previewIntervals, sessionXp, START_EASE, type CardState } from '@/srs/schedule';
+import { buildQueue, comingBack, intervalLabel, MAX_INTERVAL, MIN_EASE, nextState, previewIntervals, sessionXp, START_EASE, type CardState } from '@/srs/schedule';
 import { useRevisionStore } from '@/store/revision';
 
 const lesson: Lesson = {
@@ -118,7 +118,14 @@ describe('scheduling', () => {
   it('previews the gap for each answer without changing anything, and labels it', () => {
     const p = previewIntervals(undefined, T);
     expect(p).toEqual({ again: 0, hard: 1, good: 1, easy: 3 });
-    expect([0, 1, 5, 45].map(intervalLabel)).toEqual(['Soon', '1 day', '5 days', '2 mo']);
+    expect([0, 1, 5, 45].map((d) => intervalLabel(d))).toEqual(['Soon', '1 day', '5 days', '2 mo']);
+  });
+
+  it('groups the revised cards by the day they come back, with the rest gathered in the last line', () => {
+    const due = (d: string) => ({ ...nextState(undefined, 'good', T), due: d });
+    const states = { a: due('2026-10-11'), b: due('2026-10-11'), c: due(T), d: due('2026-10-13'), e: due('2026-10-20'), f: due('2026-11-20') };
+    expect(comingBack(['a', 'b', 'a', 'd', 'missing'], states, T)).toEqual([{ days: 1, n: 2, later: false }, { days: 3, n: 1, later: false }]);
+    expect(comingBack(Object.keys(states), states, T)).toEqual([{ days: 0, n: 1, later: false }, { days: 1, n: 2, later: false }, { days: 3, n: 1, later: false }, { days: 10, n: 2, later: true }]);
   });
 
   it('pays a little XP per card remembered, capped', () => {
@@ -157,7 +164,7 @@ describe('what is on today’s list', () => {
   });
 
   it('has nothing to do, and no next day, when there are no cards', () => {
-    expect(buildQueue([], {}, T)).toEqual({ due: [], fresh: [], dueTotal: 0, freshTotal: 0, nextDue: null });
+    expect(buildQueue([], {}, T)).toEqual({ due: [], fresh: [], dueTotal: 0, freshTotal: 0, nextDue: null, nextCount: 0 });
   });
 });
 

@@ -30,11 +30,11 @@ jest.mock('@/lib/consent', () => ({ ensureAiConsent: async () => true }));
 const mockTopics = jest.fn<() => Promise<unknown>>();
 jest.mock('@/lib/practice', () => ({ ...jest.requireActual<typeof import('@/lib/practice')>('@/lib/practice'), fetchTopics: () => mockTopics() }));
 const mockNewPaper = jest.fn<(...a: unknown[]) => Promise<string>>();
-const mockRunJob = jest.fn<(...a: unknown[]) => Promise<string>>();
+const mockFollowJob = jest.fn<(...a: unknown[]) => Promise<string>>();
 jest.mock('@/exams/writer', () => {
   const actual = jest.requireActual<typeof import('@/exams/writer')>('@/exams/writer');
   // The screens' calls go to fakes; the tests of the writer itself use the real ones from `actual`.
-  return { ...actual, newPaper: (...a: unknown[]) => mockNewPaper(...a), runJob: (...a: unknown[]) => mockRunJob(...a), __actual: actual };
+  return { ...actual, newPaper: (...a: unknown[]) => mockNewPaper(...a), followJob: (...a: unknown[]) => mockFollowJob(...a), __actual: actual };
 });
 const real = (jest.requireMock('@/exams/writer') as { __actual: typeof import('@/exams/writer') }).__actual;
 
@@ -67,8 +67,8 @@ beforeEach(() => {
   mockPush.mockClear();
   mockReplace.mockClear();
   mockNewPaper.mockReset();
-  mockRunJob.mockReset();
-  mockRunJob.mockResolvedValue('writing');
+  mockFollowJob.mockReset();
+  mockFollowJob.mockResolvedValue('writing');
   mockTopics.mockResolvedValue([{ id: 'ol-math', name: 'Mathematics', topics: [{ id: 'ol-math:0', title: 'Algebra' }, { id: 'ol-math:1', title: 'Geometry' }] }]);
   delete mockParams.job;
   delete mockParams.subject;
@@ -139,6 +139,39 @@ describe('a paper written on the server, on the phone', () => {
     expect(await real.runJob('ex_local_2', () => false, deps(fakeApi()))).toBe('writing');
   });
 
+  it('follows a job once however many screens ask, until it is over or no longer wanted', async () => {
+    useExamJobs.getState().add(localJob({ serverId: JOB_ID, snapshot: snap() }));
+    let end!: (o: 'ready') => void;
+    let wanted: (() => boolean) | null = null;
+    const run = jest.fn((_id: string, keepGoing: () => boolean) => {
+      wanted = keepGoing;
+      return new Promise<'ready'>((resolve) => {
+        end = resolve;
+      });
+    });
+    const a = real.followJob('ex_local_1', run);
+    const b = real.followJob('ex_local_1', run);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(wanted!()).toBe(true);
+    useExamJobs.getState().remove('ex_local_1');
+    expect(wanted!()).toBe(false);
+    end('ready');
+    expect(await Promise.all([a, b])).toEqual(['ready', 'ready']);
+    void real.followJob('ex_local_1', run);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps nothing of a paper cancelled while it was on its way', async () => {
+    useExamJobs.getState().add(localJob({ serverId: JOB_ID, snapshot: snap({ status: 'ready', paperRef: REF }) }));
+    const save = jest.fn();
+    const paper = jest.fn(async () => {
+      useExamJobs.getState().remove('ex_local_1');
+      return stored();
+    });
+    await real.stepJob('ex_local_1', { ...deps(fakeApi({ paper })), save });
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('reports a job that failed', async () => {
     useExamJobs.getState().add(localJob({ serverId: JOB_ID, snapshot: snap() }));
     expect(await real.stepJob('ex_local_1', deps(fakeApi({ write: jest.fn(async () => snap({ status: 'failed', error: 'too_few' })) as never })))).toBe('failed');
@@ -169,10 +202,10 @@ describe('the Create screen', () => {
       tree = create(<ExamCreateScreen />);
     });
     await flush();
-    expect(textOf(tree!.root)).toContain('Full mock exam');
+    expect(textOf(tree!.root)).toContain('A bit of everything');
     expect(textOf(tree!.root)).toContain('Your first paper in each subject is free.');
     await press(button('40'));
-    await press(button('Write my exam'));
+    await press(button('Write my paper'));
     expect(mockNewPaper).toHaveBeenCalledWith({ subjectId: 'ol-math', kind: 'mock', topics: [], count: 40, minutes: 80, language: 'en' }, 'Mathematics');
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/exam-writing', params: { job: 'ex_new_1' } });
   });
@@ -184,10 +217,10 @@ describe('the Create screen', () => {
     });
     await flush();
     await press((n) => n.props.accessibilityRole === 'radio' && textOf(n).includes('Topics I choose'));
-    await press(button('Write my exam'));
+    await press(button('Write my paper'));
     expect(mockNewPaper).not.toHaveBeenCalled();
     await press(button('Geometry'));
-    await press(button('Write my exam'));
+    await press(button('Write my paper'));
     expect(mockNewPaper.mock.calls[0][0]).toMatchObject({ kind: 'topics', topics: ['ol-math:1'] });
   });
 });
@@ -200,7 +233,7 @@ describe('the Create screen opened on one topic', () => {
       tree = create(<ExamCreateScreen />);
     });
     await flush();
-    await press(button('Write my exam'));
+    await press(button('Write my paper'));
     expect(mockNewPaper.mock.calls[0][0]).toMatchObject({ kind: 'topics', topics: ['ol-math:1'], count: 10 });
   });
 });
@@ -214,10 +247,10 @@ describe('the Writing screen', () => {
     });
     await flush();
     let text = textOf(tree!.root);
-    expect(text).toContain('Ollie is writing your exam');
-    expect(text).toContain('5 of 10 ready');
+    expect(text).toContain('5 of 10 questions ready');
+    expect(text).toContain('Ollie keeps writing while the app is open');
     expect(text).toContain('2 written again after a check disagreed');
-    expect(mockRunJob).toHaveBeenCalled();
+    expect(mockFollowJob).toHaveBeenCalled();
     await act(async () => useExamJobs.getState().patch('ex_local_1', { paperRef: REF, snapshot: snap({ status: 'ready', done: 2, written: 10, paperRef: REF }) }));
     text = textOf(tree!.root);
     expect(text).toContain('Your exam is ready!');

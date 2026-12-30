@@ -7,7 +7,8 @@ import { boardName } from './league';
 import { rpc, type DbConfig } from './supabase';
 
 /**
- * Study rooms, server side: a shared focus timer for a few friends (supabase/migrations/0007_study_rooms.sql). There is no
+ * Study rooms, server side: a shared focus timer for a few friends (supabase/migrations/0007_study_rooms.sql, and 0033 for
+ * avatars and cheers sent to one desk). There is no
  * free text: the subject is one of the app's own, the lengths come from a short list, and the only thing students can send each
  * other is one of a handful of preset cheers.
  */
@@ -45,6 +46,9 @@ export function parseCode(input: unknown): string | null {
 
 export const parseRoomId = (input: unknown): string | null => (isId(input) ? input : null);
 
+/** Whose desk a cheer is for: a seat from the room's own list, null for everybody, or undefined when it is not one. */
+export const parseSeat = (input: unknown): string | null | undefined => (input === undefined || input === null ? null : isId(input) ? input : undefined);
+
 export const parseCheer = (input: unknown): Cheer | null => (typeof input === 'string' && (CHEERS as readonly string[]).includes(input) ? (input as Cheer) : null);
 
 /* ------------------------------------------------------------------ what the app receives */
@@ -58,6 +62,12 @@ export interface RoomMember {
   cheer: Cheer | null;
   /** When the cheer was sent (ISO), so the app can show each one once. */
   cheerAt: string | null;
+  /** The avatar they chose in the app, or null. Missing (like the two below) before migration 0033. The app shows only ids it knows. */
+  avatar?: string | null;
+  /** A random id for their stay in this room, never their account's: a cheer is sent to it. */
+  seat?: string | null;
+  /** The seat their cheer was for; null when it was for everybody. */
+  cheerSeat?: string | null;
 }
 
 export interface RoomJson {
@@ -97,6 +107,9 @@ export function shapeState(raw: any): RoomState | null {
     owner: m?.owner === true,
     cheer: parseCheer(m?.cheer),
     cheerAt: iso(m?.cheerAt),
+    avatar: typeof m?.avatar === 'string' && /^[a-z0-9-]{1,40}$/.test(m.avatar) ? m.avatar : null,
+    seat: isId(m?.seat) ? m.seat : null,
+    cheerSeat: isId(m?.cheerSeat) ? m.cheerSeat : null,
   }));
   return {
     now,
@@ -149,8 +162,9 @@ export async function startRoom(userId: string, room: string, config?: DbConfig 
 export async function stopRoom(userId: string, room: string, config?: DbConfig | null): Promise<Answer> {
   return answer(await rpc<unknown>('room_stop', { p_user: userId, p_room: room }, config));
 }
-export async function cheerRoom(userId: string, room: string, kind: Cheer, config?: DbConfig | null): Promise<Answer> {
-  return answer(await rpc<unknown>('room_cheer', { p_user: userId, p_room: room, p_kind: kind }, config));
+export async function cheerRoom(userId: string, room: string, kind: Cheer, seat: string | null = null, config?: DbConfig | null): Promise<Answer> {
+  // The seat is only sent when there is one, so a database from before migration 0033 still takes a cheer for everybody.
+  return answer(await rpc<unknown>('room_cheer', { p_user: userId, p_room: room, p_kind: kind, ...(seat ? { p_seat: seat } : null) }, config));
 }
 export async function leaveRoom(userId: string, room: string, config?: DbConfig | null): Promise<void> {
   await rpc<unknown>('room_leave', { p_user: userId, p_room: room }, config);

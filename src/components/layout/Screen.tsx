@@ -47,6 +47,8 @@ export interface ScreenProps {
   scrollEnabled?: boolean;
   /** Gives a screen control of the scroll view (a chat scrolling to its newest message). */
   scrollRef?: Ref<ScrollViewInstance>;
+  /** Colour behind the clock and battery, for a page that starts with a full-width picture (no top bar). */
+  topColor?: string;
   /** Called on every scroll, for a screen that reacts to where it is scrolled to (a "jump to latest" button). */
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
@@ -73,6 +75,7 @@ export function Screen({
   scroll = true,
   scrollEnabled = true,
   scrollRef,
+  topColor,
   onScroll: onScrollProp,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
@@ -133,6 +136,8 @@ export function Screen({
           </View>
           {belowHeader}
         </BlurView>
+      ) : topColor ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: topColor }} />
       ) : scroll && insets.top > 0 ? (
         // No top bar: a frosted strip behind the clock and battery, so scrolled content does not run under them.
         <BlurView pointerEvents="none" intensity={40} tint={blurTint()} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: background ?? glass(0.8) }} />

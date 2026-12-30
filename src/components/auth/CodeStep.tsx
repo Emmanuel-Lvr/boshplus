@@ -33,6 +33,8 @@ interface CodeStepProps {
   hedge?: boolean;
   /** One line for the "Why a code?" card: why this code is being asked for. */
   reason?: string;
+  /** Told how many digits are in, so the picture above can light its slots as they are typed. */
+  onProgress?: (digits: number) => void;
 }
 
 /**
@@ -40,7 +42,7 @@ interface CodeStepProps {
  * reset. Six boxes show the digits; one hidden field underneath takes the typing, so paste and the keyboard's
  * "From Messages / Mail" suggestion (one-time-code) still fill all six at once.
  */
-export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit, onResend, onBack, hedge, reason }: CodeStepProps) {
+export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit, onResend, onBack, hedge, reason, onProgress }: CodeStepProps) {
   const [code, setCode] = useState('');
   const [focused, setFocused] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_AFTER_SECONDS);
@@ -55,6 +57,7 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
   const ready = code.trim().length >= LENGTH;
   const resend = () => {
     setCode('');
+    onProgress?.(0);
     setSecondsLeft(RESEND_AFTER_SECONDS);
     onResend();
   };
@@ -115,6 +118,7 @@ export function CodeStep({ email, busy, error, submitLabel, submitIcon, onSubmit
           onChangeText={(t) => {
             const next = t.replace(/\D/g, '').slice(0, LENGTH);
             setCode(next);
+            onProgress?.(next.length);
             // The sixth digit sends it: no extra tap after typing or pasting the code.
             if (next.length === LENGTH && code.length < LENGTH && !busy) onSubmit(next);
           }}

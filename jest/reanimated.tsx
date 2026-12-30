@@ -50,6 +50,8 @@ export const cancelAnimation = () => undefined;
 export const runOnJS = <F extends (...args: never[]) => unknown>(fn: F) => fn;
 /** Gesture handlers built on Reanimated (react-native-gesture-handler's GestureDetector) ask for an event hook. */
 export const useEvent = () => () => undefined;
+/** Picks the nearer end colour: enough for tests, which only check what is drawn, not how it blends. */
+export const interpolateColor = (value: number, input: number[], output: string[]) => (value - input[0] < (input[input.length - 1] - input[0]) / 2 ? output[0] : output[output.length - 1]);
 export const interpolate = (value: number, input: number[], output: number[]) => {
   const t = (value - input[0]) / (input[input.length - 1] - input[0] || 1);
   return output[0] + (output[output.length - 1] - output[0]) * Math.max(0, Math.min(1, t));

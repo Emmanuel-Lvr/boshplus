@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { AcademicPath } from '@/academic';
 import { CommunityError } from '@/community/api';
 import { t } from '@/i18n';
-import { leagueApi, type LeagueApi, type LeagueBoard } from './api';
+import { leagueApi, type LeagueApi, type LeagueBoard, type LeagueScope } from './api';
 
-type Result = { path: AcademicPath; board?: LeagueBoard; error?: CommunityError };
+type Result = { path: LeagueScope; board?: LeagueBoard; error?: CommunityError };
 
 const offline = () => new CommunityError(0, 'offline', t('league.offline'));
 
 /**
- * This week's league board for a course. `status` is worked out from what has arrived, so a different course shows
+ * This week's league board for a course, or for every course (`'ALL'`). `status` is worked out from what has arrived, so a different course shows
  * 'loading' at once. `refresh()` reloads quietly (the board stays on screen); `reload()` starts over with the placeholders.
  */
-export function useBoard(path: AcademicPath, api: LeagueApi = leagueApi) {
+export function useBoard(path: LeagueScope, api: LeagueApi = leagueApi) {
   const [result, setResult] = useState<Result | null>(null);
   const [round, setRound] = useState(0);
 

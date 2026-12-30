@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
-import { fontFamilyForWeight, type FontWeight } from '@/theme';
+import { fontFamilyForWeight, isDark, type FontWeight } from '@/theme';
 
 import { fill as fillOf, K, kp, tint as tintOf, type Fill, type Tone } from './palette';
 
@@ -216,7 +216,7 @@ export const Divider = ({ style }: { style?: StyleProp<ViewStyle> }) => <View st
 
 /* ---------- buttons ---------- */
 
-export type BtnTone = 'primary' | 'gold' | 'mint' | 'violet' | 'soft' | 'ghost' | 'danger' | 'off';
+export type BtnTone = 'primary' | 'gold' | 'mint' | 'violet' | 'soft' | 'lilac' | 'ghost' | 'danger' | 'off' | 'right' | 'wrong' | 'white';
 
 function btnColours(tone: BtnTone): { bg: string; fg: string; edge: string | null; border?: string } {
   const p = kp();
@@ -231,10 +231,21 @@ function btnColours(tone: BtnTone): { bg: string; fg: string; edge: string | nul
       return { bg: K.violet, fg: '#ffffff', edge: K.violetEdge };
     case 'soft':
       return { bg: p.tint, fg: p.onTint, edge: p.tintEdge };
+    // The second button on the lilac pages (canvas "BoshPlus Mistakes + Revision redesign").
+    case 'lilac':
+      return { bg: isDark() ? p.violetBg : '#e6deff', fg: isDark() ? p.violetInk : '#4a2bd1', edge: null };
     case 'ghost':
       return { bg: p.card, fg: p.text, edge: p.line, border: p.line };
     case 'danger':
       return { bg: p.roseBg, fg: p.roseInk, edge: null };
+    // The answer sheet's Continue: deep enough for white text to read easily.
+    case 'right':
+      return { bg: '#11803c', fg: '#ffffff', edge: '#0a5c2a' };
+    case 'wrong':
+      return { bg: '#c2183f', fg: '#ffffff', edge: '#8f0f2d' };
+    // On a violet card, so the same in both themes.
+    case 'white':
+      return { bg: '#ffffff', fg: '#4a2bd1', edge: '#d9ceff' };
     case 'off':
       return { bg: p.track, fg: p.mute, edge: null };
   }

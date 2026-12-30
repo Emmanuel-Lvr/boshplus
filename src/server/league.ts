@@ -1,4 +1,4 @@
-import { isAcademicPath, type AcademicPath } from '@/academic';
+import { ACADEMIC_PATHS, isAcademicPath, type AcademicPath } from '@/academic';
 import { levelFor } from '@/lib/progress';
 import { cleanName } from './community';
 import { localCheck } from './community-safety';
@@ -41,11 +41,16 @@ export function weekWindow(now: number = Date.now()): Week {
   return { number, from: key(new Date(monday)), to: key(new Date(sunday)), endsAt: new Date(monday + 7 * 86400_000 - WAT_OFFSET_MS).toISOString() };
 }
 
-export function parseLeagueQuery(params: URLSearchParams): { path: AcademicPath; last: boolean } | { error: string } {
+/** Every course on one board: `path=ALL`. Useful while each course has only a few students. */
+export const ALL_COURSES = 'ALL';
+export type LeagueScope = AcademicPath | typeof ALL_COURSES;
+
+export function parseLeagueQuery(params: URLSearchParams): { path: LeagueScope; last: boolean } | { error: string } {
   const path = params.get('path');
   // `week=last`: the week that just ended, for the Monday result. Its XP is still in each student's daily log (kept 30 days).
   const week = params.get('week');
   if (week !== null && week !== 'this' && week !== 'last') return { error: 'Unknown week.' };
+  if (path === ALL_COURSES) return { path, last: week === 'last' };
   return isAcademicPath(path) ? { path, last: week === 'last' } : { error: 'Choose your course first.' };
 }
 
@@ -57,6 +62,8 @@ export interface LeagueRow {
   level: number;
   xp: number;
   mine: boolean;
+  /** On the all-courses board only: the student's course. */
+  course?: AcademicPath;
 }
 
 export interface LeagueYou {
@@ -111,8 +118,40 @@ export function shapeBoard(raw: any, week: Week): LeagueBoard {
   return { week, total: count(raw?.total), rows, you };
 }
 
-export async function fetchBoard(userId: string, path: AcademicPath, now: number = Date.now(), config?: DbConfig | null): Promise<LeagueBoard> {
+/**
+ * The all-courses board, merged from each course's board: everyone ranked together by this week's XP (ties share a rank),
+ * each row tagged with its course. Each course gives at most its top 100, which is exact while courses are small; with
+ * more than 100 ahead in one course, a rank far down the list can be a little too high.
+ */
+export function mergeBoards(boards: { path: AcademicPath; board: LeagueBoard }[], week: Week): LeagueBoard {
+  const all = boards.flatMap(({ path, board }) => board.rows.map((r) => ({ ...r, course: path })));
+  all.sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
+  const rankOf = (xp: number) => 1 + all.filter((r) => r.xp > xp).length;
+  const rows = all.slice(0, LEAGUE_PAGE).map((r) => ({ ...r, rank: rankOf(r.xp) }));
+  const own = boards.find((b) => b.board.you)?.board.you ?? null;
+  let you: LeagueYou | null = null;
+  if (own) {
+    const ahead = all.filter((r) => !r.mine && r.xp > own.xp).sort((a, b) => a.xp - b.xp || a.name.localeCompare(b.name))[0];
+    you = {
+      ...own,
+      rank: own.rank == null ? null : rankOf(own.xp),
+      above: ahead ? { rank: rankOf(ahead.xp), name: ahead.name, avatar: ahead.avatar, xp: ahead.xp } : null,
+    };
+  }
+  return { week, total: boards.reduce((n, b) => n + b.board.total, 0), rows, you };
+}
+
+export async function fetchBoard(userId: string, path: LeagueScope, now: number = Date.now(), config?: DbConfig | null): Promise<LeagueBoard> {
   const week = weekWindow(now);
+  if (path === ALL_COURSES) {
+    const boards = await Promise.all(
+      ACADEMIC_PATHS.map(async (p) => ({
+        path: p,
+        board: shapeBoard(await rpc<unknown>('league_board', { p_user: userId, p_path: p, p_from: week.from, p_to: week.to, p_limit: 100 }, config), week),
+      })),
+    );
+    return mergeBoards(boards, week);
+  }
   const raw = await rpc<unknown>('league_board', { p_user: userId, p_path: path, p_from: week.from, p_to: week.to, p_limit: LEAGUE_PAGE }, config);
   return shapeBoard(raw, week);
 }

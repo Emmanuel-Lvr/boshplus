@@ -3,7 +3,6 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
 import symbols from '@/components/ui/material-symbols.json';
-import { CHEER_INFO } from '@/rooms/format';
 import { levelTitle } from '@/data/home';
 
 // Picture emoji. Plain typographic marks (a tick, a cross, a bullet) are text, not emoji, and stay.
@@ -30,7 +29,6 @@ describe('BoshPlus draws real icons, never emoji', () => {
   it('names a real Material Symbol for every level tier and every cheer', () => {
     const names = new Set(Object.keys(symbols));
     for (const level of [1, 3, 5, 8, 12, 18, 25, 40]) expect(names.has(levelTitle(level).icon)).toBe(true);
-    for (const cheer of Object.values(CHEER_INFO)) expect(names.has(cheer.icon)).toBe(true);
   });
 
   it('keeps the icon names used by the screens that replaced an emoji in the font map', () => {

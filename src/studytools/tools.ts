@@ -104,8 +104,8 @@ export const TOOLS: readonly ToolInfo[] = [
   },
   {
     id: 'room',
-    title: 'Study Rooms',
-    description: 'Quiz battles with students anywhere, or focus together on a shared timer.',
+    title: 'Quiz Battles',
+    description: 'A quiz show with students anywhere, or focus together on a shared timer.',
     icon: 'groups',
     href: '/study-tools/rooms',
     categories: ['general'],

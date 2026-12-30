@@ -5,7 +5,8 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { K, Ms, T } from '@/components/kit';
 import { Moves } from '@/components/onboarding/introMotion';
-import { GameIcon } from '@/components/ui/GameIcon';
+import { hasArt, ICON_ART } from '@/components/ui/ArtIcon';
+import { GameIcon, gamePicture } from '@/components/ui/GameIcon';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
 
@@ -140,6 +141,9 @@ export function SetupFxProvider({ children }: { children: ReactNode }) {
 
 const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 const RAY_COLOURS = [K.xp, K.violet, '#ff5d8f', K.mint];
+
+/** The illustrated picture for an emote name (an icon picture name, or a font icon name that has a picture). */
+export const emoteArt = (name: string) => (hasArt(name) ? ICON_ART[name] : gamePicture(name));
 
 /** The tile that flies: a picture, a letter or an icon. */
 function Tile({ look }: { look: FlyLook }) {

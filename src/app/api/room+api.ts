@@ -11,6 +11,7 @@ import {
   parseCode,
   parseNewRoom,
   parseRoomId,
+  parseSeat,
   roomState,
   startRoom,
   stopRoom,
@@ -26,7 +27,7 @@ import {
  *   POST { action: 'join',   code }                                  -> { now, room }
  *   POST { action: 'start',  room }        owner only: starts the timer  -> { now, room }
  *   POST { action: 'stop',   room }        owner only: stops it          -> { now, room }
- *   POST { action: 'cheer',  room, kind }  one of clap | fire | strong | coffee | star -> { now, room }
+ *   POST { action: 'cheer',  room, kind, seat? }  one of clap | fire | strong | coffee | star, for one desk or for all -> { now, room }
  *   POST { action: 'leave',  room }                                   -> { ok: true }
  *
  * There is no free text in any of this: the subject, lengths and cheers all come from fixed lists.
@@ -112,7 +113,9 @@ export async function POST(request: Request) {
         if (body.action === 'stop') return reply(await stopRoom(who.userId, id));
         const kind = parseCheer(body.kind);
         if (!kind) return json({ error: 'bad_request', message: 'Choose one of the cheers.' }, 400);
-        return reply(await cheerRoom(who.userId, id, kind));
+        const seat = parseSeat(body.seat);
+        if (seat === undefined) return json({ error: 'bad_request', message: 'Choose one of the desks.' }, 400);
+        return reply(await cheerRoom(who.userId, id, kind, seat));
       }
       default:
         return json({ error: 'bad_request', message: 'Unknown request.' }, 400);

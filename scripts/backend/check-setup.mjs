@@ -24,13 +24,17 @@ export const MIGRATIONS = [
   { file: '0013_website_stats.sql', what: "the website's live numbers (students, questions answered)", fn: 'website_stats', args: {} },
   { file: '0014_past_papers.sql', what: 'the past-paper PDF library', fn: 'paper_facets', args: { p_path: 'GCE_OL' } },
   { file: '0015_paper_processing.sql', what: 'clearer, branded past-paper PDFs (the paper worker)', fn: 'paper_processing_summary', args: {} },
-  { file: '0016_quiz_rooms.sql', what: 'Study Rooms quiz battles', fn: 'qr_live_stats', args: {} },
+  { file: '0016_quiz_rooms.sql', what: 'Quiz Battles', fn: 'qr_live_stats', args: {} },
   { file: '0017_exam_attempts.sql', what: 'Exam Centre attempts', fn: 'ex_history', args: { p_user: 'setup-check', p_limit: 1 } },
   { file: '0018_exam_writer.sql', what: 'Exam Centre papers written on the server', fn: 'ex_papers_for', args: { p_user: 'setup-check', p_subject: 'setup-check' } },
   { file: '0019_paper_reports.sql', what: 'reporting a problem with a paper', fn: 'pr_reports_open', args: { p_limit: 1 } },
   { file: '0020_smartscan.sql', what: 'SmartScan (the questions of a past paper)', fn: 'ss_admin_docs', args: { p_limit: 1 } },
   { file: '0022_website_rate_limit.sql', what: "the website's shared send limit (forms)", fn: 'website_rate_limit_ready', args: {} },
   { file: '0023_pawapay.sql', what: 'mobile money payments (pawaPay: Premium and donations)', fn: 'pay_get', args: { p_deposit_id: '00000000-0000-4000-8000-000000000000' } },
+  { file: '0031_invites.sql', what: 'Invite a friend', fn: 'invite_lookup', args: { p_code: 'setup-check' } },
+  { file: '0032_mock_exam_day.sql', what: 'Mock Exam Day', fn: 'mock_home', args: { p_user: 'setup-check', p_path: 'GCE_AL' } },
+  { file: '0033_study_room_desks.sql', what: 'avatars and aimed cheers in the Study Room', fn: 'study_room_desks_ready', args: {} },
+  { file: '0034_quiz_most_improved.sql', what: 'the Most improved award in Quiz Battles', fn: 'quiz_most_improved_ready', args: {} },
 ];
 
 /** Reads KEY=value lines (quotes allowed, # comments ignored). */

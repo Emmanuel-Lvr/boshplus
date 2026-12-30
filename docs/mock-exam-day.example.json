@@ -1,0 +1,21 @@
+{
+  "id": "example-day",
+  "path": "GCE_AL",
+  "day": "2027-04-10",
+  "resultsAt": "2027-04-11T18:00:00+01:00",
+  "rankMin": 20,
+  "status": "draft",
+  "checkedBy": "",
+  "papers": [
+    {
+      "subjectId": "al-math",
+      "subject": "Mathematics",
+      "subjectFr": "Mathématiques",
+      "startsAt": "2027-04-10T09:00:00+01:00",
+      "minutes": 90,
+      "questions": [
+        { "prompt": "EXAMPLE ONLY: what is 2 + 2?", "options": ["3", "4", "5", "6"], "correct": 1, "topic": "Algebra", "explanation": "Two and two make four." }
+      ]
+    }
+  ]
+}

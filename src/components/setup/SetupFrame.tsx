@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { images } from '@/assets';
 import { Btn, IconBtn, K, kp, LinkBtn, Ms, T } from '@/components/kit';
 import { Moves, POP, RISE } from '@/components/onboarding/introMotion';
-import { FX, SetupFxProvider, useSetupFx, type SlotKey } from '@/components/setup/fx';
+import { FX, SetupFxProvider, useSetupFx, type SlotKey, emoteArt } from '@/components/setup/fx';
 import { SetupCard } from '@/components/setup/SetupCard';
 import { GameIcon } from '@/components/ui/GameIcon';
 import { JOURNEY_ROUTE, journeyPercent, SETUP_STEP_XP, type JourneyScreen } from '@/data/onboarding';
@@ -17,8 +17,12 @@ import { useT } from '@/i18n';
 import { useDraftPath, useOnboardingStore, useSetupXp } from '@/store/onboarding';
 import { isDark } from '@/theme';
 
+/** The sign-in screens that are not setup steps: log in, the 6-digit code, the password reset and bringing progress back. */
+export type AuthRoom = 'login' | 'verify' | 'reset' | 'restore';
+const isAuthRoom = (step: string): step is AuthRoom => step === 'login' || step === 'verify' || step === 'reset' || step === 'restore';
+
 /** Each step is its own soft room, like the intro slides: the stage colour and a deeper blob colour. */
-const ROOMS: Record<JourneyScreen | 'journey', { light: [string, string]; dark: [string, string] }> = {
+const ROOMS: Record<JourneyScreen | 'journey' | AuthRoom, { light: [string, string]; dark: [string, string] }> = {
   journey: { light: ['#efe9ff', '#e2d7ff'], dark: ['#1f1a38', '#2a2350'] },
   path: { light: ['#e4f0ff', '#d3e6ff'], dark: ['#142238', '#1b2f4d'] },
   level: { light: ['#ffe9f2', '#ffd6e6'], dark: ['#2a1626', '#3a1e34'] },
@@ -29,8 +33,12 @@ const ROOMS: Record<JourneyScreen | 'journey', { light: [string, string]; dark: 
   subjects: { light: ['#e9e7ff', '#d9d5ff'], dark: ['#1c1a3a', '#26234d'] },
   avatar: { light: ['#ffe6ef', '#ffd1e2'], dark: ['#2a1622', '#3a1e2f'] },
   account: { light: ['#efe9ff', '#e2d7ff'], dark: ['#1f1a38', '#2a2350'] },
+  login: { light: ['#e4f0ff', '#d3e6ff'], dark: ['#142238', '#1b2f4d'] },
+  verify: { light: ['#efe9ff', '#e2d7ff'], dark: ['#1f1a38', '#2a2350'] },
+  reset: { light: ['#fff3d1', '#ffe7a6'], dark: ['#2b2410', '#3a3014'] },
+  restore: { light: ['#e2f7ec', '#c9efd9'], dark: ['#10291f', '#163a2b'] },
 };
-export function roomOf(key: JourneyScreen | 'journey') {
+export function roomOf(key: JourneyScreen | 'journey' | AuthRoom) {
   const [stage, deep] = isDark() ? ROOMS[key].dark : ROOMS[key].light;
   return { stage, deep };
 }
@@ -146,6 +154,17 @@ function TopBar({ step, onSkip }: { step: JourneyScreen; onSkip?: () => void }) 
   );
 }
 
+/** Log-in's top bar: only the way back (no setup progress, XP or Skip, and nothing recorded as a setup step). */
+function PlainBar() {
+  const t = useT();
+  const router = useRouter();
+  return (
+    <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingTop: 6 }}>
+      <IconBtn icon="arrow_back" label={t('setup.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)/journey'))} />
+    </View>
+  );
+}
+
 /** A soft light sweeping across the big button now and then. */
 export function Shine({ delay = 2000 }: { delay?: number }) {
   const [w, setW] = useState(0);
@@ -184,7 +203,7 @@ function Ollie({ pose }: { pose: ImageSource | number }) {
           pointerEvents="none"
           style={{ position: 'absolute', left: 300, top: 64, zIndex: 5, width: 40, height: 40, borderRadius: 20, backgroundColor: kp().card, boxShadow: '0 8px 18px rgba(20,20,43,0.16)', alignItems: 'center', justifyContent: 'center', opacity: 0 }}
         >
-          <Ms name={fx.emote.icon} size={23} color={fx.emote.color} fill />
+          {emoteArt(fx.emote.icon) ? <Image source={emoteArt(fx.emote.icon)} contentFit="contain" style={{ width: 28, height: 28 }} accessible={false} /> : <Ms name={fx.emote.icon} size={23} color={fx.emote.color} fill />}
         </Moves>
       ) : null}
     </>
@@ -213,7 +232,8 @@ function Eyebrow({ label, xp }: { label: string; xp: boolean }) {
 }
 
 export interface SetupFrameProps {
-  step: JourneyScreen;
+  /** The setup step, or a sign-in room (log in, code, reset, restore): its own room and a plain top bar. */
+  step: JourneyScreen | AuthRoom;
   /** Ollie's picture for this step. */
   pose: ImageSource | number;
   eyebrow: string;
@@ -234,6 +254,10 @@ export interface SetupFrameProps {
   onSkip?: () => void;
   /** Pieces drawn over the room, on the 390 × 250 board. */
   extra?: ReactNode;
+  /** Draw this in place of the setup player card (log-in's locked card). */
+  hero?: ReactNode;
+  /** Shake the card once each time this goes up (a wrong password). */
+  shake?: number;
 }
 
 /**
@@ -248,7 +272,7 @@ export function SetupFrame(props: SetupFrameProps) {
   );
 }
 
-function Frame({ step, pose, eyebrow, xp = false, title, body, active, card, children, cta, below, onSkip, extra }: SetupFrameProps) {
+function Frame({ step, pose, eyebrow, xp = false, title, body, active, card, children, cta, below, onSkip, extra, hero, shake = 0 }: SetupFrameProps) {
   const fx = useSetupFx();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -265,16 +289,16 @@ function Frame({ step, pose, eyebrow, xp = false, title, body, active, card, chi
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: room.stage }}>
       <View style={{ paddingTop: insets.top, zIndex: 8 }}>
-        <TopBar step={step} onSkip={onSkip} />
+        {isAuthRoom(step) ? <PlainBar /> : <TopBar step={step} onSkip={onSkip} />}
       </View>
 
       <View style={{ height: heroH, zIndex: 5, overflow: 'hidden' }}>
         <View style={{ position: 'absolute', width: BOARD_W, height: BOARD_H, left: Math.round((width - BOARD_W * scale) / 2), top: Math.round(heroH - BOARD_H * scale), transform: scale === 1 ? [] : [{ scale }], transformOrigin: 'top left' }}>
           <Moves frames={{ scale: [1, 1.03, 0.98, 1] }} duration={11000} loop ease="inOut" pointerEvents="none" style={{ position: 'absolute', width: 300, height: 300, left: 45, top: -10, borderRadius: 999, backgroundColor: room.deep }} />
           <Moves frames={{ rotate: [0, 360] }} duration={60000} loop ease="linear" pointerEvents="none" style={{ position: 'absolute', width: 240, height: 240, left: 75, top: 20, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: isDark() ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.9)' }} />
-          <View style={{ position: 'absolute', left: 14, top: 12, zIndex: 3 }}>
-            <SetupCard active={active} subjects={card?.subjects} name={card?.name} caret={card?.caret} />
-          </View>
+          <Moves frames={{ x: [0, -12, 10, -7, 4, 0] }} duration={450} trigger={shake} style={{ position: 'absolute', left: 14, top: 12, zIndex: 3 }}>
+            {hero ?? <SetupCard active={active} subjects={card?.subjects} name={card?.name} caret={card?.caret} />}
+          </Moves>
           <Ollie pose={pose} />
           {extra}
         </View>

@@ -10,12 +10,12 @@ import { appStorage } from '@/store/storage';
  */
 interface PremiumState {
   premium: boolean;
-  source: 'manual' | 'payment' | null;
+  source: 'manual' | 'payment' | 'invite' | null;
   /** ISO time the Premium ends, or null for no end date. */
   expiresAt: string | null;
   /** When the server was last asked successfully. */
   checkedAt: number | null;
-  setFromServer: (answer: { premium: boolean; source: 'manual' | 'payment' | null; expiresAt: string | null }, now?: number) => void;
+  setFromServer: (answer: { premium: boolean; source: 'manual' | 'payment' | 'invite' | null; expiresAt: string | null }, now?: number) => void;
   /** Forgets it (another student signed in on this phone). */
   reset: () => void;
 }

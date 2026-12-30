@@ -100,7 +100,8 @@ export default function IntroLabScreen() {
       </Moves>
 
       <Moves frames={POP} duration={550} delay={200} style={{ position: 'absolute', right: 16, top: 18, width: 218, zIndex: 3 }}>
-        <Moves frames={{ rotateY: [-7, 7, -7], rotate: [1.5, 2.5, 1.5] }} duration={7000} delay={1000} loop ease="inOut" perspective={700}>
+        {/* A gentle float snapped to whole pixels: no sway or tilt, which would blur the card's text. */}
+        <Moves frames={{ y: [0, -5, 0] }} duration={3600} delay={1000} loop ease="inOut" snap>
           <View style={{ backgroundColor: p.card, borderRadius: 24, padding: 14, gap: 10, boxShadow: '0 16px 36px rgba(10,90,60,0.14)' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View>
@@ -153,7 +154,7 @@ export default function IntroLabScreen() {
       <Moves frames={POP} duration={500} delay={1000} style={{ position: 'absolute', right: 26, top: 262, zIndex: 3 }}>
         <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 14, backgroundColor: K.ink, flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ rotate: '-4deg' }], boxShadow: '0 6px 16px rgba(20,20,43,0.18)' }}>
           <Moves frames={{ rotateY: [0, 360] }} duration={2600} loop ease="linear" perspective={200}>
-            <Ms name="3d_rotation" size={20} color="#ffffff" />
+            <Image source={ICON_ART.chemistry} contentFit="contain" style={{ width: 24, height: 24 }} accessible={false} />
           </Moves>
           <T k="lbl" size={14} lh={18} w="900" color="#ffffff" maxFontSizeMultiplier={1}>
             {t('intro.lab3d')}

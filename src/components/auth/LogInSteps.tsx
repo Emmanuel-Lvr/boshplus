@@ -6,7 +6,9 @@ import { images } from '@/assets';
 import { ICON_ART } from '@/components/ui/ArtIcon';
 import { gamePicture } from '@/components/ui/GameIcon';
 import { Icon } from '@/components/ui/Icon';
-import { PopIn, Pulse } from '@/components/ui/motion';
+import { kp, T } from '@/components/kit';
+import { Moves, RISE } from '@/components/onboarding/introMotion';
+import { useT } from '@/i18n';
 import { TactileButton } from '@/components/ui/TactileButton';
 import { Text } from '@/components/ui/Text';
 import { colors } from '@/theme';
@@ -18,49 +20,6 @@ import { PasswordField } from './PasswordField';
 import { lockLevel, PasswordStrength } from './PasswordStrength';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const STOPS = [
-  { icon: 'mail', label: 'YOUR EMAIL', fill: colors['primary-container'], edge: '#2741D9', ring: 'rgba(61,90,254,0.14)', fg: '#ffffff', ink: colors.primary },
-  { icon: 'key', label: 'THE CODE', fill: '#7C4DFF', edge: '#5A2EE6', ring: 'rgba(124,77,255,0.14)', fg: '#ffffff', ink: colors.tertiary },
-  { icon: 'lock', label: 'NEW PASSWORD', fill: '#FFC93C', edge: '#DDA312', ring: 'rgba(255,201,60,0.24)', fg: '#14142b', ink: colors['on-secondary-container'] },
-] as const;
-
-/**
- * The password reset as three stops on a little path, like Learn (canvas row "Forgot password: three stops"): the
- * stops before `at` are green ticks, `at` glows in its own colour, the ones after wait in grey.
- */
-export function ResetStops({ at }: { at: 1 | 2 | 3 }) {
-  return (
-    <View accessible accessibilityLabel={`Three stops: your email, the code, a new password. You are on stop ${at}.`} className="mb-4 flex-row rounded-[22px] bg-surface-container-lowest px-2.5 py-3.5" style={{ boxShadow: `0 4px 0 0 ${colors['surface-container-highest']}` }}>
-      {STOPS.map((stop, i) => {
-        const n = i + 1;
-        const done = n < at;
-        const now = n === at;
-        return (
-          <View key={stop.label} className="flex-1 items-center gap-1.5">
-            {done ? (
-              <PopIn delay={i * 80}>
-                <View className="h-[52px] w-[52px] items-center justify-center rounded-full" style={{ backgroundColor: '#22C55E', boxShadow: '0 5px 0 0 #16A34A' }}>
-                  <Icon name="check" size={28} color="#052e16" />
-                </View>
-              </PopIn>
-            ) : (
-              <View
-                className="h-[52px] w-[52px] items-center justify-center rounded-full"
-                style={now ? { backgroundColor: stop.fill, boxShadow: `0 5px 0 0 ${stop.edge}, 0 0 0 8px ${stop.ring}` } : { backgroundColor: colors['surface-container-highest'], boxShadow: `0 5px 0 0 ${colors['outline-variant']}` }}
-              >
-                <Icon name={stop.icon} size={26} color={now ? stop.fg : colors.outline} />
-              </View>
-            )}
-            <Text variant="label-sm" weight={done || now ? '900' : '800'} style={{ letterSpacing: 0.4, color: done ? '#16803C' : now ? stop.ink : colors['on-surface-variant'] }}>
-              {stop.label}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
 
 /** Forgotten password, stop 1: where to send the code. */
 export function ResetEmailStep({ initialEmail, busy, error, onSubmit }: { initialEmail: string; busy: boolean; error: string | null; onSubmit: (email: string) => void }) {
@@ -96,13 +55,17 @@ export function ResetEmailStep({ initialEmail, busy, error, onSubmit }: { initia
  * Forgotten password, stop 3: the new password, once. The eye shows what was typed, so (as on sign-up) there is no
  * second box to type it into again. The lock meter and Ollie's tip help choose a strong one. Signs the student in.
  */
-export function NewPasswordStep({ busy, error, onSubmit }: { busy: boolean; error: string | null; onSubmit: (password: string) => void }) {
+export function NewPasswordStep({ busy, error, onSubmit, onLevel }: { busy: boolean; error: string | null; onSubmit: (password: string) => void; /** Told the lock level (0 to 3) as the password changes, for the ring in the picture above. */ onLevel?: (level: number) => void }) {
   const [password, setPassword] = useState('');
+  const type = (next: string) => {
+    setPassword(next);
+    onLevel?.(lockLevel(next));
+  };
   const ready = password.length >= 8;
   const strong = lockLevel(password) === 3;
   return (
     <View className="flex-1 gap-3">
-      <PasswordField label="New password" hideLabel placeholder="New password (8+ characters)" value={password} onChangeText={setPassword} textContentType="newPassword" autoComplete="new-password" onSubmitEditing={() => ready && !busy && onSubmit(password)} />
+      <PasswordField label="New password" hideLabel placeholder="New password (8+ characters)" value={password} onChangeText={type} textContentType="newPassword" autoComplete="new-password" onSubmitEditing={() => ready && !busy && onSubmit(password)} />
       <PasswordStrength password={password} />
       <View className="gap-1.5 px-1">
         <Rule met={ready} text="At least 8 characters" />
@@ -129,74 +92,55 @@ function Rule({ met, text }: { met: boolean; text: string }) {
 }
 
 const COMING_BACK = [
-  { picture: gamePicture('bolt'), title: 'Your XP and level' },
-  { picture: gamePicture('local_fire_department'), title: 'Your streak' },
-  { picture: ICON_ART['quest-lesson'], title: 'Finished lessons and scores' },
-  { picture: ICON_ART['review-cards'], title: 'Flashcards and mistakes' },
+  { picture: ICON_ART['ui-xp'], key: 'auth.restore.xp' },
+  { picture: ICON_ART['ui-streak'], key: 'auth.restore.streak' },
+  { picture: ICON_ART['quest-lesson'], key: 'auth.restore.lessons' },
+  { picture: ICON_ART['review-cards'], key: 'auth.restore.cards' },
 ] as const;
 
-/**
- * Shown right after logging in, while the student's saved progress arrives from their account: Ollie at his treasure
- * chest and what is coming back. After a password reset it says the new password is saved.
- */
-export function RestoringStep({ failed, onRetry, name, newPassword = false }: { failed: boolean; onRetry: () => void; name?: string; newPassword?: boolean }) {
-  if (failed) {
-    return (
-      <View className="flex-1 items-center gap-3 pt-4">
-        <Image source={images.offline} contentFit="contain" style={{ width: 160, height: 160 }} accessibilityLabel="Professor Ollie with no signal" />
-        <Text variant="headline-lg-mobile" weight="900" className="text-center" accessibilityRole="header">
-          You’re Logged In
-        </Text>
-        <Text variant="body-md" className="text-center text-on-surface-variant">
-          But your saved progress didn’t arrive. Check your internet connection and try again.
-        </Text>
-        <View className="w-full pt-2">
-          <TactileButton label="Try again" leadingIcon="refresh" labelWeight="900" onPress={onRetry} />
-        </View>
-      </View>
-    );
-  }
+/** Three dots running left to right: "on its way", without claiming it has arrived. */
+function OnTheWay({ delay }: { delay: number }) {
+  const p = kp();
   return (
-    <View className="flex-1 gap-4" accessibilityRole="progressbar" accessibilityLabel="Bringing your progress back">
-      <View className="items-center gap-1">
-        <Image source={images.chest} contentFit="contain" style={{ width: 170, height: 170 }} accessibilityLabel="Professor Ollie opening a treasure chest" />
-        {newPassword ? (
-          <View className="flex-row items-center gap-1 rounded-full py-1 pl-1.5 pr-3" style={{ backgroundColor: '#d7f5e6' }}>
-            <Image source={gamePicture('check_circle')} contentFit="contain" style={{ width: 18, height: 18 }} accessible={false} />
-            <Text variant="label-sm" weight="900" style={{ color: '#04694b' }}>
-              NEW PASSWORD SAVED
-            </Text>
-          </View>
-        ) : (
-          <Text variant="label-sm" className="text-primary" style={{ letterSpacing: 0.8 }}>
-            {name ? `WELCOME BACK, ${name.toUpperCase()}` : 'WELCOME BACK'}
-          </Text>
-        )}
-        <Text variant="headline-lg-mobile" weight="900" className="text-center" accessibilityRole="header">
-          {newPassword ? 'You’re Back In!' : 'Bringing Your Progress Back'}
-        </Text>
-        <Text variant="body-md" className="text-center text-on-surface-variant">
-          Everything you earned is coming home to this phone.
-        </Text>
-      </View>
-      <View className="gap-2.5">
-        {COMING_BACK.map((item, i) => (
-          <PopIn key={item.title} delay={150 + i * 90}>
-            <View className="flex-row items-center gap-3 rounded-2xl bg-surface-container-lowest px-3.5 py-3" style={{ boxShadow: `0 3px 0 0 ${colors['surface-container-highest']}` }}>
-              {item.picture ? <Image source={item.picture} contentFit="contain" style={{ width: 34, height: 34 }} accessible={false} /> : null}
-              <Text variant="label-lg" className="min-w-0 flex-1">
-                {item.title}
-              </Text>
-              <Pulse>
-                <View className="h-3 w-3 rounded-full bg-primary-container" />
-              </Pulse>
+    <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+      {[0, 1, 2].map((i) => (
+        <Moves key={i} frames={{ y: [0, -5, 0, 0], opacity: [0.35, 1, 0.35, 0.35] }} at={[0, 0.2, 0.4, 1]} duration={1200} delay={delay + i * 140} loop>
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: p.violetInk }} />
+        </Moves>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Under the restoring picture: the four kinds of progress coming back, each sliding in with its picture, with a little
+ * "on its way" run of dots (the app moves on by itself as soon as everything has arrived), and the note to keep it open.
+ */
+export function RestoreRows() {
+  const t = useT();
+  const p = kp();
+  return (
+    <View style={{ gap: 10 }} accessibilityRole="progressbar" accessibilityLabel={t('auth.restore.t1') + ' ' + t('auth.restore.t2')}>
+      {COMING_BACK.map((item, i) => (
+        <Moves key={item.key} frames={{ x: [40, -4, 0], opacity: [0, 1, 1] }} at={[0, 0.7, 1]} duration={520} delay={650 + i * 110}>
+          <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: p.card, borderWidth: 1.5, borderColor: p.line, boxShadow: `0 3px 0 0 ${p.line}` }}>
+            <Moves frames={{ rotate: [0, -10, 8, 0], scale: [1, 1.12, 1, 1] }} duration={700} delay={1500 + i * 700} ease="inOut">
+              <Image source={item.picture} contentFit="contain" style={{ width: 34, height: 34 }} accessible={false} />
+            </Moves>
+            <T k="b" size={15} lh={20} w="800" style={{ flex: 1, minWidth: 0 }}>
+              {t(item.key)}
+            </T>
+            <View accessible accessibilityLabel={t('auth.restore.onWay')}>
+              <OnTheWay delay={900 + i * 200} />
             </View>
-          </PopIn>
-        ))}
-      </View>
-      <Text variant="body-sm" className="mt-auto text-center text-on-surface-variant">
-        This takes a few seconds. Keep the app open.
-      </Text>
+          </View>
+        </Moves>
+      ))}
+      <Moves frames={RISE} duration={500} delay={1200}>
+        <T k="sm" center color={p.sub} style={{ paddingTop: 6 }}>
+          {t('auth.restore.note')}
+        </T>
+      </Moves>
     </View>
   );
 }

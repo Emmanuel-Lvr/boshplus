@@ -3,7 +3,12 @@ import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'rea
 
 import PracticeScreen from '@/app/(tabs)/practice';
 import { useAcademicStore } from '@/store/academic';
+import { useMistakesStore } from '@/store/mistakes';
+import { useRevisionStore } from '@/store/revision';
 import { useSettingsStore } from '@/store/settings';
+import { useTopicPractice } from '@/store/topicPractice';
+import { useUserStore } from '@/store/user';
+import { dayKey } from '@/lib/progress';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockPush }) }));
@@ -42,8 +47,15 @@ beforeEach(() => {
   mockPush.mockClear();
   Object.assign(mockDue, { cards: 0, due: 0, fresh: 0, mistakes: [] });
   useSettingsStore.setState({ language: 'en' });
-  useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: '2099-06-01' });
+  useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math', 'al-physics'], examDate: '2099-06-01' });
+  // Someone who has practised before (a first day is set up by the test that needs it).
+  useUserStore.setState({ pathStats: { GCE_AL: { answered: 40, correct: 20 } }, daily: {}, streak: 0, lastActive: null });
+  useRevisionStore.setState({ cards: {} });
+  useMistakesStore.setState({ items: {}, fixedToday: null });
+  useTopicPractice.setState({ history: {} });
 });
+/** `n` questions answered today, on a streak of `streak` days. */
+const answeredToday = (n: number, streak = 3) => useUserStore.setState({ daily: { [dayKey()]: { xp: n * 5, questions: n, lessons: 0 } }, streak, lastActive: dayKey() });
 afterEach(() => {
   mounted.splice(0).forEach((r) =>
     act(() => {
@@ -55,7 +67,7 @@ afterEach(() => {
 describe('Practice', () => {
   it('leaves the boss quiz, the exam countdown and the week chart to Home and Profile', () => {
     const text = textOf(render().root);
-    expect(text).toContain("Today’s practice");
+    expect(text).toContain('Today’s training');
     expect(text).not.toContain('Daily Boss Quiz');
     expect(text).not.toContain('Days Left');
     expect(text).not.toContain('Weekly Drill');
@@ -78,11 +90,14 @@ describe('Practice', () => {
     const text = textOf(r.root);
     expect(text).toContain('Review 12 cards');
     expect(text).toContain('NEXT UP');
-    expect(text).toContain('12 due');
-    expect(text).toContain('Fix 1 mistakes');
-    expect(text).toContain('1 to fix');
-    expect(text).toContain('30 questions to today’s goal');
-    press(r, button('Start with the cards'));
+    expect(text).toContain('12cards due');
+    expect(text).toContain('Fix 1 mistake');
+    expect(text).not.toContain('Fix 1 mistakes');
+    expect(text).toContain('1mistake to fix');
+    expect(text).toContain('30 more and today’s goal is done');
+    // 12 cards and 1 mistake: what the steps take, not a promise that they reach the goal.
+    expect(text).toContain('These 2 steps take about 8 minutes');
+    press(r, button('Start training'));
     expect(mockPush).toHaveBeenCalledWith('/revise');
   });
 
@@ -92,7 +107,7 @@ describe('Practice', () => {
     const text = textOf(r.root);
     expect(text).toContain('Caught up');
     expect(text).toContain('Fix 2 mistakes');
-    press(r, button('Start with your mistakes'));
+    press(r, button('Start training'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/quiz', params: { mode: 'mistakes' } });
   });
 
@@ -113,6 +128,53 @@ describe('Practice', () => {
       press(r, label(name));
       expect(mockPush).toHaveBeenLastCalledWith(href);
     }
+  });
+
+  it('greets a student who has never practised with a first drill on a subject they pick', () => {
+    useUserStore.setState({ pathStats: {} });
+    const r = render();
+    const text = textOf(r.root);
+    expect(text).toContain('Your first training');
+    expect(text).toContain('What shows up here');
+    expect(text).not.toContain('Quick Power-Ups');
+    const choices = r.root.findAll((n) => typeof n.type !== 'string' && n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function');
+    const names = [...new Set(choices.map((n) => n.props.accessibilityLabel as string))];
+    expect(names).toHaveLength(2);
+    press(r, (n) => n.props.accessibilityRole === 'radio' && n.props.accessibilityLabel === names[1]);
+    press(r, button('Start a drill'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/practice-topic', params: { subject: 'al-physics' } });
+    // Full papers and Ollie are still one tap away.
+    press(r, label('Ask Prof. Ollie'));
+    expect(mockPush).toHaveBeenLastCalledWith('/tutor');
+  });
+
+  it('shows what was done once the goal is reached, counted from what the phone kept', () => {
+    answeredToday(32, 13);
+    const card = { due: '2099-01-01', interval: 1, ease: 2.5, reps: 1, lapses: 0, born: '2026-01-01' };
+    useRevisionStore.setState({ cards: { a: { ...card, last: dayKey() }, b: { ...card, last: dayKey() }, old: { ...card, last: '2026-01-01' } } });
+    useMistakesStore.getState().record('p', 'q1', 0);
+    useMistakesStore.getState().clear('p:q1');
+    useTopicPractice.getState().record({ title: 'Moments', subjectId: 'al-physics', subjectName: 'Physics', score: 4, total: 5 });
+    const r = render();
+    const text = textOf(r.root);
+    expect(text).toContain('Today’s goal is done');
+    expect(text).toContain('32 questions today');
+    expect(text).toContain('2 cards reviewed');
+    expect(text).toContain('1 mistake fixed');
+    expect(text).toContain('Drill on Moments: 4 of 5 right');
+    expect(text).toContain('13 days in a row');
+    expect(text).toContain('make it 14');
+    press(r, button('Bonus drill: 5 questions'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/practice-topic', params: { subject: 'al-physics', topic: 'Moments' } });
+  });
+
+  it('lists the questions when the goal was reached with quizzes alone, and never yesterday’s fixes', () => {
+    answeredToday(30, 1);
+    useMistakesStore.setState({ fixedToday: { day: '2026-01-01', n: 9 } });
+    const text = textOf(render().root);
+    expect(text).toContain('30 questions answered');
+    expect(text).not.toContain('mistakes fixed');
+    expect(text).toContain('Your streak starts today');
   });
 
   it('is in French for a student who chose French', () => {

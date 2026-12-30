@@ -61,7 +61,7 @@ import { rpc, type DbConfig } from './supabase';
 import { hasKey, pickProvider } from './tutor-providers';
 
 /**
- * Study Room quiz battles, server side. The rules live in Postgres (supabase/migrations/0016_quiz_rooms.sql); this file
+ * Quiz Battles, server side. The rules live in Postgres (supabase/migrations/0016_quiz_rooms.sql); this file
  * checks what a student sends, finds the questions for a room (our own bank, the AI writer or the host's own), and makes
  * the database's answers safe for the app (clean names, known values only, no account ids).
  */
@@ -76,8 +76,8 @@ export const failed = <T>(p: Parsed<T>): p is { error: string } => typeof p === 
 
 /** Text a student wrote that others will read: no contact details, no swearing. Returns the reason it was refused, or null. */
 export function textProblem(text: string): string | null {
-  if (localCheck(text)) return 'Please keep phone numbers, e-mail addresses and links out of study rooms.';
-  if (hasProfanity(text)) return 'Please keep it friendly: that word is not allowed in study rooms.';
+  if (localCheck(text)) return 'Please keep phone numbers, e-mail addresses and links out of quiz battles.';
+  if (hasProfanity(text)) return 'Please keep it friendly: that word is not allowed in quiz battles.';
   return null;
 }
 

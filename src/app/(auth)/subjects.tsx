@@ -7,6 +7,7 @@ import { pathInfo, sanitizeSubjects, subjectTheme, type Subject } from '@/academ
 import { subjectArt } from '@/academic/subject-art';
 import { images } from '@/assets';
 import { K, kp, Ms, T } from '@/components/kit';
+import { GameIcon } from '@/components/ui/GameIcon';
 import { Moves, POP } from '@/components/onboarding/introMotion';
 import { useSetupFx } from '@/components/setup/fx';
 import { SetupFrame } from '@/components/setup/SetupFrame';
@@ -80,7 +81,7 @@ function SubjectsBody({ selected, setSelected }: { selected: string[]; setSelect
     <>
       <Moves frames={{ y: [22, 0], opacity: [0, 1] }} duration={600} delay={500} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <Moves frames={{ scale: [0.86, 1.05, 1] }} duration={400} trigger={last?.n ?? 0} style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: n ? p.violetBg : p.track, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Ms name="check_circle" size={16} color={n ? p.violetInk : p.sub} />
+          {n ? <GameIcon name="check_circle" size={16} /> : <Ms name="check_circle" size={16} color={p.sub} />}
           <T k="lbl" size={13} lh={17} w="900" color={n ? p.violetInk : p.sub} accessibilityLiveRegion="polite">
             {n === 0 ? t('setup.subjects.none') : n === 1 ? t('setup.subjects.one') : t('setup.subjects.many', { n })}
           </T>

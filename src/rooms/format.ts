@@ -1,11 +1,13 @@
+import type { StringKey } from '@/i18n';
+
 import type { Cheer } from './constants';
 
-export const CHEER_INFO: Record<Cheer, { icon: string; label: string }> = {
-  clap: { icon: 'thumb_up', label: 'Well done' },
-  fire: { icon: 'local_fire_department', label: 'On fire' },
-  strong: { icon: 'fitness_center', label: 'Keep going' },
-  coffee: { icon: 'coffee', label: 'Break time' },
-  star: { icon: 'star', label: 'Star' },
+export const CHEER_LABEL: Record<Cheer, StringKey> = {
+  clap: 'sr.cheer.clap',
+  fire: 'sr.cheer.fire',
+  strong: 'sr.cheer.strong',
+  coffee: 'sr.cheer.coffee',
+  star: 'sr.cheer.star',
 };
 
 export const CHEER_ORDER: Cheer[] = ['clap', 'fire', 'strong', 'coffee', 'star'];

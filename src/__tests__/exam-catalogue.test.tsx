@@ -59,7 +59,7 @@ const typed = (id: string): PaperSummary => ({
 } as PaperSummary);
 const ai = (id: string): PastPaper => ({
   id, academicPath: 'HND', subjectId: 'hnd-swe-math', subject: 'Mathematics', year: 2099, paper: 1, label: 'Practice Paper 1', title: `SYNTHETIC ${id}`, durationMin: 20, difficulty: 'Medium', free: true,
-  questions: Array.from({ length: 10 }, (_, i) => ({ id: `${id}-q${i}`, question: 'SYNTHETIC?', options: ['a', 'b'], correctIndex: 0, explanation: 'SYNTHETIC' })) as never, ai: true, createdAt: 1,
+  questions: Array.from({ length: 10 }, (_, i) => ({ id: `${id}-q${i}`, prompt: 'SYNTHETIC?', options: ['a', 'b'], correct: 0, explanation: [{ text: 'SYNTHETIC' }], xp: 10 })), ai: true, createdAt: 1,
 });
 
 const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
@@ -87,9 +87,9 @@ const press = (r: ReactTestRenderer, match: (n: ReactTestInstance) => boolean) =
 
 describe('the catalogue rules', () => {
   it('offers typed papers to HND students only', () => {
-    expect(sourcesFor('HND')).toEqual(['official', 'typed', 'ai']);
-    expect(sourcesFor('GCE_OL')).toEqual(['official', 'ai']);
-    expect(filtersFor('BTS')).toEqual(['all', 'official', 'ai']);
+    expect(sourcesFor('HND')).toEqual(['ai', 'official', 'typed']);
+    expect(sourcesFor('GCE_OL')).toEqual(['ai', 'official']);
+    expect(filtersFor('BTS')).toEqual(['all', 'ai', 'official', 'phone']);
     expect(sourceFrom('GCE_AL', 'typed')).toBe('all');
     expect(sourceFrom('HND', 'typed')).toBe('typed');
     expect(sourceFrom('HND', undefined)).toBe('all');
@@ -133,17 +133,18 @@ afterEach(() => {
 });
 
 describe('Exams', () => {
-  it('shows every source under All, each card saying where it comes from, three of each at most', async () => {
+  it('shows every source under All, each part saying where it comes from, three official papers at most', async () => {
     const r = await render(<ExamCatalogue />);
     const text = textOf(r.root);
     expect(text).toContain('Official past papers');
     expect(text).toContain('Typed past papers');
-    expect(text).toContain("Ollie’s practice papers");
+    expect(text).toContain('Ollie’s papers');
     expect(text).toContain('SYNTHETIC o3');
     expect(text).not.toContain('SYNTHETIC o4');
-    expect(text).toContain('Official past paper');
-    expect(text).toContain('Typed from the original');
-    expect(text).toContain('AI practice · not an official paper');
+    expect(text).toContain('Real HND papers typed up question by question.');
+    expect(text).toContain('AI practice, not official papers.');
+    // Each cover says it to a screen reader too.
+    expect(r.root.findAll((n) => /AI practice · not an official paper/.test(n.props.accessibilityLabel ?? '')).length).toBeGreaterThan(0);
     expect(text).toContain('Best 60%');
     expect(mockLibrary.papers.mock.calls[0][0]).toBe('HND');
   });
@@ -185,7 +186,7 @@ describe('Exams', () => {
     expect(text).toContain('SYNTHETIC o4');
     expect(text).toContain('2098');
     expect(text).toContain('Marking guide');
-    expect(text).not.toContain("Ollie’s practice papers");
+    expect(text).not.toContain('AI practice');
   });
 
   it('says the official papers are unreachable offline without hiding the other sources', async () => {
@@ -198,6 +199,36 @@ describe('Exams', () => {
   });
 });
 
+describe('On this phone', () => {
+  const kept = (id: string): LocalPaper => ({ paper: official(id), academicPath: 'HND', fileName: `${id}.pdf`, downloadedAt: 1, lastOpenedAt: null, lastPage: null, pageCount: null });
+
+  it('lists the papers saved on this phone without asking the server', async () => {
+    mockParams.source = 'phone';
+    mockLocal = { ready: true, papers: [kept('k1')], queue: [], error: null };
+    const r = await render(<ExamCatalogue />);
+    expect(textOf(r.root)).toContain('SYNTHETIC k1');
+    expect(textOf(r.root)).toContain('Saved');
+    expect(mockLibrary.papers).not.toHaveBeenCalled();
+    press(r, (n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('My Study Library'));
+    expect(mockPush).toHaveBeenCalledWith('/study-library');
+  });
+
+  it('points to the official papers when nothing is saved', async () => {
+    mockParams.source = 'phone';
+    const r = await render(<ExamCatalogue />);
+    expect(textOf(r.root)).toContain('Nothing downloaded yet.');
+    press(r, (n) => n.props.accessibilityLabel === 'Find official papers');
+    expect(mockSetParams).toHaveBeenCalledWith({ source: 'official' });
+  });
+
+  it('saves an official paper from its row', async () => {
+    const r = await render(<ExamCatalogue />);
+    press(r, (n) => n.props.accessibilityLabel === 'Download: SYNTHETIC o1');
+    await flush();
+    expect(mockManager.enqueue).toHaveBeenCalled();
+  });
+});
+
 describe('an official paper’s page', () => {
   it('shows where the paper comes from and downloads it', async () => {
     rememberPaper(official('p1', { version: 2 }));
@@ -205,10 +236,10 @@ describe('an official paper’s page', () => {
     const r = await render(<ExamPaperScreen />);
     const text = textOf(r.root);
     expect(text).toContain('Official past paper');
-    expect(text).toContain('Checked before publishing');
+    expect(text).toContain('We checked this paper before we added it.');
     expect(text).toContain('This is a corrected copy (version 2).');
     expect(text).toContain('Free for everyone');
-    press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes('Download'));
+    press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n).includes('Save to my phone'));
     await flush();
     expect(mockManager.enqueue).toHaveBeenCalled();
   });

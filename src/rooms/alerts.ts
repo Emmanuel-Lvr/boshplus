@@ -1,3 +1,5 @@
+import { english, type Translate } from '@/i18n';
+
 import { totalSec, type TimerSettings } from './timer';
 
 /**
@@ -25,7 +27,7 @@ const minutes = (sec: number) => Math.round(sec / 60);
  * Every change of phase still ahead of `nowMs`, for a timer started at `startedMs`: the end of each focus block (a break
  * begins, or the session is over) and the end of each break (focus begins again). Nothing for a phase that has passed.
  */
-export function planRoomAlerts(settings: TimerSettings, startedMs: number | null, nowMs: number): RoomAlert[] {
+export function planRoomAlerts(settings: TimerSettings, startedMs: number | null, nowMs: number, t: Translate = english): RoomAlert[] {
   if (startedMs === null) return [];
   const cycle = settings.focusSec + settings.breakSec;
   const alerts: RoomAlert[] = [];
@@ -34,15 +36,15 @@ export function planRoomAlerts(settings: TimerSettings, startedMs: number | null
     const focusEnd = startedMs + (i * cycle + settings.focusSec) * 1000;
     alerts.push(
       last
-        ? { id: `${ROOM_ALERT_PREFIX}${startedMs}-${i}f`, atMs: focusEnd, title: 'Session finished', body: `You finished ${settings.rounds} ${settings.rounds === 1 ? 'round' : 'rounds'} of focus. Well done!` }
-        : { id: `${ROOM_ALERT_PREFIX}${startedMs}-${i}f`, atMs: focusEnd, title: 'Break time', body: `Good focus. Rest for ${minutes(settings.breakSec)} minutes: stand up, stretch and drink some water.` },
+        ? { id: `${ROOM_ALERT_PREFIX}${startedMs}-${i}f`, atMs: focusEnd, title: t('sr.alert.doneT'), body: settings.rounds === 1 ? t('sr.alert.doneOne') : t('sr.alert.done', { n: settings.rounds }) }
+        : { id: `${ROOM_ALERT_PREFIX}${startedMs}-${i}f`, atMs: focusEnd, title: t('sr.alert.breakT'), body: t('sr.alert.break', { min: minutes(settings.breakSec) }) },
     );
     if (!last) {
       alerts.push({
         id: `${ROOM_ALERT_PREFIX}${startedMs}-${i}b`,
         atMs: startedMs + (i + 1) * cycle * 1000,
-        title: 'Back to focus',
-        body: `Round ${i + 2} of ${settings.rounds} starts now.`,
+        title: t('sr.alert.focusT'),
+        body: t('sr.alert.focus', { n: i + 2, of: settings.rounds }),
       });
     }
   }

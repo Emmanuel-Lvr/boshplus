@@ -455,7 +455,7 @@ export function PerfectQuizMoment({ total, title, onDone }: { total: number; tit
                   return { opacity: kf(v, L, [[40, 0], [44, 1]]), transform: [{ rotate: '-14deg' }, { scaleX: sx }, { scaleY: sy }] };
                 }}
               >
-                <T size={24} w="900" color={p.goldInk} style={{ letterSpacing: 2 }}>
+                <T size={24} w="900" color="#6b4a00" numberOfLines={1} adjustsFontSizeToFit style={{ letterSpacing: 2, width: 130, textAlign: 'center' }}>
                   {t('nm.perfect.stamp')}
                 </T>
               </Part>

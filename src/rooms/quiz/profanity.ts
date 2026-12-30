@@ -1,5 +1,5 @@
 /**
- * A plain word filter for Study Room chat and custom questions, in English, French and Cameroonian Pidgin. It is a first
+ * A plain word filter for Quiz Battles chat and custom questions, in English, French and Cameroonian Pidgin. It is a first
  * line only: the server also refuses contact details (src/server/community-safety.ts `localCheck`), chat is off during
  * games, it is rate limited, and any player can be reported and blocked. No imports: the app uses it to warn before
  * sending, and the server to refuse.

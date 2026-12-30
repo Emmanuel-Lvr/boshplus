@@ -1,5 +1,5 @@
 /**
- * The rules of a Study Room quiz battle, for the app and the server alike. No imports on purpose: the app must never import
+ * The rules of a quiz battle, for the app and the server alike. No imports on purpose: the app must never import
  * the server's modules, and both read this file.
  *
  * The database is the referee (supabase/migrations/0016_quiz_rooms.sql: `qr_rule`, `qr_score`, `qr_finish`): these copies
@@ -38,7 +38,7 @@ export type Reaction = (typeof REACTIONS)[number];
 export const SPECTATOR_REACTIONS: readonly Reaction[] = ['clap', 'wow'];
 export const REPORT_REASONS = ['abuse', 'cheating', 'spam', 'name', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
-export const AWARDS = ['speed_demon', 'brain_master', 'unstoppable', 'sharp_shooter'] as const;
+export const AWARDS = ['speed_demon', 'brain_master', 'unstoppable', 'sharp_shooter', 'most_improved'] as const;
 export type Award = (typeof AWARDS)[number];
 export const ACHIEVEMENTS = ['champion', 'hot_streak', 'global_learner', 'social_scholar', 'quiz_warrior'] as const;
 export type Achievement = (typeof ACHIEVEMENTS)[number];

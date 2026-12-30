@@ -13,6 +13,7 @@ import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { useUnreadCount } from '@/notifications/unread';
 import { rankArt } from '@/ranks';
+import { useInvite } from '@/invite/store';
 import { useUserStore } from '@/store/user';
 
 import { FillIcon } from './FillIcon';
@@ -87,6 +88,8 @@ export function HomeHeader({ name, streak, safeToday, ignite }: { name: string; 
   const p = hp();
   const calm = useReducedMotion();
   const avatar = useUserStore((s) => s.avatar);
+  // Five friends invited in one month.
+  const gold = useInvite((s) => !!s.state?.gold);
   const unread = useUnreadCount();
   const flameAnchor = useAnchor('streak-flame');
   const impact = ignite === null || ignite === undefined ? null : ignite + SPARK_MS;
@@ -102,7 +105,7 @@ export function HomeHeader({ name, streak, safeToday, ignite }: { name: string; 
   return (
     <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', gap: 10, zIndex: 5 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('hx.profile')} onPress={() => router.navigate('/(tabs)/profile')} hitSlop={4}>
-        <View style={{ width: 44, height: 44, borderRadius: 999, borderWidth: 2, borderColor: HOME.blue, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 999, borderWidth: gold ? 3 : 2, borderColor: gold ? '#FFC93C' : HOME.blue, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
           <StudentAvatar id={avatar} size={40} />
         </View>
       </Pressable>

@@ -110,7 +110,7 @@ export function heroFor(input: { streak: number; longestStreak: number; activeTo
 
 /** The title that goes with a level: a little rank to climb, shown on the level card and the rank tile. The title is also
  * the rank's id (its emblem in src/ranks.ts); its words are `rank.<title>` in src/i18n/strings.ts. */
-const LEVEL_TITLES: readonly { from: number; title: string; icon: string }[] = [
+export const LEVEL_TITLES: readonly { from: number; title: string; icon: string }[] = [
   { from: 1, title: 'Rookie', icon: 'eco' },
   { from: 3, title: 'Learner', icon: 'menu_book' },
   { from: 5, title: 'Scholar', icon: 'school' },

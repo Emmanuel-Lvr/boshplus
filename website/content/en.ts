@@ -946,6 +946,7 @@ export const meta = {
   privacy: { title: 'Privacy Policy', description: 'What BoshPlus collects, why, who receives it, and the choices you have. In plain words.' },
   terms: { title: 'Terms of Service', description: 'The rules for using BoshPlus and this website, including donations.' },
   support: { title: 'Support BoshPlus', description: 'Help keep BoshPlus free for every student. Donations are voluntary, go through a secure hosted checkout, and pay for servers, new lessons and free access.' },
+  invite: { title: 'A friend invited you to BoshPlus', description: 'Revise together for the GCE, HND and BTS. Use your friend’s code and you both get 3 days of Premium.' },
   thanks: { title: 'Thank you' },
   notFound: { title: 'Page not found' },
 };
@@ -1231,6 +1232,20 @@ export const pages = {
     stillTitle: 'Still stuck?',
     stillBody: 'Send us a message and we’ll help.',
     stillCta: 'Contact us',
+  },
+  /** /i/ADA-7K2M: where an invitation sent from the app points. */
+  invite: {
+    pill: 'An invitation',
+    title: 'A friend wants to revise with you.',
+    codeLabel: 'Your friend’s code',
+    copy: 'Copy the code',
+    copied: 'Code copied',
+    stepsTitle: 'How to use it',
+    steps: ['Get BoshPlus on your phone.', 'When you create your account, tap “A friend invited me” and type the code.', 'Finish your first lesson. You both get 3 days of Premium.'],
+    soon: 'BoshPlus is not in the stores yet. Keep this code: it will work the day the app opens.',
+    waitlist: 'Tell me when it opens',
+    badTitle: 'This link is not complete.',
+    badBody: 'A code has seven letters and numbers, like ADA-7K2M. Ask your friend to send the link again.',
   },
   download: {
     pill: 'Download',

@@ -24,7 +24,7 @@ import { parseRoomCode } from '@/rooms/quiz/rules';
 import type { NewRoomInput, RoomState } from '@/rooms/quiz/types';
 
 /**
- * Study Rooms, quiz battles. Every call needs `Authorization: Bearer <Clerk session token>`. The rules and the clock live in
+ * Quiz Battles. Every call needs `Authorization: Bearer <Clerk session token>`. The rules and the clock live in
  * Postgres (supabase/migrations/0016_quiz_rooms.sql): each call moves the room on to where it should be, so the app only
  * reads and asks; it never decides a time, a score or a rank.
  *
@@ -82,7 +82,7 @@ const reply = (a: Answer) => ('refusal' in a ? refuse(a.refusal) : json(a.state)
 
 async function caller(request: Request): Promise<{ userId: string } | { response: Response }> {
   if (!authConfigFromEnv() || !dbConfigFromEnv()) {
-    return { response: json({ error: 'not_configured', message: 'Study rooms are not set up on the server yet.' }, 503) };
+    return { response: json({ error: 'not_configured', message: 'Quiz battles are not set up on the server yet.' }, 503) };
   }
   const userId = await userIdOf(request);
   if (!userId) return { response: json({ error: 'unauthorized', message: 'Please sign in again.' }, 401) };
@@ -119,7 +119,7 @@ const settingsOf = (st: RoomState): NewRoomInput => ({
   source: st.room.source,
 });
 
-export async function GET(request: Request) {
+async function read(request: Request) {
   const who = await caller(request);
   if ('response' in who) return who.response;
   const params = new URL(request.url).searchParams;
@@ -162,7 +162,7 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+async function write(request: Request) {
   const who = await caller(request);
   if ('response' in who) return who.response;
   let body: Record<string, any>;
@@ -315,3 +315,17 @@ export async function POST(request: Request) {
     return failure(error);
   }
 }
+
+/**
+ * An app from before the Most improved award cannot draw a medal it does not know. Newer apps say so with a header; everyone
+ * else gets their results without that one (its coins are still theirs).
+ */
+async function forThisApp(request: Request, answer: Response): Promise<Response> {
+  if (request.headers.get('x-quiz-awards')) return answer;
+  const text = await answer.text();
+  const body = text.includes('"most_improved"') ? JSON.stringify(JSON.parse(text, (key, v) => (key === 'awards' && Array.isArray(v) ? v.filter((a) => a !== 'most_improved') : v))) : text;
+  return new Response(body, { status: answer.status, headers: answer.headers });
+}
+
+export const GET = async (request: Request) => forThisApp(request, await read(request));
+export const POST = async (request: Request) => forThisApp(request, await write(request));

@@ -6,10 +6,11 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { images } from '@/assets';
-import { Btn, IconBtn, K, kp, LinkBtn, Ms, T } from '@/components/kit';
+import { Btn, IconBtn, K, kp, LinkBtn, T } from '@/components/kit';
 import { BOB, Moves, POP, RISE } from '@/components/onboarding/introMotion';
 import { CARD_W, SetupCard } from '@/components/setup/SetupCard';
 import { roomOf, Shine } from '@/components/setup/SetupFrame';
+import { ICON_ART } from '@/components/ui/ArtIcon';
 import { GameIcon } from '@/components/ui/GameIcon';
 import { JOURNEY_ROUTE, resumeRoutes, SETUP_STEP_XP } from '@/data/onboarding';
 import { useT } from '@/i18n';
@@ -136,8 +137,8 @@ export default function JourneyIntroScreen() {
           {router.canGoBack() ? <IconBtn icon="arrow_back" label={t('setup.back')} onPress={() => router.back()} /> : <View style={{ width: 10 }} />}
           <View style={{ flex: 1 }} />
           <Moves frames={POP} duration={500} delay={900} style={{ height: 32, paddingLeft: 6, paddingRight: 12, borderRadius: 16, backgroundColor: p.card, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Moves frames={{ rotate: [0, 360, 720] }} duration={2400} delay={1200} ease="inOut">
-              <Ms name="schedule" size={20} color={K.violet} />
+            <Moves frames={{ rotate: [0, -14, 12, -6, 0] }} duration={1200} delay={1200} ease="inOut">
+              <GameIcon name="schedule" size={20} />
             </Moves>
             <T k="lbl" size={13} lh={17} w="900">
               {t('setup.journey.time')}
@@ -177,7 +178,7 @@ export default function JourneyIntroScreen() {
             </Moves>
           </Moves>
           <Moves frames={RISE} duration={500} delay={2700} style={{ position: 'absolute', left: 0, right: 0, top: 284, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-            <Ms name="touch_app" size={16} color={isDark() ? '#c9b6ff' : '#4a3c8c'} />
+            <Image source={ICON_ART['icon-tap']} contentFit="contain" style={{ width: 22, height: 22 }} accessible={false} />
             <T k="sm" size={13} lh={17} w="800" color={isDark() ? '#c9b6ff' : '#4a3c8c'} maxFontSizeMultiplier={1.1}>
               {t('setup.journey.tap')}
             </T>

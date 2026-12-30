@@ -1,7 +1,9 @@
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedProps, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, RadialGradient, Stop as SvgStop } from 'react-native-svg';
 
+import { avatarImage } from '@/avatars';
 import { K, T, kp } from '@/components/kit';
 import { ArtIcon } from '@/components/ui/ArtIcon';
 import { GameIcon } from '@/components/ui/GameIcon';
@@ -23,10 +25,11 @@ function Ring({ t }: { t: SharedValue<number> }) {
   return <AnimatedCircle cx={90} cy={90} r={R} fill="none" strokeWidth={12} strokeLinecap="round" strokeDasharray={`${RING} ${RING}`} animatedProps={props} />;
 }
 
-/** Someone in the room, as the moment draws them: the first letter of their name in a circle, like the room's list. */
+/** Someone in the room, as the moment draws them: the avatar they chose, in a circle. */
 export interface RoomFace {
   name: string;
   you: boolean;
+  avatar?: string | null;
 }
 
 /**
@@ -115,15 +118,13 @@ export function RoomDoneMoment({ faces, minutes, weekBefore, weekAfter, onDone }
                   </Part>
                   <Part
                     t={c}
-                    style={{ width: 56, height: 56, borderRadius: 999, borderWidth: 3, borderColor: p.card, boxShadow: `0 3px 0 0 ${p.line}`, backgroundColor: f.you ? K.blue : p.track, alignItems: 'center', justifyContent: 'center' }}
+                    style={{ width: 56, height: 56, borderRadius: 999, borderWidth: 3, borderColor: p.card, boxShadow: `0 3px 0 0 ${p.line}`, backgroundColor: p.track, overflow: 'hidden' }}
                     anim={(v) => {
                       'worklet';
                       return { transform: [{ translateY: kf(v, L, [[at, 0], [at + 4, -18], [at + 8, 0]], EASE.back) }] };
                     }}
                   >
-                    <T size={20} w="900" color={f.you ? '#ffffff' : p.sub}>
-                      {f.name.slice(0, 1).toUpperCase()}
-                    </T>
+                    <Image source={avatarImage(f.avatar)} contentFit="cover" style={{ width: '100%', height: '100%' }} accessible={false} />
                   </Part>
                   <T size={12} w="800" color={p.sub} numberOfLines={1} style={{ maxWidth: 72 }}>
                     {f.you ? t('mo.room.you') : f.name}

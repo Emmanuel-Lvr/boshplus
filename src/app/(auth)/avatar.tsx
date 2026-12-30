@@ -26,7 +26,7 @@ function AvatarChoice({ id, index, on }: { id: string; index: number; on: boolea
     const old = s.avatar;
     s.setAvatar(id);
     if (old && old !== id) fx?.drop({ at: 'avatar', look: { source: avatarImage(old), size: 60, round: true } });
-    fx?.fly({ from: ref, to: 'avatar', look: { source: avatarImage(id), size: 66, round: true, bg: '#ffffff' }, earned: false, emote: ['photo_camera', K.violet] });
+    fx?.fly({ from: ref, to: 'avatar', look: { source: avatarImage(id), size: 66, round: true, bg: '#ffffff' }, earned: false, emote: ['star', K.violet] });
   };
 
   return (
