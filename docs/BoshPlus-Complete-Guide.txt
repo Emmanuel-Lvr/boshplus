@@ -1276,9 +1276,19 @@ AI on the server and checked twice before they are kept.
   minutes; Quick Match starts 20 s after the second student arrives;
   up to 30 spectators. Host actions: lock, unlock, remove, promote, approve,
   deny, end, new code, chat, approval, team. Rematch kinds: new, same,
-  harder, topic. Awards/achievements: champion, hot_streak (10 in a row),
-  global_learner, social_scholar, quiz_warrior; end-of-game awards such as
-  "unstoppable" (longest streak of 5+). Limits: quizRoom 150 a minute (read
+  harder, topic. Achievements: champion, hot_streak (10 in a row),
+  global_learner, social_scholar, quiz_warrior. End-of-game awards:
+  speed_demon, brain_master, unstoppable (longest streak of 5+),
+  sharp_shooter and most_improved (supabase 0034: the biggest climb of two
+  places or more, in a game of three or more, one student only; hidden from
+  apps that do not send the x-quiz-awards header, as they cannot draw it).
+  The look is a quiz show (canvas "BoshPlus Quiz Battles redesign";
+  src/components/rooms): the same buzzer stands go from the waiting room to
+  the questions; after each answer the points drive a race (or a tug of war
+  for teams) where students can send reactions; then a podium, rewards and
+  the next battle. A question a student gets wrong is saved to Fix my
+  mistakes (src/rooms/quiz/misses.ts), only when the battle is of their own
+  level. Limits: quizRoom 150 a minute (read
   about once a second during a question), quizRoomAi 3 a minute/20 a day.
 
 

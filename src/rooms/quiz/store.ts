@@ -23,16 +23,20 @@ interface QuizRoomPrefs {
   lastQuick: QuickMatchInput | null;
   /** Reward ids already added to XP on this phone (the most recent ones). */
   claimed: string[];
+  /** Games whose missed questions are already in Fix my mistakes (the most recent ones). */
+  saved: string[];
   /** The last summary from the server (coins, games, achievements), shown before the next one arrives. Not saved. */
   summary: RewardsSummary | null;
   setFlag: (show: boolean, country?: Country | null) => void;
   setLastQuick: (q: QuickMatchInput) => void;
   markClaimed: (ids: string[]) => void;
+  markSaved: (sessionId: string) => void;
   setSummary: (s: RewardsSummary) => void;
   reset: () => void;
 }
 
 const MAX_CLAIMED = 200;
+const MAX_SAVED = 60;
 
 export const useQuizRoomPrefs = create<QuizRoomPrefs>()(
   persist(
@@ -41,18 +45,20 @@ export const useQuizRoomPrefs = create<QuizRoomPrefs>()(
       country: null,
       lastQuick: null,
       claimed: [],
+      saved: [],
       summary: null,
       setFlag: (show, country) => set((s) => ({ showFlag: show, country: country === undefined ? s.country : country })),
       setLastQuick: (lastQuick) => set({ lastQuick }),
       markClaimed: (ids) => set((s) => ({ claimed: [...s.claimed, ...ids.filter((id) => !s.claimed.includes(id))].slice(-MAX_CLAIMED) })),
+      markSaved: (id) => set((s) => ({ saved: [...s.saved.filter((x) => x !== id), id].slice(-MAX_SAVED) })),
       setSummary: (summary) => set({ summary }),
-      reset: () => set({ showFlag: false, country: null, lastQuick: null, claimed: [], summary: null }),
+      reset: () => set({ showFlag: false, country: null, lastQuick: null, claimed: [], saved: [], summary: null }),
     }),
     {
       name: 'boshplus-quiz-rooms',
       version: 1,
       storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ showFlag: s.showFlag, country: s.country, lastQuick: s.lastQuick, claimed: s.claimed }),
+      partialize: (s) => ({ showFlag: s.showFlag, country: s.country, lastQuick: s.lastQuick, claimed: s.claimed, saved: s.saved }),
     },
   ),
 );

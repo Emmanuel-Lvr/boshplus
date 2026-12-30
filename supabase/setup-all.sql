@@ -1,4 +1,4 @@
--- BoshPlus: the whole database setup in one file (migrations 0001 to 0032, in order).
+-- BoshPlus: the whole database setup in one file (migrations 0001 to 0034, in order).
 -- Paste all of it into the Supabase SQL Editor and press Run. Safe to run again: it only adds what is missing.
 -- Generated from supabase/migrations by scripts/backend/build-setup-sql.mjs: change the migrations, not this file.
 
@@ -9149,6 +9149,248 @@ begin
     revoke all on function public.mock_result(text, uuid) from public, anon, authenticated;
     revoke all on function public.mock_claim(text, uuid, text) from public, anon, authenticated;
     revoke all on function public.mock_delete_user(text) from public, anon, authenticated;
+  end if;
+end;
+$$;
+
+/* ================================================================== 0033_study_room_desks.sql */
+
+-- Study Room redesign (canvas "BoshPlus Study Room redesign"): each student sits at a desk with their own avatar, and a cheer
+-- can be sent to one desk instead of to everybody.
+--
+-- * The avatar is the picture the student chose in the app (an id such as "scholar", from a fixed set of drawings, never a
+--   photo). It is read from their synced profile when the room is read, so nothing new is stored.
+-- * `seat` is a random id for one student's stay in one room. It lets a phone say "this desk" without ever learning whose
+--   account it is; leaving and joining again gives a new one.
+--
+-- Run this after 0007_study_rooms.sql. Safe to run more than once, and an app or server from before it keeps working.
+
+alter table public.study_room_members add column if not exists seat uuid not null default gen_random_uuid();
+-- Who the last cheer was for (a seat in the same room), or null when it was for everybody.
+alter table public.study_room_members add column if not exists cheer_seat uuid;
+
+-- The room as one student sees it: as in 0007, and now each member's avatar and seat, and who their cheer was for.
+create or replace function public.room_snapshot(p_room uuid, p_user text)
+returns jsonb
+language plpgsql
+stable
+as $$
+declare
+  r public.study_rooms;
+  members jsonb;
+begin
+  select * into r from public.study_rooms where id = p_room;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'name', coalesce(nullif(split_part(btrim(coalesce(pf.data ->> 'name', '')), ' ', 1), ''), 'Student'),
+           'avatar', case when (pf.data ->> 'avatar') ~ '^[a-z0-9-]{1,40}$' then pf.data ->> 'avatar' end,
+           'seat', m.seat,
+           'totalXp', case when (pr.data ->> 'totalXp') ~ '^[0-9]{1,12}$' then (pr.data ->> 'totalXp')::bigint else 0 end,
+           'here', m.last_seen > now() - interval '60 seconds',
+           'you', m.user_id = p_user,
+           'owner', m.user_id = r.owner_id,
+           'cheer', case when m.cheer_at > now() - interval '15 seconds' then m.cheer else null end,
+           'cheerAt', case when m.cheer_at > now() - interval '15 seconds' then m.cheer_at else null end,
+           'cheerSeat', case when m.cheer_at > now() - interval '15 seconds' then m.cheer_seat else null end
+         ) order by m.joined_at, m.user_id), '[]'::jsonb)
+    into members
+    from public.study_room_members m
+    left join public.user_data pf on pf.user_id = m.user_id and pf.key = 'profile'
+    left join public.user_data pr on pr.user_id = m.user_id and pr.key = 'progress'
+   where m.room_id = p_room;
+
+  return jsonb_build_object(
+    'ok', true,
+    'now', now(),
+    'room', jsonb_build_object(
+      'id', r.id,
+      'code', r.code,
+      'subject', r.subject,
+      'focusSec', r.focus_sec,
+      'breakSec', r.break_sec,
+      'rounds', r.rounds,
+      'startedAt', r.started_at,
+      'owner', r.owner_id = p_user,
+      'members', members
+    )
+  );
+end;
+$$;
+
+-- A preset cheer, for everybody or for one desk. The old three-argument version goes: with both, a call without a seat could
+-- mean either of them. A server from before this migration still works, because the seat may be left out.
+drop function if exists public.room_cheer(text, uuid, text);
+create or replace function public.room_cheer(p_user text, p_room uuid, p_kind text, p_seat uuid default null)
+returns jsonb
+language plpgsql
+as $$
+begin
+  if p_kind is null or p_kind not in ('clap', 'fire', 'strong', 'coffee', 'star') then
+    return jsonb_build_object('ok', false, 'error', 'bad_request');
+  end if;
+  if not exists (select 1 from public.study_room_members where room_id = p_room and user_id = p_user) then
+    return jsonb_build_object('ok', false, 'error', 'not_member');
+  end if;
+  -- The friend has just left (or it is not a desk of this room, or their own): nothing is sent, and the answer shows who is here.
+  if p_seat is not null and not exists (select 1 from public.study_room_members where room_id = p_room and seat = p_seat and user_id <> p_user) then
+    return public.room_snapshot(p_room, p_user);
+  end if;
+  update public.study_room_members
+     set cheer = p_kind, cheer_at = now(), cheer_seat = p_seat, last_seen = now()
+   where room_id = p_room and user_id = p_user
+     and (cheer_at is null or cheer_at < now() - interval '3 seconds');
+  return public.room_snapshot(p_room, p_user);
+end;
+$$;
+
+-- Lets the setup check see that this migration was run, without changing anything.
+create or replace function public.study_room_desks_ready()
+returns boolean
+language sql
+stable
+as $$
+  select true;
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on function public.room_snapshot(uuid, text) from public, anon, authenticated;
+    revoke all on function public.room_cheer(text, uuid, text, uuid) from public, anon, authenticated;
+    revoke all on function public.study_room_desks_ready() from public, anon, authenticated;
+  end if;
+end;
+$$;
+
+/* ================================================================== 0034_quiz_most_improved.sql */
+
+-- Quiz Battles: the "Most improved" award.
+--
+-- One new award at the end of a game, for the student who climbed the most places:
+--   most_improved  in a game of three or more, the biggest climb from the lowest place held after any question to the final
+--                  place, of two places or more. One student only: on a draw, the one who ended higher. Not for a student who
+--                  left before the end.
+-- It pays 10 coins, like every other award. Only `qr_finish` changes (the rest of it is as 0016 made it), so this file can be
+-- run again at any time. Run it after the server that knows the award is live; an older server simply does not show it.
+
+create or replace function public.qr_finish(p_room uuid) returns void language plpgsql as $$
+declare
+  r public.quiz_rooms;
+  n_players integer;
+  ach record;
+  member record;
+  limit_ms integer;
+begin
+  select * into r from public.quiz_rooms where id = p_room;
+  limit_ms := r.time_per_question * 1000;
+  update public.quiz_rooms
+     set status = 'finished', phase_ends_at = null, updated_at = now(), expires_at = greatest(expires_at, now() + interval '2 hours')
+   where id = p_room;
+
+  insert into public.quiz_room_results (session_id, user_id, pid, rank, score, correct, wrong, unanswered, accuracy, avg_ms, longest_streak, team, left_early)
+  select r.session_id, p.user_id, p.id, coalesce(p.rank, 1), p.score, p.correct_count, p.wrong_count, p.unanswered_count,
+         case when asked.n > 0 then round(100.0 * p.correct_count / asked.n)::integer else 0 end,
+         case when asked.n > 0 then (p.total_response_ms / asked.n)::integer else 0 end,
+         p.longest_streak, case when r.mode = 'teams' then p.team end, p.status <> 'active'
+    from public.quiz_room_players p
+    join lateral (select count(*)::integer as n from public.quiz_room_answers an where an.session_id = r.session_id and an.user_id = p.user_id) asked on true
+   where p.room_id = p_room and p.role in ('host', 'player') and asked.n > 0
+  on conflict do nothing;
+
+  select count(*)::integer into n_players from public.quiz_room_results where session_id = r.session_id;
+
+  -- Awards.
+  with base as (
+    select res.user_id, res.correct, res.accuracy, res.longest_streak,
+           (select coalesce(avg(an.response_ms), 0) from public.quiz_room_answers an where an.session_id = r.session_id and an.user_id = res.user_id and an.correct) as avg_correct_ms,
+           (select count(*) from public.quiz_room_answers an where an.session_id = r.session_id and an.user_id = res.user_id) as asked
+      from public.quiz_room_results res where res.session_id = r.session_id
+  ),
+  speedy as (select * from base where correct >= greatest(3, ceil(asked / 2.0)) and avg_correct_ms < limit_ms / 2.0),
+  -- The lowest place each student was in after any question, against where they ended.
+  climbed as (
+    select res.user_id
+      from public.quiz_room_results res
+      join lateral (select max(an.rank_after) as lowest from public.quiz_room_answers an where an.session_id = r.session_id and an.user_id = res.user_id) w on true
+     where res.session_id = r.session_id and n_players >= 3 and not res.left_early and w.lowest - res.rank >= 2
+     order by w.lowest - res.rank desc, res.rank, res.score desc, res.pid
+     limit 1
+  ),
+  awarded as (
+    select b.user_id, array_remove(array[
+             case when exists (select 1 from speedy s where s.user_id = b.user_id) and (select min(avg_correct_ms) from speedy) = (select avg_correct_ms from speedy s where s.user_id = b.user_id) then 'speed_demon' end,
+             case when b.accuracy >= 80 and b.accuracy = (select max(accuracy) from base) then 'brain_master' end,
+             case when b.longest_streak >= 5 and b.longest_streak = (select max(longest_streak) from base) then 'unstoppable' end,
+             case when b.asked >= 5 and b.correct = b.asked then 'sharp_shooter' end,
+             case when b.user_id = (select user_id from climbed) then 'most_improved' end
+           ], null) as list
+      from base b
+  )
+  update public.quiz_room_results res set awards = awarded.list from awarded where res.session_id = r.session_id and res.user_id = awarded.user_id;
+
+  -- The winning team (none on a draw).
+  if r.mode = 'teams' then
+    update public.quiz_room_sessions set winner_team = (
+      select case when sum(score) filter (where team = 'red') > coalesce(sum(score) filter (where team = 'blue'), 0) then 'red'
+                  when sum(score) filter (where team = 'blue') > coalesce(sum(score) filter (where team = 'red'), 0) then 'blue' end
+        from public.quiz_room_results where session_id = r.session_id)
+     where id = r.session_id;
+  end if;
+  update public.quiz_room_sessions set status = 'finished', finished_at = now() where id = r.session_id;
+
+  -- Rewards for the game.
+  insert into public.quiz_room_rewards (user_id, session_id, kind, xp, coins, answered, correct, level)
+  select res.user_id, r.session_id, 'game',
+         10 + 2 * res.correct + case when n_players >= 2 then case res.rank when 1 then 15 when 2 then 10 when 3 then 5 else 0 end else 0 end,
+         5 + case when n_players >= 2 then case res.rank when 1 then 25 when 2 then 15 when 3 then 10 else 0 end else 0 end + 10 * coalesce(array_length(res.awards, 1), 0),
+         res.correct + res.wrong + res.unanswered, res.correct, r.level
+    from public.quiz_room_results res where res.session_id = r.session_id
+  on conflict do nothing;
+
+  -- Achievements, each paid once ever.
+  for member in select res.*, pl.country from public.quiz_room_results res left join public.quiz_room_players pl on pl.id = res.pid where res.session_id = r.session_id loop
+    for ach in
+      select k from (values
+        ('champion', member.rank = 1 and n_players >= 2),
+        ('hot_streak', member.longest_streak >= 10),
+        ('global_learner', member.country is not null and exists (
+           select 1 from public.quiz_room_results o join public.quiz_room_players op on op.id = o.pid
+            where o.session_id = r.session_id and o.user_id <> member.user_id and op.country is not null and op.country <> member.country)),
+        ('social_scholar', (select count(*) from public.quiz_room_results mine
+                             where mine.user_id = member.user_id
+                               and (select count(*) from public.quiz_room_results o where o.session_id = mine.session_id) >= 2) >= 5),
+        ('quiz_warrior', (select count(*) from public.quiz_room_results mine where mine.user_id = member.user_id) >= 10)
+      ) as t(k, earned)
+      where earned
+    loop
+      insert into public.quiz_room_achievements (user_id, kind, session_id) values (member.user_id, ach.k, r.session_id) on conflict do nothing;
+      if found then
+        insert into public.quiz_room_rewards (user_id, session_id, kind, xp, coins, level) values (member.user_id, r.session_id, 'achievement:' || ach.k, 25, 50, r.level)
+        on conflict do nothing;
+      end if;
+    end loop;
+  end loop;
+
+  perform public.qr_emit(p_room, 'room_finished', jsonb_build_object('sessionId', r.session_id));
+end;
+$$;
+
+-- Lets the setup check see that this migration was run, without changing anything.
+create or replace function public.quiz_most_improved_ready()
+returns boolean
+language sql
+stable
+as $$
+  select true;
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on function public.qr_finish(uuid) from public, anon, authenticated;
+    revoke all on function public.quiz_most_improved_ready() from public, anon, authenticated;
   end if;
 end;
 $$;

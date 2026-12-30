@@ -1,6 +1,6 @@
 import type { Cheer } from './constants';
 import type { NewRoom, RoomJson, RoomMember, RoomRefusal } from '@/server/room';
-import { t } from '@/i18n';
+import { t, type StringKey } from '@/i18n';
 import { currentToken } from '@/sync/auth';
 
 export type { Cheer, NewRoom, RoomJson, RoomMember, RoomRefusal };
@@ -39,13 +39,23 @@ export interface RoomApi {
   state(id: string): Promise<RoomAnswer>;
   start(id: string): Promise<RoomAnswer>;
   stop(id: string): Promise<RoomAnswer>;
-  cheer(id: string, kind: Cheer): Promise<RoomAnswer>;
+  /** A ready-made cheer, for one desk (`seat`) or for everybody. */
+  cheer(id: string, kind: Cheer, seat?: string | null): Promise<RoomAnswer>;
   leave(id: string): Promise<void>;
   /** The id of the room the student is in, or null. */
   mine(): Promise<string | null>;
 }
 
 const TIMEOUT_MS = 12_000;
+
+/** What the server refuses, in the student's language (the server only speaks English). */
+const REFUSED: Record<string, StringKey> = {
+  not_found: 'sr.err.not_found',
+  full: 'sr.err.full',
+  not_member: 'sr.err.not_member',
+  forbidden: 'sr.err.forbidden',
+  busy: 'sr.err.busy',
+};
 
 /** The client of our own `/api/room` route. `getToken` supplies the signed-in student's session token. */
 export function createRoomApi(getToken: () => Promise<string | null> = currentToken, fetchImpl: typeof fetch = fetch, clock: () => number = Date.now): RoomApi {
@@ -71,7 +81,8 @@ export function createRoomApi(getToken: () => Promise<string | null> = currentTo
       // Not JSON: handled below by status.
     }
     if (!response.ok || !data) {
-      throw new RoomError(response.status, typeof data?.error === 'string' ? data.error : 'server', typeof data?.message === 'string' ? data.message : t('community.genericError'));
+      const code = typeof data?.error === 'string' ? data.error : 'server';
+      throw new RoomError(response.status, code, REFUSED[code] ? t(REFUSED[code]) : typeof data?.message === 'string' ? data.message : t('community.genericError'));
     }
     return { data, sentAt, receivedAt };
   }
@@ -90,7 +101,7 @@ export function createRoomApi(getToken: () => Promise<string | null> = currentTo
     state: async (id) => asRoom(await call(`/api/room?room=${encodeURIComponent(id)}`)),
     start: async (id) => asRoom(await post({ action: 'start', room: id })),
     stop: async (id) => asRoom(await post({ action: 'stop', room: id })),
-    cheer: async (id, kind) => asRoom(await post({ action: 'cheer', room: id, kind })),
+    cheer: async (id, kind, seat) => asRoom(await post({ action: 'cheer', room: id, kind, ...(seat ? { seat } : null) })),
     leave: async (id) => {
       await post({ action: 'leave', room: id });
     },

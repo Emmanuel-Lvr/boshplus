@@ -3,6 +3,7 @@ import { Alert, AppState, Share } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import StudyRoomLobby from '@/app/study-tools/room';
+import RoomJoinScreen from '@/app/study-tools/room-join';
 import RoomLiveRoute from '@/app/study-tools/room-live';
 import { roomApi, RoomError, type RoomApi, type RoomJson } from '@/rooms/api';
 import { roomAlertPlatform, type RoomAlertPlatform } from '@/rooms/alertsPlatform';
@@ -144,19 +145,21 @@ describe('the lobby', () => {
     const r = render(<StudyRoomLobby />);
     await settle();
     const text = screenText(r);
-    for (const t of ['Make a Room', 'Start a room with friends', 'Study alone', 'Join a Room', 'there is no chat']) expect(text).toContain(t);
-    expect(text).toContain('1 h 55 min in all');
+    for (const t of ['Open the room', 'Study alone', 'I have a code', 'Up to 8 students', 'no chat']) expect(text).toContain(t);
+    expect(text).toContain('4 rounds · 1 h 55 min');
   });
 
   it('makes a room with the chosen lengths and goes into it', async () => {
     mockApi.create.mockResolvedValue(answer());
     const r = render(<StudyRoomLobby />);
     await settle();
-    // The focus stepper goes 15, 25, 45, 60: one step up from 25 is 45.
-    await pressLabel(r, 'More focus time');
-    await pressWords(r, 'Start a room with friends');
+    await pressLabel(r, 'Focus for 45 minutes');
+    await pressLabel(r, 'Break of 10 minutes');
+    await pressLabel(r, '3 rounds');
+    expect(screenText(r)).toContain('45:00');
+    await pressWords(r, 'Open the room');
     await settle();
-    expect(mockApi.create).toHaveBeenCalledWith({ subject: 'general', focusMin: 45, breakMin: 5, rounds: 4 });
+    expect(mockApi.create).toHaveBeenCalledWith({ subject: 'general', focusMin: 45, breakMin: 10, rounds: 3 });
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/room-live', params: { id: ID } });
   });
 
@@ -165,7 +168,7 @@ describe('the lobby', () => {
     const r = render(<StudyRoomLobby />);
     await settle();
     expect(screenText(r)).toContain('Sign in to your BoshPlus account to study with friends');
-    const friends = r.root.findAll((n) => n.props.accessibilityState?.disabled === true && textOf(n).includes('Start a room with friends'));
+    const friends = r.root.findAll((n) => n.props.accessibilityState?.disabled === true && textOf(n).includes('Open the room'));
     expect(friends.length).toBeGreaterThan(0);
     await pressWords(r, 'Study alone');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/room-live', params: { solo: '1', f: '25', b: '5', r: '4', s: 'general' } });
@@ -174,18 +177,19 @@ describe('the lobby', () => {
 
   it('joins with a typed code, and says what went wrong in plain words', async () => {
     mockApi.join.mockRejectedValueOnce(new RoomError(404, 'not_found', 'That room is not there any more. Check the code, or start a new one.'));
-    const r = render(<StudyRoomLobby />);
+    const r = render(<RoomJoinScreen />);
     await settle();
     const input = r.root.findAll((n) => n.props.accessibilityLabel === 'Room code' && typeof n.props.onChangeText === 'function')[0];
     act(() => input.props.onChangeText('k7m 3qp'));
-    await pressWords(r, 'Join');
+    await pressWords(r, 'Go in');
     await settle();
     expect(mockApi.join).toHaveBeenCalledWith('K7M3QP');
-    expect(screenText(r)).toContain('not there any more');
+    expect(screenText(r)).toContain('No open room has this code');
     expect(mockPush).not.toHaveBeenCalled();
+    act(() => input.props.onChangeText('K7M3QP'));
 
     mockApi.join.mockResolvedValueOnce(answer());
-    await pressWords(r, 'Join');
+    await pressWords(r, 'Go in');
     await settle();
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/room-live', params: { id: ID } });
   });
@@ -208,17 +212,17 @@ describe('a room kept on the server', () => {
     return r;
   };
 
-  it('shows the timer waiting, the code, who is here and the cheers', async () => {
+  it('shows the timer waiting, the code, and who is at the desks', async () => {
     const r = await open();
     const text = screenText(r);
-    expect(text).toContain('In The Room · 2');
     expect(text).toContain('Start the timer');
     expect(text).toContain('25:00');
-    expect(text).toContain('K7M 3QP');
-    expect(text).toContain('Ada');
-    expect(text).toContain('Your room');
+    expect(text).toContain('K7M3QP');
+    expect(text).toContain('You');
     expect(text).toContain('Ben');
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Cheer: Keep going').length).toBeGreaterThan(0);
+    const labels = r.root.findAll((n) => typeof n.props.label === 'string').map((n) => n.props.label);
+    expect(labels).toContain('Ada, you, here, level 3, made the room');
+    expect(labels).toContain('Ben, here, level 2');
   });
 
   it('lets the owner start it, and counts down from the server\'s clock', async () => {
@@ -249,15 +253,15 @@ describe('a room kept on the server', () => {
   it('shows who is not the owner a waiting message instead of a Start button', async () => {
     mockApi.state.mockResolvedValue(answer({ owner: false, members: [{ name: 'Ben', level: 2, here: true, you: false, owner: true, cheer: null, cheerAt: null }, { name: 'Ada', level: 3, here: true, you: true, owner: false, cheer: null, cheerAt: null }] }));
     const r = await open();
-    expect(screenText(r)).toContain('Waiting for Ben to start');
+    expect(screenText(r)).toContain('Ben will start the timer');
     expect(screenText(r)).not.toContain('Start the timer');
   });
 
   it('shows a cheer from someone else once, and sends your own', async () => {
     mockApi.state.mockResolvedValue(
-      answer({ members: [{ name: 'Ada', level: 3, here: true, you: true, owner: true, cheer: null, cheerAt: null }, { name: 'Ben', level: 2, here: true, you: false, owner: false, cheer: 'fire', cheerAt: '2026-10-12T08:59:58.000Z' }] }),
+      answer({ startedAt: '2026-10-12T08:55:00.000Z', members: [{ name: 'Ada', level: 3, here: true, you: true, owner: true, cheer: null, cheerAt: null }, { name: 'Ben', level: 2, here: true, you: false, owner: false, cheer: 'fire', cheerAt: '2026-10-12T08:59:58.000Z' }] }),
     );
-    mockApi.cheer.mockResolvedValue(answer());
+    mockApi.cheer.mockResolvedValue(answer({ startedAt: '2026-10-12T08:55:00.000Z' }));
     const r = await open();
     expect(screenText(r)).toContain('Ben: On fire');
     await settle(4000);
@@ -268,15 +272,64 @@ describe('a room kept on the server', () => {
     expect(mockApi.cheer).toHaveBeenCalledWith(ID, 'clap');
   });
 
-  it('keeps counting and says reconnecting when the connection drops, then carries on', async () => {
+  it('sends a cheer to one friend after a tap on their desk, and rests for three seconds', async () => {
+    const seat = '7a8c9b0e-1b6a-4c52-9d0e-6a2f6f1c7a22';
+    const running = answer({ startedAt: '2026-10-12T08:55:00.000Z', members: [{ name: 'Ada', level: 3, here: true, you: true, owner: true, cheer: null, cheerAt: null, seat: ID }, { name: 'Ben', level: 2, here: true, you: false, owner: false, cheer: null, cheerAt: null, seat, avatar: 'coder' }] });
+    mockApi.state.mockResolvedValue(running);
+    mockApi.cheer.mockResolvedValue(running);
+    const r = await open();
+    expect(screenText(r)).toContain('Tap a desk to choose one friend');
+    await pressLabel(r, 'Ben, focusing, level 2');
+    expect(screenText(r)).toContain('Cheer for Ben');
+    await pressLabel(r, 'Cheer: Star');
+    expect(mockApi.cheer).toHaveBeenLastCalledWith(ID, 'star', seat);
+    const star = () => r.root.findAll((n) => n.props.accessibilityLabel === 'Cheer: Star' && 'disabled' in n.props)[0];
+    expect(star().props.disabled).toBe(true);
+    await settle(3100);
+    expect(star().props.disabled).toBe(false);
+    // The next one is for everybody again.
+    await pressLabel(r, 'Cheer: Star');
+    expect(mockApi.cheer).toHaveBeenLastCalledWith(ID, 'star');
+  });
+
+  it('says nothing when one friend cheers another', async () => {
+    const members = (cheerSeat: string | null) => [{ name: 'Ada', level: 3, here: true, you: true, owner: true, cheer: null, cheerAt: null, seat: 'a' }, { name: 'Ben', level: 2, here: true, you: false, owner: false, cheer: 'fire' as const, cheerAt: '2026-10-12T08:59:58.000Z', seat: 'b', cheerSeat }, { name: 'Cho', level: 2, here: true, you: false, owner: false, cheer: null, cheerAt: null, seat: 'c' }];
+    mockApi.state.mockResolvedValue(answer({ startedAt: '2026-10-12T08:55:00.000Z', members: members('c') }));
+    const r = await open();
+    expect(screenText(r)).not.toContain('Ben: On fire');
+    mockApi.state.mockResolvedValue(answer({ startedAt: '2026-10-12T08:55:00.000Z', members: members('a').map((m) => (m.name === 'Ben' ? { ...m, cheerAt: '2026-10-12T09:00:03.000Z' } : m)) }));
+    await settle(6500);
+    expect(screenText(r)).toContain('Ben: On fire');
+  });
+
+  it('says who came, who went away and who left', async () => {
+    const [ada, ben] = answer().room.members;
+    const cho = { ...ben, name: 'Cho' };
+    const r = await open();
+    mockApi.state.mockResolvedValue(answer({ members: [ada, ben, cho] }));
+    await settle(6100);
+    expect(screenText(r)).toContain('Cho is here');
+    mockApi.state.mockResolvedValue(answer({ members: [ada, { ...ben, here: false }, cho] }));
+    await settle(6100);
+    expect(screenText(r)).toContain('Ben is away for now');
+    expect(screenText(r)).toContain('Ben · away');
+    mockApi.state.mockResolvedValue(answer({ members: [ada, cho] }));
+    await settle(6100);
+    expect(screenText(r)).toContain('Ben left the room');
+    await settle(5000);
+    expect(screenText(r)).not.toContain('Ben');
+  });
+
+  it('keeps counting and says there is no signal when the connection drops, then carries on', async () => {
     const r = await open();
     mockApi.state.mockRejectedValue(new RoomError(0, 'offline', 'No connection'));
     await settle(6500);
-    expect(screenText(r)).toContain('Reconnecting');
-    expect(screenText(r)).toContain('Ada');
+    expect(screenText(r)).toContain('No signal');
+    expect(screenText(r)).toContain('Ben');
     mockApi.state.mockResolvedValue(answer());
     await settle(6500);
-    expect(screenText(r)).not.toContain('Reconnecting');
+    expect(screenText(r)).not.toContain('No signal');
+    expect(screenText(r)).toContain('You are back');
   });
 
   it('says the room has ended when the server no longer has the student in it', async () => {
@@ -424,12 +477,12 @@ describe('alerts with the screen off', () => {
       return running;
     });
     const r = await open();
-    expect(screenText(r)).toContain('Get an alert when it is break time');
+    expect(screenText(r)).toContain('Tell me when it is break time');
     await pressWords(r, 'Start the timer');
     await settle();
     expect(mockAlerts.request).toHaveBeenCalledTimes(1);
     expect(mockAlerts.replace).toHaveBeenCalled();
-    expect(screenText(r)).not.toContain('Get an alert when it is break time');
+    expect(screenText(r)).not.toContain('Tell me when it is break time');
   });
 
   it('says so when the student has turned alerts off in the phone, and schedules nothing', async () => {
@@ -485,8 +538,8 @@ describe('inviting a friend', () => {
     const r = render(<StudyRoomLobby />);
     await settle();
     expect(screenText(r)).toContain('You are invited to a study room');
-    expect(screenText(r)).toContain('Room K7M 3QP');
-    await pressWords(r, 'Join this room');
+    for (const l of 'K7M3QP') expect(screenText(r)).toContain(l);
+    await pressWords(r, 'Go in');
     await settle();
     expect(mockApi.join).toHaveBeenCalledWith('K7M3QP');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/room-live', params: { id: ID } });
@@ -521,7 +574,7 @@ describe('studying alone', () => {
     expect(text).toContain('Studying alone');
     expect(text).toContain('15:00');
     expect(text).not.toContain('Room code');
-    expect(text).not.toContain('Send a cheer');
+    expect(text).not.toContain('Cheer for');
     await pressWords(r, 'Start the timer');
     await settle(5000);
     expect(screenText(r)).toMatch(/14:5\d/);
@@ -541,7 +594,8 @@ describe('studying alone', () => {
     await settle();
     await pressWords(r, 'Start the timer');
     await passTime(15 * 60_000 + 6000);
-    expect(screenText(r)).toContain('Finished');
+    expect(screenText(r)).toContain('The round is done');
+    expect(screenText(r)).toContain('15 minutes of focus');
     expect(useRoomStats.getState().blocks).toBe(1);
     expect(useLabStore.getState().totals.focus).toBe(1);
   });

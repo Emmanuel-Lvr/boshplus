@@ -320,7 +320,7 @@ export interface ExploreFilters {
   sort?: 'popular' | 'newest' | 'soon' | 'players';
 }
 
-/** The top of the Study Rooms home: counted on the server, never invented. */
+/** The top of the Quiz Battles home: counted on the server, never invented. */
 export interface LiveStats {
   students: number;
   rooms: number;

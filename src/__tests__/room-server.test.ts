@@ -254,6 +254,11 @@ describe('POST /api/room', () => {
     dbCalls.length = 0;
     expect((await post(who, { action: 'cheer', room: ROOM, kind: 'click here for free robux' })).status).toBe(400);
     expect(dbCalls).toHaveLength(0);
+    // One desk: only a seat id, never anything typed.
+    dbCalls.length = 0;
+    expect((await post(who, { action: 'cheer', room: ROOM, kind: 'fire', seat: ROOM })).status).toBe(200);
+    expect((await post(who, { action: 'cheer', room: ROOM, kind: 'fire', seat: 'Ben' })).status).toBe(400);
+    expect(dbCalls.map((c) => c.args.p_seat)).toEqual([ROOM]);
   });
 
   it('says only the owner can start the timer', async () => {

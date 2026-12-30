@@ -177,3 +177,57 @@ describe('the study rooms migration', () => {
     assert.equal(await call('room_delete_user', 'user_nobody99'), 0);
   });
 });
+
+describe('desks (0033): avatars and a cheer for one student', () => {
+  const DESKS = read('0033_study_room_desks.sql');
+  let old;
+  before(async () => {
+    // A room from before the migration, with somebody in it.
+    old = new PGlite();
+    await old.exec(read('0001_user_data.sql'));
+    await old.exec(MIGRATION);
+    await old.query("select public.room_create('user_owner01', 'maths', 1500, 300, 4)");
+    await db.exec(DESKS);
+  });
+  after(async () => {
+    await old.close();
+  });
+
+  it('can be run twice, and on a room that already has a student in it', async () => {
+    await old.exec(DESKS);
+    await old.exec(DESKS);
+    const seat = (await old.query('select seat from public.study_room_members')).rows[0].seat;
+    assert.match(seat, /^[0-9a-f-]{36}$/);
+  });
+
+  it('gives each student a seat of their own and the avatar they chose, and still no ids', async () => {
+    await put('user_owner01', 'profile', { name: 'Ada Lovelace', avatar: 'scholar' });
+    await put('user_friend02', 'profile', { name: 'Ben', avatar: '<script>' });
+    const a = await create('user_owner01');
+    const s = await call('room_join', 'user_friend02', a.room.code);
+    assert.deepEqual(s.room.members.map((m) => m.avatar), ['scholar', null], 'only an id of a drawing gets through');
+    assert.notEqual(s.room.members[0].seat, s.room.members[1].seat);
+    assert.ok(!JSON.stringify(s).includes('user_'));
+  });
+
+  it('sends a cheer to one desk, or to everybody when no desk is named (a server from before)', async () => {
+    const a = await create('user_owner01');
+    const s = await call('room_join', 'user_friend02', a.room.code);
+    const ada = s.room.members.find((m) => !m.you).seat;
+    const sent = await call('room_cheer', 'user_friend02', a.room.id, 'fire', ada);
+    assert.equal(sent.room.members.find((m) => m.you).cheerSeat, ada);
+    await db.query("update public.study_room_members set cheer_at = now() - interval '4 seconds' where user_id = 'user_friend02'");
+    const all = (await db.query("select public.room_cheer(p_user => 'user_friend02', p_room => $1, p_kind => 'star') as r", [a.room.id])).rows[0].r;
+    assert.deepEqual([all.room.members.find((m) => m.you).cheer, all.room.members.find((m) => m.you).cheerSeat], ['star', null]);
+  });
+
+  it('sends nothing to a desk that is not in the room, or to yourself', async () => {
+    const a = await create('user_owner01');
+    const other = await create('user_other03');
+    for (const seat of [other.room.members[0].seat, a.room.members[0].seat]) {
+      const s = await call('room_cheer', 'user_owner01', a.room.id, 'clap', seat);
+      assert.equal(s.ok, true);
+      assert.equal(s.room.members[0].cheer, null);
+    }
+  });
+});

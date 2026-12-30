@@ -432,6 +432,34 @@ describe('the end of a game', () => {
     assert.equal((await one("select count(*)::int as n from public.quiz_room_rewards where user_id = 'user_host01' and kind = 'game'")).n, 1);
   });
 
+  it('gives Most improved to the one who climbed the most places, and to nobody in a game of two or without a real climb', async () => {
+    await db.exec(read('0034_quiz_most_improved.sql'));
+    const trio = ['user_host01', 'user_ben002', 'user_cy0003'];
+    const given = (s) => s.final.standings.filter((x) => x.awards.includes('most_improved')).length;
+    // Cy is last after the first question and wins in the end.
+    const s = await create('user_host01', {}, QUESTIONS(4));
+    await join('user_ben002', s.room.code);
+    await join('user_cy0003', s.room.code);
+    const done = await playAll(s.room.id, trio, [[1, 1, 0], [0, 0, 1], [0, 0, 1], [0, 0, 1]]);
+    const cy = done.final.standings.find((x) => x.awards.includes('most_improved'));
+    assert.equal(cy.rank, 1);
+    assert.equal(cy.correct, 3);
+    assert.equal(given(done), 1, 'one student only');
+    const game = (await call('qr_rewards', 'user_cy0003')).unclaimed.find((r) => r.kind === 'game');
+    assert.equal(game.coins, 5 + 25 + 10 * cy.awards.length, 'ten coins, like the other awards');
+    // Nobody moves two places: no award.
+    const flat = await create('user_host01', {}, QUESTIONS(2));
+    await join('user_ben002', flat.room.code);
+    await join('user_cy0003', flat.room.code);
+    const still = await playAll(flat.room.id, trio, [[1, 0, 0], [1, 0, 0]]);
+    assert.equal(given(still), 0);
+    // Two players can only swap: no award either.
+    const duo = await create('user_host01', {}, QUESTIONS(3));
+    await join('user_ben002', duo.room.code);
+    const pair = await playAll(duo.room.id, trio.slice(0, 2), [[1, 0], [0, 1], [0, 1]]);
+    assert.equal(given(pair), 0);
+  });
+
   it('keeps a history with every question, my answer, the right one, points, time and rank', async () => {
     const s = await create('user_host01', { name: 'Friday quiz' }, QUESTIONS(2));
     await join('user_ben002', s.room.code);

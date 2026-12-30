@@ -1,18 +1,24 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Image } from 'expo-image';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { images } from '@/assets';
-import { Btn, Col, Field, Foot, Grid, IconBtn, Ico, K, KCard, List, Ms, Note, Rise, Row, RowI, Sect, Seg, Segs, T, Toggle, kp, type SegState, type Tone } from '@/components/kit';
-import { OllieLine, difficultyLabel, languageLabel, levelLabel, topicLabel } from '@/components/rooms/RoomUi';
-import { Chips, ToolScreen } from '@/components/studytools/parts';
-import { ArtIcon } from '@/components/ui/ArtIcon';
+import { Btn, Col, Field, IconBtn, Ico, KCard, Ms, Row, Sect, T, Toggle, kp, type Tone } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { SoftCard, SoftChip } from '@/components/kit/SoftParts';
+import { OllieLine, difficultyLabel, languageLabel, levelLabel, roomSubjectLook } from '@/components/rooms/RoomUi';
+import { paintAt, useStageSize } from '@/components/rooms/stage/look';
+import { Pick, Plate, Trouble } from '@/components/rooms/stage/parts';
+import { Stage } from '@/components/rooms/stage/Stage';
+import { StageFrame } from '@/components/rooms/stage/StageFrame';
+import { Stand } from '@/components/rooms/stage/Stand';
+import { Chips } from '@/components/studytools/parts';
 import { useT } from '@/i18n';
-import type { StringKey } from '@/i18n/strings';
 import { haptic } from '@/lib/haptics';
-import { roomSubjects, roomTopics, subjectName } from '@/rooms/quiz/bank';
 import { quizRoomApi, QuizRoomError } from '@/rooms/quiz/api';
+import { roomSubjects, roomTopics, subjectName } from '@/rooms/quiz/bank';
 import { hasProfanity } from '@/rooms/quiz/profanity';
 import {
   AI_MAX_QUESTIONS,
@@ -38,24 +44,29 @@ import { sharedCountry } from '@/rooms/quiz/store';
 import type { CustomQuestion, NewRoomInput } from '@/rooms/quiz/types';
 import { useAcademicStore } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
+import { useUserStore } from '@/store/user';
 
-const STEPS = 4;
+const HEIGHT = 274;
+/** Where the stands come up as the number of players grows, and who stands there: nobody yet. */
+const PLACES = [195, 121, 269, 47, 343];
 const blankQuestion = (): CustomQuestion => ({ prompt: '', options: ['', '', '', ''], correct: 0, explanation: '' });
 
 /**
- * Making a room in four short steps: public or private, what it is about, how the game is played, then a summary to check
- * before creating. With `?room=<id>` the host changes the settings of their room instead (before it starts).
+ * Making a battle on one page: the subject, how many players and questions, and who can join. Everything else has a good
+ * default under "More choices". With `?room=<id>` the host changes the settings of their room instead (before it starts).
  */
-export default function CreateRoom() {
+export default function CreateBattle() {
   const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{ room?: string }>();
   const editing = typeof params.room === 'string' ? params.room : null;
   const profile = useAcademicStore((s) => s.profile);
   const appLanguage = useSettingsStore((s) => s.language);
+  const avatar = useUserStore((s) => s.avatar);
+  const size = useStageSize(HEIGHT);
 
-  const [step, setStep] = useState(editing ? 2 : 1);
-  const [visibility, setVisibility] = useState<Visibility>('public');
+  const [more, setMore] = useState(false);
+  const [visibility, setVisibility] = useState<Visibility>('private');
   const [name, setName] = useState('');
   const [level, setLevel] = useState<RoomLevel>((profile?.path as RoomLevel | undefined) ?? 'GCE_OL');
   const allSubjects = useMemo(() => roomSubjects(level), [level]);
@@ -107,9 +118,11 @@ export default function CreateRoom() {
   }, [editing, t]);
 
   // Official questions only exist for some subjects: elsewhere Ollie writes them, or the host does.
-  const effectiveSource: QuestionSource = source === 'official' && !official ? 'ai' : source;
+  const effectiveSource: QuestionSource = source === 'official' || (source === 'custom' && visibility === 'public') ? (official ? 'official' : 'ai') : source;
   const effectiveCount = effectiveSource === 'custom' ? custom.length : effectiveSource === 'ai' ? Math.min(count, AI_MAX_QUESTIONS) : count;
   const topicOk = effectiveSource === 'official' ? (topics.includes(topic) ? topic : '') : topic.trim();
+  // The question itself, then about ten seconds for the answer and the race.
+  const minutes = Math.max(1, Math.round((effectiveCount * (time + 10)) / 60));
 
   const customProblem = (): string | null => {
     for (const [i, q] of custom.entries()) {
@@ -122,36 +135,17 @@ export default function CreateRoom() {
     return null;
   };
 
-  const stepProblem = (): string | null => {
-    if (step === 2) {
-      if (!name.trim()) return t('qr.needName');
-      if (hasProfanity(name)) return t('qr.err.friendly');
-      if (!subjectOk) return t('qr.needSubject');
-    }
-    if (step === 3 && effectiveSource === 'custom') return customProblem();
-    if (step === 4 && visibility === 'private' && password && (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX)) return t('qr.passwordLength', { min: PASSWORD_MIN, max: PASSWORD_MAX });
-    return null;
-  };
-
-  const next = () => {
-    const problem = stepProblem();
-    setMessage(problem);
-    if (problem) {
-      haptic.error();
-      return;
-    }
-    haptic.tap();
-    setStep((s) => Math.min(STEPS, s + 1));
-  };
-
-  const back = () => {
-    setMessage(null);
-    if (step === 1 || (editing && step === 2)) router.back();
-    else setStep((s) => s - 1);
+  /** What is wrong, and whether the answer is under "More choices". */
+  const problem = (): { text: string; more?: boolean } | null => {
+    if (!subjectOk) return { text: t('qr.needSubject') };
+    if (hasProfanity(name)) return { text: t('qr.err.friendly'), more: true };
+    if (visibility === 'private' && password && (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX)) return { text: t('qr.passwordLength', { min: PASSWORD_MIN, max: PASSWORD_MAX }), more: true };
+    const own = effectiveSource === 'custom' ? customProblem() : null;
+    return own ? { text: own, more: true } : null;
   };
 
   const settings = (): NewRoomInput => ({
-    name: name.trim(),
+    name: (name.trim() || t('qr.battleOf', { subject: subjectName(subjectOk) })).slice(0, NAME_MAX),
     visibility,
     mode,
     level,
@@ -170,10 +164,14 @@ export default function CreateRoom() {
   });
 
   const submit = async () => {
-    const problem = stepProblem();
-    if (problem) return setMessage(problem);
+    const wrong = problem();
+    setMessage(wrong?.text ?? null);
+    if (wrong) {
+      haptic.error();
+      if (wrong.more) setMore(true);
+      return;
+    }
     setBusy(true);
-    setMessage(null);
     try {
       const a = editing ? await quizRoomApi.settings(editing, settings()) : await quizRoomApi.create(settings(), sharedCountry());
       haptic.success();
@@ -188,184 +186,175 @@ export default function CreateRoom() {
   };
 
   const p = kp();
-  const stepName = t(`qr.stepName.${step}` as StringKey);
   const counts = QUESTION_COUNTS.filter((n) => effectiveSource !== 'ai' || n <= AI_MAX_QUESTIONS);
-  const stepThrough = (options: readonly number[], value: number, by: 1 | -1) => options[Math.max(0, Math.min(options.length - 1, Math.max(0, options.indexOf(value)) + by))];
+  const at = Math.max(0, (MAX_PLAYER_OPTIONS as readonly number[]).indexOf(maxPlayers));
+  const players = (by: 1 | -1) => setMaxPlayers(MAX_PLAYER_OPTIONS[Math.max(0, Math.min(MAX_PLAYER_OPTIONS.length - 1, at + by))]);
   const sources: { id: QuestionSource; title: string; body: string; icon?: string; tone?: Tone }[] = [
     ...(official ? [{ id: 'official' as const, title: t('qr.source.official'), body: t('qr.source.officialBody'), icon: 'quiz', tone: 'blue' as const }] : []),
     { id: 'ai' as const, title: t('qr.source.ai'), body: t('qr.source.aiBody') },
     ...(visibility === 'private' && !editing ? [{ id: 'custom' as const, title: t('qr.source.custom'), body: t('qr.source.customBody'), icon: 'edit_note', tone: 'orange' as const }] : []),
   ];
+  const standing = Math.min(PLACES.length, maxPlayers);
 
   return (
-    <ToolScreen
+    <StageFrame
       title={editing ? t('qr.changeSettings') : t('qr.create')}
-      subtitle={`${t('qr.stepOf', { n: step, total: STEPS })} · ${stepName}`}
-      tool="room"
-      fallback="/study-tools/rooms"
-      footer={
-        <Foot>
-          <Row gap={10}>
-            <Btn tone="ghost" label={t('qr.back')} onPress={back} disabled={busy} style={{ width: 104 }} />
-            {step < STEPS ? (
-              <Btn flex label={t('qr.next')} trailingIcon="arrow_forward" onPress={next} />
-            ) : (
-              <Btn flex label={busy ? (effectiveSource === 'ai' ? t('qr.writingQuestions') : t('qr.creating')) : editing ? t('qr.saveSettings') : t('qr.createRoom')} tone={busy ? 'off' : 'primary'} disabled={busy} onPress={submit} />
-            )}
-          </Row>
-        </Foot>
+      backLabel={t('qr.back')}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/study-tools/rooms' as never))}
+      stage={
+        <Stage size={size} floor={44}>
+          {PLACES.slice(0, standing).map((x, i) => (
+            <Stand key={x} avatar={i === 0 ? avatar : null} name={i === 0 ? t('qr.you') : t('qr.open')} paint={paintAt(i)} empty={i > 0} x={size.x(x)} y={size.y(262)} s={0.62 * size.k} rise delay={i * 70} />
+          ))}
+          {maxPlayers > standing ? (
+            <Animated.View key={maxPlayers} entering={FadeInDown.duration(200)} style={{ position: 'absolute', right: 14, top: size.y(120) }}>
+              <Plate label={t('qr.nMore', { n: maxPlayers - standing })} />
+            </Animated.View>
+          ) : null}
+        </Stage>
       }
+      footer={<Btn tone="gold" label={busy ? (effectiveSource === 'ai' ? t('qr.writingQuestions') : t('qr.creating')) : editing ? t('qr.saveSettings') : t('qr.createRoom')} disabled={busy} onPress={submit} />}
     >
-      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
-        <Segs items={Array.from({ length: STEPS }, (_, i): SegState => (i + 1 < step ? 'ok' : i + 1 === step ? 'on' : 'off'))} accessibilityLabel={t('qr.stepOf', { n: step, total: STEPS })} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('qr.subject')} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 2 }}>
+        {allSubjects.map((x) => (
+          <SoftChip key={x.id} label={x.name} art={roomSubjectLook(x.id).art} on={x.id === subjectOk} onPress={() => setSubject(x.id)} />
+        ))}
+      </ScrollView>
 
-        {step === 1 ? (
-          <Rise>
-            <Col gap={8}>
-              <Sect title={t('qr.whoCanJoin')} />
-              <PickCard icon="public" tone="blue" title={t('qr.public')} body={t('qr.publicBody')} selected={visibility === 'public'} onPress={() => setVisibility('public')} />
-              <PickCard icon="lock" tone="violet" title={t('qr.private')} body={t('qr.privateBody')} selected={visibility === 'private'} onPress={() => setVisibility('private')} />
-            </Col>
-          </Rise>
-        ) : null}
-
-        {step === 2 ? (
-          <Rise>
-            <Col gap={10}>
-              <Sect title={t('qr.roomDetails')} />
-              <T k="lbl">{t('qr.roomName')}</T>
-              <Field accessibilityLabel={t('qr.roomName')} value={name} onChangeText={setName} placeholder={t('qr.roomNamePlaceholder')} maxLength={NAME_MAX} />
-              <T k="lbl">{t('qr.level')}</T>
-              <Chips options={LEVELS.map((l) => ({ id: l, label: levelLabel(l) }))} value={level} onChange={setLevel} label={t('qr.level')} />
-              <T k="lbl">{t('qr.subject')}</T>
-              <Chips options={allSubjects.map((x) => ({ id: x.id, label: x.name }))} value={subjectOk} onChange={setSubject} label={t('qr.subject')} />
-              <T k="lbl">{t('qr.topic')}</T>
-              {official && source === 'official' ? (
-                <Chips options={[{ id: '', label: t('qr.anyTopic') }, ...topics.map((x) => ({ id: x, label: x }))]} value={topicOk} onChange={setTopic} label={t('qr.topic')} />
-              ) : (
-                <Field accessibilityLabel={t('qr.topic')} value={topic} onChangeText={setTopic} placeholder={t('qr.topicPlaceholder')} maxLength={120} />
-              )}
-              <T k="lbl">{t('qr.difficulty')}</T>
-              <Seg items={DIFFICULTIES.map((d) => ({ key: d, label: difficultyLabel(t, d) }))} value={difficulty} onChange={setDifficulty} accessibilityLabel={t('qr.difficulty')} />
-              <T k="lbl">{t('qr.language')}</T>
-              <Seg items={ROOM_LANGUAGES.map((l) => ({ key: l, label: languageLabel(t, l) }))} value={language} onChange={setLanguage} accessibilityLabel={t('qr.language')} />
-            </Col>
-          </Rise>
-        ) : null}
-
-        {step === 3 ? (
-          <Rise>
-            <Col gap={16}>
-              <Col gap={8}>
-                <Sect title={t('qr.questionsFrom')} />
-                {sources.map((o) => (
-                  <PickCard key={o.id} icon={o.icon} tone={o.tone} ollie={o.id === 'ai'} title={o.title} body={o.body} selected={effectiveSource === o.id} onPress={() => setSource(o.id)} />
-                ))}
-                {!official ? <OllieLine text={t('qr.noOfficialSubject')} /> : null}
-                {effectiveSource === 'ai' ? <OllieLine text={t('qr.aiNote', { n: AI_MAX_QUESTIONS })} /> : null}
-                {effectiveSource === 'official' && language === 'fr' ? <OllieLine text={t('qr.officialEnglish')} /> : null}
-              </Col>
-
-              <Col gap={8}>
-                <Sect title={t('qr.gameSettings')} />
-                <List>
-                  {effectiveSource !== 'custom' ? (
-                    <RowI>
-                      <Col f1>
-                        <T k="b" w="800">
-                          {t('qr.questions')}
-                        </T>
-                        <T k="sm" color={p.sub}>
-                          {t('qr.secondsEach', { s: time })}
-                        </T>
-                      </Col>
-                      <Stepper value={effectiveCount} what={t('qr.questions')} onLess={() => setCount(stepThrough(counts, effectiveCount, -1))} onMore={() => setCount(stepThrough(counts, effectiveCount, 1))} />
-                    </RowI>
-                  ) : null}
-                  <RowI last>
-                    <Col f1>
-                      <T k="b" w="800">
-                        {t('qr.players')}
-                      </T>
-                      <T k="sm" color={p.sub}>
-                        {t('qr.upTo', { n: maxPlayers })}
-                      </T>
-                    </Col>
-                    <Stepper value={maxPlayers} what={t('qr.players')} onLess={() => setMaxPlayers(stepThrough(MAX_PLAYER_OPTIONS, maxPlayers, -1))} onMore={() => setMaxPlayers(stepThrough(MAX_PLAYER_OPTIONS, maxPlayers, 1))} />
-                  </RowI>
-                </List>
-                <T k="lbl">{t('qr.timePerQuestion')}</T>
-                <Seg items={TIME_OPTIONS.map((n) => ({ key: String(n), label: t('qr.secondsShort', { s: n }) }))} value={String(time)} onChange={(v) => setTime(Number(v))} accessibilityLabel={t('qr.timePerQuestion')} />
-                <T k="lbl">{t('qr.gameMode')}</T>
-                <Seg items={[{ key: 'classic' as const, label: t('qr.mode.classic') }, { key: 'teams' as const, label: t('qr.mode.teams') }]} value={mode} onChange={setMode} accessibilityLabel={t('qr.gameMode')} />
-              </Col>
-              {effectiveSource === 'custom' ? <CustomEditor questions={custom} onChange={setCustom} /> : null}
-            </Col>
-          </Rise>
-        ) : null}
-
-        {step === 4 ? (
-          <Rise>
-            <Col gap={16}>
-              <KCard borderColor={K.gold} lipColor="#E0A800" style={{ gap: 12 }}>
-                <Row gap={10}>
-                  <ArtIcon name={visibility === 'private' ? 'ui-lock' : 'explore-world'} size={36} />
-                  <Col f1>
-                    <T k="tag" color={p.goldInk}>
-                      {visibility === 'private' ? t('qr.private') : t('qr.public')}
-                    </T>
-                    <T k="h3" numberOfLines={2}>
-                      {name.trim()}
-                    </T>
-                  </Col>
-                </Row>
-                <Grid cols={2} gap={10}>
-                  <Fact label={t('qr.subject')} value={subjectName(subjectOk)} />
-                  <Fact label={t('qr.level')} value={levelLabel(level)} />
-                  <Fact label={t('qr.topic')} value={topicLabel(t, topicOk || null)} />
-                  <Fact label={t('qr.difficulty')} value={difficultyLabel(t, difficulty)} />
-                  <Fact label={t('qr.questions')} value={t('qr.questionsTime', { n: effectiveCount, s: time })} />
-                  <Fact label={t('qr.players')} value={t('qr.upTo', { n: maxPlayers })} />
-                </Grid>
-                <T k="sm" color={p.sub}>
-                  {[mode === 'teams' ? t('qr.mode.teams') : t('qr.mode.classic'), t(`qr.source.${effectiveSource}`), languageLabel(t, language)].join(' · ')}
-                </T>
-              </KCard>
-
-              {visibility === 'private' ? (
-                <Col gap={8}>
-                  <Sect title={t('qr.privateRoom')} />
-                  <Field accessibilityLabel={t('qr.passwordOptional')} value={password} onChangeText={setPassword} placeholder={t('qr.passwordOptional')} maxLength={PASSWORD_MAX} secureTextEntry autoCapitalize="none" />
-                  <List>
-                    <RowI last>
-                      <Col f1>
-                        <T k="b" w="800">
-                          {t('qr.approval')}
-                        </T>
-                        <T k="sm" color={p.sub}>
-                          {t('qr.approvalBody')}
-                        </T>
-                      </Col>
-                      <Toggle on={approval} onChange={setApproval} label={t('qr.approval')} />
-                    </RowI>
-                  </List>
-                </Col>
-              ) : null}
-              {editing ? null : <Note icon="key">{t('qr.codeExplain')}</Note>}
-              <OllieLine text={effectiveSource === 'ai' ? t('qr.ollieWillWrite') : t('qr.looksGreat')} tone="good" />
-            </Col>
-          </Rise>
-        ) : null}
-
-        {message ? (
-          <View accessibilityRole="alert" style={{ borderRadius: 16, padding: 12, backgroundColor: p.roseBg }}>
-            <T k="sm" w="700" color={p.roseInk}>
-              {message}
+      <SoftCard style={{ marginTop: 10, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 14 }}>
+        <Row between style={{ minHeight: 60 }}>
+          <View>
+            <T size={16} lh={20} w="900">
+              {t('qr.players')}
+            </T>
+            <T size={13} lh={17} w="700" color={p.sub}>
+              {t('qr.playersRange')}
             </T>
           </View>
+          <Row gap={10}>
+            <StepBtn icon="remove" label={t('qr.fewer', { what: t('qr.players') })} off={at === 0} onPress={() => players(-1)} />
+            <T size={19} lh={24} w="900" center accessibilityLabel={`${t('qr.players')}: ${maxPlayers}`} style={{ minWidth: 28 }}>
+              {maxPlayers}
+            </T>
+            <StepBtn icon="add" label={t('qr.more', { what: t('qr.players') })} off={at === MAX_PLAYER_OPTIONS.length - 1} onPress={() => players(1)} />
+          </Row>
+        </Row>
+        {effectiveSource !== 'custom' ? (
+          <>
+            <Label text={t('qr.questions')} note={t('qr.aboutMin', { q: effectiveCount, m: minutes })} />
+            <Pick label={t('qr.questions')} value={effectiveCount} onChange={setCount} items={counts.map((n) => ({ key: n, label: String(n), a11y: t('qr.nQuestions', { n }) }))} />
+          </>
         ) : null}
+        <Label text={t('qr.secondsForEach')} note={effectiveSource === 'custom' ? t('qr.aboutMin', { q: effectiveCount, m: minutes }) : undefined} />
+        <Pick label={t('qr.secondsForEach')} value={time} onChange={setTime} items={TIME_OPTIONS.map((n) => ({ key: n, label: String(n), a11y: t('qr.nSeconds', { s: n }) }))} />
+        <View style={{ height: 14 }} />
+        <Pick label={t('qr.whoCanJoin')} value={visibility} onChange={setVisibility} items={[{ key: 'private', label: t('qr.friendsCode') }, { key: 'public', label: t('qr.anyone') }]} />
+        <View style={{ height: 8 }} />
+        <Pick label={t('qr.gameMode')} value={mode} onChange={setMode} items={[{ key: 'classic', label: t('qr.mode.classic') }, { key: 'teams', label: t('qr.mode.teams') }]} />
+      </SoftCard>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: more }}
+        accessibilityLabel={`${t('qr.moreChoices')}. ${t('qr.moreChoicesSub')}`}
+        onPress={() => {
+          haptic.tap();
+          setMore((m) => !m);
+        }}
+        style={{ minHeight: 56, marginTop: 8, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+      >
+        <View style={{ flex: 1 }}>
+          <T size={16} lh={20} w="900">
+            {t('qr.moreChoices')}
+          </T>
+          <T size={13} lh={17} w="700" color={p.sub}>
+            {t('qr.moreChoicesSub')}
+          </T>
+        </View>
+        <Ms name={more ? 'expand_less' : 'expand_more'} size={26} color={soft().ink} />
+      </Pressable>
+
+      {more ? (
+        <Animated.View entering={FadeInDown.duration(250)}>
+          <SoftCard style={{ gap: 8 }}>
+            <Label first text={t('qr.roomName')} />
+            <Field accessibilityLabel={t('qr.roomName')} value={name} onChangeText={setName} placeholder={t('qr.battleOf', { subject: subjectName(subjectOk) })} maxLength={NAME_MAX} />
+            <Label text={t('qr.level')} />
+            <Pick label={t('qr.level')} value={level} onChange={setLevel} items={LEVELS.map((l) => ({ key: l, label: levelLabel(l) }))} />
+            <Label text={t('qr.topic')} />
+            {official && source === 'official' ? (
+              <Chips options={[{ id: '', label: t('qr.anyTopic') }, ...topics.map((x) => ({ id: x, label: x }))]} value={topicOk} onChange={setTopic} label={t('qr.topic')} />
+            ) : (
+              <Field accessibilityLabel={t('qr.topic')} value={topic} onChangeText={setTopic} placeholder={t('qr.topicPlaceholder')} maxLength={120} />
+            )}
+            <Label text={t('qr.difficulty')} />
+            <Pick label={t('qr.difficulty')} value={difficulty} onChange={setDifficulty} items={DIFFICULTIES.map((d) => ({ key: d, label: difficultyLabel(t, d) }))} />
+            <Label text={t('qr.language')} />
+            <Pick label={t('qr.language')} value={language} onChange={setLanguage} items={ROOM_LANGUAGES.map((l) => ({ key: l, label: languageLabel(t, l) }))} />
+            <Label text={t('qr.questionsFrom')} />
+            {sources.map((o) => (
+              <PickCard key={o.id} icon={o.icon} tone={o.tone} ollie={o.id === 'ai'} title={o.title} body={o.body} selected={effectiveSource === o.id} onPress={() => setSource(o.id)} />
+            ))}
+            {visibility === 'private' ? (
+              <>
+                <Label text={t('qr.passwordOptional')} />
+                <Field accessibilityLabel={t('qr.passwordOptional')} value={password} onChangeText={setPassword} placeholder={t('qr.passwordOptional')} maxLength={PASSWORD_MAX} secureTextEntry autoCapitalize="none" />
+                <Row gap={12} between style={{ minHeight: 60 }}>
+                  <View style={{ flex: 1 }}>
+                    <T size={16} lh={20} w="900">
+                      {t('qr.approval')}
+                    </T>
+                    <T size={13} lh={17} w="700" color={p.sub}>
+                      {t('qr.approvalBody')}
+                    </T>
+                  </View>
+                  <Toggle on={approval} onChange={setApproval} label={t('qr.approval')} />
+                </Row>
+              </>
+            ) : null}
+          </SoftCard>
+        </Animated.View>
+      ) : null}
+
+      <Col gap={10} style={{ marginTop: 6 }}>
+        {!official ? <OllieLine text={t('qr.noOfficialSubject')} /> : null}
+        {effectiveSource === 'ai' ? <OllieLine text={t('qr.aiNote', { n: AI_MAX_QUESTIONS })} /> : null}
+        {effectiveSource === 'official' && language === 'fr' ? <OllieLine text={t('qr.officialEnglish')} /> : null}
+        {effectiveSource === 'custom' ? <CustomEditor questions={custom} onChange={setCustom} /> : null}
+        {message ? <Trouble text={message} /> : null}
       </Col>
-    </ToolScreen>
+    </StageFrame>
+  );
+}
+
+const Label = ({ text, note, first }: { text: string; note?: string; first?: boolean }) => (
+  <Row between gap={8} style={{ alignItems: 'baseline', marginTop: first ? 0 : 12, marginBottom: 7 }}>
+    <T size={16} lh={20} w="900">
+      {text}
+    </T>
+    {note ? (
+      <T size={14} lh={18} w="700" color={kp().sub} style={{ flexShrink: 1 }}>
+        {note}
+      </T>
+    ) : null}
+  </Row>
+);
+
+function StepBtn({ icon, label, off, onPress }: { icon: string; label: string; off: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: off }}
+      disabled={off}
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: soft().track, opacity: off ? 0.4 : 1 }}
+    >
+      <Ms name={icon} size={24} color={soft().ink} />
+    </Pressable>
   );
 }
 
@@ -397,32 +386,6 @@ function PickCard({ icon, tone, ollie, title, body, selected, onPress }: { icon?
         {selected ? <Ms name="check_circle" fill color={p.primary} /> : null}
       </Row>
     </KCard>
-  );
-}
-
-function Stepper({ value, what, onLess, onMore }: { value: number; what: string; onLess: () => void; onMore: () => void }) {
-  const t = useT();
-  return (
-    <Row gap={4}>
-      <IconBtn solid icon="remove" label={t('qr.fewer', { what })} onPress={onLess} />
-      <T k="num" center style={{ minWidth: 32 }} accessibilityLabel={`${what}: ${value}`}>
-        {value}
-      </T>
-      <IconBtn solid icon="add" label={t('qr.more', { what })} onPress={onMore} />
-    </Row>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <Col>
-      <T k="tag" color={kp().sub}>
-        {label}
-      </T>
-      <T k="lbl" numberOfLines={2}>
-        {value}
-      </T>
-    </Col>
   );
 }
 
