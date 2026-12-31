@@ -1,11 +1,16 @@
+import { translate, type StringKey } from '@/i18n';
+import type { Language } from '@/store/settings';
+
 import { balanceEquation } from '../chemistry/balance';
-import { CATEGORY_SINGULAR, ELEMENTS, type ChemicalElement } from '../chemistry/elements';
+import { ELEMENTS, LATIN_NAME, type ChemicalElement } from '../chemistry/elements';
 import { molarMass, parseFormula } from '../chemistry/formula';
 import { prettyEquation, prettyFormula } from '../chemistry/pretty';
 import { FORMULAS } from '../formulas/data';
-import { toPlainText } from '../formulas/markup';
 import { formatNumber } from '../math/format';
-import { convert, findQuantity, formulaLine, getCategory, getUnit } from '../units/convert';
+import { localNumber } from '../math/local';
+import { convert, findQuantity, getCategory, getUnit } from '../units/convert';
+import { howTo } from '../units/howto';
+import { elementName, familyOne, formulaIn, ofElement, theElement } from '../words';
 
 import { TRIAL_LENGTH } from './lab';
 import { pickOne, seeded, shuffled, type Random } from './random';
@@ -13,7 +18,7 @@ import { pickOne, seeded, shuffled, type Random } from './random';
 /**
  * The Daily Trial: five questions made from the tools' own data, so every answer is computed, never typed in by hand. The
  * element, formula and balancing answers come from the same engines the tools use, and a test checks every generator across many
- * seeds. The same seed gives the same questions: that is what makes it "today’s" trial.
+ * seeds. The same seed gives the same questions: that is what makes it "today’s" trial. The language changes the words only.
  */
 
 export type TrialKind = 'symbol' | 'element-number' | 'atomic-number' | 'molar-mass' | 'units' | 'formula' | 'balance';
@@ -21,9 +26,6 @@ export type TrialKind = 'symbol' | 'element-number' | 'atomic-number' | 'molar-m
 export interface TrialQuestion {
   id: string;
   kind: TrialKind;
-  /** A short label for the card ("Element", "Formula"). */
-  topic: string;
-  icon: string;
   prompt: string;
   /** Markup, shown as maths under the prompt (formula questions). */
   equation?: string;
@@ -52,50 +54,36 @@ function otherElements(target: ChemicalElement, rng: Random, count = 3): Chemica
   return [...same.slice(0, 2), ...rest].slice(0, count);
 }
 
-function symbolQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
+type Made = Omit<TrialQuestion, 'id'>;
+const say = (lang: Language, key: StringKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
+/** An element as it stands in a sentence: "Sodium", "du sodium". */
+const names = (el: ChemicalElement, lang: Language) => {
+  const name = elementName(el, lang);
+  return { name, symbol: el.symbol, n: el.number, of: lang === 'fr' ? ofElement(name) : name, the: lang === 'fr' ? theElement(name) : name };
+};
+/** Where a symbol comes from, when it is not from the English or French name: "Na" is "Natrium". */
+const symbolStory = (el: ChemicalElement, lang: Language) => (LATIN_NAME[el.number] ? say(lang, 'tl.q.latin', { symbol: el.symbol, latin: LATIN_NAME[el.number] }) : say(lang, 'tl.q.symbolIs', names(el, lang)));
+
+function symbolQuestion(rng: Random, lang: Language): Made {
   const el = pickOne(FAMILIAR, rng);
-  const { options, answer } = arrange(el.name, otherElements(el, rng).map((e) => e.name), rng);
-  return {
-    kind: 'symbol',
-    topic: 'Element',
-    icon: 'grid_view',
-    prompt: `Which element has the symbol ${el.symbol}?`,
-    options,
-    answer,
-    explain: `${el.symbol} is ${el.name}, atomic number ${el.number}.`,
-  };
+  const { options, answer } = arrange(elementName(el, lang), otherElements(el, rng).map((e) => elementName(e, lang)), rng);
+  return { kind: 'symbol', prompt: say(lang, 'tl.q.symbol', { symbol: el.symbol }), options, answer, explain: symbolStory(el, lang) };
 }
 
-function elementNumberQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
+function elementNumberQuestion(rng: Random, lang: Language): Made {
   const el = pickOne(FAMILIAR, rng);
-  const { options, answer } = arrange(el.name, otherElements(el, rng).map((e) => e.name), rng);
-  return {
-    kind: 'element-number',
-    topic: 'Element',
-    icon: 'grid_view',
-    prompt: `Which element has atomic number ${el.number}?`,
-    options,
-    answer,
-    explain: `Atomic number ${el.number} is ${el.name} (${el.symbol}).`,
-  };
+  const { options, answer } = arrange(elementName(el, lang), otherElements(el, rng).map((e) => elementName(e, lang)), rng);
+  return { kind: 'element-number', prompt: say(lang, 'tl.q.number', { n: el.number }), options, answer, explain: say(lang, 'tl.q.protons', names(el, lang)) };
 }
 
-function atomicNumberQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
+function atomicNumberQuestion(rng: Random, lang: Language): Made {
   const el = pickOne(FAMILIAR, rng);
   const nearby = shuffled([-10, -5, -3, -2, -1, 1, 2, 3, 5, 10], rng)
     .map((d) => el.number + d)
     .filter((n) => n >= 1 && n <= ELEMENTS.length)
     .slice(0, 3);
   const { options, answer } = arrange(String(el.number), nearby.map(String), rng);
-  return {
-    kind: 'atomic-number',
-    topic: 'Element',
-    icon: 'grid_view',
-    prompt: `What is the atomic number of ${el.name}?`,
-    options,
-    answer,
-    explain: `${el.name} (${el.symbol}) has ${el.number} protons, so its atomic number is ${el.number}.`,
-  };
+  return { kind: 'atomic-number', prompt: say(lang, 'tl.q.atomic', names(el, lang)), options, answer, explain: say(lang, 'tl.q.protons', names(el, lang)) };
 }
 
 export const MOLAR_POOL = ['H2O', 'CO2', 'NaCl', 'CH4', 'NH3', 'HCl', 'NaOH', 'CaCO3', 'H2SO4', 'C6H12O6', 'Ca(OH)2', 'MgO', 'KCl', 'O2', 'CaCl2', 'Al2O3'] as const;
@@ -104,10 +92,10 @@ function massOf(counts: Record<string, number>): number {
   return Object.entries(counts).reduce((sum, [symbol, n]) => sum + n * (ELEMENTS.find((e) => e.symbol === symbol)?.mass ?? 0), 0);
 }
 
-function molarMassQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
+function molarMassQuestion(rng: Random, lang: Language): Made {
   const formula = pickOne(MOLAR_POOL, rng);
   const total = molarMass(formula).total;
-  const text = (v: number) => `${v.toFixed(1)} g/mol`;
+  const text = (v: number) => localNumber(`${v.toFixed(1)} g/mol`, lang);
   const correct = text(total);
   const counts = parseFormula(formula);
 
@@ -126,12 +114,15 @@ function molarMassQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
   const { options, answer } = arrange(correct, wrong, rng);
   return {
     kind: 'molar-mass',
-    topic: 'Chemistry',
-    icon: 'biotech',
-    prompt: `What is the molar mass of ${prettyFormula(formula)}?`,
+    prompt: say(lang, 'tl.q.molar', { f: prettyFormula(formula) }),
     options,
     answer,
-    explain: `${prettyFormula(formula)}: add up the atomic masses of every atom, which gives ${correct}.`,
+    explain: say(lang, 'tl.q.molarWhy', {
+      sum: Object.entries(counts)
+        .map(([symbol, n]) => (n === 1 ? symbol : `${n} × ${symbol}`))
+        .join(' + '),
+      m: correct,
+    }),
   };
 }
 
@@ -159,13 +150,24 @@ export const UNIT_POOL: readonly UnitSpec[] = [
   { category: 'energy', value: 2.5, from: 'kj', to: 'j' },
 ];
 
-function unitQuestionFor(spec: UnitSpec, rng: Random): Omit<TrialQuestion, 'id'> {
+/** "1 km = 1000 m, so multiply by 1000." */
+function unitRule(quantity: Parameters<typeof howTo>[0], spec: UnitSpec, lang: Language): string {
+  const how = howTo(quantity, spec.from, spec.to);
+  const num = (n: number) => localNumber(formatNumber(n, 10), lang);
+  const a = getUnit(quantity, spec.from)!.symbol;
+  const b = getUnit(quantity, spec.to)!.symbol;
+  if (how.kind === 'steps') return how.steps.map((s) => say(lang, `tl.conv.step.${s.do}`, { n: num(s.n) })).join(`, ${say(lang, 'tl.conv.then')} `);
+  if (how.kind === 'same') return say(lang, 'tl.conv.same', { a, b });
+  return say(lang, `tl.conv.${how.kind}`, { a, b, n: num(how.n) });
+}
+
+function unitQuestionFor(spec: UnitSpec, rng: Random, lang: Language): Made {
   const quantity = findQuantity(getCategory(spec.category)!);
   const from = getUnit(quantity, spec.from)!;
   const to = getUnit(quantity, spec.to)!;
   const result = convert(quantity, spec.from, spec.to, spec.value);
   const value = result.ok ? result.value : 0;
-  const text = (v: number) => `${formatNumber(v, 6)} ${to.symbol}`;
+  const text = (v: number) => localNumber(`${formatNumber(v, 6)} ${to.symbol}`, lang);
   const correct = text(value);
 
   // The slips: a wrong power of ten, or (for temperatures) a forgotten offset.
@@ -178,46 +180,37 @@ function unitQuestionFor(spec: UnitSpec, rng: Random): Omit<TrialQuestion, 'id'>
   const { options, answer } = arrange(correct, wrong, rng);
   return {
     kind: 'units',
-    topic: 'Units',
-    icon: 'swap_horiz',
-    prompt: `Convert ${formatNumber(spec.value, 6)} ${from.symbol} to ${to.symbol}.`,
+    prompt: say(lang, 'tl.q.convert', { a: localNumber(`${formatNumber(spec.value, 6)} ${from.symbol}`, lang), b: to.symbol }),
     options,
     answer,
-    explain: `${formatNumber(spec.value, 6)} ${from.symbol} = ${correct}. The rule: ${formulaLine(quantity, spec.from, spec.to)}.`,
+    explain: say(lang, 'tl.q.convertWhy', { rule: unitRule(quantity, spec, lang) }),
   };
 }
 
-function unitQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
-  return unitQuestionFor(pickOne(UNIT_POOL, rng), rng);
+function unitQuestion(rng: Random, lang: Language): Made {
+  return unitQuestionFor(pickOne(UNIT_POOL, rng), rng, lang);
 }
 
 /** Five different unit conversions, for the "practice" button on the converter. The seed decides which and in what order. */
-export function buildUnitQuiz(seed: string = 'units', length: number = TRIAL_LENGTH): TrialQuestion[] {
+export function buildUnitQuiz(seed: string = 'units', length: number = TRIAL_LENGTH, lang: Language = 'en'): TrialQuestion[] {
   const rng = seeded(`unit-quiz:${seed}`);
   return shuffled(UNIT_POOL, rng)
     .slice(0, length)
-    .map((spec, i) => ({ ...unitQuestionFor(spec, rng), id: `units:${seed}:${i}` }));
+    .map((spec, i) => ({ ...unitQuestionFor(spec, rng, lang), id: `units:${seed}:${i}` }));
 }
 
-function formulaQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
+function formulaQuestion(rng: Random, lang: Language): Made {
   const formula = pickOne(FORMULAS, rng);
   const same = shuffled(FORMULAS.filter((f) => f.id !== formula.id && f.subject === formula.subject && f.name !== formula.name && f.equation !== formula.equation), rng);
   const other = shuffled(FORMULAS.filter((f) => f.id !== formula.id && f.subject !== formula.subject && f.name !== formula.name && f.equation !== formula.equation), rng);
-  const names: string[] = [];
+  const shown = formulaIn(formula, lang);
+  const wrong: string[] = [];
   [...same, ...other].forEach((f) => {
-    if (!names.includes(f.name) && names.length < 3) names.push(f.name);
+    const name = formulaIn(f, lang).name;
+    if (name !== shown.name && !wrong.includes(name) && wrong.length < 3) wrong.push(name);
   });
-  const { options, answer } = arrange(formula.name, names, rng);
-  return {
-    kind: 'formula',
-    topic: 'Formula',
-    icon: 'functions',
-    prompt: 'Which formula is this?',
-    equation: formula.equation,
-    options,
-    answer,
-    explain: `${formula.name}: ${toPlainText(formula.equation)}. ${formula.explanation}`,
-  };
+  const { options, answer } = arrange(shown.name, wrong, rng);
+  return { kind: 'formula', prompt: say(lang, 'tl.q.formula'), equation: shown.equation, options, answer, explain: shown.explanation };
 }
 
 export const BALANCE_POOL = [
@@ -232,7 +225,7 @@ export const BALANCE_POOL = [
   'KClO3 -> KCl + O2',
 ] as const;
 
-function balanceQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
+function balanceQuestion(rng: Random, lang: Language): Made {
   const equation = pickOne(BALANCE_POOL, rng);
   const result = balanceEquation(equation);
   if (!result.ok) throw new Error(`Trial equation does not balance: ${equation}`);
@@ -245,16 +238,15 @@ function balanceQuestion(rng: Random): Omit<TrialQuestion, 'id'> {
   const { options, answer } = arrange(String(answerValue), wrong.map(String), rng);
   return {
     kind: 'balance',
-    topic: 'Chemistry',
-    icon: 'balance',
-    prompt: `Balance ${prettyEquation(equation.replace('->', '→'))}. What is the coefficient of ${prettyFormula(species[index].formula)}?`,
+    prompt: say(lang, 'tl.q.balance', { f: prettyFormula(species[index].formula) }),
+    equation: prettyEquation(equation.replace('->', '→')),
     options,
     answer,
-    explain: `Balanced: ${prettyEquation(result.balanced)}. Every atom now appears the same number of times on both sides.`,
+    explain: say(lang, 'tl.q.balanceWhy', { eq: prettyEquation(result.balanced) }),
   };
 }
 
-const GENERATORS: Record<TrialKind, (rng: Random) => Omit<TrialQuestion, 'id'>> = {
+const GENERATORS: Record<TrialKind, (rng: Random, lang: Language) => Made> = {
   symbol: symbolQuestion,
   'element-number': elementNumberQuestion,
   'atomic-number': atomicNumberQuestion,
@@ -273,12 +265,12 @@ export const TRIAL_KINDS = Object.keys(GENERATORS) as TrialKind[];
 const TOPIC_GROUPS: TrialKind[][] = [['symbol', 'element-number', 'atomic-number'], ['molar-mass'], ['units'], ['formula'], ['balance']];
 
 /** A trial: `length` questions on different topics, fully decided by the seed. */
-export function buildTrial(seed: string, length: number = TRIAL_LENGTH): TrialQuestion[] {
+export function buildTrial(seed: string, length: number = TRIAL_LENGTH, lang: Language = 'en'): TrialQuestion[] {
   const rng = seeded(`trial:${seed}`);
   const topics = shuffled(TOPIC_GROUPS, rng);
   return Array.from({ length }, (_, i) => {
     const kind = pickOne(topics[i % topics.length], rng);
-    return { ...GENERATORS[kind](rng), id: `${seed}:${i}` };
+    return { ...GENERATORS[kind](rng, lang), id: `${seed}:${i}` };
   });
 }
 
@@ -289,13 +281,14 @@ export const dailySeed = (today: string): string => `daily:${today}`;
  * Five questions about one element, all read from its own data: symbol, atomic number, period, block and category. For the
  * "Practice" button on an element's page. The seed only decides the order and the wrong answers.
  */
-export function buildElementQuiz(number: number, seed: string = 'element'): TrialQuestion[] {
+export function buildElementQuiz(number: number, seed: string = 'element', lang: Language = 'en'): TrialQuestion[] {
   const el = ELEMENTS.find((e) => e.number === number);
   if (!el) return [];
   const rng = seeded(`element-quiz:${number}:${seed}`);
-  const make = (kind: TrialKind, prompt: string, correct: string, wrong: string[], explain: string): Omit<TrialQuestion, 'id'> => {
+  const about = names(el, lang);
+  const make = (kind: TrialKind, prompt: string, correct: string, wrong: string[], explain: string): Made => {
     const { options, answer } = arrange(correct, wrong.filter((w) => w !== correct), rng);
-    return { kind, topic: 'Element', icon: 'grid_view', prompt, options, answer, explain };
+    return { kind, prompt, options, answer, explain };
   };
 
   const symbols = shuffled(FAMILIAR.filter((e) => e.number !== el.number && e.symbol !== el.symbol), rng).slice(0, 3).map((e) => e.symbol);
@@ -303,13 +296,15 @@ export function buildElementQuiz(number: number, seed: string = 'element'): Tria
   const periods = shuffled([1, 2, 3, 4, 5, 6, 7].filter((p) => p !== el.period), rng).slice(0, 3);
   const blocks = ['s', 'p', 'd', 'f'].filter((b) => b !== el.block);
   const categories = shuffled([...new Set(ELEMENTS.map((e) => e.category))].filter((c) => c !== el.category), rng).slice(0, 3);
+  const period = (p: number) => say(lang, 'tl.q.periodName', { p });
+  const block = (b: string) => say(lang, 'tl.q.blockName', { b });
 
   const questions = [
-    make('symbol', `What is the symbol for ${el.name}?`, el.symbol, symbols, `${el.name} is written ${el.symbol}.`),
-    make('atomic-number', `What is the atomic number of ${el.name}?`, String(el.number), nearby.map(String), `${el.name} has ${el.number} protons, so its atomic number is ${el.number}.`),
-    make('element-number', `Which period is ${el.name} in?`, `Period ${el.period}`, periods.map((p) => `Period ${p}`), `${el.name} is in period ${el.period}: its electrons fill ${el.period} shells.`),
-    make('element-number', `Which block of the table is ${el.name} in?`, `${el.block}-block`, blocks.map((b) => `${b}-block`), `${el.name} is in the ${el.block}-block: its outer electrons are in ${el.block} orbitals.`),
-    make('element-number', `What kind of element is ${el.name}?`, CATEGORY_SINGULAR[el.category], categories.map((c) => CATEGORY_SINGULAR[c]), `${el.name} is a ${CATEGORY_SINGULAR[el.category].toLowerCase()}.`),
+    make('symbol', say(lang, 'tl.q.itsSymbol', about), el.symbol, symbols, symbolStory(el, lang)),
+    make('atomic-number', say(lang, 'tl.q.atomic', about), String(el.number), nearby.map(String), say(lang, 'tl.q.protons', about)),
+    make('element-number', say(lang, 'tl.q.period', about), period(el.period), periods.map(period), say(lang, el.period === 1 ? 'tl.q.periodWhy1' : 'tl.q.periodWhy', { ...about, p: el.period })),
+    make('element-number', say(lang, 'tl.q.block', about), block(el.block), blocks.map(block), say(lang, 'tl.q.blockWhy', { ...about, b: el.block })),
+    make('element-number', say(lang, 'tl.q.kind', about), familyOne(el.category, lang), categories.map((c) => familyOne(c, lang)), say(lang, 'tl.q.kindWhy', { ...about, kind: familyOne(el.category, lang).toLowerCase() })),
   ];
   return shuffled(questions, rng).map((q, i) => ({ ...q, id: `element:${number}:${seed}:${i}` }));
 }

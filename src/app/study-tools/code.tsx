@@ -1,310 +1,170 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Image } from 'expo-image';
-import { Alert, ScrollView, Text as RNText, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
-import { images } from '@/assets';
-import { MONO } from '@/components/code/CodeEditor';
-import { ActionMenu, LanguageLogo, languageInk, type MenuItem } from '@/components/code/parts';
-import { Bar, Bob, Col, Grid, IconBtn, Ico, K, KCard, KPill, LinkBtn, List, Ms, Rise, Row, RowI, Sect, T, kp } from '@/components/kit';
-import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
+import { ActionMenu, LanguageLogo, type MenuItem } from '@/components/code/parts';
+import { Btn, IconBtn, Row, T, kp } from '@/components/kit';
+import { SoftCard } from '@/components/kit/SoftParts';
+import { useToolUsed } from '@/components/studytools/parts';
+import { Cartridge, CartridgeShelves } from '@/components/tools/code/Cartridge';
+import { Computer, LanguageScreen, OllieScreen, ScreenOn, TypedCode, useAfter } from '@/components/tools/code/Computer';
+import { Head, LinkRow, Quiet, ToolPage, useFirstToday } from '@/components/tools/ToolKit';
+import { useT, type StringKey, type Translate } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { EXAMPLES, starterFor, type Example } from '@/studytools/code/examples';
-import { getLanguage, LANGUAGES, type LanguageId } from '@/studytools/code/languages';
+import { playEvent } from '@/lib/sounds';
+import { useSettingsStore } from '@/store/settings';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
-import { CHALLENGES } from '@/studytools/code/challenges';
-import { MAX_PROGRAMS, sortedPrograms, useCodeStore, type Program } from '@/studytools/code/store';
-import { ArtIcon } from '@/components/ui/ArtIcon';
+import { challengesFor, type ChallengeLanguage } from '@/studytools/code/challenges';
+import { grammarFor, type LanguageId } from '@/studytools/code/languages';
+import { sortedPrograms, useCodeStore, type Program } from '@/studytools/code/store';
+import { languageName } from '@/studytools/code/words';
 
-const ago = (at: number): string => {
+const ago = (at: number, t: Translate): string => {
   const m = Math.max(0, Math.round((Date.now() - at) / 60000));
-  if (m < 1) return 'Just now';
-  if (m < 60) return `${m} min ago`;
+  if (m < 1) return t('tl.code.ago.now');
+  if (m < 60) return t('tl.code.ago.min', { n: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
+  if (h < 24) return t('tl.code.ago.hour', { n: h });
   const d = Math.round(h / 24);
-  return d === 1 ? 'Yesterday' : `${d} days ago`;
+  return d === 1 ? t('tl.code.ago.day') : t('tl.code.ago.days', { n: d });
 };
 
-/**
- * A one-line, plain-text peek at a program, to recognise it by: for a web page its title or heading, otherwise the first line
- * of code that is not a comment or blank.
- */
-const peek = (p: Program): string => {
-  const first = p.files[0]?.content ?? '';
-  if (p.language === 'web') {
-    const named = /<title>\s*([^<]+?)\s*<\/title>/i.exec(first) ?? /<h1[^>]*>\s*([^<]+?)\s*<\/h1>/i.exec(first);
-    if (named) return named[1].slice(0, 60);
-  }
-  const lines = first.split('\n');
-  const meaningful = (l: string) => l.trim() !== '' && !/^\s*(#|\/\/|\/\*|\*|--|<!|<\/?html|<\/?head|<meta)/i.test(l);
-  if (p.language === 'c' || p.language === 'cpp') {
-    // Headers and `using namespace std;` say nothing about the program: show the first line of what it does.
-    const at = lines.findIndex((l) => /\bmain\s*\(/.test(l));
-    const body = at === -1 ? undefined : lines.slice(at + 1).find((l) => meaningful(l) && l.trim() !== '{' && l.trim() !== '}');
-    if (body) return body.trim().slice(0, 60);
-  }
-  const line = lines.find((l) => meaningful(l) && !/^\s*(using\s+namespace|import\s)/.test(l));
-  return (line ?? '').trim().slice(0, 60);
-};
+const lineTotal = (p: Program): number => (p.files[0]?.content ?? '').replace(/\s+$/, '').split('\n').length;
+const isEmpty = (p: Program): boolean => p.files.every((f) => f.content.trim() === '');
 
-/** Ollie's tips: all true of this screen and of programming, one per day. */
-const TIPS = [
-  'Code runs one line at a time, from the top to the bottom. Read your program in that order to find a bug.',
-  'When something goes wrong, the error names a line. Tap Fix line to jump straight to it.',
-  'A program is like a recipe: small, clear steps in the right order.',
-  'Run your code often. A small change is easy to check, a big one is hard to untangle.',
-  'Give things names that say what they hold. total_marks tells you more than x.',
-  'Stuck? Tap Ollie in the editor and ask for a hint instead of starting again.',
-  'Python cares about the spaces at the start of a line. Keep them the same inside a block.',
-];
+const taskLanguage = (language?: LanguageId): ChallengeLanguage => (language === 'javascript' || language === 'cpp' || language === 'sql' ? language : language === 'c' ? 'cpp' : 'python');
 
-type ExampleFilter = 'all' | LanguageId;
-type ProgramSort = 'recent' | 'name' | 'language';
-const SORT_LABEL: Record<ProgramSort, string> = { recent: 'recent', name: 'name', language: 'language' };
-const SHOWN_PROGRAMS = 4;
+type Sort = 'recent' | 'name' | 'language';
+const SORTS: Sort[] = ['recent', 'name', 'language'];
+const SHOWN = 4;
 
-/** The home of BoshPlus Codes: one clear next step, then new programs, your programs, and examples. */
-export default function CodePlaygroundHome() {
+/** The cartridge of the last program, pushed up into the computer from below. */
+function LastCartridge({ language, play }: { language: LanguageId; play: boolean }) {
+  const calm = useReducedMotion();
+  const moving = play && !calm;
+  const v = useSharedValue(moving ? 1 : 0);
+  useEffect(() => {
+    if (moving) v.value = withDelay(500, withTiming(0, { duration: 400, easing: Easing.bezier(0.5, 0, 0.6, 1.3) }));
+  }, [moving, v]);
+  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: v.value * 46 }] }));
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 22, top: 215 }, anim]}>
+      <Cartridge language={language} w={112} h={92} />
+    </Animated.View>
+  );
+}
+
+/** The home of BoshPlus Codes: Ollie's computer with the last program in it, and six cartridges to start another. */
+export default function CodeHome() {
   const router = useRouter();
+  const t = useT();
+  const p = kp();
+  const lang = useSettingsStore((s) => s.language);
   useToolUsed('code');
   const programs = useCodeStore((s) => s.programs);
-  const create = useCodeStore((s) => s.create);
   const remove = useCodeStore((s) => s.remove);
+  const solved = useChallengeStore((s) => s.solved);
   const mine = useMemo(() => sortedPrograms(programs), [programs]);
-  const solvedChallenges = useChallengeStore((s) => s.solved);
-  const challengesDone = CHALLENGES.filter((c) => solvedChallenges[c.id] !== undefined).length;
-  const [filter, setFilter] = useState<ExampleFilter>('all');
   const [showAll, setShowAll] = useState(false);
-  const [sort, setSort] = useState<ProgramSort>('recent');
-  const [sortOpen, setSortOpen] = useState(false);
-
-  // The language tiles, three to a row.
-
-  // Someone with programs already knows what the languages are: the tiles shrink to one short row each.
+  const [sort, setSort] = useState<Sort>('recent');
+  const [sorting, setSorting] = useState(false);
+  const play = useFirstToday('code-home');
   const latest = mine[0];
-  const others = useMemo(() => {
-    const rest = mine;
-    if (sort === 'name') return [...rest].sort((a, b) => a.name.localeCompare(b.name));
-    if (sort === 'language') return [...rest].sort((a, b) => a.language.localeCompare(b.language) || b.updatedAt - a.updatedAt);
-    return rest;
+  const on = useAfter(latest ? 950 : 350, play);
+
+  const list = useMemo(() => {
+    if (sort === 'name') return [...mine].sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === 'language') return [...mine].sort((a, b) => a.language.localeCompare(b.language) || b.updatedAt - a.updatedAt);
+    return mine;
   }, [mine, sort]);
-  const visibleOthers = showAll ? others : others.slice(0, SHOWN_PROGRAMS);
-  const matching = EXAMPLES.filter((e) => filter === 'all' || e.language === filter);
-  // "All" is a long list that would push everything below it out of reach: show a taste, with the rest one tap away.
+  const tasksIn = taskLanguage(latest?.language);
+  const tasks = challengesFor(tasksIn);
 
-  const open = (id: string) => router.push({ pathname: '/study-tools/code-editor', params: { program: id } });
-
-  const start = (example: Example) => {
-    // The same example opened again and never edited is the same program: carry on with it instead of adding a copy.
-    const untouched = mine.find(
-      (p) =>
-        p.language === example.language &&
-        p.name === example.title &&
-        p.input === (example.input ?? '') &&
-        p.files.length === example.files.length &&
-        p.files.every((f, i) => f.name === example.files[i].name && f.content === example.files[i].content),
-    );
-    if (untouched) {
-      haptic.tap();
-      open(untouched.id);
-      return;
-    }
-    const id = create({ language: example.language, name: example.title, files: example.files, input: example.input });
-    if (!id) {
-      Alert.alert('Too many programs', `This phone holds ${MAX_PROGRAMS} programs. Delete one you no longer need to make room.`);
-      return;
-    }
+  const open = (id: string) => {
     haptic.tap();
-    open(id);
+    router.push({ pathname: '/study-tools/code-editor', params: { program: id } });
   };
-
-  const confirmDelete = (p: Program) =>
-    Alert.alert('Delete this program?', `"${p.name}" will be removed from this phone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => remove(p.id) },
+  const size = (prog: Program) => {
+    if (prog.language === 'web') return t('tl.code.savedFiles', { n: prog.files.length });
+    const n = lineTotal(prog);
+    return n === 1 ? t('tl.code.saved1') : t('tl.code.saved', { n });
+  };
+  const confirmDelete = (prog: Program) =>
+    Alert.alert(t('tl.code.deleteAsk'), t('tl.code.deleteBody', { name: prog.name }), [
+      { text: t('tl.code.cancel'), style: 'cancel' },
+      {
+        text: t('tl.code.delete'),
+        style: 'destructive',
+        onPress: () => {
+          remove(prog.id);
+          playEvent('item.deleted');
+        },
+      },
     ]);
 
-  const sortItems: MenuItem[] = (['recent', 'name', 'language'] as ProgramSort[]).map((id) => ({
-    id,
-    label: id === 'recent' ? 'Most recent first' : id === 'name' ? 'Name, A to Z' : 'Language',
-    icon: id === sort ? 'check_circle' : 'radio_button_unchecked',
-  }));
-  const filterOptions: { id: ExampleFilter; label: string }[] = [{ id: 'all', label: 'All' }, ...LANGUAGES.map((l) => ({ id: l.id as ExampleFilter, label: l.id === 'web' ? 'Web' : l.name }))];
-
-  const p = kp();
-  const lines = (prog: Program) => (prog.language === 'web' ? `${prog.files.length} files` : `${(prog.files[0]?.content ?? '').split('\n').length} lines`);
+  const sortItems: MenuItem[] = SORTS.map((id) => ({ id, label: t(`tl.code.sort.${id}` as StringKey), icon: id === sort ? 'check_circle' : 'radio_button_unchecked' }));
   return (
-    <ToolScreen title="BoshPlus Codes" subtitle="Write code and run it" tool="code" fallback="/study-tools">
-      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <Rise>
-          <View style={{ backgroundColor: K.ink, borderRadius: 22, boxShadow: '0 4px 0 0 #000', padding: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Col gap={6} f1>
-              <T k="tag" color="#7CF2A4">
-                {'>_ ready'}
-              </T>
-              <T k="h2" color="#fff" accessibilityRole="header">
-                Write code. Press Run.
-              </T>
-              <T k="sm" color="#c9ceff">
-                Pick a language to start. Your work is saved on this phone.
-              </T>
-            </Col>
-            <Bob>
-              <Image source={images.coding} contentFit="contain" style={{ width: 104, height: 104 }} accessibilityLabel="Ollie coding" />
-            </Bob>
-          </View>
-        </Rise>
-
+    <ToolPage title={t('tl.code.title')} fallback="/study-tools">
+      <View>
+        {latest ? <LastCartridge language={latest.language} play={play} /> : null}
+        <Computer height={232} on={on}>
+          {on ? (
+            <ScreenOn play={play}>{latest ? isEmpty(latest) ? <LanguageScreen language={latest.language} /> : <TypedCode code={latest.files[0].content} grammar={grammarFor(latest.language, latest.files[0].name)} play={play} /> : <OllieScreen text={t('tl.code.hello')} />}</ScreenOn>
+          ) : null}
+        </Computer>
         {latest ? (
-          <Col gap={8}>
-            <Sect title="Continue Where You Stopped" />
-            <KCard tight onPress={() => open(latest.id)} accessibilityRole="button" accessibilityLabel={`Continue ${latest.name}, ${getLanguage(latest.language)?.name}, ${ago(latest.updatedAt)}`}>
-              <Row gap={12}>
-                <LanguageLogo language={latest.language} size={48} />
-                <Col f1>
-                  <RNText numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: MONO, fontWeight: '800', fontSize: 15, lineHeight: 22, color: p.text }}>
-                    {latest.name}
-                  </RNText>
-                  <T k="sm" color={p.sub} numberOfLines={1}>
-                    {getLanguage(latest.language)?.name} · {lines(latest)} · {ago(latest.updatedAt).toLowerCase()}
-                  </T>
-                </Col>
-                <Ico size="sm" round icon="play_arrow" fill="mint" />
+          <Row gap={10} style={{ marginLeft: 146, minHeight: 64, marginTop: 8 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={17} lh={21} w="900" numberOfLines={2} maxFontSizeMultiplier={1.2}>
+                {latest.name}
+              </T>
+              <T size={14} lh={19} w="700" color={p.sub} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                {size(latest)}
+              </T>
+            </View>
+            <Btn sm tone="gold" label={t('tl.code.open')} accessibilityLabel={t('tl.code.openA11y', { name: latest.name, language: languageName(latest.language, lang) })} onPress={() => open(latest.id)} />
+          </Row>
+        ) : null}
+      </View>
+
+      <Head title={t(latest ? 'tl.code.startNew' : 'tl.code.startFirst')} style={{ marginTop: 18, marginBottom: 10 }} />
+      <CartridgeShelves onPick={(language) => router.push({ pathname: '/study-tools/code-new', params: { language } })} />
+
+      <View style={{ marginTop: 22 }}>
+        <LinkRow art="ui-star" title={t('tl.code.tasks')} note={t('tl.code.tasksNote', { n: tasks.filter((c) => solved[c.id] !== undefined).length, total: tasks.length, language: languageName(tasksIn, lang) })} onPress={() => router.push({ pathname: '/study-tools/code-challenges', params: { language: tasksIn } })} />
+      </View>
+
+      {mine.length > 1 ? (
+        <>
+          <Head title={t('tl.code.programs')} right={<Quiet label={t('tl.code.sort')} icon="expand_more" onPress={() => setSorting(true)} />} style={{ marginTop: 18, marginBottom: 4 }} />
+          <SoftCard style={{ paddingVertical: 2, paddingRight: 6 }}>
+            {(showAll ? list : list.slice(0, SHOWN)).map((prog, i) => (
+              <Row key={prog.id} gap={4} style={{ minHeight: 66, borderTopWidth: i === 0 ? 0 : 1.5, borderTopColor: p.line }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('tl.code.openA11y', { name: prog.name, language: languageName(prog.language, lang) })} onPress={() => open(prog.id)} style={{ flex: 1, minWidth: 0 }}>
+                  {({ pressed }) => (
+                    <Row gap={12} style={{ minHeight: 62, opacity: pressed ? 0.6 : 1 }}>
+                      <LanguageLogo language={prog.language} size={34} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <T size={16} lh={21} w="900" numberOfLines={1}>
+                          {prog.name}
+                        </T>
+                        <T size={14} lh={19} w="700" color={p.sub} numberOfLines={1}>
+                          {ago(prog.updatedAt, t)}
+                        </T>
+                      </View>
+                    </Row>
+                  )}
+                </Pressable>
+                <IconBtn icon="delete" label={t('tl.code.deleteA11y', { name: prog.name })} color={p.sub} onPress={() => confirmDelete(prog)} />
               </Row>
-            </KCard>
-          </Col>
-        ) : null}
-
-        <KCard
-          borderColor={K.gold}
-          lipColor="#E0A800"
-          style={{ gap: 10 }}
-          accessibilityRole="button"
-          accessibilityLabel={`Coding challenges, ${challengesDone} of ${CHALLENGES.length} solved`}
-          onPress={() => {
-            haptic.tap();
-            router.push('/study-tools/code-challenges');
-          }}
-        >
-          <Row gap={12}>
-            <ArtIcon name="solved100" size={60} />
-            <Col gap={2} f1>
-              <T k="h3">Coding challenges</T>
-              <T k="sm" color={p.sub}>
-                Write code, get it checked, earn XP
-              </T>
-            </Col>
-            <KPill xp label="+10 XP" />
-          </Row>
-          <Row gap={10}>
-            <Bar tone="gold" value={Math.round((challengesDone / CHALLENGES.length) * 100)} style={{ flex: 1 }} />
-            <T k="lbl">
-              {challengesDone} of {CHALLENGES.length} solved
-            </T>
-          </Row>
-        </KCard>
-
-        <Col gap={8}>
-          <Sect title="Choose Your Language" />
-          <Grid cols={3}>
-            {LANGUAGES.map((l) => (
-              <KCard key={l.id} tight onPress={() => start(starterFor(l.id))} accessibilityRole="button" accessibilityLabel={`New ${l.name} program. ${l.tagline}`} style={{ alignItems: 'center', gap: 6 }}>
-                <LanguageLogo language={l.id} size={48} />
-                <T k="lbl" center numberOfLines={1}>
-                  {l.id === 'web' ? 'Web' : l.name}
-                </T>
-              </KCard>
             ))}
-          </Grid>
-        </Col>
+          </SoftCard>
+          {list.length > SHOWN ? <Quiet label={showAll ? t('tl.code.showFewer') : t('tl.code.showAll', { n: list.length })} icon={showAll ? 'expand_less' : 'expand_more'} onPress={() => setShowAll((v) => !v)} /> : null}
+        </>
+      ) : null}
 
-        {others.length > 0 ? (
-          <Col gap={8}>
-            <Sect
-              title="Your Programs"
-              right={
-                others.length > 1 ? (
-                  <LinkBtn label={`Sort: ${SORT_LABEL[sort]}`} trailingIcon="expand_more" onPress={() => setSortOpen(true)} accessibilityLabel={`Sort by ${SORT_LABEL[sort]}. Change`} />
-                ) : (
-                  <T k="tag" color={p.sub}>
-                    {mine.length} saved
-                  </T>
-                )
-              }
-            />
-            <List>
-              {visibleOthers.map((prog, i) => (
-                <RowI key={prog.id} last={i === visibleOthers.length - 1} onPress={() => open(prog.id)} accessibilityRole="button" accessibilityLabel={`${prog.name}, ${getLanguage(prog.language)?.name}, ${ago(prog.updatedAt)}. Open`}>
-                  <LanguageLogo language={prog.language} size={36} />
-                  <Col f1>
-                    <RNText numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: MONO, fontWeight: '800', fontSize: 15, lineHeight: 22, color: p.text }}>
-                      {prog.name}
-                    </RNText>
-                    <T k="sm" color={p.sub} numberOfLines={1}>
-                      {ago(prog.updatedAt)}
-                      {peek(prog) !== '' ? ` · ${peek(prog)}` : ''}
-                    </T>
-                  </Col>
-                  <IconBtn icon="delete" label={`Delete ${prog.name}`} color={p.mute} onPress={() => confirmDelete(prog)} />
-                  <Ms name="chevron_right" color={p.mute} />
-                </RowI>
-              ))}
-            </List>
-            {others.length > SHOWN_PROGRAMS ? <LinkBtn center label={showAll ? 'Show fewer' : `Show all ${mine.length} programs`} trailingIcon={showAll ? 'expand_less' : 'expand_more'} onPress={() => setShowAll((v) => !v)} /> : null}
-          </Col>
-        ) : null}
-
-        <Col gap={8}>
-          <Sect
-            title="Try an Example"
-            right={
-              <T k="tag" color={p.sub}>
-                Tap and run
-              </T>
-            }
-          />
-          <Chips options={filterOptions} value={filter} onChange={setFilter} label="Example language" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 6 }}>
-            {matching.map((e) => (
-              <KCard key={e.id} tight onPress={() => start(e)} accessibilityRole="button" accessibilityLabel={`${getLanguage(e.language)?.name} example: ${e.title}. ${e.about}`} style={{ width: 168, gap: 6 }}>
-                <T k="tag" color={languageInk(e.language)}>
-                  {e.language === 'web' ? 'Web' : getLanguage(e.language)?.name}
-                </T>
-                <T k="lbl" numberOfLines={1}>
-                  {e.title}
-                </T>
-                <T k="sm" color={p.sub} numberOfLines={3}>
-                  {e.about}
-                </T>
-              </KCard>
-            ))}
-          </ScrollView>
-        </Col>
-
-        <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet}>
-          <Row gap={12} top>
-            <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityLabel="Professor Ollie" />
-            <Col gap={2} f1>
-              <T k="tag" color={p.violetInk}>
-                Tip from Professor Ollie
-              </T>
-              <T k="b">{TIPS[new Date().getDate() % TIPS.length]}</T>
-            </Col>
-          </Row>
-        </KCard>
-      </Col>
-
-      <ActionMenu
-        visible={sortOpen}
-        title="Sort your programs by"
-        items={sortItems}
-        onSelect={(id) => {
-          setSort(id as ProgramSort);
-          setSortOpen(false);
-        }}
-        onClose={() => setSortOpen(false)}
-      />
-    </ToolScreen>
+      <ActionMenu visible={sorting} title={t('tl.code.sortTitle')} items={sortItems} onSelect={(id) => setSort(id as Sort)} onClose={() => setSorting(false)} />
+    </ToolPage>
   );
 }

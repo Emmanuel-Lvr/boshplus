@@ -3,21 +3,21 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Polygon } from 'react-native-svg';
 
 import { images } from '@/assets';
 import { BadgeMoment, ChestMoment, type MomentBadge } from '@/components/moments/LabMoments';
 import { useMayPlay } from '@/components/moments/kit';
 import { ICON_ART, type ArtName } from '@/components/ui/ArtIcon';
 import { Icon } from '@/components/ui/Icon';
-import { DropIn, PopIn } from '@/components/ui/motion';
+import { DropIn } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
+import { useT, type Translate } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { dayKey, liveStreak } from '@/lib/progress';
 import { playEvent } from '@/lib/sounds';
 import { useUserStore } from '@/store/user';
 import { BADGE_ART, labBadgeArt } from '@/studytools/game/badge-art';
-import { BADGES, CHEST_XP, dayFor, discoveries, getBadge, questsFinished, questsFor, rankFor, type Celebration } from '@/studytools/game/lab';
+import { badgeTitle, BADGES, CHEST_XP, dayFor, discoveries, getBadge, questsFinished, questsFor, rankFor, type Celebration } from '@/studytools/game/lab';
 import { labRankArt } from '@/studytools/game/rank-art';
 import { labStateOf, useLabStore } from '@/studytools/game/store';
 import { colors, game } from '@/theme';
@@ -139,13 +139,14 @@ export function LabToastHost() {
 }
 
 /** A Lab badge as the moments draw it. */
-function momentBadge(id: string | undefined): MomentBadge | null {
+function momentBadge(id: string | undefined, t: Translate): MomentBadge | null {
   const def = id ? getBadge(id) : undefined;
-  return def ? { title: def.title, art: labBadgeArt(def.id) } : null;
+  return def ? { title: badgeTitle(def, t), art: labBadgeArt(def.id) } : null;
 }
 
 /** The chest or badge moment for the cheer at the front of the queue. A badge right behind a chest rides in the chest. */
 function LabBigMoment({ current, following, dismiss }: { current: Celebration; following: Celebration | undefined; dismiss: () => void }) {
+  const t = useT();
   const badges = useLabStore((s) => s.badges);
   const badgeId = (c: Celebration | undefined) => (c?.kind === 'badge' && c.about?.startsWith('badge:') ? c.about.slice(6) : undefined);
   const riding = current.kind === 'chest' ? badgeId(following) : undefined;
@@ -159,45 +160,7 @@ function LabBigMoment({ current, following, dismiss }: { current: Celebration; f
     dismiss();
     if (riding) dismiss();
   };
-  if (current.kind === 'chest') return <ChestMoment xp={CHEST_XP} badge={momentBadge(riding)} previous={momentBadge(earlier)} onDone={done} />;
-  const badge = momentBadge(newId) ?? { title: current.title, art: undefined };
-  return <BadgeMoment badge={badge} previous={momentBadge(earlier)} next={nextDef ? { title: nextDef.title, art: BADGE_ART[nextDef.id]?.off } : null} onDone={done} />;
-}
-
-/* ------------------------------------------------------------------ pieces */
-
-/**
- * Stars out of three, drawn filled: the app's icon font only has an outlined star, which makes an earned star hard to tell from an
- * empty one. An earned star is gold, an empty one is the quiet line colour.
- */
-export function Stars({ count, size = 22 }: { count: number; size?: number }) {
-  return (
-    <View className="flex-row gap-0.5" accessible accessibilityLabel={`${count} of 3 stars`}>
-      {[1, 2, 3].map((n) => (
-        <Svg key={n} width={size} height={size} viewBox="0 0 24 24">
-          <Polygon
-            points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"
-            fill={n <= count ? game.yellow : colors['surface-container-high']}
-            stroke={n <= count ? game['yellow-edge'] : colors['outline-variant']}
-            strokeWidth={1.4}
-            strokeLinejoin="round"
-          />
-        </Svg>
-      ))}
-    </View>
-  );
-}
-
-/** Shown on a tool the first time something in it is found: a small pop that says it is new. */
-export function NewBadge({ label = 'New!' }: { label?: string }) {
-  return (
-    <PopIn>
-      <View className="flex-row items-center gap-1 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: 'rgba(255,201,60,0.3)' }}>
-        <Icon name="bolt" size={14} color={game['yellow-edge']} />
-        <Text variant="label-sm" weight="900" style={{ color: game.ink }}>
-          {label}
-        </Text>
-      </View>
-    </PopIn>
-  );
+  if (current.kind === 'chest') return <ChestMoment xp={CHEST_XP} badge={momentBadge(riding, t)} previous={momentBadge(earlier, t)} onDone={done} />;
+  const badge = momentBadge(newId, t) ?? { title: current.title, art: undefined };
+  return <BadgeMoment badge={badge} previous={momentBadge(earlier, t)} next={nextDef ? { title: badgeTitle(nextDef, t), art: BADGE_ART[nextDef.id]?.off } : null} onDone={done} />;
 }

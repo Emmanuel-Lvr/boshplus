@@ -29,8 +29,8 @@ export interface SandboxJob {
  */
 /** Bytes already handed over this life of the web view, so a second screen does not fetch the 9 MB again. */
 const delivered = new Map<string, ArrayBuffer>();
-/** About 768 KiB of a file per call across the bridge (it carries text, so it goes as base64). */
-const CHUNK = 786432;
+/** About 384 KiB of a file per call across the bridge (it carries text, so it goes as base64): small enough that typing never waits for it. */
+const CHUNK = 393216;
 
 async function runtimeFile(read: ReadRuntime, engine: string, name: string): Promise<ArrayBuffer | null> {
   const key = `${engine}/${name}`;

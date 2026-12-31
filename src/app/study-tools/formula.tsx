@@ -1,175 +1,296 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo } from 'react';
-import { Image } from 'expo-image';
-import { Pressable, Share, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Share, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { images } from '@/assets';
-import { Btn, Col, Grid, Hero, IconBtn, Ico, K, KCard, KPill, LinkBtn, Ms, Pop, Row, Sect, T, kp, tint } from '@/components/kit';
-import { EmptyState, MathView, ToolScreen, useCopy, useToolUsed } from '@/components/studytools/parts';
+import { Btn, Col, Grid, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { RoundBtn, SoftCard } from '@/components/kit/SoftParts';
+import { TickDot } from '@/components/library/Booklet';
+import { useCopy, useToolUsed } from '@/components/studytools/parts';
+import { LETTER_COLOURS, MathInk } from '@/components/tools/MathInk';
+import { Head, OllieSays, Quiet, SlideIn, ToolPage } from '@/components/tools/ToolKit';
+import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
+import { playEvent } from '@/lib/sounds';
 import { openTutorWith } from '@/lib/tutor-handoff';
-import { FORMULAS, getFormula } from '@/studytools/formulas/data';
+import { useSettingsStore } from '@/store/settings';
+import type { Formula } from '@/studytools/formulas/types';
 import { toPlainText } from '@/studytools/formulas/markup';
-import { SUBJECT_LABEL } from '@/studytools/formulas/types';
-import { recordLab, useLabStore } from '@/studytools/game/store';
+import { equationLines, NUMBER, numbersIn, symbolKey, symbolsOf } from '@/studytools/formulas/symbols';
+import { recordLab } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
+import { formulasIn } from '@/studytools/words';
+
+const HALF_TURN = 260;
+const STEP_MS = 950;
+
+/** A picture-free stamp for the answer: it lands turned and large, then sits straight. */
+function Stamp({ children }: { children: React.ReactNode }) {
+  const calm = useReducedMotion();
+  const v = useSharedValue(calm ? 1 : 0);
+  useEffect(() => {
+    if (!calm) v.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.back(1.6)) });
+  }, [calm, v]);
+  const anim = useAnimatedStyle(() => ({ opacity: Math.min(1, v.value * 3), transform: [{ scale: 1.7 - 0.7 * v.value }, { rotate: `${(1 - v.value) * -7}deg` }] }));
+  return <Animated.View style={anim}>{children}</Animated.View>;
+}
 
 export default function FormulaScreen() {
   useToolUsed('formulas');
   const router = useRouter();
+  const t = useT();
+  const lang = useSettingsStore((x) => x.language);
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const formula = getFormula(id ?? '');
-  const favorite = useStudyToolsStore((s) => (formula ? s.favoriteFormulas.includes(formula.id) : false));
-  const toggleFavorite = useStudyToolsStore((s) => s.toggleFavoriteFormula);
-  const markViewed = useStudyToolsStore((s) => s.markFormulaViewed);
-  const { copied, copy } = useCopy();
-
-  // New or not is decided before the visit is recorded, so the "New" pop shows on the first read only.
-  const isNew = useMemo(() => formula !== undefined && !useLabStore.getState().seenFormulas.includes(formula.id), [formula]);
-  useEffect(() => {
-    if (!formula) return;
-    markViewed(formula.id);
-    recordLab('formula', formula.id, formula.id);
-  }, [formula, markViewed]);
-
-  const p = kp();
+  const formula = formulasIn(lang).find((f) => f.id === id);
   if (!formula) {
     return (
-      <ToolScreen tool="formulas" title="Formula" fallback="/study-tools/formulas">
-        <View style={{ paddingHorizontal: 16 }}>
-          <EmptyState title="Formula not found" body="Open a formula from the library." action={<Btn sm label="Open the library" onPress={() => router.replace('/study-tools/formulas')} />} />
-        </View>
-      </ToolScreen>
+      <ToolPage title={t('tl.form.one')} fallback="/study-tools/formulas" footer={<Btn label={t('tl.form.openBox')} tone="violet" onPress={() => router.replace('/study-tools/formulas')} />}>
+        <OllieSays picture={images.thinking} text={t('tl.form.missing')} />
+      </ToolPage>
     );
   }
-  const plain = `${formula.name}: ${toPlainText(formula.equation)}`;
-  const share = () => {
-    Share.share({ message: `${plain}\n${formula.explanation}\n— BoshPlus Study Tools` }).catch(() => {});
+  // A new card is a new page: it starts on its front.
+  return <FormulaCard key={formula.id} id={formula.id} />;
+}
+
+/** The colour of each letter in the formula, in the order its parts are listed. */
+function coloursOf(formula: Formula): Record<string, string> {
+  const map: Record<string, string> = {};
+  formula.variables.flatMap((v) => symbolsOf(v.symbol)).forEach((x, i) => (map[symbolKey(x)] ??= LETTER_COLOURS[i % LETTER_COLOURS.length]));
+  return map;
+}
+
+function FormulaCard({ id }: { id: string }) {
+  const router = useRouter();
+  const t = useT();
+  const p = kp();
+  const s = soft();
+  const calm = useReducedMotion();
+  const lang = useSettingsStore((x) => x.language);
+  const all = formulasIn(lang);
+  const formula = all.find((f) => f.id === id)!;
+  const kept = useStudyToolsStore((x) => x.favoriteFormulas.includes(id));
+  const toggle = useStudyToolsStore((x) => x.toggleFavoriteFormula);
+  const markViewed = useStudyToolsStore((x) => x.markFormulaViewed);
+  const { copied, copy } = useCopy();
+  useEffect(() => {
+    markViewed(id);
+    recordLab('formula', id, id);
+  }, [id, markViewed]);
+
+  const colours = coloursOf(formula);
+  const lines = equationLines(formula.equation);
+  const longest = Math.max(...lines.map((l) => toPlainText(l).length));
+  const size = longest <= 7 ? 54 : longest <= 12 ? 40 : longest <= 20 ? 30 : longest <= 30 ? 24 : 21;
+
+  /* The back of the card: the example, one thing at a time. */
+  const example = formula.example;
+  const sum = numbersIn(formula);
+  const written = example ? (sum ? example.steps.slice(0, -1) : example.steps) : [];
+  const total = written.length + (sum?.values.length ?? 0) + 1;
+  const [back, setBack] = useState(false);
+  const [step, setStep] = useState(0);
+  const turn = useSharedValue(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!back || step >= total) return;
+    const next = setTimeout(
+      () => {
+        setStep((n) => n + 1);
+        if (step + 1 === total) {
+          haptic.success();
+          playEvent('task.check');
+        } else haptic.select();
+      },
+      step === 0 ? STEP_MS + 500 : STEP_MS,
+    );
+    return () => clearTimeout(next);
+  }, [back, step, total]);
+  const flip = () => {
+    haptic.tap();
+    const show = () => {
+      setBack((b) => !b);
+      setStep(back ? 0 : calm ? total : 0);
+    };
+    if (calm) return show();
+    clearTimeout(timer.current);
+    // Turned to its edge, the face is changed, then turned the rest of the way.
+    turn.value = withTiming(back ? -90 : 90, { duration: HALF_TURN, easing: Easing.in(Easing.quad) });
+    timer.current = setTimeout(() => {
+      show();
+      turn.value = back ? 90 : -90;
+      turn.value = withTiming(0, { duration: HALF_TURN + 80, easing: Easing.out(Easing.quad) });
+    }, HALF_TURN);
   };
-  const index = FORMULAS.findIndex((f) => f.id === formula.id);
-  const seen = useLabStore.getState().seenFormulas.length;
-  const glass = (icon: string, label: string, onPress: () => void, a11y: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Ms name={icon} size={18} color="#fff" />
-      <T k="lbl" size={14} color="#fff">
-        {label}
-      </T>
-    </Pressable>
-  );
-  const go = (to: number) => router.replace({ pathname: '/study-tools/formula', params: { id: FORMULAS[to].id } });
+  const face = useAnimatedStyle(() => ({ transform: [{ perspective: 1100 }, { rotateY: `${turn.value}deg` }] }));
+
+  const plain = lines.map(toPlainText).join('   ');
+  const mates = all.filter((f) => f.subject === formula.subject);
+  const at = mates.findIndex((f) => f.id === id);
+  const go = (to: number) => router.replace({ pathname: '/study-tools/formula', params: { id: mates[to].id } });
+  const landed = (i: number) => step > written.length + i;
+  const paper = { borderRadius: 24, padding: 20, gap: 14, backgroundColor: '#ffffff', boxShadow: '0 5px 0 0 #cbbdf6', marginBottom: 5 } as const;
+
+  /** The question, each number in the colour of the letter it goes to. */
+  const problem = () => {
+    const text = example!.problem;
+    if (!sum) return text;
+    const bits: React.ReactNode[] = [];
+    let from = 0;
+    for (const m of text.matchAll(NUMBER)) {
+      const i = sum.values.findIndex((v) => v.value === m[0]);
+      if (i < 0) continue;
+      bits.push(text.slice(from, m.index));
+      bits.push(
+        <T key={m.index} size={18} lh={27} w="900" color={colours[sum.values[i].key]} style={step === written.length + i + 1 ? { backgroundColor: '#ffe08a' } : undefined}>
+          {m[0]}
+        </T>,
+      );
+      from = m.index + m[0].length;
+    }
+    return [...bits, text.slice(from)];
+  };
+
   return (
-    <ToolScreen
-      tool="formulas"
-      title={formula.name}
+    <ToolPage
+      title={t('tl.form.one')}
       fallback="/study-tools/formulas"
-      right={<IconBtn icon="bookmark" fill={favorite} color={favorite ? p.goldInk : undefined} label={favorite ? `Remove ${formula.name} from favourites` : `Add ${formula.name} to favourites`} onPress={() => toggleFavorite(formula.id)} />}
+      right={
+        <RoundBtn
+          icon="push_pin"
+          on={kept}
+          label={t(kept ? 'tl.form.unkeep' : 'tl.form.keep')}
+          onPress={() => {
+            haptic.select();
+            toggle(id);
+          }}
+        />
+      }
+      footer={
+        <>
+          {example ? <Btn label={t(back ? 'tl.form.turnBack' : 'tl.form.showMe')} tone="gold" onPress={flip} /> : null}
+          <Quiet
+            label={t('tl.askOllie')}
+            onPress={() => openTutorWith(back && example ? t('tl.form.askExample', { name: formula.name, f: plain, problem: example.problem }) : t('tl.form.ask', { name: formula.name, f: plain }))}
+          />
+        </>
+      }
     >
-      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        {isNew ? (
-          <Pop>
-            <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800">
-              <Row gap={12} accessibilityRole="alert">
-                <Image source={images.celebrate} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
-                <Col f1>
-                  <T k="b" w="800">
-                    New formula read!
-                  </T>
-                  <T k="sm" color={p.sub}>
-                    Formulas {seen} of {FORMULAS.length}
-                  </T>
-                </Col>
-                <KPill xp label="Discovery" />
-              </Row>
-            </KCard>
-          </Pop>
-        ) : null}
-
-        <Hero style={{ gap: 8 }}>
-          <T k="tag" color={K.gold}>
-            {SUBJECT_LABEL[formula.subject]} · {formula.topic}
-          </T>
-          <View style={{ alignItems: 'center', paddingVertical: 10 }} accessible accessibilityLabel={`Formula: ${toPlainText(formula.equation)}`}>
-            <MathView markup={formula.equation} size={30} color="#ffffff" />
-          </View>
-          <Row gap={8} center>
-            {glass(copied ? 'check' : 'content_copy', copied ? 'Copied' : 'Copy', () => copy(plain), 'Copy formula')}
-            {glass('ios_share', 'Share', share, 'Share the formula')}
-          </Row>
-        </Hero>
-
-        <T k="b">{formula.explanation}</T>
-
-        <Col gap={8}>
-          <Sect title="Where" />
-          <Grid cols={2}>
-            {formula.variables.map((v) => (
-              <KCard key={v.symbol} tight>
-                <Row gap={10}>
-                  <View style={{ minWidth: 40, height: 40, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tint('violet').bg }}>
-                    <MathView markup={v.symbol} size={16} color={tint('violet').fg} />
+      <Col gap={18}>
+        <Animated.View style={face}>
+          {back && example ? (
+            <View style={paper}>
+              <View>
+                <T size={15} lh={20} w="800" color="#4b4b66">
+                  {t('tl.form.example')}
+                </T>
+                <T size={18} lh={27} w="700" color="#191930">
+                  {problem()}
+                </T>
+              </View>
+              {written.slice(0, step).map((x, i) => (
+                <SlideIn key={i}>
+                  <Row gap={10} style={{ padding: 12, borderRadius: 14, backgroundColor: '#f3efff' }}>
+                    <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#7c4dff' }}>
+                      <T size={15} lh={20} w="900" color="#ffffff" maxFontSizeMultiplier={1}>
+                        {i + 1}
+                      </T>
+                    </View>
+                    <T size={17} lh={24} w="800" color="#191930" style={{ flex: 1 }}>
+                      {x}
+                    </T>
+                  </Row>
+                </SlideIn>
+              ))}
+              {sum && step >= written.length ? (
+                <View accessible accessibilityLabel={example.steps.at(-1)} style={{ minHeight: 120, borderRadius: 18, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: '#f3efff' }}>
+                  <MathInk center size={32} markup={`${sum.left.replace(/_(\w+)/g, '_{$1}')} = ${sum.right}`} colours={colours} slots={Object.fromEntries(sum.values.map((v, i) => [v.key, { value: v.value, on: landed(i) }]))} />
+                </View>
+              ) : null}
+              {step >= total ? (
+                <Stamp>
+                  <View accessibilityLiveRegion="polite" style={{ minHeight: 60, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#dcf7e6' }}>
+                    <T size={example.answer.length > 22 ? 19 : 26} lh={example.answer.length > 22 ? 26 : 34} w="900" center color="#0c5f2c">
+                      {example.answer}
+                    </T>
                   </View>
-                  <Col f1>
-                    <T k="lbl" numberOfLines={3}>
+                </Stamp>
+              ) : (
+                <View style={{ minHeight: 60 }} />
+              )}
+            </View>
+          ) : (
+            <View style={paper}>
+              <View>
+                <T size={15} lh={20} w="800" color="#4b4b66">
+                  {formula.topic}
+                </T>
+                <T size={24} lh={30} w="900" color="#191930">
+                  {formula.name}
+                </T>
+              </View>
+              <View accessible accessibilityLabel={t('tl.form.a11y', { f: plain })} style={{ minHeight: 112, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 10, gap: 8, justifyContent: 'center', backgroundColor: '#f3efff' }}>
+                {lines.map((l) => (
+                  <MathInk key={l} center markup={l} size={size} colours={colours} />
+                ))}
+              </View>
+              <View style={{ gap: 9 }}>
+                {formula.variables.map((v) => (
+                  <Row key={v.symbol} gap={12} style={{ minHeight: 44 }}>
+                    <Row gap={4} wrap style={{ maxWidth: '45%' }}>
+                      {symbolsOf(v.symbol).map((x) => (
+                        <View key={x} style={{ minWidth: 38, minHeight: 38, paddingHorizontal: 7, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colours[symbolKey(x)] }}>
+                          <MathInk fixed markup={x} size={x.length > 4 ? 15 : 19} color="#ffffff" />
+                        </View>
+                      ))}
+                    </Row>
+                    <T size={16} lh={22} w="800" color="#191930" style={{ flex: 1 }}>
                       {v.meaning}
                     </T>
-                    {v.unit ? <MathView markup={v.unit} size={11} color={p.sub} /> : null}
-                  </Col>
-                </Row>
-              </KCard>
-            ))}
-          </Grid>
-        </Col>
+                    {v.unit ? <MathInk fixed markup={v.unit} size={15} color="#4b4b66" /> : null}
+                  </Row>
+                ))}
+              </View>
+            </View>
+          )}
+        </Animated.View>
+
+        <OllieSays picture={images.tutorAvatar} text={formula.explanation} />
 
         {formula.conditions ? (
-          <KCard style={{ gap: 8 }}>
-            <T k="h3">Conditions</T>
-            {formula.conditions
-              .split(/(?<=\.)\s+/)
-              .filter(Boolean)
-              .map((c) => (
-                <Row key={c} gap={10} top>
-                  <Ms name="check_circle" fill size={20} color={p.mintInk} />
-                  <T k="b" style={{ flex: 1 }}>
-                    {c}
-                  </T>
-                </Row>
-              ))}
-          </KCard>
+          <Col gap={8}>
+            <Head title={t('tl.form.when')} />
+            <SoftCard style={{ gap: 10 }}>
+              {formula.conditions
+                .split(/(?<=\.)\s+/)
+                .filter(Boolean)
+                .map((x) => (
+                  <Row key={x} gap={10} style={{ alignItems: 'flex-start' }}>
+                    <TickDot size={22} color="#11803c" />
+                    <T size={16} lh={22} w="700" style={{ flex: 1 }}>
+                      {x}
+                    </T>
+                  </Row>
+                ))}
+            </SoftCard>
+          </Col>
         ) : null}
 
-        {formula.example ? (
-          <KCard borderColor={K.violet} lipColor={K.violet} style={{ gap: 10 }}>
-            <Row between>
-              <T k="h3">Worked Example</T>
-              <KPill upper tone="violet" label="Ollie" />
-            </Row>
-            <T k="b">{formula.example.problem}</T>
-            {formula.example.steps.map((step, i) => (
-              <Row key={i} gap={10} top>
-                <Ico size="sm" round fill="violet">
-                  <T k="lbl" color="#fff">
-                    {i + 1}
-                  </T>
-                </Ico>
-                <T k="b" style={{ flex: 1 }}>
-                  {step}
-                </T>
-              </Row>
-            ))}
-            <Row gap={10} top>
-              <Ico size="sm" round fill="mint" icon="check" />
-              <T k="b" w="900" style={{ flex: 1 }}>
-                {formula.example.answer}
-              </T>
-            </Row>
-            <LinkBtn label="Ask Ollie about this step by step" trailingIcon="arrow_forward" onPress={() => openTutorWith(`Explain this worked example step by step, using ${formula.name} (${toPlainText(formula.equation)}): ${formula.example!.problem}`)} />
-          </KCard>
-        ) : null}
-
+        <Row gap={18} style={{ justifyContent: 'center' }}>
+          <Quiet label={t(copied ? 'tl.copied' : 'tl.copy')} onPress={() => copy(`${formula.name}: ${plain}`)} />
+          <Quiet label={t('tl.form.share')} onPress={() => Share.share({ message: `${formula.name}: ${plain}\n${formula.explanation}\nBoshPlus` }).catch(() => {})} />
+        </Row>
         <Grid cols={2}>
-          <Btn sm tone={index <= 0 ? 'off' : 'ghost'} icon="arrow_back" label="Previous" disabled={index <= 0} onPress={() => index > 0 && go(index - 1)} />
-          <Btn sm tone={index >= FORMULAS.length - 1 ? 'off' : 'primary'} trailingIcon="arrow_forward" label="Next" disabled={index >= FORMULAS.length - 1} onPress={() => index < FORMULAS.length - 1 && go(index + 1)} />
+          <Btn sm tone={at <= 0 ? 'off' : 'lilac'} disabled={at <= 0} label={t('tl.form.prev')} accessibilityLabel={at > 0 ? `${t('tl.form.prev')}: ${mates[at - 1].name}` : t('tl.form.prev')} onPress={() => go(at - 1)} />
+          <Btn sm tone={at >= mates.length - 1 ? 'off' : 'lilac'} disabled={at >= mates.length - 1} label={t('tl.form.next')} accessibilityLabel={at < mates.length - 1 ? `${t('tl.form.next')}: ${mates[at + 1].name}` : t('tl.form.next')} onPress={() => go(at + 1)} />
         </Grid>
+        <T size={14} lh={19} w="700" center color={p.sub} style={{ borderTopColor: s.track }}>
+          {t('tl.nOf', { n: at + 1, total: mates.length })}
+        </T>
       </Col>
-    </ToolScreen>
+    </ToolPage>
   );
 }

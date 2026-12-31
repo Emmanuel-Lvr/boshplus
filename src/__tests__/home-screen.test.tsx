@@ -172,7 +172,7 @@ describe('Home', () => {
     useSettingsStore.setState({ language: 'fr' });
     useAcademicStore.getState().commit({ path: 'GCE_AL', subjects: ['al-math'], examDate: inDays(30) });
     const text = textOf(render(<HomeScreen />).root);
-    for (const french of ['30 jours', 'avant GCE A/L', 'À suivre', 'Quêtes du jour', 'Termine une leçon', 'Niveau 1', 'Ta première leçon', 'Épreuve du jour', 'Tes matières', 'Cette semaine']) expect(text).toContain(french);
+    for (const french of ['30 jours', 'avant GCE A/L', 'À suivre', 'Quêtes du jour', 'Termine une leçon', 'Niveau 1', 'Ta première leçon', 'Défi du jour', 'Tes matières', 'Cette semaine']) expect(text).toContain(french);
     for (const english of ['Good morning', 'Good afternoon', 'Good evening', 'days to your', 'Up next', 'Start', 'Finish a lesson', 'Mixed practice', 'Mixed Practice', 'Any lesson', "Ollie’s tip", 'Level', 'today', 'Welcome', 'Answer', 'Quick Wins', 'This Week']) {
       expect({ english, found: text.includes(english) }).toEqual({ english, found: false });
     }

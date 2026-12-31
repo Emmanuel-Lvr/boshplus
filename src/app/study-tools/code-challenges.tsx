@@ -1,206 +1,159 @@
-import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { images } from '@/assets';
-import { Col, Grid, Hero, Ico, K, KCard, KPill, List, Ms, Ring, Row, RowI, Sect, T, kp } from '@/components/kit';
-import { Chips, ToolScreen, useToolUsed } from '@/components/studytools/parts';
-import { ArtIcon } from '@/components/ui/ArtIcon';
+import { languageLogos } from '@/assets';
+import { Btn, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { RoundBtn } from '@/components/kit/SoftParts';
+import { useToolUsed } from '@/components/studytools/parts';
+import { Bulb } from '@/components/tools/code/Bulb';
+import { ChipRow, Head, ToolPage, useFirstToday } from '@/components/tools/ToolKit';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
+import { useSettingsStore } from '@/store/settings';
 import { canArrange } from '@/studytools/code/arrange';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
-import { allQuestions } from '@/studytools/code/predict';
-import { CHALLENGES, LANGUAGE_NAME, LEVEL_NAME, type Challenge, type ChallengeLanguage, type ChallengeLevel } from '@/studytools/code/challenges';
+import { challengesFor, LANGUAGE_NAME, type Challenge, type ChallengeLanguage, type ChallengeLevel } from '@/studytools/code/challenges';
+import { challengeIn, levelName } from '@/studytools/code/words';
 
+const LANGS: ChallengeLanguage[] = ['python', 'javascript', 'cpp', 'sql'];
 
-type Filter = 'all' | ChallengeLanguage;
+/** The language to open on: the one asked for, else the one of the last task solved, else Python. */
+function firstLanguage(asked: string | undefined, solved: Record<string, number>, all: Challenge[]): ChallengeLanguage {
+  const wanted = LANGS.find((l) => l === asked);
+  if (wanted) return wanted;
+  const last = Object.entries(solved).sort((a, b) => b[1] - a[1])[0]?.[0];
+  return all.find((c) => c.id === last)?.language ?? 'python';
+}
 
-/** The list of coding challenges: progress at the top, then the tasks in three levels. */
-export default function CodeChallengesScreen() {
+/** A white tile with a name and what it is. */
+function ModeTile({ title, note, onPress }: { title: string; note: string; onPress: () => void }) {
+  const p = kp();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${note}`}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={{ flex: 1, minWidth: 0, marginBottom: 4 }}
+    >
+      {({ pressed }) => (
+        <View style={{ minHeight: 72, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 10, justifyContent: 'center', backgroundColor: p.card, top: pressed ? 4 : 0, boxShadow: pressed ? undefined : `0 4px 0 0 ${soft().lip}` }}>
+          <T size={16} lh={21} w="900">
+            {title}
+          </T>
+          <T size={14} lh={19} w="700" color={p.sub}>
+            {note}
+          </T>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** Some tasks on one wire, four bulbs to a row. */
+function BulbRow({ tasks, solved, nextId, from, play, onOpen }: { tasks: Challenge[]; solved: Record<string, number>; nextId?: string; /** How many bulbs lit before these: the light runs on from one group to the next. */ from: number; play: boolean; onOpen: (c: Challenge) => void }) {
+  const t = useT();
+  const rows = Array.from({ length: Math.ceil(tasks.length / 4) }, (_, i) => tasks.slice(i * 4, i * 4 + 4));
+  let lit = from;
+  return (
+    <View style={{ gap: 12, marginTop: 4 }}>
+      {rows.map((row, r) => (
+        <View key={r}>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 51, height: 4, borderRadius: 2, backgroundColor: soft().lip }} />
+          <Row gap={7} top>
+            {row.map((c) => {
+              const on = solved[c.id] !== undefined;
+              const isNext = c.id === nextId;
+              const delay = on ? 170 * lit : 0;
+              if (on) lit += 1;
+              return (
+                <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={`${c.title}, ${t(on ? 'tl.code.ts.solved' : isNext ? 'tl.code.ts.isNext' : 'tl.code.ts.unsolved')}`} onPress={() => onOpen(c)} style={{ flex: 1, minWidth: 0 }}>
+                  {({ pressed }) => (
+                    <View style={{ alignItems: 'center', gap: 3, opacity: pressed ? 0.6 : 1 }}>
+                      <Bulb state={on ? 'on' : 'off'} size={54} delay={delay} beckon={isNext} play={isNext || play} />
+                      <T size={14} lh={17} w="800" center maxFontSizeMultiplier={1.15}>
+                        {c.title}
+                      </T>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+            {Array.from({ length: 4 - row.length }, (_, i) => (
+              <View key={`gap${i}`} style={{ flex: 1 }} />
+            ))}
+          </Row>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Coding tasks: every solved one lights its bulb, and the next one swells to be picked. */
+export default function CodeTasks() {
   const router = useRouter();
+  const t = useT();
+  const lang = useSettingsStore((s) => s.language);
   useToolUsed('code');
+  const params = useLocalSearchParams<{ language?: string }>();
   const solved = useChallengeStore((s) => s.solved);
-  const generated = useChallengeStore((s) => s.generated);
   const arranged = useChallengeStore((s) => s.arranged);
-  const answered = useChallengeStore((s) => s.answered);
-  const [filter, setFilter] = useState<Filter>('all');
+  const generated = useChallengeStore((s) => s.generated);
+  const [language, setLanguage] = useState<ChallengeLanguage>(() => firstLanguage(params.language, solved, [...challengesFor('all'), ...generated]));
+  const play = useFirstToday('code-tasks');
 
-  const everything = useMemo(() => [...CHALLENGES, ...generated], [generated]);
-  const shown = useMemo(() => everything.filter((c) => !c.generated && (filter === 'all' || c.language === filter)), [everything, filter]);
-  const mine = useMemo(() => generated.filter((c) => filter === 'all' || c.language === filter), [generated, filter]);
-  const done = everything.filter((c) => solved[c.id] !== undefined).length;
-  const total = everything.length;
-  const levels = ([1, 2, 3] as ChallengeLevel[]).map((level) => ({ level, items: shown.filter((c) => c.level === level) })).filter((g) => g.items.length > 0);
-
-  // The easiest challenge not solved yet (in the language chosen): the one to suggest.
-  const nextUp = useMemo(() => [...shown, ...mine].sort((a, b) => a.level - b.level).find((c) => solved[c.id] === undefined), [shown, mine, solved]);
-
-  // How far the two reading modes have got.
-  const puzzles = useMemo(() => everything.filter(canArrange), [everything]);
-  const puzzlesDone = puzzles.filter((c) => arranged[c.id] !== undefined).length;
-  const questions = useMemo(() => allQuestions(generated), [generated]);
-  const questionsDone = questions.filter((q) => answered[q.id] !== undefined).length;
-
-  const options: { id: Filter; label: string }[] = [
-    { id: 'all', label: 'All' },
-    { id: 'python', label: 'Python' },
-    { id: 'javascript', label: 'JavaScript' },
-    { id: 'cpp', label: 'C++' },
-    { id: 'sql', label: 'SQL' },
-  ];
+  const own = useMemo(() => challengesFor(language).map((c) => challengeIn(c, lang)), [language, lang]);
+  const made = useMemo(() => generated.filter((c) => c.language === language).map((c) => challengeIn(c, lang)), [generated, language, lang]);
+  const nextUp = [...own, ...made].find((c) => solved[c.id] === undefined);
+  const puzzles = [...own, ...made].filter(canArrange);
+  const puzzle = puzzles.find((c) => arranged[c.id] === undefined) ?? puzzles[0];
 
   const open = (c: Challenge) => {
     haptic.tap();
     router.push({ pathname: '/study-tools/code-challenge', params: { id: c.id } });
   };
+  const write = () => router.push({ pathname: '/study-tools/code-challenge-new', params: { language } });
 
-  const p = kp();
-  const go = (path: string) => {
-    haptic.tap();
-    router.push(path as never);
-  };
+  const done = (list: Challenge[]) => list.filter((c) => solved[c.id] !== undefined).length;
+  const groups = [...([1, 2, 3] as ChallengeLevel[]).map((level) => ({ key: String(level), title: levelName(level, lang), tasks: own.filter((c) => c.level === level) })), { key: 'made', title: t('tl.code.ts.byOllie'), tasks: made }].filter((g) => g.tasks.length > 0);
   return (
-    <ToolScreen title="Coding challenges" subtitle="Write it, check it, solve it" tool="code" fallback="/study-tools/code">
-      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <Hero>
-          <Row gap={14}>
-            <Ring size="md" value={total === 0 ? 0 : Math.round((done / total) * 100)} color={K.gold} track="rgba(255,255,255,0.18)" hole="#1b2163" accessibilityLabel={`${done} of ${total} solved`}>
-              <T k="h3" color="#fff" maxFontSizeMultiplier={1.1}>
-                {done}/{total}
-              </T>
-            </Ring>
-            <Col gap={6} f1>
-              <T k="tag" color={K.gold}>
-                Your progress
-              </T>
-              <T k="h2" color="#fff" accessibilityRole="header">
-                {done} solved
-              </T>
-              <T k="sm" color="#c9ceff">
-                {done === 0 ? 'Start with a Level 1. Each one is a small task.' : done === total ? 'You solved them all. Well done!' : nextUp ? `Next up: ${nextUp.title}.` : 'Pick the next one. Ollie is cheering for you.'}
-              </T>
-              <Row gap={6} wrap>
-                <KPill xp label="+10 XP each" />
-                {nextUp ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Next up: ${nextUp.title}, ${LANGUAGE_NAME[nextUp.language]}`} onPress={() => open(nextUp)} hitSlop={8}>
-                    <KPill bg="rgba(255,255,255,0.14)" fg="#fff" icon="arrow_forward" label="NEXT UP" />
-                  </Pressable>
-                ) : null}
-              </Row>
-            </Col>
-          </Row>
-        </Hero>
+    <ToolPage title={t('tl.code.tasks')} fallback="/study-tools/code" right={<RoundBtn icon="add" label={t('tl.code.ts.new')} onPress={write} />}>
+      <ChipRow items={LANGS.map((l) => ({ key: l, label: LANGUAGE_NAME[l], art: languageLogos[l] }))} value={language} onChange={setLanguage} label={t('tl.code.ts.language')} />
 
-        <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => go('/study-tools/code-challenge-new')} accessibilityRole="button" accessibilityLabel="Ask Ollie for a new challenge">
-          <Row gap={12}>
-            <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
-            <Col f1>
-              <T k="b" w="800" color={p.violetInk}>
-                Ask for a new challenge
-              </T>
-              <T k="sm" color={p.sub}>
-                Ollie writes one, and checks it, just for you
-              </T>
-            </Col>
-            <Ms name="arrow_forward" color={p.violetInk} />
-          </Row>
-        </KCard>
-
-        <Col gap={8}>
-          <Sect
-            title="Quick Power-Ups"
-            right={
-              <T k="tag" color={p.sub}>
-                No typing
-              </T>
-            }
-          />
-          <Grid cols={2}>
-            <KCard tight onPress={() => go('/study-tools/code-arrange')} accessibilityRole="button" accessibilityLabel={`Arrange the lines. ${puzzlesDone} of ${puzzles.length} in order`} style={{ gap: 8 }}>
-              <ArtIcon name="code-arrange" size={48} />
-              <T k="b" w="800">
-                Arrange the lines
-              </T>
-              <T k="sm" color={p.sub}>
-                Put mixed-up code back in order · {puzzlesDone} of {puzzles.length}
-              </T>
-            </KCard>
-            <KCard tight onPress={() => go('/study-tools/code-predict')} accessibilityRole="button" accessibilityLabel={`What does it print? ${questionsDone} of ${questions.length} right`} style={{ gap: 8 }}>
-              <ArtIcon name="code" size={48} />
-              <T k="b" w="800">
-                What does it print?
-              </T>
-              <T k="sm" color={p.sub}>
-                Read the code, then answer · {questionsDone} of {questions.length}
-              </T>
-            </KCard>
-          </Grid>
-        </Col>
-
-        <Chips options={options} value={filter} onChange={setFilter} label="Challenge language" />
-
-        {mine.length > 0 ? (
-          <Col gap={8}>
-            <Sect title="Made for You" right={<KPill upper tone="violet" label="By Ollie" />} />
-            <List>
-              {mine.map((c, i) => (
-                <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} last={i === mine.length - 1} made />
-              ))}
-            </List>
-          </Col>
-        ) : null}
-
-        {levels.map((group) => (
-          <Col key={group.level} gap={8}>
-            <Sect
-              title={`Level ${group.level} · ${LEVEL_NAME[group.level]}`}
-              right={
-                <T k="tag" color={group.items.every((c) => solved[c.id] !== undefined) ? p.mintInk : p.sub}>
-                  {group.items.filter((c) => solved[c.id] !== undefined).length} of {group.items.length}
-                </T>
-              }
-            />
-            <List>
-              {group.items.map((c, i) => (
-                <ChallengeRow key={c.id} challenge={c} solved={solved[c.id] !== undefined} onOpen={open} last={i === group.items.length - 1} number={i + 1} boss={group.level === 3} />
-              ))}
-            </List>
-          </Col>
-        ))}
-      </Col>
-    </ToolScreen>
-  );
-}
-
-function ChallengeRow({ challenge: c, solved, onOpen, last, number, boss, made }: { challenge: Challenge; solved: boolean; onOpen: (c: Challenge) => void; last: boolean; number?: number; boss?: boolean; made?: boolean }) {
-  const p = kp();
-  return (
-    <RowI last={last} onPress={() => onOpen(c)} accessibilityRole="button" accessibilityLabel={`${c.title}, ${LANGUAGE_NAME[c.language]}, ${solved ? 'solved' : 'not solved yet'}`}>
-      {solved ? (
-        <Ico size="sm" icon="check" fill="mint" />
-      ) : made ? (
-        <ArtIcon name="ui-sparkles" size={36} />
-      ) : boss ? (
-        <ArtIcon name="level-boss" size={36} />
-      ) : (
-        <Ico size="sm" tone="blue">
-          <T k="lbl" color={p.onTint}>
-            {number}
+      <Row gap={12} style={{ marginTop: 10, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: '#7c4dff', marginBottom: 5, boxShadow: '0 5px 0 0 #5a2fd6' }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {nextUp ? (
+            <T size={15} lh={20} w="800" color="#ffffff">
+              {t('tl.code.ts.next')}
+            </T>
+          ) : null}
+          <T size={nextUp ? 23 : 19} lh={nextUp ? 29 : 25} w="900" color="#ffffff" accessibilityRole="header">
+            {nextUp ? nextUp.title : t('tl.code.ts.all', { language: LANGUAGE_NAME[language] })}
           </T>
-        </Ico>
-      )}
-      <Col f1>
-        <T k="b" w="800" numberOfLines={1}>
-          {c.title}
-        </T>
-        <T k="sm" color={p.sub} numberOfLines={1}>
-          {solved ? 'Solved · ' : ''}
-          {made ? `Level ${c.level} · ` : ''}
-          {c.topic} · {LANGUAGE_NAME[c.language]}
-        </T>
-      </Col>
-      {solved ? <KPill tone="mint" label="+10 XP" /> : <KPill xp label="+10 XP" />}
-    </RowI>
+          {nextUp ? null : (
+            <T size={15} lh={20} w="700" color="#ffffff">
+              {t('tl.code.ts.allNote')}
+            </T>
+          )}
+        </View>
+        {nextUp ? <Btn sm tone="gold" label={t('tl.code.ts.start')} accessibilityLabel={t('tl.code.ts.startA11y', { title: nextUp.title })} onPress={() => open(nextUp)} /> : <Btn sm tone="gold" icon="add" label={t('tl.code.nw.title')} onPress={write} />}
+      </Row>
+
+      <Row gap={12} style={{ marginTop: 14, alignItems: 'stretch' }}>
+        {puzzle ? <ModeTile title={t('tl.code.ts.arrange')} note={t('tl.code.ts.arrangeNote')} onPress={() => router.push({ pathname: '/study-tools/code-arrange-play', params: { id: puzzle.id } })} /> : null}
+        <ModeTile title={t('tl.code.ts.guess')} note={t('tl.code.ts.guessNote')} onPress={() => router.push({ pathname: '/study-tools/code-predict', params: { language } })} />
+      </Row>
+
+      {groups.map((g, i) => (
+        <View key={`${language}-${g.key}`}>
+          <Head title={g.title} right={t('tl.code.pr.score', { n: done(g.tasks), total: g.tasks.length })} style={{ marginTop: 18 }} />
+          <BulbRow tasks={g.tasks} solved={solved} nextId={nextUp?.id} from={groups.slice(0, i).reduce((n, x) => n + done(x.tasks), 0)} play={play} onOpen={open} />
+        </View>
+      ))}
+    </ToolPage>
   );
 }

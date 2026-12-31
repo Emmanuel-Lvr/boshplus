@@ -46,6 +46,8 @@ export interface CodeRunner {
   status: RunnerStatus;
   /** What the runtime is doing while it starts, or why it failed. */
   message: string;
+  /** How much of the language has been downloaded, from 0 to 1, while that is what it is doing. */
+  progress: number | null;
   /** The runtime's own version, once it is running (for example "3.11.3"). */
   version?: string;
   run: (job: RunJob) => Promise<RunResult>;
@@ -87,6 +89,7 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
   const aliveRef = useRef(false);
   const [status, setStatus] = useState<RunnerStatus>('starting');
   const [message, setMessage] = useState(() => (kind !== 'javascript' && !packReady(kind) ? `Downloading ${RUNTIME_PACKS[kind].label} (about ${megabytes(packBytes(kind))} MB, first run only)...` : startingText(kind)));
+  const [progress, setProgress] = useState<number | null>(null);
   const [version, setVersion] = useState<string | undefined>();
   const pending = useRef<Pending | null>(null);
   const nextId = useRef(1);
@@ -101,9 +104,12 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
     let cancelled = false;
     const name = RUNTIME_PACKS[kind].label;
     void ensurePack(kind, (p) => {
-      if (!cancelled) setMessage(`Downloading ${name}... ${Math.round((p.done / p.total) * 100)}%`);
+      if (cancelled) return;
+      setMessage(`Downloading ${name}... ${Math.round((p.done / p.total) * 100)}%`);
+      setProgress(p.done / p.total);
     }).then((ok) => {
       if (cancelled) return;
+      setProgress(null);
       setMessage(startingText(kind));
       setSource(ok ? 'phone' : 'network');
     });
@@ -277,5 +283,5 @@ export function useCodeRunner(kind: RunnerKind, enabled = true): CodeRunner {
     </View>
   ) : null;
 
-  return { host, status, message, version, run, stop };
+  return { host, status, message, progress, version, run, stop };
 }

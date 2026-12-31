@@ -1,5 +1,6 @@
 import type { Language } from '@/store/settings';
 
+import { toolsEn, toolsFr } from './tools';
 
 /**
  * Interface text for the screens that have been translated so far (navigation, tutor, scanner, programme picker,
@@ -9,6 +10,7 @@ import type { Language } from '@/store/settings';
  * native speaker's review before launch.
  */
 const en = {
+  ...toolsEn,
   'tab.home': 'Home',
   'tab.learn': 'Learn',
   'tab.practice': 'Practice',
@@ -4635,6 +4637,7 @@ const en = {
 export type StringKey = keyof typeof en;
 
 const fr: Record<StringKey, string> = {
+  ...toolsFr,
   'tab.home': 'Accueil',
   'tab.learn': 'Apprendre',
   'tab.practice': "S’entraîner",
@@ -7132,7 +7135,7 @@ const fr: Record<StringKey, string> = {
   'home.review.mistakeOne': '1 erreur',
   'home.review.mistakeMeta': 'Corrige-les pour les effacer',
   'home.review.mistakeCta': 'Revoir',
-  'home.trial.title': 'Épreuve du jour',
+  'home.trial.title': 'Défi du jour',
   'home.trial.meta': '5 questions rapides. Un sans-faute rapporte un bonus.',
   'home.trial.tag': '+5 XP chacune',
   'home.trial.cta': 'Jouer',
@@ -8035,8 +8038,8 @@ const fr: Record<StringKey, string> = {
   'hx.wins.mistakesLine': "{n} questions à refaire",
   'hx.wins.mistakeLine1': "1 question à refaire",
   'hx.wins.new': "Nouveau",
-  'hx.wins.trialReady': "L’épreuve du jour est prête",
-  'hx.wins.trialDone': "L’épreuve du jour est réussie",
+  'hx.wins.trialReady': "Le défi du jour est prêt",
+  'hx.wins.trialDone': "Le défi du jour est réussi",
   'hx.wins.boss': "Quiz du boss",
   'hx.wins.bossLeft': "encore {time}",
   'hx.wins.bossXp': "Jusqu’à +{xp} XP",

@@ -1,3 +1,5 @@
+import { english, type StringKey, type Translate } from '@/i18n';
+
 import { ELEMENTS } from '../chemistry/elements';
 import { FORMULAS } from '../formulas/data';
 import { TOOLS, type ToolId } from '../tools';
@@ -338,42 +340,55 @@ export interface Celebration {
   about?: string;
 }
 
+/** A quest, badge or rank in the student's language. */
+export const questTitle = (q: Pick<QuestDef, 'id'>, t: Translate): string => t(`tl.quest.${q.id}`);
+export const badgeTitle = (b: Pick<BadgeDef, 'id'>, t: Translate): string => t(`tl.badge.${b.id}` as StringKey);
+export const badgeHint = (b: Pick<BadgeDef, 'id' | 'need'>, t: Translate): string => t(`tl.hint.${b.id}` as StringKey, { n: b.need });
+export const rankName = (index: number, t: Translate): string => t(`tl.rank.${index}` as StringKey);
+export const toolName = (id: ToolId, t: Translate): string => t(`tl.tool.${id}`);
+
+export interface CheerNames {
+  element: (n: number) => string | undefined;
+  formula: (id: string) => string | undefined;
+  unit?: (id: string) => string | undefined;
+}
+
 /** Everything worth a cheer between two states: new discoveries, finished quests, a badge, a new rank. */
-export function celebrationsBetween(before: LabState, after: LabState, today: string, names: { element: (n: number) => string | undefined; formula: (id: string) => string | undefined }): Celebration[] {
+export function celebrationsBetween(before: LabState, after: LabState, today: string, names: CheerNames, t: Translate = english): Celebration[] {
   const out: Celebration[] = [];
   const gained = dayFor(after, today).xp - dayFor(before, today).xp;
   const xpNote = gained > 0 ? ` · +${gained} XP` : '';
   const push = (kind: CelebrationKind, title: string, detail: string, icon: string, about?: string) => out.push({ id: `${kind}:${title}:${out.length}`, kind, title, detail, icon, ...(about ? { about } : {}) });
 
-  after.toolsOpened.filter((t) => !before.toolsOpened.includes(t)).forEach((t) => {
-    const info = TOOLS.find((x) => x.id === t);
-    push('discovery', `New tool: ${info?.title ?? t}`, `${after.toolsOpened.length} of ${TOOLS.length} tools opened`, info?.icon ?? 'handyman', `tool:${t}`);
+  after.toolsOpened.filter((x) => !before.toolsOpened.includes(x)).forEach((x) => {
+    const info = TOOLS.find((y) => y.id === x);
+    push('discovery', t('tl.ch.tool', { name: info ? toolName(info.id, t) : x }), t('tl.ch.toolNote', { n: after.toolsOpened.length, total: TOOLS.length }), info?.icon ?? 'handyman', `tool:${x}`);
   });
   after.seenElements.filter((n) => !before.seenElements.includes(n)).forEach((n) => {
-    push('discovery', `Element found: ${names.element(n) ?? `No. ${n}`}`, `${after.seenElements.length} of ${ELEMENTS.length} found${xpNote}`, 'grid_view', 'element');
+    push('discovery', t('tl.ch.element', { name: names.element(n) ?? `No. ${n}` }), `${t('tl.ch.elementNote', { n: after.seenElements.length, total: ELEMENTS.length })}${xpNote}`, 'grid_view', 'element');
   });
   after.seenFormulas.filter((f) => !before.seenFormulas.includes(f)).forEach((f) => {
-    push('discovery', `Formula read: ${names.formula(f) ?? f}`, `${after.seenFormulas.length} of ${FORMULAS.length} read${xpNote}`, 'functions', 'formula');
+    push('discovery', t('tl.ch.formula', { name: names.formula(f) ?? f }), `${t('tl.ch.formulaNote', { n: after.seenFormulas.length, total: FORMULAS.length })}${xpNote}`, 'functions', 'formula');
   });
   after.convertedCategories.filter((c) => !before.convertedCategories.includes(c)).forEach((c) => {
     const cat = UNIT_CATEGORIES.find((x) => x.id === c);
-    push('discovery', `New unit type: ${cat?.name ?? c}`, `${after.convertedCategories.length} of ${UNIT_CATEGORIES.length} tried`, cat?.icon ?? 'swap_horiz', 'unit');
+    push('discovery', t('tl.ch.unit', { name: names.unit?.(c) ?? cat?.name ?? c }), t('tl.ch.unitNote', { n: after.convertedCategories.length, total: UNIT_CATEGORIES.length }), cat?.icon ?? 'swap_horiz', 'unit');
   });
 
   const quests = questsFor(today);
   const dayBefore = dayFor(before, today);
   const dayAfter = dayFor(after, today);
   quests.forEach((q) => {
-    if (!questDone(dayBefore, q) && questDone(dayAfter, q)) push('quest', `Quest done: ${q.title}`, `${questsFinished(dayAfter, quests)} of ${quests.length} quests today`, 'check_circle');
+    if (!questDone(dayBefore, q) && questDone(dayAfter, q)) push('quest', t('tl.ch.quest', { name: questTitle(q, t) }), t('tl.ch.questNote', { n: questsFinished(dayAfter, quests), total: quests.length }), 'check_circle');
   });
   if (questsFinished(dayBefore, quests) < quests.length && questsFinished(dayAfter, quests) === quests.length && !dayAfter.chestOpened) {
-    push('chest-ready', 'All quests done!', `Open your chest for +${CHEST_XP} XP`, 'redeem');
+    push('chest-ready', t('tl.ch.chestReady'), t('tl.ch.chestReadyNote', { n: CHEST_XP }), 'redeem');
   }
 
-  earnedBadges(after).forEach((b) => push('badge', `Badge unlocked: ${b.title}`, `${b.hint} · +${BADGE_XP} XP`, b.icon, `badge:${b.id}`));
+  earnedBadges(after).forEach((b) => push('badge', t('tl.ch.badge', { name: badgeTitle(b, t) }), `${badgeHint(b, t)} · +${BADGE_XP} XP`, b.icon, `badge:${b.id}`));
 
   const rankBefore = rankFor(discoveries(before));
   const rankAfter = rankFor(discoveries(after));
-  if (rankAfter.index > rankBefore.index) push('rank', `New rank: ${rankAfter.rank.name}`, `${rankAfter.have} discoveries`, rankAfter.rank.icon, `rank:${rankAfter.rank.name}`);
+  if (rankAfter.index > rankBefore.index) push('rank', t('tl.ch.rank', { name: rankName(rankAfter.index, t) }), t('tl.ch.rankNote', { n: rankAfter.have }), rankAfter.rank.icon, `rank:${rankAfter.rank.name}`);
   return out;
 }

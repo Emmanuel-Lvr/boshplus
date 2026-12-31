@@ -2,6 +2,7 @@
  * The Study Tools, as data: what each is called, where it lives, and the words that find it. The home screen, search and
  * the Profile entry all read this one list.
  */
+import { fold } from './fold';
 
 export type ToolId = 'calculator' | 'periodic-table' | 'unit-converter' | 'formulas' | 'graph' | 'chemistry' | 'code' | 'room' | 'practical';
 
@@ -133,11 +134,11 @@ export interface ToolFilter {
 
 /** Tools matching a search and a category. The search looks at the name, description, category and keywords. */
 export function filterTools(filter: ToolFilter = {}, list: readonly ToolInfo[] = TOOLS): ToolInfo[] {
-  const terms = (filter.query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = fold(filter.query ?? '').split(/\s+/).filter(Boolean);
   return list.filter((t) => {
     if (filter.category && filter.category !== 'all' && !t.categories.includes(filter.category)) return false;
     if (terms.length === 0) return true;
-    const text = [t.title, t.description, ...t.categories, ...t.keywords].join(' ').toLowerCase();
+    const text = fold([t.title, t.description, ...t.categories, ...t.keywords].join(' '));
     return terms.every((term) => text.includes(term));
   });
 }

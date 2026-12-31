@@ -1,217 +1,253 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { View, type ScrollViewInstance } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
-import { images } from '@/assets';
+import { images, languageLogos } from '@/assets';
 import { useCodeRunner } from '@/components/code/useCodeRunner';
-import { Bob, Btn, Chip, Col, Foot, Ico, K, KCard, KPill, Ms, Row, T, kp, type Tone } from '@/components/kit';
-import { ToolScreen } from '@/components/studytools/parts';
-import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { Btn, KPill, Ms, Row, T } from '@/components/kit';
+import { Computer } from '@/components/tools/code/Computer';
+import { Mono } from '@/components/tools/code/parts';
+import { PythonDownload, usePythonAgreed } from '@/components/tools/code/PythonDownload';
+import { ChipRow, Head, OllieSays, Quiet, ToolPage, ToolSeg } from '@/components/tools/ToolKit';
+import { Reveal, SlideUp } from '@/components/ui/motion';
+import { useT } from '@/i18n';
+import { fetchChallenge } from '@/lib/challenge';
 import { ensureAiConsent } from '@/lib/consent';
 import { haptic } from '@/lib/haptics';
-import { fetchChallenge } from '@/lib/challenge';
+import { playEvent } from '@/lib/sounds';
+import { useSettingsStore } from '@/store/settings';
 import { useChallengeStore } from '@/studytools/code/challengeStore';
-import { CHALLENGES, LANGUAGE_NAME, LEVEL_NAME, type ChallengeLanguage, type ChallengeLevel } from '@/studytools/code/challenges';
+import { CHALLENGES, LANGUAGE_NAME, type Challenge, type ChallengeLanguage, type ChallengeLevel } from '@/studytools/code/challenges';
 import { makeChallenge, type MakeStatus } from '@/studytools/code/generate';
-import { PYTHON_DOWNLOAD_MB } from '@/studytools/code/runner';
 import { useCodeStore } from '@/studytools/code/store';
 import { topicsForLanguage } from '@/studytools/code/topics';
+import { codeTopic, levelName, testName } from '@/studytools/code/words';
 
-const LANGUAGES: ChallengeLanguage[] = ['python', 'javascript', 'cpp', 'sql'];
+const LANGS: ChallengeLanguage[] = ['python', 'javascript', 'cpp', 'sql'];
+const LEVELS: ChallengeLevel[] = [1, 2, 3];
+const COMPUTER = 226;
 
-/** Ask Ollie for a new challenge: pick a language, a level and a topic, and one is written and checked for you. */
-export default function NewChallengeScreen() {
-  const [language, setLanguage] = useState<ChallengeLanguage>('python');
+/** Ollie writes a new task, solves it, and only then prints it for the student. */
+export default function NewTask() {
+  const params = useLocalSearchParams<{ language?: string }>();
+  const [language, setLanguage] = useState<ChallengeLanguage>(() => LANGS.find((l) => l === params.language) ?? 'python');
   const [level, setLevel] = useState<ChallengeLevel>(1);
-  const topics = topicsForLanguage(language);
-  const [topicId, setTopicId] = useState(topics[0].id);
-  // The topic must belong to the language: switching language picks the first of its own.
-  const topic = topics.find((t) => t.id === topicId) ?? topics[0];
+  // A new desk for each language: its runner is the one that checks the task.
+  return <Desk key={language} language={language} onLanguage={setLanguage} level={level} onLevel={setLevel} />;
+}
 
-  const p = kp();
-  const LEVEL_ART = { 1: 'level-easy', 2: 'level-medium', 3: 'level-boss' } as const satisfies Record<ChallengeLevel, ArtName>;
-  const LEVELS: { level: ChallengeLevel; icon: string; tone: Tone; body: string }[] = [
-    { level: 1, icon: 'eco', tone: 'mint', body: 'One idea at a time' },
-    { level: 2, icon: 'construction', tone: 'blue', body: 'Two ideas working together' },
-    { level: 3, icon: 'swords', tone: 'rose', body: 'A small program from start to finish' },
-  ];
-  const step = (n: number, title: string) => (
-    <Row gap={8}>
-      <Ico size="sm" round fill="blue">
-        <T k="lbl" color="#fff">
-          {n}
-        </T>
-      </Ico>
-      <T k="h3" accessibilityRole="header">
-        {title}
-      </T>
-    </Row>
-  );
+/** Ollie at the keyboard; the picture bobs while Ollie types. */
+function Typing({ busy }: { busy: boolean }) {
+  const calm = useReducedMotion();
+  const v = useSharedValue(0);
+  useEffect(() => {
+    if (busy && !calm) v.value = withRepeat(withSequence(withTiming(1, { duration: 140 }), withTiming(0, { duration: 140 })), -1);
+    else v.value = 0;
+    return () => cancelAnimation(v);
+  }, [busy, calm, v]);
+  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: -4 * v.value }, { rotate: `${-1.5 * v.value}deg` }] }));
   return (
-    <ToolScreen
-      title="New challenge"
-      subtitle="Ollie writes one for you"
-      tool="code"
-      fallback="/study-tools/code-challenges"
-      footer={
-        <Foot style={{ gap: 10 }}>
-          <Row gap={6} wrap>
-            <KPill upper tone="blue" label={LANGUAGE_NAME[language]} />
-            <KPill upper tone="blue" label={`Level ${level}`} />
-            <KPill upper tone="blue" label={topic.name} />
-            <KPill xp upper label="+10 XP when solved" />
-          </Row>
-          {/* Remounted per language: each language has its own runner, and the check runs in it. */}
-          <Writer key={language} language={language} level={level} topicId={topic.id} />
-        </Foot>
-      }
-    >
-      <Col gap={20} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
-        <KCard bg={p.violetBg} borderColor={K.violet} lipColor={K.violet}>
-          <Row gap={12} top>
-            <Bob>
-              <Image source={images.tutor} contentFit="contain" style={{ width: 76, height: 76 }} accessibilityLabel="Professor Ollie" />
-            </Bob>
-            <Col gap={4} f1>
-              <T k="h3" color={p.violetInk} accessibilityRole="header">
-                Pick it, and I will write it
-              </T>
-              <T k="sm" color={p.sub}>
-                I make the task, then run my own answer against its tests before I give it to you, so you never get a broken one.
-              </T>
-            </Col>
-          </Row>
-        </KCard>
-
-        <Col gap={10}>
-          {step(1, 'Language')}
-          <Row gap={8} wrap>
-            {LANGUAGES.map((l) => (
-              <Chip
-                key={l}
-                label={LANGUAGE_NAME[l]}
-                on={l === language}
-                onPress={() => {
-                  setLanguage(l);
-                  setTopicId(topicsForLanguage(l)[0].id);
-                }}
-              />
-            ))}
-          </Row>
-        </Col>
-
-        <Col gap={10}>
-          {step(2, 'Level')}
-          <Col gap={8}>
-            {LEVELS.map((o) => (
-              <KCard key={o.level} tight sel={o.level === level} onPress={() => setLevel(o.level)} accessibilityRole="radio" accessibilityState={{ checked: o.level === level }} accessibilityLabel={`Level ${o.level}, ${LEVEL_NAME[o.level]}. ${o.body}`}>
-                <Row gap={12}>
-                  <ArtIcon name={LEVEL_ART[o.level]} size={48} />
-                  <Col f1>
-                    <T k="b" w="800">
-                      {o.level} · {LEVEL_NAME[o.level]}
-                    </T>
-                    <T k="sm" color={p.sub}>
-                      {o.body}
-                    </T>
-                  </Col>
-                  {o.level === level ? <Ms name="check_circle" fill color={p.primary} /> : null}
-                </Row>
-              </KCard>
-            ))}
-          </Col>
-        </Col>
-
-        <Col gap={10}>
-          {step(3, 'Topic')}
-          <Row gap={8} wrap>
-            {topics.map((x) => (
-              <Chip key={x.id} label={x.name} on={x.id === topic.id} onPress={() => setTopicId(x.id)} />
-            ))}
-          </Row>
-        </Col>
-      </Col>
-    </ToolScreen>
+    <Animated.View style={anim}>
+      <Image source={images.coding} contentFit="contain" style={{ width: 98, height: 130 }} accessible={false} accessibilityIgnoresInvertColors />
+    </Animated.View>
   );
 }
 
-function Writer({ language, level, topicId }: { language: ChallengeLanguage; level: ChallengeLevel; topicId: string }) {
-  const router = useRouter();
-  const pythonNoticeSeen = useCodeStore((s) => s.pythonNoticeSeen);
-  const acknowledgePython = useCodeStore((s) => s.acknowledgePython);
-  const runner = useCodeRunner(language, language !== 'python' || pythonNoticeSeen);
-  const [busy, setBusy] = useState<MakeStatus | null>(null);
-  const [attempt, setAttempt] = useState(1);
-  const [message, setMessage] = useState<string | null>(null);
+const Tick = ({ label, index }: { label: string; index: number }) => (
+  <Reveal index={index} step={350}>
+    <Row gap={9} style={{ minHeight: 36 }}>
+      <Ms name="check_circle" fill size={25} color="#4ade80" />
+      <T size={16} lh={21} w="800" color="#ffffff" maxFontSizeMultiplier={1.15} style={{ flex: 1 }}>
+        {label}
+      </T>
+    </Row>
+  </Reveal>
+);
 
-  const go = async () => {
-    if (busy) return;
-    setMessage(null);
-    if (!(await ensureAiConsent())) {
-      setMessage('I need your OK to use AI before I can write a challenge. You can allow it in Profile.');
-      return;
-    }
-    const start = async () => {
-      const store = useChallengeStore.getState();
-      const avoid = [...store.generated, ...CHALLENGES].filter((c) => c.language === language).map((c) => c.title);
-      setBusy('writing');
-      const result = await makeChallenge({
-        request: { language, level, topic: topicId, avoid },
-        fetchCandidate: fetchChallenge,
-        run: runner.run,
-        onStatus: (status, n) => {
-          setBusy(status);
-          setAttempt(n);
-        },
-      });
-      setBusy(null);
-      if (result.ok) {
-        haptic.success();
-        useChallengeStore.getState().addGenerated(result.challenge);
-        router.replace({ pathname: '/study-tools/code-challenge', params: { id: result.challenge.id } });
-      } else {
-        haptic.error();
-        setMessage(result.reason === 'unsound' ? 'I wrote one, but my own answer did not pass its tests, so I threw it away. Please try again.' : result.message);
-      }
+/** The finished task, printed out from behind the computer a line at a time. */
+function Paper({ task }: { task: Challenge }) {
+  const t = useT();
+  const calm = useReducedMotion();
+  const lang = useSettingsStore((s) => s.language);
+  const [height, setHeight] = useState(0);
+  const v = useSharedValue(calm ? 1 : 0);
+  useEffect(() => {
+    if (height > 0 && !calm) v.value = withDelay(900, withTiming(1, { duration: 1000, easing: Easing.steps(9, false) }));
+  }, [calm, height, v]);
+  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: (v.value - 1) * (height + 10) }], opacity: height > 0 || v.value === 1 ? 1 : 0 }));
+  const test = task.tests[0];
+  return (
+    <View style={{ marginHorizontal: 8, marginTop: -4, overflow: 'hidden', paddingBottom: 6 }}>
+      <Animated.View onLayout={(e) => setHeight(e.nativeEvent.layout.height)} style={anim}>
+        <View style={{ borderBottomLeftRadius: 18, borderBottomRightRadius: 18, paddingTop: 22, paddingHorizontal: 18, paddingBottom: 18, backgroundColor: '#ffffff', boxShadow: '0 5px 0 0 #cbbdf6' }}>
+          <Row between gap={10}>
+            <T size={15} lh={20} w="800" color="#4b4b66">
+              {levelName(task.level, lang)}
+            </T>
+            <KPill xp label="+10 XP" accessibilityLabel={t('tl.xpA11y', { n: 10 })} />
+          </Row>
+          <T size={23} lh={29} w="900" color="#191930" accessibilityRole="header" style={{ marginTop: 6 }}>
+            {task.title}
+          </T>
+          <T size={16} lh={23} w="700" color="#191930" style={{ marginTop: 6 }}>
+            {task.brief}
+          </T>
+          <View style={{ marginTop: 14, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: '#f3efff' }}>
+            <Mono size={15} color="#191930" lines={3}>
+              {testName(test, lang)}
+            </Mono>
+            <Mono size={15} color="#0c5f2c" lines={6}>
+              {test.expected}
+            </Mono>
+          </View>
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
+function Desk({ language, onLanguage, level, onLevel }: { language: ChallengeLanguage; onLanguage: (l: ChallengeLanguage) => void; level: ChallengeLevel; onLevel: (l: ChallengeLevel) => void }) {
+  const router = useRouter();
+  const t = useT();
+  const lang = useSettingsStore((s) => s.language);
+  const topics = topicsForLanguage(language);
+  const [topic, setTopic] = useState(topics[0].id);
+  const pythonAgreed = usePythonAgreed();
+  const acknowledgePython = useCodeStore((s) => s.acknowledgePython);
+  const runner = useCodeRunner(language, language !== 'python' || pythonAgreed);
+  const [status, setStatus] = useState<{ step: MakeStatus; attempt: number } | null>(null);
+  const [task, setTask] = useState<Challenge | null>(null);
+  const [trouble, setTrouble] = useState<string | null>(null);
+  const [download, setDownload] = useState(false);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
     };
-    if (language === 'python' && !pythonNoticeSeen) {
-      Alert.alert('Download Python?', `Checking Python needs a one-time download of about ${PYTHON_DOWNLOAD_MB} MB from the internet. After that it stays on your phone.`, [
-        { text: 'Not now', style: 'cancel' },
-        {
-          text: 'Download and write',
-          onPress: () => {
-            acknowledgePython();
-            void start();
-          },
-        },
-      ]);
-      return;
+  }, []);
+
+  const write = async () => {
+    const store = useChallengeStore.getState();
+    const avoid = [...store.generated, ...CHALLENGES].filter((c) => c.language === language).map((c) => c.title);
+    setTask(null);
+    setTrouble(null);
+    setStatus({ step: 'writing', attempt: 1 });
+    scroller.current?.scrollTo({ y: 0, animated: true });
+    const result = await makeChallenge({
+      request: { language, level, topic, avoid, ...(lang === 'fr' ? { french: true } : {}) },
+      fetchCandidate: fetchChallenge,
+      run: runner.run,
+      onStatus: (step, attempt) => {
+        if (here.current) setStatus({ step, attempt });
+      },
+    });
+    // Kept even if the student has left: it was written for them.
+    if (result.ok) useChallengeStore.getState().addGenerated(result.challenge);
+    if (!here.current) return;
+    setStatus(null);
+    if (result.ok) {
+      haptic.success();
+      playEvent('sheet.open');
+      setTask(result.challenge);
+    } else {
+      haptic.error();
+      playEvent('action.failed');
+      setTrouble(result.reason === 'unsound' ? t('tl.code.nw.unsound') : result.reason === 'offline' ? t('tl.code.nw.offline') : lang === 'fr' ? t('tl.code.nw.error') : result.message);
     }
-    await start();
   };
 
-  const p = kp();
+  const go = async () => {
+    if (status) return;
+    setTrouble(null);
+    if (!(await ensureAiConsent())) {
+      setTrouble(t('tl.code.nw.consent'));
+      return;
+    }
+    if (language === 'python' && !pythonAgreed) {
+      setDownload(true);
+      return;
+    }
+    await write();
+  };
+
+  const written = task !== null || status?.step === 'checking';
   return (
-    <Col gap={10}>
+    <View style={{ flex: 1 }}>
       {runner.host}
-      {busy ? (
-        <Row gap={8} accessibilityLiveRegion="polite">
-          <Ms name={busy === 'writing' ? 'edit' : 'task_alt'} size={20} color={p.violetInk} />
-          <T k="sm" w="700" style={{ flex: 1 }}>
-            {busy === 'writing' ? 'Ollie is writing your challenge…' : 'Checking it with its own answer…'}
-            {attempt > 1 ? ' (second try)' : ''}
-          </T>
-        </Row>
-      ) : null}
-      {message ? (
-        <View accessibilityRole="alert" style={{ borderRadius: 16, padding: 12, backgroundColor: p.roseBg }}>
-          <T k="sm" w="700" color={p.roseInk}>
-            {message}
-          </T>
+      <ToolPage
+        title={t('tl.code.nw.title')}
+        fallback="/study-tools/code-challenges"
+        scrollRef={scroller}
+        footer={
+          task ? (
+            <View>
+              <Btn tone="gold" label={t('tl.code.nw.start')} onPress={() => router.replace({ pathname: '/study-tools/code-challenge', params: { id: task.id } })} />
+              <Quiet label={t('tl.code.nw.another')} onPress={() => void go()} />
+            </View>
+          ) : (
+            <Btn tone={status ? 'off' : 'gold'} label={t(status ? 'tl.code.nw.writing' : 'tl.code.nw.go')} disabled={status !== null} onPress={() => void go()} />
+          )
+        }
+      >
+        <View>
+          <View style={{ zIndex: 1 }}>
+            <Computer height={COMPUTER} on={status !== null || task !== null}>
+              <Row gap={12} style={{ flex: 1, paddingHorizontal: 14 }}>
+                <Typing busy={status !== null} />
+                <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+                  {written ? (
+                    <>
+                      <Tick label={t('tl.code.nw.written')} index={0} />
+                      {task ? <Tick label={t('tl.code.nw.solved')} index={1} /> : null}
+                      {task ? <Tick label={t('tl.code.nw.passed', { n: task.tests.length })} index={2} /> : null}
+                    </>
+                  ) : (
+                    <T size={17} lh={24} w="800" color="#ffffff" maxFontSizeMultiplier={1.15}>
+                      {status ? t(status.attempt > 1 ? 'tl.code.nw.second' : 'tl.code.nw.writing') : t('tl.code.nw.hello')}
+                    </T>
+                  )}
+                </View>
+              </Row>
+            </Computer>
+          </View>
+          {task ? <Paper key={task.id} task={task} /> : null}
         </View>
+
+        {trouble ? (
+          <Reveal style={{ marginTop: 18 }}>
+            <OllieSays picture={images.oops} text={trouble} tone="no" />
+          </Reveal>
+        ) : null}
+
+        {task || status ? null : (
+          <SlideUp style={{ marginTop: 18 }}>
+            <Head title={t('tl.code.ts.language')} style={{ marginBottom: 4 }} />
+            <ChipRow items={LANGS.map((l) => ({ key: l, label: LANGUAGE_NAME[l], art: languageLogos[l] }))} value={language} onChange={onLanguage} label={t('tl.code.ts.language')} />
+            <Head title={t('tl.code.nw.level')} style={{ marginTop: 14, marginBottom: 8 }} />
+            <ToolSeg items={LEVELS.map((l) => ({ key: String(l), label: levelName(l, lang) }))} value={String(level)} onChange={(l) => onLevel(Number(l) as ChallengeLevel)} label={t('tl.code.nw.level')} />
+            <Head title={t('tl.code.nw.topic')} style={{ marginTop: 16, marginBottom: 4 }} />
+            <ChipRow items={topics.map((x) => ({ key: x.id, label: codeTopic(x.name, lang) }))} value={topic} onChange={setTopic} label={t('tl.code.nw.topic')} />
+          </SlideUp>
+        )}
+      </ToolPage>
+      {download ? (
+        <PythonDownload
+          onClose={() => setDownload(false)}
+          onReady={() => {
+            acknowledgePython();
+            setDownload(false);
+            void write();
+          }}
+          onJavascript={() => {
+            setDownload(false);
+            onLanguage('javascript');
+          }}
+        />
       ) : null}
-      <Btn tone={busy ? 'off' : 'violet'} icon={busy ? undefined : 'auto_awesome'} label={busy ? 'Working…' : 'Write me a challenge'} disabled={busy !== null} onPress={go} />
-    </Col>
+    </View>
   );
 }

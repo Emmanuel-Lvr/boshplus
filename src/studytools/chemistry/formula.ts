@@ -57,7 +57,7 @@ function parseGroup(text: string, start: number, close: string | null): { counts
       let symbol = m[0];
       // "Co" is cobalt, "CO" is carbon monoxide: a lower-case letter only continues a symbol when that symbol exists.
       if (symbol.length === 2 && !getElementBySymbol(symbol)) symbol = symbol[0];
-      if (!getElementBySymbol(symbol)) throw new FormulaError(`"${symbol}" is not an element symbol. Symbols start with a capital letter (for example Na, not NA).`);
+      if (!getElementBySymbol(symbol)) throw new FormulaError(`"${m[0]}" is not an element symbol. Symbols start with a capital letter (for example Na, not NA).`);
       i += symbol.length;
       const num = /^\d+/.exec(text.slice(i));
       const n = num ? Number(num[0]) : 1;

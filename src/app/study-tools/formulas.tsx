@@ -1,190 +1,206 @@
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
-import { SUBJECT_ART } from '@/academic/subject-art';
-import { Bar, Btn, Chip, Col, K, KCard, KPill, List, Ms, Row, RowI, SearchBox, Sect, T, kp, tint, type Tone } from '@/components/kit';
-import { useLab } from '@/components/studytools/lab';
-import { Chips, EmptyState, MathView, ToolScreen, useToolUsed } from '@/components/studytools/parts';
 import { pathInfo } from '@/academic';
+import { images } from '@/assets';
+import { Col, Ms, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { RoundBtn, SoftChip } from '@/components/kit/SoftParts';
+import { TickDot } from '@/components/library/Booklet';
+import { useToolUsed } from '@/components/studytools/parts';
+import { MathInk } from '@/components/tools/MathInk';
+import { ChipRow, Head, OllieSays, ToolPage, toolInk, useFirstToday } from '@/components/tools/ToolKit';
+import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { useAcademicProfile } from '@/store/academic';
-import { FORMULAS, getFormula } from '@/studytools/formulas/data';
-import { searchFormulas, topicsOf } from '@/studytools/formulas/search';
-import { SUBJECT_LABEL, SUBJECT_ORDER, type Formula, type FormulaSubject } from '@/studytools/formulas/types';
-import { questCount } from '@/studytools/game/lab';
+import { useSettingsStore } from '@/store/settings';
+import { toPlainText } from '@/studytools/formulas/markup';
+import { findFormulas } from '@/studytools/find';
+import { topicsOf } from '@/studytools/formulas/search';
+import { equationLines } from '@/studytools/formulas/symbols';
+import { SUBJECT_ORDER, type Formula, type FormulaSubject } from '@/studytools/formulas/types';
 import { useLabStore } from '@/studytools/game/store';
 import { useStudyToolsStore } from '@/studytools/store';
-import { ArtIcon } from '@/components/ui/ArtIcon';
+import { formulasIn, subjectName } from '@/studytools/words';
+import { FONT_SCALE_CAP } from '@/theme';
 
-const SUBJECT_ICON: Record<FormulaSubject, string> = { mathematics: 'calculate', physics: 'bolt', chemistry: 'science', electrical: 'electrical_services', engineering: 'build' };
+const BOXES: FormulaSubject[] = ['physics', ...SUBJECT_ORDER.filter((x) => x !== 'physics')];
+/** The cards are paper: light in both themes. */
+const HUES = ['#ffe9ee', '#fff1c9', '#dcf7e6', '#dff0ff', '#efe6ff'];
+/** Only the cards on screen drop in; the rest are already in the box. */
+const DROPS = 8;
 
-/** Each formula subject's picture (the same pictures as Learn): electrical formulas use the electronics one. */
-const SUBJECT_PICTURE: Record<FormulaSubject, number> = { mathematics: SUBJECT_ART.mathematics, physics: SUBJECT_ART.physics, chemistry: SUBJECT_ART.chemistry, electrical: SUBJECT_ART.electronics, engineering: SUBJECT_ART.engineering };
-
-const SUBJECT_TONE: Record<FormulaSubject, Tone> = { mathematics: 'blue', physics: 'violet', chemistry: 'pink', electrical: 'gold', engineering: 'orange' };
-
-function FormulaRow({ formula, seen, last, onOpen }: { formula: Formula; seen: boolean; last: boolean; onOpen: () => void }) {
-  const p = kp();
+function Card({ formula, index, read, drop, last, onOpen }: { formula: Formula; index: number; read: boolean; drop: boolean; last: boolean; onOpen: () => void }) {
+  const t = useT();
+  const calm = useReducedMotion();
+  const falls = drop && !calm && index < DROPS;
+  const v = useSharedValue(falls ? 0 : 1);
+  useEffect(() => {
+    if (falls) v.value = withDelay(350 + index * 110, withTiming(1, { duration: 520, easing: Easing.out(Easing.back(1.2)) }));
+  }, [falls, index, v]);
+  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - v.value) * 420 }] }));
+  const first = equationLines(formula.equation)[0];
+  // A short formula stands beside its name, a long one under it.
+  const beside = toPlainText(first).length <= 11 && formula.name.length <= 24;
+  const maths = <MathInk markup={first} size={beside ? 20 : 17} fixed />;
   return (
-    <RowI last={last} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${formula.name}, ${SUBJECT_LABEL[formula.subject]}, ${formula.topic}${seen ? ', read' : ', new'}`}>
-      <Image source={SUBJECT_PICTURE[formula.subject]} contentFit="contain" style={{ width: 36, height: 36 }} accessible={false} />
-      <Col gap={2} f1>
-        <T k="b" w="800" numberOfLines={1}>
-          {formula.name}
-        </T>
-        <View pointerEvents="none">
-          <MathView markup={formula.equation} size={14} color={p.sub} />
-        </View>
-      </Col>
-      {seen ? <Ms name="check_circle" fill color={p.mintInk} /> : <KPill upper tone="gold" label="New" />}
-    </RowI>
+    <Animated.View style={[{ marginTop: index === 0 ? 0 : -18 }, anim]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${formula.name}. ${toPlainText(first)}. ${t(read ? 'tl.form.read' : 'tl.form.notRead')}`} onPress={onOpen}>
+        {({ pressed }) => (
+          <View style={{ minHeight: last ? 74 : 92, paddingHorizontal: 16, paddingTop: 10, paddingBottom: last ? 10 : 28, borderRadius: 16, justifyContent: 'center', backgroundColor: HUES[index % HUES.length], boxShadow: '0 -2px 0 0 rgba(74,43,209,.14)', transform: [{ translateY: pressed ? -10 : 0 }] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={16} lh={21} w="900" color="#191930">
+                  {formula.name}
+                </T>
+                {beside ? null : maths}
+              </View>
+              {beside ? maths : null}
+              {read ? <TickDot size={20} color="#11803c" /> : <View style={{ width: 12, height: 12, margin: 4, borderRadius: 6, backgroundColor: '#FF8F1F' }} />}
+            </View>
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
-export default function FormulaLibraryScreen() {
+export default function FormulasScreen() {
   useToolUsed('formulas');
   const router = useRouter();
+  const t = useT();
   const p = kp();
+  const s = soft();
+  const c = toolInk();
+  const lang = useSettingsStore((x) => x.language);
+  const { height } = useWindowDimensions();
   const params = useLocalSearchParams<{ subject?: string }>();
   const profile = useAcademicProfile();
-  const info = pathInfo(profile.path);
-  const initialSubject = SUBJECT_ORDER.find((x) => x === params.subject) ?? 'all';
+  const favorites = useStudyToolsStore((x) => x.favoriteFormulas);
+  const recents = useStudyToolsStore((x) => x.recentFormulas);
+  const seen = useLabStore((x) => x.seenFormulas);
+  const drop = useFirstToday('formulas');
+  const all = formulasIn(lang);
+
+  const [box, setBox] = useState<FormulaSubject | 'kept'>(BOXES.find((x) => x === params.subject) ?? BOXES[0]);
+  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
-  const [subject, setSubject] = useState<FormulaSubject | 'all'>(initialSubject);
-  const [topic, setTopic] = useState<string>('all');
-  const [mineOnly, setMineOnly] = useState(false);
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const favorites = useStudyToolsStore((s) => s.favoriteFormulas);
-  const recents = useStudyToolsStore((s) => s.recentFormulas);
-  const seenFormulas = useLabStore((s) => s.seenFormulas);
-  const { day, quests } = useLab();
-  const quest = quests.find((q) => q.id === 'formula');
-  const questNow = quest ? questCount(day, quest) : 0;
-  const topics = useMemo(() => topicsOf(subject), [subject]);
-  const results = useMemo(
-    () => searchFormulas({ query, subject, topic, level: mineOnly ? profile.path : null, only: favoritesOnly ? favorites : undefined }),
-    [query, subject, topic, mineOnly, favoritesOnly, favorites, profile.path],
-  );
-  const recentFormulas = recents.map(getFormula).filter((f): f is Formula => !!f);
-  const filtering = query.trim() !== '' || topic !== 'all' || mineOnly || favoritesOnly;
-  const open = (f: Formula) => router.push({ pathname: '/study-tools/formula', params: { id: f.id } });
-  const reset = () => {
-    setQuery('');
-    setSubject('all');
-    setTopic('all');
-    setMineOnly(false);
-    setFavoritesOnly(false);
+  const [subject, setSubject] = useState<FormulaSubject | 'all'>('all');
+  const [topic, setTopic] = useState('all');
+  const [mine, setMine] = useState(false);
+
+  const open = (f: Formula) => {
+    haptic.tap();
+    router.push({ pathname: '/study-tools/formula', params: { id: f.id } });
   };
-  const count = (x: FormulaSubject) => FORMULAS.filter((f) => f.subject === x).length;
-  const groups = SUBJECT_ORDER.map((x) => ({ subject: x, items: results.filter((f) => f.subject === x) })).filter((g) => g.items.length > 0);
+  // The last kept card can be let go on its own page: the box is then the first one again.
+  const shown = box === 'kept' && favorites.length === 0 ? BOXES[0] : box;
+  const cards = useMemo(() => (shown === 'kept' ? all.filter((f) => favorites.includes(f.id)) : all.filter((f) => f.subject === shown)), [all, favorites, shown]);
+  const found = useMemo(() => (searching ? findFormulas({ query, subject, topic, level: mine ? profile.path : null }, all) : []), [all, mine, profile.path, query, searching, subject, topic]);
+  const unread = cards.some((f) => !seen.includes(f.id));
 
-  return (
-    <ToolScreen tool="formulas" title="Formula Library" subtitle={`${FORMULAS.length} formulas for your subjects`}>
-      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <SearchBox value={query} onChangeText={setQuery} placeholder="Search formulas, e.g. ohm" accessibilityLabel="Search formulas" returnKeyType="search" autoCorrect={false} />
-
-        {quest ? (
-          <KCard tight bg={p.goldBg} borderColor={K.gold} lipColor="#E0A800" style={{ gap: 8 }}>
-            <Row gap={12}>
-              <ArtIcon name="alert-goal" size={48} />
-              <Col f1>
-                <T k="tag" color={p.goldInk}>
-                  Today’s quest · {questNow >= quest.target ? 'done' : `${questNow} of ${quest.target}`}
-                </T>
-                <T k="b" w="800">
-                  {quest.title}
-                </T>
-              </Col>
-              <KPill xp label="+5 XP" />
-            </Row>
-            <Bar thin tone="gold" value={(questNow / quest.target) * 100} />
-          </KCard>
-        ) : null}
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="toolbar" accessibilityLabel="Subject">
-          <Chip
-            label={`All · ${FORMULAS.length}`}
-            on={subject === 'all'}
-            onPress={() => {
-              setSubject('all');
+  if (searching) {
+    const topics = subject === 'all' ? [] : topicsOf(subject, all);
+    const last = query.trim() === '' && subject === 'all' && !mine ? recents.flatMap((id) => all.filter((f) => f.id === id)).slice(0, 4) : [];
+    const list = (items: readonly Formula[]) => (
+      <Col gap={10}>
+        {items.map((f, i) => (
+          <Card key={f.id} formula={f} index={i} read={seen.includes(f.id)} drop={false} last={i === items.length - 1} onOpen={() => open(f)} />
+        ))}
+      </Col>
+    );
+    return (
+      <ToolPage
+        title={t('tl.tool.formulas')}
+        backLabel={t('tl.form.stopSearch')}
+        onBack={() => {
+          setSearching(false);
+          setQuery('');
+        }}
+        head={
+          <Row gap={8} style={{ flex: 1, height: 48, borderRadius: 16, paddingHorizontal: 12, backgroundColor: p.card, borderWidth: 2, borderColor: '#7c4dff', marginBottom: 3 }}>
+            <Ms name="search" size={22} color={s.ink} />
+            <TextInput
+              autoFocus
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('tl.form.search')}
+              placeholderTextColor={p.sub}
+              accessibilityLabel={t('tl.form.search')}
+              autoCorrect={false}
+              autoCapitalize="none"
+              returnKeyType="search"
+              maxLength={80}
+              maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+              style={{ flex: 1, minWidth: 0, color: p.text, fontFamily: 'NunitoSans_800ExtraBold', fontSize: 17, paddingVertical: 0 }}
+            />
+            {query ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('tl.clearSearch')} hitSlop={10} onPress={() => setQuery('')}>
+                <Ms name="cancel" size={22} color={p.sub} />
+              </Pressable>
+            ) : null}
+          </Row>
+        }
+      >
+        <Col gap={14}>
+          <ChipRow
+            label={t('tl.form.subjects')}
+            value={subject}
+            onChange={(x) => {
+              setSubject(x);
               setTopic('all');
             }}
+            items={[{ key: 'all', label: t('tl.form.all') }, ...BOXES.map((x) => ({ key: x, label: subjectName(x, lang) }))]}
           />
-          {SUBJECT_ORDER.map((x) => (
-            <Chip
-              key={x}
-              icon={SUBJECT_ICON[x]}
-              art={SUBJECT_PICTURE[x]}
-              iconFill={false}
-              label={`${SUBJECT_LABEL[x]} · ${count(x)}`}
-              accessibilityLabel={SUBJECT_LABEL[x]}
-              on={subject === x}
-              onPress={() => {
-                setSubject(x);
-                setTopic('all');
-              }}
-            />
-          ))}
-          <Chip icon="school" iconFill={false} label={`For ${info.short}`} on={mineOnly} onPress={() => setMineOnly((v) => !v)} accessibilityLabel={`Only formulas for ${info.short}`} />
-          <Chip icon="bookmark" label={`Saved${favorites.length > 0 ? ` · ${favorites.length}` : ''}`} on={favoritesOnly} onPress={() => setFavoritesOnly((v) => !v)} accessibilityLabel="Only my favourite formulas" />
-        </ScrollView>
-        {subject !== 'all' && topics.length > 1 ? <Chips label="Topics" value={topic} onChange={setTopic} options={[{ id: 'all', label: 'All topics' }, ...topics.map((x) => ({ id: x, label: x }))]} /> : null}
-
-        {!filtering && recentFormulas.length > 0 ? (
-          <Col gap={8}>
-            <Sect
-              title="Recently Viewed"
-              right={
-                <T k="tag" color={p.sub}>
-                  {seenFormulas.length} of {FORMULAS.length} read
-                </T>
-              }
-            />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 6 }}>
-              {recentFormulas.map((f) => (
-                <KCard key={f.id} tight onPress={() => open(f)} accessibilityRole="button" accessibilityLabel={`Open ${f.name}`} style={{ width: 176, gap: 4 }}>
-                  <T k="tag" color={tint(SUBJECT_TONE[f.subject]).fg}>
-                    {SUBJECT_LABEL[f.subject]}
-                  </T>
-                  <T k="lbl" numberOfLines={1}>
-                    {f.name}
-                  </T>
-                  <View pointerEvents="none">
-                    <MathView markup={f.equation} size={13} color={p.sub} />
-                  </View>
-                </KCard>
-              ))}
-            </ScrollView>
-          </Col>
-        ) : null}
-
-        {results.length === 0 ? (
-          <EmptyState
-            title={favoritesOnly && favorites.length === 0 ? 'Nothing saved yet' : 'No formulas found'}
-            body={favoritesOnly && favorites.length === 0 ? 'Tap the bookmark on a formula to keep it here.' : 'Try a different word, or remove a filter.'}
-            action={<Btn sm tone="soft" label="Clear filters" onPress={reset} />}
-          />
-        ) : (
-          groups.map((g) => (
-            <Col key={g.subject} gap={8}>
-              <Sect
-                title={SUBJECT_LABEL[g.subject]}
-                right={
-                  <T k="tag" color={p.sub}>
-                    {g.items.filter((f) => seenFormulas.includes(f.id)).length} of {g.items.length} read
-                  </T>
-                }
-              />
-              <List>
-                {g.items.map((f, i) => (
-                  <FormulaRow key={f.id} formula={f} seen={seenFormulas.includes(f.id)} last={i === g.items.length - 1} onOpen={() => open(f)} />
-                ))}
-              </List>
+          {topics.length > 1 ? <ChipRow label={t('tl.form.topics')} value={topic} onChange={setTopic} items={[{ key: 'all', label: t('tl.form.allTopics') }, ...topics.map((x) => ({ key: x, label: x }))]} /> : null}
+          <Row>
+            <SoftChip label={t('tl.form.mine', { path: pathInfo(profile.path).short })} on={mine} onPress={() => setMine((v) => !v)} />
+          </Row>
+          {last.length > 0 ? (
+            <Col gap={8}>
+              <Head title={t('tl.form.last')} />
+              {list(last)}
             </Col>
-          ))
-        )}
+          ) : null}
+          {found.length === 0 ? <OllieSays picture={images.thinking} text={t('tl.form.none')} /> : <Head title={found.length === 1 ? t('tl.form.countOne') : t('tl.form.count', { n: found.length })} />}
+          {list(found)}
+        </Col>
+      </ToolPage>
+    );
+  }
+
+  const boxName = shown === 'kept' ? t('tl.form.kept') : subjectName(shown, lang);
+  return (
+    <ToolPage title={t('tl.tool.formulas')} right={<RoundBtn icon="search" label={t('tl.form.search')} onPress={() => setSearching(true)} />}>
+      <Col gap={18}>
+        <ChipRow
+          label={t('tl.form.subjects')}
+          value={shown}
+          onChange={setBox}
+          items={[...BOXES.map((x) => ({ key: x as FormulaSubject | 'kept', label: subjectName(x, lang) })), ...(favorites.length > 0 ? [{ key: 'kept' as const, label: t('tl.form.kept') }] : [])]}
+        />
+        {/* The cards stand in the box and slide behind its front. */}
+        <View style={{ height: Math.max(360, Math.min(560, height - 370)), borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, overflow: 'hidden', backgroundColor: c.stage }}>
+          <ScrollView key={shown} nestedScrollEnabled showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 10, paddingTop: 14, paddingBottom: 14 }}>
+            {cards.map((f, i) => (
+              <Card key={f.id} formula={f} index={i} read={seen.includes(f.id)} drop={drop} last={i === cards.length - 1} onOpen={() => open(f)} />
+            ))}
+          </ScrollView>
+          <View style={{ height: 98, borderTopLeftRadius: 14, borderTopRightRadius: 14, backgroundColor: '#7c4dff', borderTopWidth: 6, borderTopColor: '#6a3be8', alignItems: 'center', justifyContent: 'center' }}>
+            <View accessible style={{ minWidth: 130, maxWidth: '86%', paddingVertical: 8, paddingHorizontal: 18, borderRadius: 10, backgroundColor: '#ffffff', borderWidth: 3, borderColor: '#FFC93C' }}>
+              <T size={18} lh={23} w="900" center color="#191930">
+                {boxName}
+              </T>
+              <T size={14} lh={19} w="700" center color="#4b4b66">
+                {cards.length === 1 ? t('tl.form.countOne') : t('tl.form.count', { n: cards.length })}
+              </T>
+            </View>
+          </View>
+        </View>
+        <OllieSays picture={images.writing} text={t(shown === 'kept' ? 'tl.form.keptHint' : unread ? 'tl.form.hint' : 'tl.form.allRead')} />
       </Col>
-    </ToolScreen>
+    </ToolPage>
   );
 }

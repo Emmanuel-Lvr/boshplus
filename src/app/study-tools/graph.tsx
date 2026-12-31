@@ -1,563 +1,517 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image } from 'expo-image';
-import { PanResponder, Platform, ScrollView, TextInput, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
-import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { Pressable, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { images } from '@/assets';
-import { Btn, Chip, Col, Field, IconBtn, K, KCard, LinkBtn, List, Ms, Note, Row, RowI, Sect, Seg, T, kp } from '@/components/kit';
-import { ErrorNote, ToolScreen, useToolUsed } from '@/components/studytools/parts';
+import { Btn, Col, Ms, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { RoundBtn, SoftCard } from '@/components/kit/SoftParts';
+import { useToolUsed } from '@/components/studytools/parts';
+import { curveLook, FLAG, GraphBoard, type FlagKind, type FlagPoint } from '@/components/tools/GraphBoard';
+import { SlideBar } from '@/components/tools/SlideBar';
+import { Head, OllieSays, Quiet, SlideIn, ToolPage, toolInk, ToolSeg, useNum } from '@/components/tools/ToolKit';
+import { ArtIcon } from '@/components/ui/ArtIcon';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { openTutorWith } from '@/lib/tutor-handoff';
-import {
-  clampViewport,
-  DEFAULT_VIEWPORT,
-  findIntersections,
-  findRoots,
-  fitYRange,
-  gridTicks,
-  niceStep,
-  panViewport,
-  parseFunctionInput,
-  sampleRuns,
-  shortNumber,
-  undefinedRanges,
-  yIntercept,
-  zoomViewport,
-  type Point,
-  type Viewport,
-} from '@/studytools/graph/plot';
+import { useSettingsStore } from '@/store/settings';
 import { recordLab } from '@/studytools/game/store';
+import { clampViewport, findIntersections, findRoots, fitYRange, parseFunctionInput, shortNumber, undefinedRanges, yIntercept, zoomViewport, type Point, type Viewport } from '@/studytools/graph/plot';
+import { sumProblem } from '@/studytools/math/problem';
 import { useStudyToolsStore } from '@/studytools/store';
 import { FONT_SCALE_CAP } from '@/theme';
 
 const MAX_FUNCTIONS = 6;
-const SAMPLES = 320;
+/** Flags of one kind on one curve: sin x over a wide view would cover the paper with them. */
+const MAX_FLAGS = 8;
+/** The function the page opens with, and the part of the paper that shows it well. */
+const FIRST = 'x² − 4x + 3';
+const START = { xMin: -1.4, xMax: 5.6, yMid: 1.3 };
+const EXAMPLES = ['x²', '2x + 3', 'sin(x)', 'cos(x)', 'log(x)', '1/x'];
+/** Signs that are hard to find on a phone's keyboard. */
+const SIGNS = ['x', '²', '^', '+', '−', '(', ')', '/', '√(', 'sin(', 'cos(', 'π'];
 
 interface Entry {
   id: number;
+  /** Without the "y =". */
   text: string;
   visible: boolean;
 }
 
-const palette = () => [K.blue, K.orange, K.violet, K.rose, K.mint, '#19C6E6'];
-const subscript = (n: number) => String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]);
+/** "x^2 - 4x" → "x² − 4x", once the student has finished typing it. */
+export const tidyFunction = (text: string): string =>
+  text
+    .replace(/^\s*(?:y|f\s*\(\s*x\s*\))\s*=\s*/i, '')
+    .replace(/\^2(?![\d.])/g, '²')
+    .replace(/\^3(?![\d.])/g, '³')
+    .replace(/-/g, '−')
+    .trim();
+
+/** Up to `max` answers on one line: "x = 1 and x = 3". */
+const joined = (parts: string[], and: string, max = 4) => {
+  const list = parts.slice(0, max);
+  if (parts.length > max) return `${list.join(', ')} …`;
+  return list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} ${and} ${list.at(-1)}`;
+};
+
+const FlagIcon = ({ kind }: { kind: FlagKind }) => (
+  <Svg width={24} height={28} viewBox="0 0 24 28">
+    <Path d="M4 27V3" stroke={kp().text} strokeWidth={3} strokeLinecap="round" />
+    <Path d="M5 3l17 6-17 6z" fill={FLAG[kind]} />
+  </Svg>
+);
 
 export default function GraphScreen() {
   useToolUsed('graph');
-  const angle = useStudyToolsStore((s) => s.graphAngle);
-  const setAngle = useStudyToolsStore((s) => s.setGraphAngle);
-  const { width: windowWidth } = useWindowDimensions();
-  const W = Math.max(260, Math.min(windowWidth - 32, 560));
-  const H = Math.round(Math.min(380, W * 0.95));
+  const t = useT();
+  const p = kp();
+  const s = soft();
+  const c = toolInk();
+  const local = useNum();
+  const french = useSettingsStore((x) => x.language) === 'fr';
+  const angle = useStudyToolsStore((x) => x.graphAngle);
+  const setAngle = useStudyToolsStore((x) => x.setGraphAngle);
+  const { width } = useWindowDimensions();
+  const W = Math.max(260, Math.min(width - 32, 560));
+  const H = Math.round(Math.min(360, W * 0.92));
+  const num = (v: number) => local(shortNumber(v)).replace(/-/g, '−');
+  const pair = (q: Point) => `(${num(q.x)}${french ? ' ; ' : ', '}${num(q.y)})`;
 
-  const [entries, setEntries] = useState<Entry[]>([{ id: 1, text: 'y = x^2', visible: true }]);
+  const home = useMemo<Viewport>(() => {
+    const half = (((START.xMax - START.xMin) * H) / W) / 2;
+    return { xMin: START.xMin, xMax: START.xMax, yMin: START.yMid - half, yMax: START.yMid + half };
+  }, [H, W]);
+  const [entries, setEntries] = useState<Entry[]>([{ id: 1, text: FIRST, visible: true }]);
   const [nextId, setNextId] = useState(2);
-  const [vp, setVp] = useState<Viewport>(DEFAULT_VIEWPORT);
+  const [view, setView] = useState<Viewport>(home);
+  /** The view the special points are worked out for: it moves only when a drag ends or a button is used. */
+  const [settled, setSettled] = useState<Viewport>(home);
   const [touching, setTouching] = useState(false);
-  const [trace, setTrace] = useState<{ index: number; x: number; y: number } | null>(null);
-  const [xMinText, setXMinText] = useState(String(DEFAULT_VIEWPORT.xMin));
-  const [xMaxText, setXMaxText] = useState(String(DEFAULT_VIEWPORT.xMax));
-  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [draw, setDraw] = useState(0);
+  const [picked, setPicked] = useState(0);
+  const [at, setAt] = useState(0.35);
+  const [page, setPage] = useState<'graph' | 'points'>('graph');
+  const [editing, setEditing] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
+  const [xMin, setXMin] = useState(num(home.xMin));
+  const [xMax, setXMax] = useState(num(home.xMax));
+  const [badRange, setBadRange] = useState(false);
   const [evalAt, setEvalAt] = useState('');
+  const inputs = useRef<Record<number, TextInputInstance | null>>({});
 
-  const colorsList = palette();
+  const parsed = useMemo(() => entries.map((entry) => ({ entry, result: parseFunctionInput(entry.text, angle) })), [entries, angle]);
+  const curves = useMemo(() => parsed.flatMap((x, index) => (x.entry.visible && x.result.ok ? [{ index, f: x.result.f }] : [])), [parsed]);
 
-  const parsed = useMemo(() => entries.map((e) => ({ entry: e, result: parseFunctionInput(e.text, angle) })), [entries, angle]);
-
-  // A function the student wrote themselves (not the y = x^2 the screen opens with), counted once they stop typing.
+  // A function the student wrote themselves (not the one the page opens with), counted once they stop typing.
   const written = parsed
-    .filter((p) => p.entry.visible && p.result.ok)
-    .map((p) => p.entry.text.replace(/\s+/g, ''))
-    .filter((t) => t !== 'y=x^2')
+    .filter((x) => x.entry.visible && x.result.ok && x.entry.text !== FIRST)
+    .map((x) => `y=${x.entry.text.replace(/\s+/g, '')}`)
     .join('|');
   useEffect(() => {
     if (!written) return;
-    const id = setTimeout(() => written.split('|').forEach((t) => recordLab('plot', t)), 1200);
+    const id = setTimeout(() => written.split('|').forEach((f) => recordLab('plot', f)), 1200);
     return () => clearTimeout(id);
   }, [written]);
 
-  // Refs let the gesture handlers (created once) see the latest view, size and functions.
-  const vpRef = useRef(vp);
-  const sizeRef = useRef({ W, H });
-  const fnsRef = useRef<{ f: (x: number) => number; index: number }[]>([]);
-  useEffect(() => {
-    vpRef.current = vp;
-    sizeRef.current = { W, H };
-    fnsRef.current = parsed.flatMap((p, i) => (p.entry.visible && p.result.ok ? [{ f: p.result.f, index: i }] : []));
-  });
-  const gesture = useRef<{ vp: Viewport; touches: number; baseX: number; baseY: number; dist: number; midX: number; midY: number; moved: boolean }>({
-    vp,
-    touches: 0,
-    baseX: 0,
-    baseY: 0,
-    dist: 0,
-    midX: 0,
-    midY: 0,
-    moved: false,
-  });
-
-  // The view the numbers (roots, intersections) are worked out for: it only moves when a drag ends or a button is used.
-  const [settled, setSettled] = useState(vp);
-
-  const setView = (next: Viewport) => {
+  const show = (next: Viewport, done = true) => {
     const v = clampViewport(next);
-    setVp(v);
+    setView(v);
+    if (!done) return;
     setSettled(v);
-    setXMinText(shortNumber(v.xMin));
-    setXMaxText(shortNumber(v.xMax));
-    setRangeError(null);
+    setXMin(num(v.xMin));
+    setXMax(num(v.xMax));
+    setBadRange(false);
   };
 
-  // The refs are only read inside the touch handlers (never while rendering), so the lint rule about reading refs in render does
-  // not apply to this creation.
-  // eslint-disable-next-line react-hooks/refs
-  const [responder] = useState(() =>
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: (e) => {
-        setTouching(true);
-        const t = e.nativeEvent.touches;
-        gesture.current = { vp: vpRef.current, touches: t.length, baseX: t[0]?.pageX ?? 0, baseY: t[0]?.pageY ?? 0, dist: 0, midX: 0, midY: 0, moved: false };
-      },
-      onPanResponderMove: (e) => {
-        const t = e.nativeEvent.touches;
-        const g = gesture.current;
-        const { W: w, H: h } = sizeRef.current;
-        if (t.length >= 2) {
-          const dx = t[0].pageX - t[1].pageX;
-          const dy = t[0].pageY - t[1].pageY;
-          const dist = Math.hypot(dx, dy) || 1;
-          const midX = (t[0].pageX + t[1].pageX) / 2;
-          const midY = (t[0].pageY + t[1].pageY) / 2;
-          if (g.touches < 2) {
-            // A second finger landed: this is a pinch from here.
-            gesture.current = { ...g, vp: vpRef.current, touches: 2, dist, midX, midY, moved: true };
-            return;
-          }
-          g.moved = true;
-          const start = g.vp;
-          const factor = Math.min(20, Math.max(0.05, g.dist / dist));
-          setVp(clampViewport({
-            xMin: (start.xMin + start.xMax) / 2 - ((start.xMax - start.xMin) * factor) / 2,
-            xMax: (start.xMin + start.xMax) / 2 + ((start.xMax - start.xMin) * factor) / 2,
-            yMin: (start.yMin + start.yMax) / 2 - ((start.yMax - start.yMin) * factor) / 2,
-            yMax: (start.yMin + start.yMax) / 2 + ((start.yMax - start.yMin) * factor) / 2,
-          }));
-          return;
-        }
-        if (g.touches >= 2) {
-          // Back to one finger: carry on panning from where it is now.
-          gesture.current = { ...g, vp: vpRef.current, touches: 1, baseX: t[0].pageX, baseY: t[0].pageY };
-          return;
-        }
-        const dx = (t[0]?.pageX ?? 0) - g.baseX;
-        const dy = (t[0]?.pageY ?? 0) - g.baseY;
-        if (Math.abs(dx) + Math.abs(dy) > 6) g.moved = true;
-        if (!g.moved) return;
-        const spanX = g.vp.xMax - g.vp.xMin;
-        const spanY = g.vp.yMax - g.vp.yMin;
-        setVp(clampViewport({ xMin: g.vp.xMin - (dx / w) * spanX, xMax: g.vp.xMax - (dx / w) * spanX, yMin: g.vp.yMin + (dy / h) * spanY, yMax: g.vp.yMax + (dy / h) * spanY }));
-      },
-      onPanResponderRelease: (e: GestureResponderEvent) => {
-        setTouching(false);
-        const g = gesture.current;
-        const v = vpRef.current;
-        setSettled(v);
-        if (g.moved) {
-          setXMinText(shortNumber(v.xMin));
-          setXMaxText(shortNumber(v.xMax));
-          return;
-        }
-        // A tap: snap to the curve nearest to where the finger came down.
-        const { W: w, H: h } = sizeRef.current;
-        const px = e.nativeEvent.locationX;
-        const py = e.nativeEvent.locationY;
-        const x = v.xMin + (px / w) * (v.xMax - v.xMin);
-        const spanY = v.yMax - v.yMin;
-        let best: { index: number; x: number; y: number; d: number } | null = null;
-        for (const { f, index } of fnsRef.current) {
-          const y = f(x);
-          if (!Number.isFinite(y)) continue;
-          const sy = h - ((y - v.yMin) / spanY) * h;
-          const d = Math.abs(sy - py);
-          if (!best || d < best.d) best = { index, x, y, d };
-        }
-        if (best) {
-          haptic.tap();
-          setTrace({ index: best.index, x: best.x, y: best.y });
-        } else setTrace(null);
-      },
-      onPanResponderTerminate: () => setTouching(false),
-    }),
-  );
-
-  const valid = parsed.filter((p) => p.entry.visible && p.result.ok) as { entry: Entry; result: Extract<ReturnType<typeof parseFunctionInput>, { ok: true }> }[];
-
-  const analysis = useMemo(() => {
-    const items = valid.map((v) => {
-      const index = parsed.findIndex((p) => p.entry.id === v.entry.id);
-      const f = v.result.f;
-      const roots = findRoots(f, settled.xMin, settled.xMax);
-      const gaps = undefinedRanges(f, settled.xMin, settled.xMax);
-      return { index, f, roots, intercept: yIntercept(f), gaps };
+  const found = useMemo(() => {
+    const items = curves.map(({ index, f }) => ({ index, roots: findRoots(f, settled.xMin, settled.xMax), start: yIntercept(f), gaps: undefinedRanges(f, settled.xMin, settled.xMax) }));
+    const meets = curves.flatMap((a, i) => curves.slice(i + 1).map((b) => ({ a: a.index, b: b.index, points: findIntersections(a.f, b.f, settled.xMin, settled.xMax) })));
+    const flags: FlagPoint[] = [];
+    // The first flag on a point stays: where the two curves meet on an axis is one place, not three.
+    const put = (f: FlagPoint) => {
+      if (!flags.some((g) => Math.abs(g.x - f.x) < (settled.xMax - settled.xMin) * 1e-5 && Math.abs(g.y - f.y) < (settled.yMax - settled.yMin) * 1e-5)) flags.push(f);
+    };
+    items.forEach((it) => {
+      it.roots.slice(0, MAX_FLAGS).forEach((x) => put({ x, y: 0, kind: 'x' }));
+      if (it.start !== null && settled.xMin <= 0 && settled.xMax >= 0) put({ x: 0, y: it.start, kind: 'y' });
     });
-    const crossings: { a: number; b: number; points: Point[] }[] = [];
-    for (let i = 0; i < items.length; i += 1) {
-      for (let j = i + 1; j < items.length; j += 1) {
-        crossings.push({ a: items[i].index, b: items[j].index, points: findIntersections(items[i].f, items[j].f, settled.xMin, settled.xMax) });
-      }
-    }
-    return { items, crossings };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parsed, settled]);
+    meets.forEach((m) => m.points.slice(0, MAX_FLAGS).forEach((q) => put({ ...q, kind: 'meet' })));
+    return { items, meets, flags };
+  }, [curves, settled]);
 
-  const sx = (x: number) => ((x - vp.xMin) / (vp.xMax - vp.xMin)) * W;
-  const sy = (y: number) => H - ((y - vp.yMin) / (vp.yMax - vp.yMin)) * H;
+  const chosen = curves.find((x) => x.index === picked) ?? curves[0];
+  const dotX = view.xMin + at * (view.xMax - view.xMin);
+  const dotY = chosen ? chosen.f(dotX) : NaN;
+  const dot = chosen && Number.isFinite(dotY) ? { x: Number(dotX.toPrecision(3)), y: chosen.f(Number(dotX.toPrecision(3))), index: chosen.index } : null;
 
-  const xs = gridTicks(vp.xMin, vp.xMax, niceStep(vp.xMax - vp.xMin, W / 70));
-  const ys = gridTicks(vp.yMin, vp.yMax, niceStep(vp.yMax - vp.yMin, H / 60));
-  const axisX = Math.min(H - 14, Math.max(12, sy(0)));
-  const axisY = Math.min(W - 24, Math.max(4, sx(0)));
-
-  const paths = useMemo(
-    () =>
-      parsed.map((p) => {
-        if (!p.entry.visible || !p.result.ok) return '';
-        return sampleRuns(p.result.f, vp, SAMPLES)
-          .map((run) => run.map((pt, i) => `${i === 0 ? 'M' : 'L'}${sx(pt.x).toFixed(1)} ${Math.max(-4000, Math.min(4000, sy(pt.y))).toFixed(1)}`).join(' '))
-          .join(' ');
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [parsed, vp, W, H],
-  );
-
-  const applyRange = () => {
-    const a = Number(xMinText.replace(',', '.'));
-    const b = Number(xMaxText.replace(',', '.'));
-    if (!Number.isFinite(a) || !Number.isFinite(b)) return setRangeError('Enter numbers for the x range.');
-    if (a >= b) return setRangeError('x min must be smaller than x max.');
-    const spanX = b - a;
-    const spanY = vp.yMax - vp.yMin;
-    const keepRatio = spanY / (vp.xMax - vp.xMin);
-    const midY = (vp.yMin + vp.yMax) / 2;
-    setRangeError(null);
-    const half = (spanX * keepRatio) / 2;
-    setView({ xMin: a, xMax: b, yMin: midY - half, yMax: midY + half });
+  const update = (id: number, patch: Partial<Entry>) => setEntries((list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  const add = (text: string) => {
+    haptic.tap();
+    const blank = entries.find((e) => e.text.trim() === '');
+    if (blank) update(blank.id, { text, visible: true });
+    else if (entries.length < MAX_FUNCTIONS) {
+      setEntries((l) => [...l, { id: nextId, text, visible: true }]);
+      setNextId((n) => n + 1);
+      setPicked(entries.length);
+    } else return;
+    setPage('graph');
+    if (text) setDraw((n) => n + 1);
+  };
+  const remove = (id: number) => {
+    haptic.tap();
+    setEntries((l) => l.filter((e) => e.id !== id));
+    setPicked(0);
+  };
+  const finish = (id: number, text: string) => {
+    const tidy = tidyFunction(text);
+    if (tidy !== text) update(id, { text: tidy });
+    setEditing((e) => (e === id ? null : e));
+    if (tidy && parseFunctionInput(tidy, angle).ok) setDraw((n) => n + 1);
   };
 
   const fit = () => {
-    const fs = valid.map((v) => v.result.f);
-    const range = fitYRange(fs, vp.xMin, vp.xMax);
+    const range = fitYRange(curves.map((x) => x.f), view.xMin, view.xMax);
     if (!range) return;
     haptic.tap();
-    setView({ ...vp, yMin: range.yMin, yMax: range.yMax });
+    show({ ...view, yMin: range.yMin, yMax: range.yMax });
+  };
+  const readNumber = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(/−/g, '-').replace(',', '.')));
+  const applyRange = () => {
+    const a = readNumber(xMin);
+    const b = readNumber(xMax);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a >= b) return setBadRange(true);
+    const half = ((b - a) * (view.yMax - view.yMin)) / (view.xMax - view.xMin) / 2;
+    const mid = (view.yMin + view.yMax) / 2;
+    show({ xMin: a, xMax: b, yMin: mid - half, yMax: mid + half });
+  };
+  const evalX = readNumber(evalAt);
+
+  /** The first function that cannot be drawn, and what Ollie says about it. */
+  const broken = parsed.find((x) => x.entry.visible && !x.result.ok && (x.entry.text.trim() !== '' || entries.length === 1));
+  const trailing = broken ? /([+\-−×*/÷^])\s*$/.exec(broken.entry.text)?.[1] : undefined;
+  const brokenText = () => {
+    if (!broken || broken.result.ok) return '';
+    if (broken.entry.text.trim() === '') return t('tl.graph.empty');
+    if (trailing) return t('tl.graph.missing', { sign: trailing.replace('-', '−').replace('*', '×') });
+    if (broken.entry.text.includes('=')) return t('tl.graph.equals');
+    const bad = sumProblem(broken.result.error, t);
+    return `${bad.title} ${bad.hint}.`;
   };
 
-  const update = (id: number, patch: Partial<Entry>) => setEntries((list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
-  const evalX = Number(evalAt.replace(',', '.'));
-  const evalValid = evalAt.trim() !== '' && Number.isFinite(evalX);
-
-  const colorOf = (index: number) => colorsList[index % colorsList.length];
-  const traceColor = trace ? colorOf(trace.index) : K.blue;
-
-  const p = kp();
-  const move = (dx: number, dy: number) => setView(panViewport(vp, dx * (vp.xMax - vp.xMin) * 0.25, dy * (vp.yMax - vp.yMin) * 0.25));
-  const reset = () => {
-    haptic.tap();
-    setView(DEFAULT_VIEWPORT);
-    setTrace(null);
-  };
-  const addExample = (ex: string) => {
-    haptic.select();
-    if (entries.length >= MAX_FUNCTIONS) return;
-    const blank = entries.find((e) => e.text.trim() === '');
-    if (blank) update(blank.id, { text: ex });
-    else {
-      setEntries((l) => [...l, { id: nextId, text: ex, visible: true }]);
-      setNextId((n) => n + 1);
-    }
-  };
-  const first = analysis.items[0];
-  const firstText = first ? parsed[first.index]?.entry.text.replace(/^\s*y\s*=\s*/i, '') : '';
-  const tipX = trace ? Math.min(W - 92, Math.max(4, sx(trace.x) + 10)) : 0;
-  const tipY = trace ? Math.min(H - 34, Math.max(4, sy(trace.y) - 38)) : 0;
-  const zoomBtn = (icon: string, label: string, onPress: () => void) => <IconBtn solid icon={icon} label={label} onPress={onPress} />;
-
-  return (
-    <ToolScreen tool="graph" title="Graph Plotter" subtitle="Plot functions, zoom and find roots" scrollEnabled={!touching}>
-      <Col gap={14} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <View style={{ alignSelf: 'center', width: W + 3, height: H + 3, borderRadius: 22, borderWidth: 1.5, borderColor: p.line, backgroundColor: p.card, overflow: 'hidden', boxShadow: `0 4px 0 0 ${p.line}` }}>
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={`Graph of ${valid.length} function${valid.length === 1 ? '' : 's'}, x from ${shortNumber(vp.xMin)} to ${shortNumber(vp.xMax)}. Drag to move, pinch to zoom, tap a curve to read a point.`}
-            accessibilityActions={[
-              { name: 'left', label: 'Move left' },
-              { name: 'right', label: 'Move right' },
-              { name: 'up', label: 'Move up' },
-              { name: 'down', label: 'Move down' },
-              { name: 'fit', label: 'Fit the curves to the screen' },
-            ]}
-            onAccessibilityAction={(e) => {
-              const n = e.nativeEvent.actionName;
-              if (n === 'left') move(-1, 0);
-              else if (n === 'right') move(1, 0);
-              else if (n === 'up') move(0, 1);
-              else if (n === 'down') move(0, -1);
-              else if (n === 'fit') fit();
-            }}
-            style={{ width: W, height: H }}
-            {...responder.panHandlers}
-          >
-            <View pointerEvents="none" style={{ width: W, height: H }}>
-              <Svg width={W} height={H}>
-                <Rect x={0} y={0} width={W} height={H} fill={p.card} />
-                {xs.map((t) => (
-                  <Line key={`gx${t}`} x1={sx(t)} y1={0} x2={sx(t)} y2={H} stroke={p.line} strokeWidth={t === 0 ? 0 : 1} />
-                ))}
-                {ys.map((t) => (
-                  <Line key={`gy${t}`} x1={0} y1={sy(t)} x2={W} y2={sy(t)} stroke={p.line} strokeWidth={t === 0 ? 0 : 1} />
-                ))}
-                {vp.yMin <= 0 && vp.yMax >= 0 ? <Line x1={0} y1={sy(0)} x2={W} y2={sy(0)} stroke={p.sub} strokeWidth={1.5} /> : null}
-                {vp.xMin <= 0 && vp.xMax >= 0 ? <Line x1={sx(0)} y1={0} x2={sx(0)} y2={H} stroke={p.sub} strokeWidth={1.5} /> : null}
-                {xs.filter((t) => Math.abs(t) > 1e-9).map((t) => (
-                  <SvgText key={`lx${t}`} x={sx(t)} y={Math.min(H - 3, axisX + 13)} fontSize={10} fontWeight="700" fill={p.sub} textAnchor={sx(t) < 16 ? 'start' : sx(t) > W - 16 ? 'end' : 'middle'}>
-                    {shortNumber(t)}
-                  </SvgText>
-                ))}
-                {ys.filter((t) => Math.abs(t) > 1e-9).map((t) => (
-                  <SvgText key={`ly${t}`} x={Math.max(2, axisY - 4)} y={sy(t) + 3} fontSize={10} fontWeight="700" fill={p.sub} textAnchor={axisY > 20 ? 'end' : 'start'}>
-                    {shortNumber(t)}
-                  </SvgText>
-                ))}
-                {paths.map((d, i) => (d ? <Path key={`p${parsed[i].entry.id}`} d={d} stroke={colorOf(i)} strokeWidth={i === 0 ? 3.5 : 3} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null))}
-                {!touching
-                  ? analysis.items.flatMap((it) => it.roots.slice(0, 12).map((r) => <Circle key={`r${it.index}-${r}`} cx={sx(r)} cy={sy(0)} r={7} fill={K.mint} stroke="#ffffff" strokeWidth={2.5} />))
-                  : null}
-                {!touching ? analysis.items.map((it) => (it.intercept !== null && vp.xMin <= 0 && vp.xMax >= 0 ? <Circle key={`y${it.index}`} cx={sx(0)} cy={sy(it.intercept)} r={6} fill={colorOf(it.index)} stroke="#ffffff" strokeWidth={2.5} /> : null)) : null}
-                {!touching ? analysis.crossings.flatMap((c) => c.points.slice(0, 12).map((pt) => <Circle key={`c${c.a}-${c.b}-${pt.x}`} cx={sx(pt.x)} cy={sy(pt.y)} r={7} fill={K.violet} stroke="#ffffff" strokeWidth={2.5} />)) : null}
-                {trace ? (
-                  <G>
-                    <Line x1={sx(trace.x)} y1={0} x2={sx(trace.x)} y2={H} stroke={traceColor} strokeWidth={1} strokeDasharray="4 4" />
-                    <Circle cx={sx(trace.x)} cy={sy(trace.y)} r={7} fill={traceColor} stroke="#ffffff" strokeWidth={2.5} />
-                  </G>
-                ) : null}
-              </Svg>
-              {trace ? (
-                <View style={{ position: 'absolute', left: tipX, top: tipY, backgroundColor: K.ink, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 10 }}>
-                  <T k="lbl" size={12} color="#ffffff" accessibilityLiveRegion="polite">
-                    ({shortNumber(trace.x)}, {shortNumber(trace.y)})
-                  </T>
-                </View>
-              ) : null}
-            </View>
-          </View>
-          <View style={{ position: 'absolute', right: 10, bottom: 10, gap: 6 }}>
-            {zoomBtn('add', 'Zoom in', () => setView(zoomViewport(vp, 0.6)))}
-            {zoomBtn('remove', 'Zoom out', () => setView(zoomViewport(vp, 1 / 0.6)))}
-            {zoomBtn('center_focus_strong', 'Reset the view', reset)}
-          </View>
-        </View>
-        {trace ? (
-          <Row gap={8} center>
-            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: traceColor }} />
-            <T k="sm" w="700">
-              Point on f{subscript(trace.index + 1)}: ({shortNumber(trace.x)}, {shortNumber(trace.y)})
-            </T>
-            <LinkBtn label="Clear" onPress={() => setTrace(null)} accessibilityLabel="Clear the point" />
-          </Row>
-        ) : (
-          <T k="sm" center color={p.sub}>
-            Drag to move · pinch or use + / − to zoom · tap a curve to read a point
+  const functionRow = (index: number, last: boolean) => {
+    const { entry, result } = parsed[index];
+    const look = curveLook(index);
+    const bad = !result.ok && entry.text.trim() !== '';
+    const n = index + 1;
+    return (
+      <View key={entry.id} style={last ? null : { borderBottomWidth: 1.5, borderBottomColor: s.track }}>
+        <Row gap={10} style={{ minHeight: 54 }}>
+          <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: bad || !entry.visible ? 'transparent' : look.color, borderWidth: 4, borderColor: bad ? c.no : look.color, opacity: entry.visible ? 1 : 0.5 }} />
+          <T size={19} lh={26} w="900" maxFontSizeMultiplier={1.15}>
+            y =
           </T>
-        )}
-
-        <Col gap={8}>
-          {parsed.map((entry, i) => (
-            <Col key={entry.entry.id} gap={6}>
-              <KCard tight style={{ paddingVertical: 4 }}>
-                <Row gap={10}>
-                  <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: entry.entry.visible ? colorOf(i) : p.track }} />
-                  <T k="tag" color={p.sub}>
-                    y =
-                  </T>
-                  <TextInput
-                    value={entry.entry.text.replace(/^\s*y\s*=\s*/i, '')}
-                    onChangeText={(v) => {
-                      // A student may type the "y =" too: it is already shown, so it is not doubled.
-                      const body = v.replace(/^\s*y\s*=\s*/i, '');
-                      update(entry.entry.id, { text: body.trim() === '' ? '' : `y = ${body}` });
-                    }}
-                    placeholder="x^2"
-                    placeholderTextColor={p.mute}
-                    maxLength={120}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    spellCheck={false}
-                    accessibilityLabel={`Function ${i + 1}`}
-                    maxFontSizeMultiplier={FONT_SCALE_CAP.input}
-                    style={{ flex: 1, minHeight: 44, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontWeight: '800', fontSize: 15, color: !entry.result.ok && entry.entry.text.trim() !== '' ? p.roseInk : p.text }}
-                  />
-                  <IconBtn icon={entry.entry.visible ? 'visibility' : 'visibility_off'} size={20} color={p.sub} label={`${entry.entry.visible ? 'Hide' : 'Show'} function ${i + 1}`} onPress={() => update(entry.entry.id, { visible: !entry.entry.visible })} />
-                  {entries.length > 1 ? <IconBtn icon="close" size={20} color={p.sub} label={`Remove function ${i + 1}`} onPress={() => setEntries((l) => l.filter((e) => e.id !== entry.entry.id))} /> : null}
-                </Row>
-              </KCard>
-              {!entry.result.ok && entry.entry.text.trim() !== '' ? <ErrorNote>{entry.result.error}</ErrorNote> : null}
-            </Col>
-          ))}
-          {entries.length < MAX_FUNCTIONS ? (
-            <Btn
-              sm
-              tone="soft"
-              icon="add"
-              label="Add a function"
-              onPress={() => {
-                setEntries((l) => [...l, { id: nextId, text: '', visible: true }]);
-                setNextId((n) => n + 1);
+          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' }}>
+            <TextInput
+              ref={(r) => {
+                inputs.current[entry.id] = r;
               }}
+              value={entry.text}
+              // A student may type the "y =" too: it is already there, so it is not doubled.
+              onChangeText={(v) => update(entry.id, { text: v.replace(/^\s*(?:y|f\s*\(\s*x\s*\))\s*=\s*/i, '') })}
+              onFocus={() => setEditing(entry.id)}
+              onBlur={() => finish(entry.id, entry.text)}
+              placeholder="x²"
+              placeholderTextColor={p.sub}
+              maxLength={120}
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              returnKeyType="done"
+              accessibilityLabel={t('tl.graph.fn', { n })}
+              maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+              style={{ flexGrow: trailing && broken?.entry.id === entry.id ? 0 : 1, flexShrink: 1, minWidth: 30, minHeight: 48, padding: 0, fontFamily: 'NunitoSans_900Black', fontSize: 19, color: bad ? c.no : p.text }}
             />
+            {trailing && broken?.entry.id === entry.id ? <View pointerEvents="none" style={{ width: 30, height: 32, marginLeft: 6, borderRadius: 8, borderWidth: 2.5, borderStyle: 'dashed', borderColor: c.no }} /> : null}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t(entry.visible ? 'tl.graph.hide' : 'tl.graph.show', { n })} onPress={() => update(entry.id, { visible: !entry.visible })} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Ms name={entry.visible ? 'visibility' : 'visibility_off'} size={24} color={p.sub} />
+          </Pressable>
+          {entries.length > 1 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('tl.graph.remove', { n })} onPress={() => remove(entry.id)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Ms name="close" size={22} color={p.sub} />
+            </Pressable>
           ) : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }}>
-            {['y = x^2', 'y = 2x + 3', 'y = sin(x)', 'y = cos(x)', 'y = log(x)'].map((ex) => (
-              <Chip key={ex} label={ex.replace('y = ', '')} onPress={() => addExample(ex)} accessibilityLabel={`Plot ${ex}`} />
+        </Row>
+        {editing === entry.id ? (
+          <Row gap={6} wrap style={{ paddingBottom: 12 }}>
+            {SIGNS.map((sign) => (
+              <Pressable
+                key={sign}
+                accessibilityRole="button"
+                accessibilityLabel={t('tl.graph.type', { k: sign })}
+                onPress={() => {
+                  haptic.select();
+                  update(entry.id, { text: `${entry.text}${sign === '+' || sign === '−' ? ` ${sign} ` : sign}` });
+                }}
+                style={{ minWidth: 44, height: 44, paddingHorizontal: 10, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: s.track }}
+              >
+                <T size={17} lh={23} w="900" color={s.ink} maxFontSizeMultiplier={1.1}>
+                  {sign}
+                </T>
+              </Pressable>
             ))}
-          </ScrollView>
-        </Col>
-
-        <KCard tight style={{ gap: 10 }}>
-          <Row gap={10}>
-            <T k="lbl" style={{ flex: 1 }}>
-              x range
-            </T>
-            <T k="tag" color={p.sub}>
-              From
-            </T>
-            <Field value={xMinText} onChangeText={setXMinText} onSubmitEditing={applyRange} onBlur={applyRange} keyboardType="numbers-and-punctuation" accessibilityLabel="x minimum" maxLength={12} style={{ width: 64, height: 44, textAlign: 'center', paddingHorizontal: 6 }} />
-            <T k="tag" color={p.sub}>
-              To
-            </T>
-            <Field value={xMaxText} onChangeText={setXMaxText} onSubmitEditing={applyRange} onBlur={applyRange} keyboardType="numbers-and-punctuation" accessibilityLabel="x maximum" maxLength={12} style={{ width: 64, height: 44, textAlign: 'center', paddingHorizontal: 6 }} />
           </Row>
-          {rangeError ? <ErrorNote>{rangeError}</ErrorNote> : null}
-          <Seg
-            items={[
-              { key: 'rad' as const, label: 'Radians' },
-              { key: 'deg' as const, label: 'Degrees' },
-            ]}
-            value={angle}
-            onChange={setAngle}
-            accessibilityLabel="Angle unit for sin, cos and tan"
-          />
-          <Row gap={8}>
-            <Field value={evalAt} onChangeText={setEvalAt} keyboardType="numbers-and-punctuation" placeholder="Work out y at x = …" accessibilityLabel="Evaluate every function at x" maxLength={14} style={{ flex: 1, height: 44 }} />
-            <Btn sm tone="soft" icon="fit_screen" label="Fit" onPress={fit} accessibilityLabel="Fit the curves to the screen vertically" />
-          </Row>
-          {evalValid
-            ? valid.map((v) => {
-                const index = parsed.findIndex((e) => e.entry.id === v.entry.id);
-                const y = v.result.f(evalX);
-                return (
-                  <T key={v.entry.id} k="b" w="800" color={colorOf(index)}>
-                    f{subscript(index + 1)}({shortNumber(evalX)}) = {Number.isFinite(y) ? shortNumber(y) : 'undefined here'}
-                  </T>
-                );
-              })
-            : null}
-        </KCard>
+        ) : null}
+      </View>
+    );
+  };
 
-        <Col gap={8}>
-          <Sect
-            title="Treasure on the Map"
-            right={
-              <T k="tag" color={p.sub}>
-                In this view
-              </T>
-            }
-          />
-          {analysis.items.length === 0 ? (
-            <Note icon="info">Enter a valid function to see its roots and intercepts.</Note>
-          ) : (
-            <List>
-              {analysis.items.flatMap((it, n) => {
-                const name = analysis.items.length > 1 ? `f${subscript(it.index + 1)}` : 'the curve';
-                const rows = [
-                  <RowI key={`r${it.index}`}>
-                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: K.mint }} />
-                    <Col f1>
-                      <T k="b" w="800">
-                        Roots
-                      </T>
-                      <T k="sm" color={p.sub}>
-                        Where {name} crosses the x-axis
-                      </T>
-                    </Col>
-                    <T k="lbl" style={{ maxWidth: 150, textAlign: 'right' }}>
-                      {it.roots.length === 0 ? 'none here' : `${it.roots.slice(0, 4).map((r) => `x ≈ ${shortNumber(r)}`).join(', ')}${it.roots.length > 4 ? ' …' : ''}`}
+  const board = (
+    <View>
+      <GraphBoard
+        width={W}
+        height={H}
+        view={view}
+        onView={show}
+        curves={curves}
+        dot={dot}
+        onPick={(index, x) => {
+          haptic.select();
+          setPicked(index);
+          setAt((x - view.xMin) / (view.xMax - view.xMin));
+        }}
+        flags={page === 'points' ? found.flags : null}
+        draw={draw}
+        onTouch={setTouching}
+        onFit={fit}
+        num={num}
+      />
+      <View style={{ position: 'absolute', right: 8, bottom: 12, flexDirection: 'row', gap: 6 }}>
+        {(
+          [
+            ['remove', 'tl.graph.out', () => show(zoomViewport(view, 1 / 0.6))],
+            ['add', 'tl.graph.in', () => show(zoomViewport(view, 0.6))],
+            ['center_focus_strong', 'tl.graph.reset', () => show(home)],
+          ] as const
+        ).map(([icon, label, go]) => (
+          <Pressable
+            key={icon}
+            accessibilityRole="button"
+            accessibilityLabel={t(label)}
+            hitSlop={3}
+            onPress={() => {
+              haptic.tap();
+              go();
+            }}
+            style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: s.track }}
+          >
+            <Ms name={icon} size={22} color={s.ink} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+  const addButton = entries.length < MAX_FUNCTIONS ? <RoundBtn icon="add" label={t('tl.graph.add')} onPress={() => add('')} /> : undefined;
+
+  if (page === 'points') {
+    const many = found.items.length > 1;
+    const dotFor = (index: number) => (many ? <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: curveLook(index).color }} /> : null);
+    const and = t('tl.graph.and');
+    const rows: { key: string; icon: React.ReactNode; dots?: React.ReactNode; name: string; value: string }[] = [
+      ...found.items.map((it) => ({ key: `x${it.index}`, icon: <FlagIcon kind="x" />, dots: dotFor(it.index), name: t('tl.graph.xAxis'), value: it.roots.length ? joined(it.roots.map((r) => `x = ${num(r)}`), and) : t('tl.graph.none') })),
+      ...found.items.map((it) => ({ key: `y${it.index}`, icon: <FlagIcon kind="y" />, dots: dotFor(it.index), name: t('tl.graph.yAxis'), value: it.start === null ? t('tl.graph.noValue') : pair({ x: 0, y: it.start }) })),
+      ...found.meets.map((m) => ({
+        key: `m${m.a}-${m.b}`,
+        icon: <FlagIcon kind="meet" />,
+        dots: found.items.length > 2 ? (
+          <Row gap={4}>
+            {dotFor(m.a)}
+            {dotFor(m.b)}
+          </Row>
+        ) : null,
+        name: t('tl.graph.meet'),
+        value: m.points.length ? joined(m.points.map(pair), and, 3) : t('tl.graph.none'),
+      })),
+      ...found.items.filter((it) => it.gaps.length > 0).map((it) => ({ key: `g${it.index}`, icon: <Ms name="block" size={22} color={p.sub} />, dots: dotFor(it.index), name: t('tl.graph.gap'), value: joined(it.gaps.map(([a, b]) => `[${num(a)}${french ? ' ; ' : ', '}${num(b)}]`), and, 2) })),
+    ];
+    const first = parsed[found.items[0]?.index ?? 0]?.entry.text ?? '';
+    return (
+      <ToolPage title={t('tl.tool.graph')} onBack={() => setPage('graph')} right={addButton} scrollEnabled={!touching}>
+        <Col gap={16}>
+          {board}
+          <SoftCard style={{ paddingVertical: 0, paddingHorizontal: 14 }}>
+            {parsed.map((x, i) => (
+              <Row key={x.entry.id} gap={11} style={{ minHeight: 54, opacity: x.entry.visible ? 1 : 0.5, borderBottomWidth: i === parsed.length - 1 ? 0 : 1.5, borderBottomColor: s.track }}>
+                <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: curveLook(i).color }} />
+                <T size={19} lh={26} w="900" style={{ flex: 1 }}>{`y = ${x.entry.text}`}</T>
+              </Row>
+            ))}
+          </SoftCard>
+          <Col gap={8}>
+            <Head title={t('tl.graph.points')} />
+            <SoftCard style={{ paddingVertical: 0, paddingHorizontal: 14 }}>
+              {rows.map((r, i) => (
+                <SlideIn key={r.key} index={i}>
+                  <Row gap={12} style={{ minHeight: 56, paddingVertical: 8, borderBottomWidth: i === rows.length - 1 ? 0 : 1.5, borderBottomColor: s.track }}>
+                    {r.icon}
+                    {r.dots}
+                    <T size={16} lh={21} w="800" style={{ flex: 1 }}>
+                      {r.name}
                     </T>
-                  </RowI>,
-                  <RowI key={`y${it.index}`} last={n === analysis.items.length - 1 && analysis.crossings.length === 0 && it.gaps.length === 0}>
-                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: colorOf(it.index) }} />
-                    <Col f1>
-                      <T k="b" w="800">
-                        y-intercept
-                      </T>
-                      <T k="sm" color={p.sub}>
-                        {analysis.items.length > 1 ? `f${subscript(it.index + 1)}` : 'Where it crosses the y-axis'}
-                      </T>
-                    </Col>
-                    <T k="lbl">{it.intercept === null ? 'not defined' : `(0, ${shortNumber(it.intercept)})`}</T>
-                  </RowI>,
-                ];
-                if (it.gaps.length > 0)
-                  rows.push(
-                    <RowI key={`g${it.index}`} last={n === analysis.items.length - 1 && analysis.crossings.length === 0}>
-                      <Ms name="warning" size={18} color={p.goldInk} />
-                      <T k="sm" color={p.sub} style={{ flex: 1 }}>
-                        Not defined for x in {it.gaps.slice(0, 3).map(([a, b]) => `[${shortNumber(a)}, ${shortNumber(b)}]`).join(', ')}
-                        {it.gaps.length > 3 ? ' …' : ''}
-                      </T>
-                    </RowI>,
-                  );
-                return rows;
-              })}
-              {analysis.crossings.map((c, i) => (
-                <RowI key={`${c.a}-${c.b}`} last={i === analysis.crossings.length - 1}>
-                  <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: K.violet }} />
-                  <Col f1>
-                    <T k="b" w="800">
-                      Intersections
+                    <T size={17} lh={23} w="900" style={{ maxWidth: '52%', textAlign: 'right' }}>
+                      {r.value}
                     </T>
-                    <T k="sm" color={p.sub}>
-                      Where f{subscript(c.a + 1)} and f{subscript(c.b + 1)} meet
-                    </T>
-                  </Col>
-                  <T k="lbl" style={{ maxWidth: 150, textAlign: 'right' }}>
-                    {c.points.length === 0 ? 'none here' : c.points.slice(0, 3).map((pt) => `(${shortNumber(pt.x)}, ${shortNumber(pt.y)})`).join(', ')}
-                  </T>
-                </RowI>
+                  </Row>
+                </SlideIn>
               ))}
-            </List>
-          )}
-          <T k="sm" color={p.mute}>
-            Numerical approximations, found in the part of the graph on screen.
-          </T>
+            </SoftCard>
+            <T size={14} lh={20} w="700" color={p.sub}>
+              {t('tl.graph.near')}
+            </T>
+          </Col>
+          {first ? <Btn label={t('tl.graph.why')} tone="lilac" onPress={() => openTutorWith(t('tl.graph.askWhy', { f: `y = ${first}` }))} /> : null}
         </Col>
+      </ToolPage>
+    );
+  }
 
-        {first && firstText ? (
-          <KCard tight bg={p.violetBg} borderColor={K.violet} lipColor={K.violet} onPress={() => openTutorWith(`Explain, step by step, how to find the roots and the y-intercept of y = ${firstText}${first.roots.length ? ` (the graph shows roots near ${first.roots.slice(0, 4).map((r) => shortNumber(r)).join(' and ')})` : ''}.`)} accessibilityRole="button" accessibilityLabel={`Ask Ollie about the roots of y = ${firstText}`}>
-            <Row gap={12}>
-              <Image source={images.tutorAvatar} contentFit="contain" style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors />
-              <T k="b" w="800" color={p.violetInk} style={{ flex: 1 }}>
-                {first.roots.length ? `Ask Ollie why the roots are ${first.roots.slice(0, 3).map((r) => shortNumber(r)).join(' and ')}` : `Ask Ollie about y = ${firstText}`}
+  const count = found.flags.length;
+  return (
+    <ToolPage
+      title={t('tl.tool.graph')}
+      right={addButton}
+      scrollEnabled={!touching}
+      footer={broken && editing === null ? <Btn label={t('tl.graph.finish')} tone="violet" onPress={() => inputs.current[broken.entry.id]?.focus()} /> : undefined}
+    >
+      <Col gap={14}>
+        <SoftCard style={{ paddingVertical: 0, paddingLeft: 14, paddingRight: 6 }}>{parsed.map((_, i) => functionRow(i, i === parsed.length - 1))}</SoftCard>
+        {board}
+        {broken ? (
+          <OllieSays picture={images.lab} text={brokenText()} />
+        ) : (
+          <>
+            {chosen ? (
+              <SoftCard style={{ paddingVertical: 10, gap: 0 }}>
+                <Row between gap={10} style={{ alignItems: 'baseline' }}>
+                  <T size={16} lh={22} w="800" color={p.sub} style={{ flexShrink: 1 }}>
+                    {t('tl.graph.slide')}
+                  </T>
+                  <T size={20} lh={27} w="900" color={curves.length > 1 ? curveLook(chosen.index).color : undefined} numberOfLines={1}>
+                    {dot ? pair(dot) : t('tl.graph.noValue')}
+                  </T>
+                </Row>
+                <SlideBar value={at} onChange={setAt} onActive={setTouching} label={t('tl.graph.slide')} text={dot ? pair(dot) : t('tl.graph.noValue')} />
+              </SoftCard>
+            ) : null}
+            {curves.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  haptic.tap();
+                  setPage('points');
+                }}
+                style={{ marginBottom: 4 }}
+              >
+                {({ pressed }) => (
+                  <View style={[{ minHeight: 70, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.goldBg }, pressed ? { transform: [{ translateY: 4 }] } : { boxShadow: `0 4px 0 0 ${c.goldLip}` }]}>
+                    <ArtIcon name="ui-flag" size={44} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <T size={16} lh={21} w="900" color={c.goldInk}>
+                        {count === 0 ? t('tl.graph.foundNone') : count === 1 ? t('tl.graph.foundOne') : t('tl.graph.found', { n: count })}
+                      </T>
+                      <T size={14} lh={19} w="700" color={c.goldInk}>
+                        {t(curves.length > 1 ? 'tl.graph.foundNote2' : 'tl.graph.foundNote')}
+                      </T>
+                    </View>
+                    <Ms name="chevron_right" size={24} color={c.goldInk} />
+                  </View>
+                )}
+              </Pressable>
+            ) : null}
+          </>
+        )}
+        <Row gap={8} wrap>
+          <T size={15} lh={44} w="900">
+            {t('tl.graph.try')}
+          </T>
+          {EXAMPLES.filter((x) => !entries.some((e) => e.text === x)).map((x) => (
+            <Pressable key={x} accessibilityRole="button" accessibilityLabel={t('tl.graph.plot', { f: `y = ${x}` })} onPress={() => add(x)} style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: p.card }}>
+              <T size={16} lh={22} w="900" color={s.ink}>
+                {x}
               </T>
-              <Ms name="arrow_forward" color={p.violetInk} />
+            </Pressable>
+          ))}
+        </Row>
+
+        <Quiet label={t('tl.graph.more')} icon={more ? 'expand_less' : 'expand_more'} onPress={() => setMore((v) => !v)} />
+        {more ? (
+          <SoftCard style={{ gap: 14 }}>
+            <Row gap={10}>
+              <T size={16} lh={22} w="800" style={{ flex: 1 }}>
+                {t('tl.graph.from')}
+              </T>
+              <NumberBox value={xMin} onChange={setXMin} onDone={applyRange} label={t('tl.graph.xMin')} />
+              <T size={16} lh={22} w="800">
+                {t('tl.graph.to')}
+              </T>
+              <NumberBox value={xMax} onChange={setXMax} onDone={applyRange} label={t('tl.graph.xMax')} />
             </Row>
-          </KCard>
+            {badRange ? (
+              <T size={15} lh={21} w="800" color={c.no} accessibilityRole="alert">
+                {t('tl.graph.rangeBad')}
+              </T>
+            ) : null}
+            <Btn sm label={t('tl.graph.fit')} tone="lilac" onPress={fit} />
+            <Col gap={6}>
+              <T size={15} lh={21} w="800" color={p.sub}>
+                {t('tl.graph.angles')}
+              </T>
+              <ToolSeg
+                label={t('tl.graph.angles')}
+                value={angle}
+                onChange={setAngle}
+                items={[
+                  { key: 'rad', label: t('tl.graph.radians') },
+                  { key: 'deg', label: t('tl.graph.degrees') },
+                ]}
+              />
+            </Col>
+            <Row gap={10}>
+              <T size={16} lh={22} w="800" style={{ flex: 1 }}>
+                {t('tl.graph.yAt')}
+              </T>
+              <NumberBox value={evalAt} onChange={setEvalAt} label={t('tl.graph.yAt')} />
+            </Row>
+            {Number.isFinite(evalX)
+              ? curves.map(({ index, f }) => (
+                  <Row key={index} gap={10}>
+                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: curveLook(index).color }} />
+                    <T size={18} lh={24} w="900" style={{ flex: 1 }}>
+                      {Number.isFinite(f(evalX)) ? `y = ${num(f(evalX))}` : t('tl.graph.noValue')}
+                    </T>
+                  </Row>
+                ))
+              : null}
+          </SoftCard>
         ) : null}
       </Col>
-    </ToolScreen>
+    </ToolPage>
+  );
+}
+
+function NumberBox({ value, onChange, onDone, label }: { value: string; onChange: (v: string) => void; onDone?: () => void; label: string }) {
+  return (
+    <TextInput
+      value={value}
+      onChangeText={onChange}
+      onSubmitEditing={onDone}
+      onBlur={onDone}
+      keyboardType="numbers-and-punctuation"
+      returnKeyType="done"
+      accessibilityLabel={label}
+      maxLength={12}
+      maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+      style={{ width: 84, height: 48, borderRadius: 14, textAlign: 'center', backgroundColor: soft().track, color: kp().text, fontFamily: 'NunitoSans_900Black', fontSize: 18, padding: 0 }}
+    />
   );
 }

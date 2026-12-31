@@ -35,7 +35,7 @@ jest.mock('@/lib/challenge', () => ({ fetchChallenge: (req: unknown) => mockFetc
 // The runtime is replaced by a scripted one: it prints what the test below says the student's code prints.
 let mockRun: (job: { code: string; stdin: string }) => Promise<RunResult>;
 jest.mock('@/components/code/useCodeRunner', () => ({
-  useCodeRunner: () => ({ host: null, status: 'ready', message: '', version: '3.11.3', run: (job: { code: string; stdin: string }) => mockRun(job), stop: jest.fn() }),
+  useCodeRunner: () => ({ host: null, status: 'ready', message: '', progress: null, version: '3.11.3', run: (job: { code: string; stdin: string }) => mockRun(job), stop: jest.fn() }),
 }));
 jest.mock('@/components/code/CodeSandbox', () => ({ __esModule: true, default: () => null }));
 
@@ -63,7 +63,7 @@ const pressText = async (r: ReactTestRenderer, text: string) => {
   if (!node) throw new Error(`nothing says "${text}"`);
   await act(async () => {
     node.props.onPress();
-    await new Promise((res) => setTimeout(res, 0));
+    await new Promise((res) => setTimeout(res, 5));
   });
 };
 const printing = (answers: Record<string, string>) => async (job: { code: string; stdin: string }): Promise<RunResult> => {
@@ -93,30 +93,40 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('the challenge list', () => {
-  it('shows progress, the three levels and a row for each challenge', () => {
-    const text = screenText(render(<CodeChallengesScreen />));
-    expect(text).toContain('0/' + CHALLENGES.length);
-    for (const level of ['Level 1 · Starter', 'Level 2 · Getting there', 'Level 3 · Stretch']) expect(text).toContain(level);
-    expect(text).toContain('Double it');
-    expect(text).toContain('Fizz Buzz');
+describe('the task list', () => {
+  const labels = (r: ReactTestRenderer) => r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && typeof n.props.onPress === 'function').map((n) => String(n.props.accessibilityLabel));
+
+  it('puts the next task first, then a bulb for each one, level by level', () => {
+    const r = render(<CodeChallengesScreen />);
+    const text = screenText(r);
+    expect(text).toContain('Next, for 10 XP');
+    for (const x of ['Starter', 'Getting there', 'Stretch', 'Double it', 'Linear search', '0 out of']) expect(text).toContain(x);
+    pressLabel(r, 'Start ');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/code-challenge', params: { id: expect.stringMatching(/^py-/) } });
   });
 
-  it('marks what is solved, filters by language and opens a challenge', () => {
+  it('lights what is solved, changes language and opens a task', () => {
     useChallengeStore.getState().recordSolved('py-double');
     const r = render(<CodeChallengesScreen />);
-    expect(screenText(r)).toContain(`1/${CHALLENGES.length}`);
-    expect(r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel === 'Double it, Python, solved').length).toBeGreaterThan(0);
-
-    const chip = r.root.findAll((n) => n.props.accessibilityLabel === 'JavaScript' && typeof n.props.onPress === 'function')[0];
-    act(() => {
-      chip.props.onPress();
-    });
+    expect(labels(r)).toContain('Double it, solved');
+    expect(screenText(r)).toContain('1 out of');
+    act(() => byLabel(r, 'JavaScript').props.onPress());
     expect(screenText(r)).not.toContain('Is it a palindrome?');
-    expect(screenText(r)).toContain('Fizz Buzz');
-
     pressLabel(r, 'Fizz Buzz');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/code-challenge', params: { id: 'js-fizzbuzz' } });
+  });
+
+  it('opens on the language it was asked for', () => {
+    mockParams = { language: 'sql' };
+    const text = screenText(render(<CodeChallengesScreen />));
+    expect(text).toContain('Student and teacher');
+    expect(text).not.toContain('Fizz Buzz');
+  });
+
+  it('says so when a whole language is solved', () => {
+    CHALLENGES.filter((c) => c.language === 'cpp').forEach((c) => useChallengeStore.getState().recordSolved(c.id));
+    mockParams = { language: 'cpp' };
+    expect(screenText(render(<CodeChallengesScreen />))).toContain('All C++ tasks solved!');
   });
 });
 
@@ -125,16 +135,6 @@ describe('SQL and C++ challenges', () => {
     mockParams = { id };
     return render(<CodeChallengeRoute />);
   };
-
-  it('lists all four languages and filters to SQL', () => {
-    const r = render(<CodeChallengesScreen />);
-    const chip = r.root.findAll((n) => n.props.accessibilityLabel === 'SQL' && typeof n.props.onPress === 'function')[0];
-    act(() => {
-      chip.props.onPress();
-    });
-    expect(screenText(r)).toContain('Student and teacher');
-    expect(screenText(r)).not.toContain('Fizz Buzz');
-  });
 
   it('shows a SQL challenge with its data and the rows you should get', () => {
     const text = screenText(open('sql-names'));
@@ -158,7 +158,7 @@ describe('SQL and C++ challenges', () => {
     mockRun = async () => ({ ok: true, lines: [], ms: 2, tables: [{ columns: ['name'], rows: [['Amina']], truncated: false, total: 1 }] });
     const r2 = open('sql-names');
     await pressText(r2, 'Check my code');
-    expect(screenText(r2)).toContain('your query returned');
+    expect(screenText(r2)).toContain('Your code gave');
   });
 
   it('shows a C++ challenge and runs it as the editor does', async () => {
@@ -189,12 +189,14 @@ describe('a challenge written for the student', () => {
 
   it('offers to ask for a new one from the list, and shows the ones already made', () => {
     const r = render(<CodeChallengesScreen />);
-    pressLabel(r, 'Ask Ollie for a new challenge');
-    expect(mockPush).toHaveBeenCalledWith('/study-tools/code-challenge-new');
+    pressLabel(r, 'Ollie writes a new task');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/code-challenge-new', params: { language: 'python' } });
 
-    useChallengeStore.getState().addGenerated({ ...written, id: 'ai-1', language: 'python', level: 1, generated: true } as never);
+    act(() => {
+      useChallengeStore.getState().addGenerated({ ...written, id: 'ai-1', language: 'python', level: 1, generated: true } as never);
+    });
     const again = render(<CodeChallengesScreen />);
-    expect(screenText(again)).toMatch(/Made for you/i);
+    expect(screenText(again)).toContain('Written by Ollie');
     expect(screenText(again)).toContain('Triple it');
   });
 
@@ -208,18 +210,22 @@ describe('a challenge written for the student', () => {
       return { ok: true, lines: [{ stream: 'out', text: job.code.includes('return n * 3') && key ? answers[key] : 'None' }], ms: 1 };
     };
     const r = render(<NewChallengeScreen />);
-    await pressText(r, 'Write me a challenge');
+    await pressText(r, 'Write me a task');
     expect(mockFetchChallenge).toHaveBeenCalledWith(expect.objectContaining({ language: 'python', level: 1, topic: 'arithmetic' }));
     const kept = useChallengeStore.getState().generated;
     expect(kept).toHaveLength(1);
     expect(kept[0]).toMatchObject({ title: 'Triple it', generated: true, language: 'python' });
+    // The task is shown first, with what Ollie did to it; the student starts it.
+    for (const x of ['Task written', 'Solved it myself', '3 tests passed', 'Triple it', 'triple(2)']) expect(screenText(r)).toContain(x);
+    expect(mockReplace).not.toHaveBeenCalled();
+    await pressText(r, 'Start this task');
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/study-tools/code-challenge', params: { id: kept[0].id } });
   });
 
   it('says so, and keeps nothing, when the writer cannot be reached', async () => {
     mockFetchChallenge.mockRejectedValue(new Error("I can't reach my books. Check your internet connection and try again."));
     const r = render(<NewChallengeScreen />);
-    await pressText(r, 'Write me a challenge');
+    await pressText(r, 'Write me a task');
     expect(screenText(r)).toContain("I can't reach my books");
     expect(useChallengeStore.getState().generated).toHaveLength(0);
     expect(mockReplace).not.toHaveBeenCalled();
@@ -233,7 +239,7 @@ describe('a challenge written for the student', () => {
       return { ok: true, lines: [{ stream: 'out', text: last.includes('triple(2)') ? '6' : last.includes('triple(0)') ? '0' : '-3' }], ms: 1 };
     };
     const r = render(<CodeChallengeRoute />);
-    expect(screenText(r)).toContain('Made for you');
+    expect(screenText(r)).toContain('Triple it');
     await pressText(r, 'Check my code');
     expect(screenText(r)).toContain('Solved!');
     expect(useChallengeStore.getState().solved['ai-xyz']).toBeDefined();
@@ -244,10 +250,9 @@ describe('the home card', () => {
   it('shows how many are solved and opens the list', () => {
     useChallengeStore.getState().recordSolved('py-double');
     const r = render(<CodePlaygroundHome />);
-    expect(screenText(r)).toContain('Coding challenges');
-    expect(screenText(r)).toContain(`1 of ${CHALLENGES.length} solved`);
-    pressLabel(r, 'Coding challenges');
-    expect(mockPush).toHaveBeenCalledWith('/study-tools/code-challenges');
+    expect(screenText(r)).toContain(`1 of ${CHALLENGES.filter((c) => c.language === 'python').length} Python tasks solved`);
+    pressLabel(r, 'Coding tasks');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/study-tools/code-challenges', params: { language: 'python' } });
   });
 });
 
@@ -260,17 +265,16 @@ describe('a challenge', () => {
   it('shows the task, examples and the starter, and says when the challenge is gone', () => {
     const text = screenText(open('py-even'));
     expect(text).toContain('Even or odd');
-    expect(text).toContain('Level 1 · Starter');
     expect(text).toContain('is_even(4)');
     expect(text).toContain('Check my code');
-    expect(screenText(render((() => { mockParams = { id: 'nope' }; return <CodeChallengeRoute />; })()))).toContain('Challenge not found');
+    expect(screenText(render((() => { mockParams = { id: 'nope' }; return <CodeChallengeRoute />; })()))).toContain('Task not found');
   });
 
   it('keeps the hint behind a tap', () => {
     const r = open('py-even');
     expect(screenText(r)).not.toContain('remainder operator');
     act(() => {
-      r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).includes('Need a hint?')).slice(-1)[0].props.onPress();
+      r.root.findAll((n) => typeof n.props.onPress === 'function' && textOf(n).includes('A hint from Ollie')).slice(-1)[0].props.onPress();
     });
     expect(screenText(r)).toContain('remainder operator');
   });
@@ -282,17 +286,14 @@ describe('a challenge', () => {
     await pressText(r, 'Check my code');
     const text = screenText(r);
     expect(text).toContain('Solved!');
-    expect(text).toContain('passed all 3 tests');
+    expect(text).toContain('3 out of 3');
     expect(text).toContain('+10 XP');
-    expect(text).toContain('Next challenge');
+    expect(text).toContain('Next task');
     expect(useChallengeStore.getState().solved['py-even']).toBeDefined();
     expect(useUserStore.getState().totalXp).toBe(xp + 10);
 
     // Checking again does not pay again.
-    await act(async () => {
-      byLabel(r, 'Check my code again').props.onPress();
-      await new Promise((res) => setTimeout(res, 0));
-    });
+    await pressText(r, 'Check my code');
     expect(useUserStore.getState().totalXp).toBe(xp + 10);
   });
 
@@ -301,15 +302,18 @@ describe('a challenge', () => {
     const r = open('py-even');
     await pressText(r, 'Check my code');
     const text = screenText(r);
-    expect(text).toContain('2 of 3 tests passed');
+    expect(text).toContain('2 out of 3');
     expect(text).toContain('is_even(7)');
-    expect(text).toContain('Expected False, but your code printed True');
+    expect(text).toContain('It should beFalse');
+    expect(text).toContain('Your code gaveTrue');
+    // Ollie’s hint comes with the first miss.
+    expect(text).toContain('remainder operator');
     expect(text).not.toContain('Show a worked answer');
     expect(useChallengeStore.getState().misses['py-even']).toBe(1);
     expect(useChallengeStore.getState().solved['py-even']).toBeUndefined();
 
-    await pressText(r, 'Check my code');
-    await pressText(r, 'Check my code');
+    await pressText(r, 'Check again');
+    await pressText(r, 'Check again');
     expect(screenText(r)).toContain('Show a worked answer');
     await pressText(r, 'Show a worked answer');
     expect(screenText(r)).toContain(getChallenge('py-even')!.solution.trim().split('\n')[0]);
@@ -319,11 +323,11 @@ describe('a challenge', () => {
     mockRun = printing({ 'is_even(4)': 'False' });
     const r = open('py-even');
     await pressText(r, 'Check my code');
-    expect(screenText(r)).toContain('of 3 passed');
+    expect(screenText(r)).toContain('Your code gave');
     act(() => {
       byLabel(r, 'Code editor, Even or odd').props.onChangeText('def is_even(n):\n    return n % 2 == 0\n');
     });
-    expect(screenText(r)).not.toContain('of 3 passed');
+    expect(screenText(r)).not.toContain('Your code gave');
     // Leaving the screen saves what was typed.
     act(() => r.unmount());
     mounted.pop();
@@ -347,11 +351,12 @@ describe('a challenge', () => {
     expect(prompt).toContain('without writing the whole answer');
   });
 
-  it('goes back to the starter after asking', () => {
+  it('goes back to the starter after asking', async () => {
     useChallengeStore.getState().setDraft('py-double', 'def double(n):\n    return 99\n');
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const r = open('py-double');
-    pressLabel(r, 'Start again');
+    pressLabel(r, 'More');
+    await pressText(r, 'Start again');
     const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
     act(() => {
       buttons.find((b) => b.text === 'Start again')?.onPress?.();

@@ -8,7 +8,7 @@ import { LabToastHost } from '@/components/studytools/lab';
 import { dayKey } from '@/lib/progress';
 import { useAcademicStore } from '@/store/academic';
 import { useUserStore } from '@/store/user';
-import { questsFor, trialXp, TRIAL_LENGTH } from '@/studytools/game/lab';
+import { MAX_TRIAL_XP, questsFor, trialXp, TRIAL_LENGTH } from '@/studytools/game/lab';
 import { useLabStore } from '@/studytools/game/store';
 import { buildTrial, dailySeed } from '@/studytools/game/trial';
 import { useStudyToolsStore } from '@/studytools/store';
@@ -84,38 +84,37 @@ function playTrial(r: ReactTestRenderer, pick: (q: ReturnType<typeof buildTrial>
   const questions = buildTrial(dailySeed(dayKey()));
   questions.forEach((q, i) => {
     answer(r, q, pick(q, i));
-    pressText(r, i === questions.length - 1 ? 'See results' : 'Next question');
+    pressText(r, i === questions.length - 1 ? 'See my result' : 'Next question');
   });
   return questions;
 }
 
 describe('the toolbox home with the Lab', () => {
-  it('shows the Lab rank in the header', () => {
+  it('names the rank on the badge in the corner, which opens the Lab', () => {
     const r = render(<StudyToolsHome />);
-    expect(screenText(r)).toContain('Lab Rookie');
-  });
-
-  it('starts the trial and opens the Lab progress screen', () => {
-    const r = render(<StudyToolsHome />);
-    press(r, 'Your Lab: rank, quests and badges');
+    press(r, 'Your Lab: rank Lab Rookie, quests and badges');
     expect(mockPush).toHaveBeenLastCalledWith('/study-tools/lab');
     const lab = render(<LabScreen />);
-    pressText(lab, 'Play today');
+    press(lab, `Daily Trial. ${TRIAL_LENGTH} quick questions, up to ${MAX_TRIAL_XP} XP`);
     expect(mockPush).toHaveBeenLastCalledWith('/study-tools/trial');
   });
 
   it('marks tools that have not been opened, and stops once they are', () => {
     const r = render(<StudyToolsHome />);
-    expect(r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.endsWith('Not opened yet.')).length).toBeGreaterThan(0);
+    expect(byLabel(r, 'Calculator. Not opened yet.')).toBeDefined();
     run(() => TOOL_IDS.forEach((id) => useLabStore.getState().openTool(id)));
-    const card = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Scientific Calculator.'))[0];
-    expect(card.props.accessibilityLabel).not.toContain('Not opened yet');
+    expect(byLabel(r, 'Calculator. Not opened yet.')).toBeUndefined();
+    expect(byLabel(r, 'Calculator')).toBeDefined();
   });
 
   it('hides the game while searching, so the results are the only thing there', () => {
     const r = render(<StudyToolsHome />);
-    run(() => (r.root.findAll((n) => n.props.accessibilityLabel === 'Search tools' && typeof n.props.onChangeText === 'function')[0].props.onChangeText('molar')));
-    expect(screenText(r)).not.toContain('What Do You Need?');
+    expect(screenText(r)).toContain('Quests today');
+    press(r, 'Find a tool, or type a sum');
+    run(() => r.root.findAll((n) => typeof n.props.onChangeText === 'function')[0].props.onChangeText('molar'));
+    expect(screenText(r)).toContain('Chemistry');
+    expect(screenText(r)).not.toContain('Quests today');
+    expect(screenText(r)).not.toContain('Take one!');
   });
 });
 const TOOL_IDS = ['calculator', 'periodic-table', 'unit-converter', 'formulas', 'graph', 'chemistry'] as const;
@@ -127,8 +126,7 @@ describe('the Daily Trial', () => {
     playTrial(r, (q) => q.answer);
 
     const text = screenText(r);
-    expect(text).toContain('Flawless!');
-    expect(text).toContain(`${TRIAL_LENGTH} / ${TRIAL_LENGTH}`);
+    expect(text).toContain(`${TRIAL_LENGTH} out of ${TRIAL_LENGTH}!`);
     const user = useUserStore.getState();
     expect(user.totalXp).toBeGreaterThanOrEqual(trialXp(TRIAL_LENGTH));
     expect(user.streak).toBe(1);
@@ -139,7 +137,7 @@ describe('the Daily Trial', () => {
     expect(lab.perfectTrials).toBe(1);
     expect(lab.badges['perfect-score']).toBeDefined();
 
-    pressText(r, 'Collect XP');
+    pressText(r, `Collect ${trialXp(TRIAL_LENGTH)} XP`);
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/feedback', params: { to: '/study-tools' } });
   });
 
@@ -149,7 +147,7 @@ describe('the Daily Trial', () => {
     const wrong = first.options.findIndex((_, i) => i !== first.answer);
     answer(r, first, wrong);
     const text = screenText(r);
-    expect(text).toContain('Not quite');
+    expect(text).toContain(`It’s ${first.options[first.answer]}`);
     expect(text).toContain(first.explain);
     // Answers are locked once one is picked.
     const again = byLabel(r, `Answer A: ${first.options[0]}`);
@@ -162,12 +160,11 @@ describe('the Daily Trial', () => {
     const paid = useUserStore.getState().totalXp;
 
     pressText(first, 'Play another round');
-    expect(screenText(first)).toContain('Practice Round');
-    expect(screenText(first)).toContain('No XP, just practice');
+    expect(screenText(first)).toContain('Practice round');
 
     // A visit later the same day is practice from the start and never pays.
     const later = render(<TrialScreen />);
-    expect(screenText(later)).toContain('Practice Round');
+    expect(screenText(later)).toContain('Practice round');
     expect(useUserStore.getState().totalXp).toBe(paid);
   });
 
@@ -175,8 +172,8 @@ describe('the Daily Trial', () => {
     const r = render(<TrialScreen />);
     playTrial(r, (q) => (q.answer === 0 ? 1 : 0));
     const text = screenText(r);
-    expect(text).toContain('Trial complete!');
-    expect(text).toContain('0 / 5');
+    expect(text).toContain('0 out of 5');
+    expect(text).not.toContain('5 out of 5!');
     expect(useUserStore.getState().streak).toBe(1);
     expect(useLabStore.getState().day.trialDone).toBe(true);
   });
@@ -184,18 +181,16 @@ describe('the Daily Trial', () => {
 
 describe('the Lab progress screen', () => {
   it('shows rank, quests, collections and every badge', () => {
-    const text = screenText(render(<LabScreen />));
-    expect(text).toContain('Lab Rookie');
-    expect(text).toContain('Play the Daily Trial');
-    expect(text).toContain('Elements found');
-    expect(text).toContain('Formulas read');
-    expect(text).toContain('First Spark');
+    const r = render(<LabScreen />);
+    for (const x of ['Lab Rookie', 'Rank 1 of 7', 'Play the Daily Trial', 'Elements', '0 of 118', 'Formulas', 'First Spark']) expect(screenText(r)).toContain(x);
+    pressText(r, 'See all');
+    const text = screenText(r);
     expect(text).toContain('Periodic Pro');
   });
 
   it('opens the chest only once every quest is done', () => {
     const r = render(<LabScreen />);
-    expect(screenText(r)).toContain('Quest Chest');
+    expect(screenText(r)).toContain('Quest chest');
     run(() => {
       questsFor(dayKey()).forEach((q) => {
         if (q.id === 'trial') return;
@@ -205,9 +200,9 @@ describe('the Lab progress screen', () => {
     });
     expect(screenText(r)).toContain('Your chest is ready!');
     const before = useUserStore.getState().totalXp;
-    pressText(r, 'Open');
+    press(r, 'Open the quest chest');
     expect(useUserStore.getState().totalXp).toBeGreaterThan(before);
-    expect(screenText(r)).toContain('Chest opened');
+    expect(screenText(r)).toContain('You got');
   });
 });
 

@@ -80,6 +80,27 @@ function format(species: Species[], coefficients: number[], offset: number): str
   return species.map((s, i) => `${coefficients[offset + i] === 1 ? '' : coefficients[offset + i]}${s.formula}`).join(' + ');
 }
 
+/** The substances on each side as they are written, or null when the text cannot be read as an equation. */
+export function readEquation(input: string): { reactants: Species[]; products: Species[] } | null {
+  const sides = input.trim().split(ARROW);
+  if (sides.length !== 2) return null;
+  try {
+    return { reactants: parseSide(sides[0], 'left'), products: parseSide(sides[1], 'right') };
+  } catch {
+    return null;
+  }
+}
+
+/** Atoms of each element on both sides, for the numbers given (one for each substance, left side first). */
+export function countAtoms(reactants: readonly Species[], products: readonly Species[], numbers: readonly number[]): AtomCheck[] {
+  const all = [...reactants, ...products];
+  return hillOrder([...new Set(all.flatMap((x) => Object.keys(x.atoms)))]).map((element) => ({
+    element,
+    left: reactants.reduce((sum, x, i) => sum + (x.atoms[element] ?? 0) * numbers[i], 0),
+    right: products.reduce((sum, x, i) => sum + (x.atoms[element] ?? 0) * numbers[reactants.length + i], 0),
+  }));
+}
+
 const VARIABLES = 'abcdefghijklmnop';
 
 export function balanceEquation(input: string): BalanceResult {

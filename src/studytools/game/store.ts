@@ -1,13 +1,17 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { translate, type Translate } from '@/i18n';
 import { dayKey, levelFor } from '@/lib/progress';
+import { useSettingsStore } from '@/store/settings';
 import { appStorage } from '@/store/storage';
 import { useUserStore } from '@/store/user';
 
 import { getElement } from '../chemistry/elements';
 import { getFormula } from '../formulas/data';
 import type { ToolId } from '../tools';
+import { UNIT_CATEGORIES } from '../units/data';
+import { categoryName, elementName, formulaIn } from '../words';
 
 import {
   applyAction,
@@ -23,6 +27,7 @@ import {
   questDone,
   questsFor,
   type Celebration,
+  type CheerNames,
   type LabAction,
   type LabState,
 } from './lab';
@@ -49,7 +54,26 @@ interface LabStore extends LabState {
   reset: () => void;
 }
 
-const names = { element: (n: number) => getElement(n)?.name, formula: (id: string) => getFormula(id)?.name };
+/** The cheers' words and names, in the language the app is in at that moment. */
+function speech() {
+  const { language } = useSettingsStore.getState();
+  const t: Translate = (key, vars) => translate(language, key, vars);
+  const names: CheerNames = {
+    element: (n) => {
+      const el = getElement(n);
+      return el && elementName(el, language);
+    },
+    formula: (id) => {
+      const f = getFormula(id);
+      return f && formulaIn(f, language).name;
+    },
+    unit: (id) => {
+      const c = UNIT_CATEGORIES.find((x) => x.id === id);
+      return c && categoryName(c, language);
+    },
+  };
+  return { t, names };
+}
 
 const labPart = (s: LabStore): LabState => ({
   toolsOpened: s.toolsOpened,
@@ -70,7 +94,8 @@ const labPart = (s: LabStore): LabState => ({
  * recorded and the cheers to queue.
  */
 function settle(before: LabState, after: LabState, today: string): { state: LabState; cheers: Celebration[]; actionXp: number } {
-  const cheers = celebrationsBetween(before, after, today, names);
+  const { t, names } = speech();
+  const cheers = celebrationsBetween(before, after, today, names, t);
   const actionXp = Math.max(0, dayFor(after, today).xp - dayFor(before, today).xp);
   const fresh = earnedBadges(after);
   if (fresh.length === 0 && actionXp === 0) return { state: after, cheers, actionXp };
@@ -84,7 +109,7 @@ function settle(before: LabState, after: LabState, today: string): { state: LabS
   const levelBefore = levelFor(user.totalXp);
   user.grantXp(fresh.length * BADGE_XP + actionXp);
   const levelAfter = levelFor(useUserStore.getState().totalXp);
-  if (levelAfter > levelBefore) cheers.push({ id: `level:${levelAfter}`, kind: 'level', title: `Level ${levelAfter}!`, detail: 'Your tool XP took you up a level', icon: 'military_tech' });
+  if (levelAfter > levelBefore) cheers.push({ id: `level:${levelAfter}`, kind: 'level', title: t('tl.ch.level', { n: levelAfter }), detail: t('tl.ch.levelTool'), icon: 'military_tech' });
   return { state: { ...after, badges }, cheers, actionXp };
 }
 
@@ -132,9 +157,10 @@ export const useLabStore = create<LabStore>()(
           const levelBefore = levelFor(user.totalXp);
           user.grantXp(CHEST_XP);
           const levelAfter = levelFor(useUserStore.getState().totalXp);
-          commit((s, t) => applyChest(s, t));
-          const extra: Celebration[] = [{ id: `chest:${today}`, kind: 'chest', title: `Chest opened: +${CHEST_XP} XP`, detail: 'Come back tomorrow for new quests', icon: 'redeem' }];
-          if (levelAfter > levelBefore) extra.push({ id: `level:${levelAfter}`, kind: 'level', title: `Level ${levelAfter}!`, detail: 'Your chest took you up a level', icon: 'military_tech' });
+          commit((s, at) => applyChest(s, at));
+          const { t } = speech();
+          const extra: Celebration[] = [{ id: `chest:${today}`, kind: 'chest', title: t('tl.ch.chest', { n: CHEST_XP }), detail: t('tl.ch.chestNote'), icon: 'redeem' }];
+          if (levelAfter > levelBefore) extra.push({ id: `level:${levelAfter}`, kind: 'level', title: t('tl.ch.level', { n: levelAfter }), detail: t('tl.ch.levelChest'), icon: 'military_tech' });
           set({ celebrations: [...get().celebrations, ...extra].slice(-6) });
           return true;
         },

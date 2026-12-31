@@ -38,6 +38,8 @@ interface StudyToolsState {
   favoriteFormulas: string[];
   recentFormulas: string[];
   favoriteElements: number[];
+  /** Entrances already played ("wall", "cards"…) and the day they last did, so each plays once a day. */
+  shown: Record<string, string>;
 
   toggleFavoriteTool: (id: ToolId) => void;
   markToolUsed: (id: ToolId) => void;
@@ -53,6 +55,9 @@ interface StudyToolsState {
   toggleFavoriteFormula: (id: string) => void;
   markFormulaViewed: (id: string) => void;
   toggleFavoriteElement: (number: number) => void;
+  markShown: (key: string, day: string) => void;
+  /** Puts a torn-off roll of sums back. */
+  restoreHistory: (history: HistoryEntry[]) => void;
   reset: () => void;
 }
 
@@ -72,6 +77,7 @@ const initial = {
   favoriteFormulas: [] as string[],
   recentFormulas: [] as string[],
   favoriteElements: [] as number[],
+  shown: {} as Record<string, string>,
 };
 
 let counter = 0;
@@ -110,6 +116,8 @@ export const useStudyToolsStore = create<StudyToolsState>()(
       toggleFavoriteFormula: (id) => set((s) => ({ favoriteFormulas: toggle(s.favoriteFormulas, id) })),
       markFormulaViewed: (id) => set((s) => ({ recentFormulas: toFront(s.recentFormulas, id, MAX_RECENT_FORMULAS) })),
       toggleFavoriteElement: (number) => set((s) => ({ favoriteElements: toggle(s.favoriteElements, number) })),
+      markShown: (key, day) => set((s) => ({ shown: { ...s.shown, [key]: day } })),
+      restoreHistory: (history) => set((s) => ({ history: [...s.history, ...history].slice(0, MAX_HISTORY) })),
       reset: () => set({ ...initial }),
     }),
     {
@@ -129,6 +137,7 @@ export const useStudyToolsStore = create<StudyToolsState>()(
         favoriteFormulas: s.favoriteFormulas,
         recentFormulas: s.recentFormulas,
         favoriteElements: s.favoriteElements,
+        shown: s.shown,
       }),
     },
   ),

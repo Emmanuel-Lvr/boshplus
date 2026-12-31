@@ -5,9 +5,12 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text as R
 import { languageLogos } from '@/assets';
 import { Btn, KPill, T, fill, kp, tint, type Fill } from '@/components/kit';
 import { Icon } from '@/components/ui/Icon';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
+import { useSettingsStore } from '@/store/settings';
 import type { SymbolKey } from '@/studytools/code/edit';
 import type { LanguageId, LanguageInfo } from '@/studytools/code/languages';
+import { keyName } from '@/studytools/code/words';
 import { FONT_SCALE_CAP } from '@/theme';
 
 import { MONO } from './CodeEditor';
@@ -74,6 +77,8 @@ export function SymbolBar({
   canRedo: boolean;
   onDone: () => void;
 }) {
+  const t = useT();
+  const lang = useSettingsStore((x) => x.language);
   const round = (icon: string, label: string, onPress: () => void, enabled: boolean, tint: string) => (
     <Pressable
       accessibilityRole="button"
@@ -92,15 +97,15 @@ export function SymbolBar({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: kp().bg, borderTopWidth: 1.5, borderTopColor: kp().line, paddingVertical: 6 }}>
       <View style={{ flexDirection: 'row', paddingLeft: 4 }}>
-        {round('undo', 'Undo', onUndo, canUndo, kp().text)}
-        {round('redo', 'Redo', onRedo, canRedo, kp().text)}
+        {round('undo', t('tl.code.key.undo'), onUndo, canUndo, kp().text)}
+        {round('redo', t('tl.code.key.redo'), onRedo, canRedo, kp().text)}
       </View>
       <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 6, alignItems: 'center' }}>
         {keys.map((k) => (
           <Pressable
             key={k.label + k.insert}
             accessibilityRole="button"
-            accessibilityLabel={`Insert ${k.name}`}
+            accessibilityLabel={t('tl.code.key', { name: keyName(k.name, lang) })}
             onPress={() => {
               haptic.select();
               onKey(k);
@@ -111,7 +116,7 @@ export function SymbolBar({
           </Pressable>
         ))}
       </ScrollView>
-      <View style={{ paddingRight: 4 }}>{round('keyboard_hide', 'Hide the keyboard', onDone, true, kp().primary)}</View>
+      <View style={{ paddingRight: 4 }}>{round('keyboard_hide', t('tl.code.done'), onDone, true, kp().primary)}</View>
     </View>
   );
 }
@@ -126,9 +131,10 @@ export interface MenuItem {
 
 /** A bottom sheet of actions (the editor's ⋮ menu). */
 export function ActionMenu({ visible, title, items, onSelect, onClose }: { visible: boolean; title?: string; items: MenuItem[]; onSelect: (id: string) => void; onClose: () => void }) {
+  const t = useT();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close menu" onPress={onClose} style={{ flex: 1, backgroundColor: kp().scrim, justifyContent: 'flex-end' }}>
+      <Pressable accessibilityLabel={t('tl.code.menu.close')} onPress={onClose} style={{ flex: 1, backgroundColor: kp().scrim, justifyContent: 'flex-end' }}>
         <Pressable onPress={() => {}} style={{ backgroundColor: kp().card, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10, paddingBottom: 28, paddingHorizontal: 12 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: kp().field, marginBottom: 8 }} />
           {title ? (
@@ -165,7 +171,7 @@ export function TextPrompt({
   title,
   initial,
   placeholder,
-  confirmLabel = 'Save',
+  confirmLabel,
   error,
   onSubmit,
   onClose,
@@ -200,15 +206,16 @@ function PromptBody({
   title: string;
   initial: string;
   placeholder?: string;
-  confirmLabel: string;
+  confirmLabel?: string;
   error?: string | null;
   onSubmit: (value: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [value, setValue] = useState(initial);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: kp().scrim, justifyContent: 'center', padding: 24 }}>
+      <Pressable accessibilityLabel={t('tl.code.menu.close')} onPress={onClose} style={{ flex: 1, backgroundColor: kp().scrim, justifyContent: 'center', padding: 24 }}>
         <Pressable onPress={() => {}} style={{ backgroundColor: kp().card, borderRadius: 22, padding: 20, gap: 12 }}>
           <T k="h3">{title}</T>
           <TextInput maxFontSizeMultiplier={FONT_SCALE_CAP.input}
@@ -231,8 +238,8 @@ function PromptBody({
             </T>
           ) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
-            <Btn sm tone="ghost" label="Cancel" onPress={onClose} />
-            <Btn sm label={confirmLabel} onPress={() => onSubmit(value)} />
+            <Btn sm tone="ghost" label={t('tl.code.cancel')} onPress={onClose} />
+            <Btn sm label={confirmLabel ?? t('tl.code.save')} onPress={() => onSubmit(value)} />
           </View>
         </Pressable>
       </Pressable>

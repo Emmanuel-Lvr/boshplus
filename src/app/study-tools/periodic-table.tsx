@@ -1,243 +1,156 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
 
-import { Bar, Btn, Chip, Col, Hero, IconBtn, Ico, K, KCard, KPill, LinkBtn, List, Ms, Row, RowI, SearchBox, T, kp, tint } from '@/components/kit';
-import { ELEMENT_TONE } from '@/components/studytools/elementColors';
-import { PeriodicTable } from '@/components/studytools/PeriodicTable';
-import { EmptyState, ToolScreen, useAfterFirstPaint, useToolUsed } from '@/components/studytools/parts';
-import { ArtIcon } from '@/components/ui/ArtIcon';
+import { images } from '@/assets';
+import { Col, Ms, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { RoundBtn, SoftCard } from '@/components/kit/SoftParts';
+import { useToolUsed } from '@/components/studytools/parts';
+import { COLUMNS, ElementBadge, MiniTable, TileBoard } from '@/components/tools/ElementTiles';
+import { ChipRow, Head, LinkRow, OllieSays, ToolPage, useFirstToday } from '@/components/tools/ToolKit';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { dayKey } from '@/lib/progress';
-import { CATEGORY_LABEL, CATEGORY_ORDER, CATEGORY_SINGULAR, ELEMENTS, LATIN_NAME, getElement, type ChemicalElement, type ElementCategory } from '@/studytools/chemistry/elements';
-import { searchElements } from '@/studytools/chemistry/search';
-import { shellsFor } from '@/studytools/chemistry/shells';
-import { BADGES, DISCOVERY_XP, dayFor, questCount, questsFor } from '@/studytools/game/lab';
-import { labStateOf, useLabStore } from '@/studytools/game/store';
-import { useStudyToolsStore } from '@/studytools/store';
+import { useSettingsStore } from '@/store/settings';
+import { CATEGORY_ORDER, ELEMENTS, tablePosition, type ChemicalElement, type ElementCategory } from '@/studytools/chemistry/elements';
+import { findElements } from '@/studytools/find';
+import { useLabStore } from '@/studytools/game/store';
+import { elementName, elementsIn, familyName, familyOne } from '@/studytools/words';
+import { FONT_SCALE_CAP } from '@/theme';
 
-/** The short names the design uses on its filter chips. */
-const SHORT_LABEL: Record<ElementCategory, string> = {
-  'alkali-metal': 'Alkali',
-  'alkaline-earth-metal': 'Alkaline Earth',
-  'transition-metal': 'Transition Metals',
-  'post-transition-metal': 'Post-Transition',
-  metalloid: 'Metalloids',
-  nonmetal: 'Nonmetals',
-  halogen: 'Halogens',
-  'noble-gas': 'Noble Gases',
-  lanthanide: 'Lanthanides',
-  actinide: 'Actinides',
-};
-
-/** The collection card: how many elements are found, and today's element quest. */
-function QuestCodex() {
-  const store = useLabStore();
-  const state = labStateOf(store);
-  const today = dayKey();
-  const day = dayFor(state, today);
-  const found = state.seenElements.length;
-  const quest = questsFor(today).find((q) => q.id === 'element');
-  const hunter = BADGES.find((b) => b.id === 'element-hunter');
-  const toBadge = hunter && state.badges[hunter.id] === undefined ? Math.max(0, hunter.need - found) : 0;
-  const lines = [quest ? (questCount(day, quest) >= quest.target ? `Quest done: ${quest.title.toLowerCase()}.` : `Today’s quest: ${quest.title.toLowerCase()} (${questCount(day, quest)} of ${quest.target}).`) : 'Each element you open counts once.', toBadge > 0 && hunter ? `${toBadge} more for the ${hunter.title} badge.` : ''].filter(Boolean);
-  return (
-    <Hero style={{ gap: 10 }}>
-      <Row gap={12}>
-        <ArtIcon name="periodic-table" size={56} />
-        <Col gap={2} f1>
-          <T k="tag" color={K.gold}>
-            Quest Codex
-          </T>
-          <T k="h2" color="#fff">
-            {found} of {ELEMENTS.length} elements
-          </T>
-        </Col>
-        <KPill xp label={`+${DISCOVERY_XP} XP`} accessibilityLabel={`Each new element gives ${DISCOVERY_XP} XP`} />
-      </Row>
-      <Bar tone="gold" value={Math.max((found / ELEMENTS.length) * 100, found > 0 ? 2 : 0)} track="rgba(255,255,255,0.18)" />
-      <T k="sm" color="#c9ceff">
-        {lines.join(' ')}
-      </T>
-    </Hero>
-  );
-}
-
-function Spotlight({ element, onOpen }: { element: ChemicalElement; onOpen: (e: ChemicalElement) => void }) {
-  const e = element;
-  const p = kp();
-  const discovered = useLabStore((st) => st.seenElements.includes(e.number));
-  const favorite = useStudyToolsStore((st) => st.favoriteElements.includes(e.number));
-  const toggleFavorite = useStudyToolsStore((st) => st.toggleFavoriteElement);
-  const latin = LATIN_NAME[e.number];
-  const c = tint(ELEMENT_TONE[e.category]);
-  return (
-    <KCard sel style={{ gap: 12 }}>
-      <Row gap={12}>
-        <View style={{ width: 72, height: 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}>
-          <T k="tag" color={c.fg}>
-            {e.number}
-          </T>
-          <T k="h1" color={c.fg} allowFontScaling={false}>
-            {e.symbol}
-          </T>
-        </View>
-        <Col gap={4} f1>
-          <T k="tag" color={c.fg}>
-            {CATEGORY_SINGULAR[e.category]}
-          </T>
-          <T k="h3" numberOfLines={1}>
-            {e.name}
-            {latin ? ` (${latin})` : ''}
-          </T>
-          <T k="sm" color={p.sub}>
-            {e.group === null ? 'f-block' : `Group ${e.group}`} · Period {e.period} · Atomic mass {e.massKind === 'standard' ? e.mass : `[${e.mass}]`}
-          </T>
-        </Col>
-        <IconBtn
-          icon="bookmark"
-          fill={favorite}
-          color={favorite ? p.goldInk : p.mute}
-          label={favorite ? `Remove ${e.name} from favourites` : `Add ${e.name} to favourites`}
-          onPress={() => {
-            haptic.select();
-            toggleFavorite(e.number);
-          }}
-        />
-      </Row>
-      <Row gap={8} wrap>
-        {discovered ? <KPill upper tone="gold" icon="star" label="Unlocked" /> : <KPill upper tone="grey" icon="lock" iconFill={false} label="Not unlocked yet" />}
-        <KPill upper tone="grey" label={`Shells ${shellsFor(e.number).join(', ') || '—'}`} />
-      </Row>
-      <Btn tone="gold" label={`Open ${e.name} Deep Dive${discovered ? '' : ` (+${DISCOVERY_XP} XP)`}`} onPress={() => onOpen(e)} />
-    </KCard>
-  );
-}
+const LAST = 19 - COLUMNS;
 
 export default function PeriodicTableScreen() {
   useToolUsed('periodic-table');
   const router = useRouter();
+  const t = useT();
   const p = kp();
-  const ready = useAfterFirstPaint();
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  const seen = useLabStore((st) => st.seenElements);
-  const discovered = useMemo(() => new Set(seen), [seen]);
+  const s = soft();
+  const lang = useSettingsStore((x) => x.language);
+  const { width } = useWindowDimensions();
+  const W = Math.min(width, 640) - 32;
+  const seenList = useLabStore((x) => x.seenElements);
+  const seen = useMemo(() => new Set(seenList), [seenList]);
+  const wave = useFirstToday('periodic-table');
+  const [start, setStart] = useState(LAST);
+  const [family, setFamily] = useState<ElementCategory | 'all'>('all');
+  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<ElementCategory | 'all'>('all');
-  const [picked, setPicked] = useState<ChemicalElement | null>(null);
+  const [touching, setTouching] = useState(false);
 
-  // The spotlight always shows an element: the one picked, else the one found last, else hydrogen.
-  const spot = picked ?? getElement(seen[seen.length - 1] ?? 1) ?? ELEMENTS[0];
-
-  const open = (e: ChemicalElement) => router.push({ pathname: '/study-tools/element', params: { number: String(e.number) } });
-  const pick = (e: ChemicalElement) => {
-    haptic.select();
-    setPicked(e);
-    // The spotlight is the last thing on the page: bring it into view.
-    requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+  const matches = useMemo(() => (family === 'all' ? null : new Set(ELEMENTS.filter((e) => e.category === family).map((e) => e.number))), [family]);
+  const open = (e: ChemicalElement) => {
+    haptic.tap();
+    router.push({ pathname: '/study-tools/element', params: { number: String(e.number) } });
+  };
+  const chooseFamily = (f: ElementCategory | 'all') => {
+    setFamily(f);
+    if (f === 'all') return;
+    // The frame goes to where that family stands.
+    const columns = ELEMENTS.filter((e) => e.category === f).map((e) => tablePosition(e).column);
+    const low = Math.min(...columns);
+    const high = Math.max(...columns);
+    if (low < start || high >= start + COLUMNS) setStart(Math.max(1, Math.min(LAST, high - low >= COLUMNS ? low : Math.round((low + high) / 2 - COLUMNS / 2 + 0.5))));
   };
 
-  const results = useMemo(() => searchElements(query).filter((e) => category === 'all' || e.category === category), [query, category]);
-  const filtering = query.trim() !== '' || category !== 'all';
-  const matches = useMemo(() => (filtering ? new Set(results.map((e) => e.number)) : null), [filtering, results]);
-  const clear = () => {
-    setQuery('');
-    setCategory('all');
-  };
-
-  return (
-    <ToolScreen title="Periodic Table" subtitle="Tap an element to unlock it" scrollRef={scrollRef}>
-      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <QuestCodex />
-
-        <SearchBox value={query} onChangeText={setQuery} placeholder="Name, symbol or number" accessibilityLabel="Search elements" autoCorrect={false} autoCapitalize="none" />
-
-        {query.trim() !== '' && results.length > 0 ? (
-          <List>
-            {results.slice(0, 6).map((e, i, list) => {
-              const c = tint(ELEMENT_TONE[e.category]);
-              return (
-                <RowI key={e.number} last={i === list.length - 1} onPress={() => pick(e)} accessibilityRole="button" accessibilityLabel={`${e.name}, ${e.symbol}, atomic number ${e.number}`}>
-                  <Ico size="sm" bg={c.bg}>
-                    <T k="lbl" color={c.fg}>
-                      {e.symbol}
-                    </T>
-                  </Ico>
-                  <Col f1>
-                    <T k="b" w="800">
-                      {e.name}
-                    </T>
-                    <T k="sm" color={p.sub}>
-                      No. {e.number} · {CATEGORY_LABEL[e.category]}
-                    </T>
-                  </Col>
-                </RowI>
-              );
-            })}
-          </List>
-        ) : null}
-
-        {filtering && results.length === 0 ? (
-          <EmptyState title="No element found" body={`Nothing matches "${query.trim()}". Try a name like "iron", a symbol like "Fe", or an atomic number from 1 to 118.`} action={<Btn sm tone="soft" label="Show all elements" onPress={clear} />} />
-        ) : null}
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }} accessibilityRole="toolbar" accessibilityLabel="Category">
-          <Chip label="All" on={category === 'all'} onPress={() => setCategory('all')} />
-          {CATEGORY_ORDER.map((c) => (
-            <Pressable
-              key={c}
-              accessibilityRole="button"
-              accessibilityState={{ selected: category === c }}
-              accessibilityLabel={`${CATEGORY_LABEL[c]}${category === c ? ', selected' : ''}`}
-              onPress={() => setCategory(category === c ? 'all' : c)}
-              style={{ height: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: category === c ? K.blue : p.line, backgroundColor: category === c ? p.tint : p.card, boxShadow: `0 3px 0 0 ${category === c ? K.blue : p.line}`, flexDirection: 'row', alignItems: 'center', gap: 6 }}
-            >
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tint(ELEMENT_TONE[c]).fg }} />
-              <T k="lbl" size={14} lh={18} color={category === c ? p.onTint : p.text}>
-                {SHORT_LABEL[c]}
-              </T>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {filtering && results.length > 0 ? (
-          <Row between>
-            <T k="sm" w="800" color={p.sub} accessibilityLiveRegion="polite">
-              {results.length} {results.length === 1 ? 'element matches' : 'elements match'}
-            </T>
-            <LinkBtn label="Show all" onPress={clear} />
+  if (searching) {
+    const found = query.trim() === '' ? [] : findElements(query, elementsIn(lang)).slice(0, 12);
+    return (
+      <ToolPage
+        title={t('tl.pt.title')}
+        onBack={() => {
+          setSearching(false);
+          setQuery('');
+        }}
+        head={
+          <Row gap={8} style={{ flex: 1, height: 48, borderRadius: 16, paddingHorizontal: 12, backgroundColor: p.card, borderWidth: 2, borderColor: '#7c4dff', marginBottom: 3 }}>
+            <Ms name="search" size={22} color={s.ink} />
+            <TextInput
+              autoFocus
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('tl.pt.searchHint')}
+              placeholderTextColor={p.sub}
+              accessibilityLabel={t('tl.pt.search')}
+              autoCorrect={false}
+              autoCapitalize="none"
+              returnKeyType="search"
+              maxLength={40}
+              maxFontSizeMultiplier={FONT_SCALE_CAP.input}
+              style={{ flex: 1, minWidth: 0, color: p.text, fontFamily: 'NunitoSans_800ExtraBold', fontSize: 17, paddingVertical: 0 }}
+            />
+            {query ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('tl.clearSearch')} hitSlop={10} onPress={() => setQuery('')}>
+                <Ms name="cancel" size={22} color={p.sub} />
+              </Pressable>
+            ) : null}
           </Row>
-        ) : null}
+        }
+      >
+        <Col gap={10}>
+          {found.map((e) => (
+            <LinkRow key={e.number} picture={<ElementBadge e={ELEMENTS[e.number - 1]} />} title={e.name} note={`${e.number} · ${familyOne(e.category, lang)}`} accessibilityLabel={t('tl.pt.tile', { name: e.name, symbol: e.symbol, n: e.number })} onPress={() => open(e)} />
+          ))}
+          {query.trim() !== '' && found.length === 0 ? <OllieSays picture={images.thinking} text={t('tl.pt.none')} /> : null}
+        </Col>
+      </ToolPage>
+    );
+  }
 
-        <Col gap={6}>
-          {ready ? (
-            <PeriodicTable matches={matches} discovered={discovered} selected={spot.number} onSelect={pick} onPickSeries={(c) => setCategory(c)} />
-          ) : (
-            <View style={{ height: 288, alignItems: 'center', justifyContent: 'center', gap: 8 }} accessibilityLabel="Loading the periodic table">
-              <ActivityIndicator color={K.blue} />
-              <T k="sm" color={p.sub}>
-                Loading the table…
+  const groups = t('tl.pt.groups', { a: start, b: start + COLUMNS - 1 });
+  return (
+    <ToolPage title={t('tl.pt.title')} scrollEnabled={!touching} right={<RoundBtn icon="search" label={t('tl.pt.search')} onPress={() => setSearching(true)} />}>
+      <Col gap={14}>
+        <SoftCard style={{ paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center' }}>
+          <MiniTable
+            width={W - 24}
+            start={start}
+            onStart={(x) => {
+              haptic.select();
+              setStart(x);
+            }}
+            matches={matches}
+            onTouch={setTouching}
+            label={t('tl.pt.frame')}
+            text={groups}
+          />
+        </SoftCard>
+        <Head
+          title={groups}
+          right={
+            <T size={15} lh={20} w="800" color={p.sub}>
+              {t('tl.pt.slide')}
+            </T>
+          }
+        />
+        <TileBoard width={W} start={start} matches={matches} seen={seen} wave={wave} onOpen={open}>
+          {({ height }) => (
+            <View style={{ height, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Image source={images.lab} contentFit="contain" style={{ width: 40, height }} accessible={false} accessibilityIgnoresInvertColors />
+              <T size={15} lh={20} w="800" style={{ flex: 1 }} maxFontSizeMultiplier={1.15}>
+                {t('tl.pt.tap')}
               </T>
             </View>
           )}
-          <Row between>
-            <Row gap={6}>
-              <Ms name="swipe" size={18} color={p.sub} />
-              <T k="sm" color={p.sub}>
-                Swipe 18 Groups horizontally
-              </T>
+        </TileBoard>
+        <T size={15} lh={21} w="800" center color={p.sub}>
+          {t('tl.pt.openedOf', { n: seen.size, total: ELEMENTS.length })}
+        </T>
+        <Col gap={8}>
+          <Head title={t('tl.pt.families')} />
+          <ChipRow label={t('tl.pt.families')} value={family} onChange={chooseFamily} items={[{ key: 'all', label: t('tl.pt.all') }, ...CATEGORY_ORDER.map((c) => ({ key: c, label: familyName(c, lang) }))]} />
+          {matches ? (
+            <Row gap={8} wrap>
+              {ELEMENTS.filter((e) => matches.has(e.number)).map((e) => (
+                <Pressable key={e.number} accessibilityRole="button" accessibilityLabel={t('tl.pt.tile', { name: elementName(e, lang), symbol: e.symbol, n: e.number })} onPress={() => open(e)}>
+                  <ElementBadge e={e} />
+                </Pressable>
+              ))}
             </Row>
-            <Row gap={6}>
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: K.gold, borderWidth: 1.5, borderColor: '#5c4500' }} />
-              <T k="sm" color={p.sub}>
-                Unlocked
-              </T>
-            </Row>
-          </Row>
+          ) : null}
         </Col>
-
-        <Spotlight element={spot} onOpen={open} />
       </Col>
-    </ToolScreen>
+    </ToolPage>
   );
 }
