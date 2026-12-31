@@ -4,8 +4,9 @@ import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { K, kp, Ms, Row, T } from '@/components/kit';
+import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { DIAGRAMS, diagramTitle, type DiagramName, type TutorBlock } from '@/lib/tutor-blocks';
+import { DIAGRAMS, type DiagramName, type TutorBlock } from '@/lib/tutor-blocks';
 
 import { quiet } from '../quiet';
 import { BlockCard, DrawPath, PopLater, blockText } from './shared';
@@ -278,6 +279,7 @@ const DRAW: Record<DiagramName, { spots: Spots; art: (p: Palette, m?: Motion) =>
 /** A labelled diagram from the app's own set: Ollie picks which, and may add a short note for each part. */
 export function DiagramBlock({ block }: { block: Diagram }) {
   const p = kp();
+  const t = useT();
   const draw = DRAW[block.name];
   const parts = DIAGRAMS[block.name] as readonly string[];
   const [open, setOpen] = useState<string | null>(null);
@@ -286,8 +288,8 @@ export function DiagramBlock({ block }: { block: Diagram }) {
   const looping = block.name === 'induction' && !calm;
   const [playing, setPlaying] = useState(true);
   const motion = useInductionLoop(looping && playing);
-  const title = block.title ?? diagramTitle(block.name);
-  const label = (part: string) => part.charAt(0).toUpperCase() + part.slice(1);
+  const title = block.title ?? t(`tc.dg.${block.name}`);
+  const label = (part: string) => t(`tc.pt.${part}` as StringKey);
   const pick = (part: string) => {
     haptic.select();
     setOpen((o) => (o === part ? null : part));
@@ -298,9 +300,9 @@ export function DiagramBlock({ block }: { block: Diagram }) {
       art="explore-science"
       right={
         <Row gap={4}>
-          <ZoomButton icon="remove" label="Zoom out" disabled={zoom <= 1} onPress={() => setZoom((z) => Math.max(1, z - 0.25))} />
+          <ZoomButton icon="remove" label={t('tc.dg.out')} disabled={zoom <= 1} onPress={() => setZoom((z) => Math.max(1, z - 0.25))} />
           <T k="tag" color={p.sub} style={{ minWidth: 40, textAlign: 'center' }}>{`${Math.round(zoom * 100)}%`}</T>
-          <ZoomButton icon="add" label="Zoom in" disabled={zoom >= 2} onPress={() => setZoom((z) => Math.min(2, z + 0.25))} />
+          <ZoomButton icon="add" label={t('tc.dg.in')} disabled={zoom >= 2} onPress={() => setZoom((z) => Math.min(2, z + 0.25))} />
         </Row>
       }
     >
@@ -308,7 +310,7 @@ export function DiagramBlock({ block }: { block: Diagram }) {
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`Diagram: ${title}. Parts: ${parts.map(label).join(', ')}.`}
+        accessibilityLabel={t('tc.dg.a11y', { title, parts: parts.map(label).join(', ') })}
         style={{
           aspectRatio: W / H,
           transform: [{ scale: zoom }],
@@ -368,7 +370,7 @@ export function DiagramBlock({ block }: { block: Diagram }) {
         <Row gap={8} style={{ marginTop: 8 }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={playing ? 'Pause the animation' : 'Play the animation'}
+            accessibilityLabel={playing ? t('tc.dg.pause') : t('tc.dg.play')}
             onPress={() => {
               haptic.tap();
               setPlaying((v) => !v);
@@ -378,7 +380,7 @@ export function DiagramBlock({ block }: { block: Diagram }) {
             <Ms name={playing ? 'pause' : 'play_arrow'} size={18} color={quiet().text} fill />
           </Pressable>
           <T k="sm" color={p.sub} style={{ flex: 1 }}>
-            In: needle right. Still: zero. Out: needle left.
+            {t('tc.dg.needle')}
           </T>
         </Row>
       ) : null}

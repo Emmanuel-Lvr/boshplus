@@ -50,6 +50,10 @@ describe('plainMaths on what models really write', () => {
     expect(plainMaths('```sh\necho $$ && x^2\n```\nthen x^2')).toBe('```sh\necho $$ && x^2\n```\nthen x²');
   });
 
+  it('keeps the braces of a set', () => {
+    expect(plainMaths('Let $A = \\{1, 2, 3\\}$ and $B = \\left\\{x^{2}\\right\\}$')).toBe('Let A = {1, 2, 3} and B = {x²}');
+  });
+
   it('tidies sqrt() and typed comparison signs', () => {
     expect(plainMaths('sqrt(2) and sqrt(x+1)')).toBe('√2 and √(x+1)');
     expect(plainMaths('if a <= b and c >= d and e != f')).toBe('if a ≤ b and c ≥ d and e ≠ f');

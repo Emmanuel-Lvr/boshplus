@@ -342,17 +342,42 @@ const DIAGRAM_TITLES: Record<DiagramName, string> = {
   'animal-cell': 'An animal cell',
   titration: 'Titration set-up',
 };
-export const diagramTitle = (name: DiagramName) => DIAGRAM_TITLES[name];
+
+/** The words `blockAsText` adds around what Ollie wrote. English unless the app passes the student's language (src/tutor/words.ts). */
+export interface BlockWords {
+  quickCheck: string;
+  diagramTitle: (name: DiagramName) => string;
+  diagram: string;
+  part: (part: string) => string;
+  graph: string;
+  chart: string;
+  sim: (model: SimulationName) => string;
+  model3d: (model: Model3D, title?: string) => string;
+  keyWords: string;
+  recap: (n: number) => string;
+}
+const ENGLISH_WORDS: BlockWords = {
+  quickCheck: 'Quick check:',
+  diagramTitle: (name) => DIAGRAM_TITLES[name],
+  diagram: '(diagram)',
+  part: (part) => part,
+  graph: 'Graph',
+  chart: 'Chart',
+  sim: (model) => `(Simulation: ${model.replace('-', ' ')})`,
+  model3d: (model, title) => `(3D model: ${title ?? model.replace('-', ' and ')})`,
+  keyWords: 'Key words',
+  recap: (n) => `Remember these ${n} things`,
+};
 
 /** What a block says, in words: used for copy, Listen, revision cards, the chat history sent to Ollie, and as the fallback. */
-export function blockAsText(block: TutorBlock): string {
+export function blockAsText(block: TutorBlock, words: BlockWords = ENGLISH_WORDS): string {
   switch (block.kind) {
     case 'equation':
       return [`$$${block.latex}$$`, ...(block.symbols ?? []).map((s) => `- ${s.symbol}: ${s.meaning}`)].join('\n');
     case 'steps':
       return [block.title ? `**${block.title}**` : '', ...block.steps.map((s, i) => `${i + 1}. ${s.title ? `**${s.title}** ` : ''}${s.body}`)].filter(Boolean).join('\n');
     case 'quiz':
-      return [`**Quick check:** ${block.question}`, ...block.options.map((o, i) => `${'ABCDE'[i]}. ${o}`)].join('\n');
+      return [`**${words.quickCheck}** ${block.question}`, ...block.options.map((o, i) => `${'ABCDE'[i]}. ${o}`)].join('\n');
     case 'cards':
       return block.cards.map((c) => `- **${c.front}**: ${c.back}`).join('\n');
     case 'table':
@@ -360,21 +385,21 @@ export function blockAsText(block: TutorBlock): string {
     case 'code':
       return `\`\`\`${block.lang}\n${block.source}\n\`\`\``;
     case 'diagram':
-      return [`**${block.title ?? DIAGRAM_TITLES[block.name]}** (diagram)`, ...Object.entries(block.notes ?? {}).map(([part, note]) => `- ${part}: ${note}`)].join('\n');
+      return [`**${block.title ?? words.diagramTitle(block.name)}** ${words.diagram}`, ...Object.entries(block.notes ?? {}).map(([part, note]) => `- ${words.part(part)}: ${note}`)].join('\n');
     case 'graph':
-      return `**${block.title ?? 'Graph'}**: y = ${graphFormula(block)}`;
+      return `**${block.title ?? words.graph}**: y = ${graphFormula(block)}`;
     case 'chart':
-      return [`**${block.title ?? 'Chart'}**`, ...block.labels.map((l, i) => `- ${l}: ${block.values[i]}${block.unit ? ` ${block.unit}` : ''}`)].join('\n');
+      return [`**${block.title ?? words.chart}**`, ...block.labels.map((l, i) => `- ${l}: ${block.values[i]}${block.unit ? ` ${block.unit}` : ''}`)].join('\n');
     case 'sim':
-      return `(Simulation: ${block.model.replace('-', ' ')})`;
+      return words.sim(block.model);
     case 'model3d':
-      return `(3D model: ${block.title ?? block.model.replace('-', ' and ')})`;
+      return words.model3d(block.model, block.title);
     case 'callout':
       return `${block.title ? `**${block.title}:** ` : ''}${block.text}`;
     case 'terms':
-      return ['**Key words**', ...block.terms.map((t) => `- **${t.term}**: ${t.meaning}`)].join('\n');
+      return [`**${words.keyWords}**`, ...block.terms.map((t) => `- **${t.term}**: ${t.meaning}`)].join('\n');
     case 'recap':
-      return [`**${block.title ?? `Remember these ${block.points.length} things`}**`, ...block.points.map((x) => `- ${x.point}`)].join('\n');
+      return [`**${block.title ?? words.recap(block.points.length)}**`, ...block.points.map((x) => `- ${x.point}`)].join('\n');
   }
 }
 
@@ -446,13 +471,13 @@ export function repairLesson(text: string, blocks: TutorBlock[] | undefined): { 
 }
 
 /** The answer as plain Markdown, each block written out in words (copy, Listen, cards, history for Ollie). */
-export function answerAsText(text: string, blocks: TutorBlock[] | undefined): string {
+export function answerAsText(text: string, blocks: TutorBlock[] | undefined, words?: BlockWords): string {
   if (!text.includes('[[ollie:')) return text;
   const byId = new Map((blocks ?? []).map((b) => [b.id, b]));
   return text
     .replace(PLACEHOLDER, (_, id: string) => {
       const b = byId.get(id);
-      return b ? blockAsText(b) : '';
+      return b ? blockAsText(b, words) : '';
     })
     .replace(/\n{3,}/g, '\n\n')
     .trim();

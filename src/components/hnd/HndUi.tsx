@@ -5,7 +5,8 @@ import { Pressable, View } from 'react-native';
 import { getSubjectsForAcademicPath } from '@/academic';
 import { HND_SWE_SPECIALTY } from '@/academic/subjects';
 import { SUBJECT_ART, subjectArt } from '@/academic/subject-art';
-import { Btn, Col, Foot, Ico, KCard, KPill, LinkBtn, Ms, Row, T, kp, type Tone } from '@/components/kit';
+import { Btn, Col, Ico, KCard, KPill, Ms, Row, T, kp, type Tone } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
 import { MascotImage } from '@/components/ollie/MascotImage';
 import { Text } from '@/components/ui/Text';
 import type { HndQuestion, PaperSummary } from '@/hnd/api';
@@ -14,7 +15,7 @@ import { plainMaths } from '@/lib/maths-text';
 
 /**
  * Building blocks of the HND past-papers screens and the paper library (boards "HND Papers", "HND Paper" and "Past Papers"):
- * a paper card, a question with its tick box, the bar of chosen questions, and the loading and empty states.
+ * a paper card, a question with its tick box, and the loading and empty states.
  */
 
 const SWE_SUBJECTS = getSubjectsForAcademicPath('HND', HND_SWE_SPECIALTY);
@@ -200,16 +201,16 @@ function Body({ part }: { part: Part }) {
   );
 }
 
-/** A question as a card with its tick box (board "HND Paper"). `source` adds where it comes from (search results). */
+/** A question as a card that is chosen with a tap (canvas "BoshPlus Past Papers redesign"). `source` adds where it comes from (search results). */
 export function QuestionCard({ q, checked, onToggle, source }: { q: HndQuestion; checked: boolean; onToggle: () => void; source?: string }) {
   const t = useT();
   const p = kp();
   return (
-    <KCard sel={checked} style={{ gap: 0 }}>
+    <Pressable accessible={false} onPress={onToggle} style={{ borderRadius: 18, padding: 14, backgroundColor: p.card, marginBottom: 3, boxShadow: checked ? '0 0 0 2.5px #7c4dff' : `0 3px 0 0 ${soft().lip}` }}>
       <Row gap={12} top>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={t('hnd.choose', { n: q.number })} onPress={onToggle} hitSlop={10} style={{ minHeight: 44, minWidth: 32, paddingTop: 2 }}>
-          <View style={{ width: 28, height: 28, borderRadius: 9, borderWidth: 2, borderColor: checked ? '#3d5afe' : p.field, backgroundColor: checked ? '#3d5afe' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-            {checked ? <Ms name="check" size={18} color="#ffffff" /> : null}
+          <View style={{ width: 30, height: 30, borderRadius: 9, borderWidth: 2.5, borderColor: checked ? '#7c4dff' : '#b9a6f2', backgroundColor: checked ? '#7c4dff' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            {checked ? <Ms name="check" size={20} color="#ffffff" /> : null}
           </View>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -233,28 +234,7 @@ export function QuestionCard({ q, checked, onToggle, source }: { q: HndQuestion;
           <Body part={q} />
         </View>
       </Row>
-    </KCard>
-  );
-}
-
-/* ------------------------------------------------------------------------------------------------ selection bar */
-
-/** The bar of chosen questions (board "HND Papers"): how many, from how many papers, and the button that builds the PDF. */
-export function SelectionBar({ count, papers, onClear, onMake }: { count: number; papers: number; onClear: () => void; onMake: () => void }) {
-  const t = useT();
-  const p = kp();
-  return (
-    <Foot>
-      <Row gap={12}>
-        <Col f1>
-          <T w="800" numberOfLines={1}>
-            {count === 1 ? t('hnd.chosenOne') : papers > 1 ? t('hnd.chosenFrom', { n: count, papers }) : t('hnd.chosen', { n: count })}
-          </T>
-          <LinkBtn label={t('hnd.clear')} color={p.sub} onPress={onClear} />
-        </Col>
-        <Btn sm tone="gold" icon="picture_as_pdf" label={t('hnd.makePdf', { n: count })} onPress={onMake} />
-      </Row>
-    </Foot>
+    </Pressable>
   );
 }
 

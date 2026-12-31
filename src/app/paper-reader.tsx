@@ -1,99 +1,75 @@
-import * as Sharing from "expo-sharing";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Image } from "expo-image";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Image } from 'expo-image';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { images } from "@/assets";
-import { StateCard } from "@/components/hnd/HndUi";
-import {
-  Btn,
-  Col,
-  Field,
-  Hdr,
-  IconBtn,
-  KCard,
-  Row,
-  T,
-  kp,
-} from "@/components/kit";
-import {
-  PdfReader,
-  readerKind,
-  type PdfReaderHandle,
-} from "@/components/library/PdfReader";
-import { AskPanel } from "@/components/smartscan/AskPanel";
-import {
-  QuestionsView,
-  ScanProblemState,
-} from "@/components/smartscan/QuestionsView";
-import {
-  IntroSheet,
-  ModeSwitch,
-  ScanState,
-  scanPercent,
-  type ReaderMode,
-} from "@/components/smartscan/ScanParts";
-import { TactileButton } from "@/components/ui/TactileButton";
-import { paperLine } from "@/library/api";
-import type { LocalPaper } from "@/library/db";
-import { libraryManager } from "@/library/runtime";
-import { canRead } from "@/library/state";
-import { usePremium } from "@/premium/store";
-import { isWorking, questionTitle, type ScanQuestion } from "@/smartscan/api";
-import { useReaderJump } from "@/smartscan/jump";
-import { useSmartScan } from "@/smartscan/useSmartScan";
-import { useAcademicProfile } from "@/store/academic";
+import { images } from '@/assets';
+import { SoftState } from '@/components/exam-centre/ExamParts';
+import { ReportSheet, type ReportTarget } from '@/components/exam-centre/ReportSheet';
+import { Btn, Col, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { RoundBtn, TitleRow } from '@/components/kit/SoftParts';
+import { wood } from '@/components/library/Booklet';
+import { PaperMenu, type MenuItem } from '@/components/library/PaperSheet';
+import { PdfReader, readerKind, type PdfReaderHandle } from '@/components/library/PdfReader';
+import { AskSheet, questionName, QuestionsSheet } from '@/components/library/QuestionSheets';
+import { DamagedPaper, EndedPaper, PageRow, SittingBar, StoppedHere, Tool } from '@/components/library/ReaderParts';
+import { ArtIcon } from '@/components/ui/ArtIcon';
+import { useT, type StringKey } from '@/i18n';
+import { openTutorWith } from '@/lib/tutor-handoff';
+import type { LocalPaper } from '@/library/db';
+import { libraryManager } from '@/library/runtime';
+import { sharePaper } from '@/library/sharePaper';
+import { shortTitle } from '@/library/shelf';
+import { canRead } from '@/library/state';
+import { useLibraryActions } from '@/library/useLibraryActions';
+import { usePaperQuestions } from '@/library/usePaperQuestions';
+import { ticked, usePaperWork, useWorkOf, type WorkQuestion } from '@/library/work';
+import { useReaderJump } from '@/smartscan/jump';
+import { useAcademicProfile } from '@/store/academic';
+import { useSettingsStore } from '@/store/settings';
 
 /**
- * Reads a downloaded past paper, with no connection. Opens at the page the student stopped on, and remembers the page.
- * Only papers of the student's own path open (another path's id is "not found"). A Premium paper opens only while the
- * student has Premium; a free one can also be sent to another app (to print it, for example).
- *
- * SmartScan adds two modes beside the original PDF (which stays the source and stays mounted, so its place is kept):
- * "Questions", the paper's numbered questions read by the paper worker, and "Ask AI", Professor Ollie on one question.
- * Both need a connection; the PDF itself never does.
+ * Reads a past paper that is on this phone, with no connection (canvas "BoshPlus Past Papers redesign"). It opens at the page
+ * the student stopped on. One tap hides the tools for a clean page. The tools are the questions, ticked with a pen; Ollie, on
+ * one question at a time; and the clock of an exam sitting. Only papers of the student's own path open, and a Premium paper
+ * only while the student has Premium. A free one can also be sent to another app (to print it, for example).
  */
+
+const HEAD = 63;
+
+type Sheet = 'questions' | 'ask' | 'menu' | null;
+
 export default function PaperReaderScreen() {
   const router = useRouter();
+  const t = useT();
+  const language = useSettingsStore((s) => s.language);
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{
-    id?: string;
-    page?: string;
-    mode?: string;
-  }>();
+  const params = useLocalSearchParams<{ id?: string; page?: string; mode?: string; sheet?: string }>();
   const id = params.id;
   const path = useAcademicProfile().path;
-  const premium = usePremium();
+  const actions = useLibraryActions(path);
+  const { premium } = actions;
   const [paper, setPaper] = useState<LocalPaper | null | undefined>(undefined);
-  const [fileUri, setFileUri] = useState<{
-    uri: string;
-    folder: string;
-  } | null>(null);
+  const [file, setFile] = useState<{ uri: string; folder: string } | null>(null);
+  const [epoch, setEpoch] = useState(0);
+  const [broken, setBroken] = useState(false);
+  const [fixing, setFixing] = useState<'no' | 'busy' | 'done'>('no');
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState<number | null>(null);
-  const [jump, setJump] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<ReaderMode>(
-    params.mode === "questions" || params.mode === "ask"
-      ? params.mode
-      : "original",
-  );
-  const [intro, setIntro] = useState(false);
-  const [asking, setAsking] = useState<ScanQuestion | null>(null);
-  const [picker, setPicker] = useState(false);
+  const [tools, setTools] = useState(true);
+  const [toolsH, setToolsH] = useState(190);
+  // `mode` is what older links say; the sheet of the same name opens.
+  const wanted = params.sheet ?? params.mode;
+  const [sheet, setSheet] = useState<Sheet>(wanted === 'questions' || wanted === 'ask' ? wanted : null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [report, setReport] = useState<ReportTarget | null>(null);
   const reader = useRef<PdfReaderHandle>(null);
   const kind = readerKind();
-  const startPage = Number.parseInt(params.page ?? "", 10);
+  const asked = Number.parseInt(params.page ?? '', 10);
+  const startPage = Number.isInteger(asked) && asked >= 1 ? asked : null;
 
   useEffect(() => {
     let live = true;
@@ -101,518 +77,264 @@ export default function PaperReaderScreen() {
       .then(async (m) => {
         const found = id ? await m.local(path, id) : null;
         if (!live) return;
-        if (!found || !m.fileExists(found.fileName)) {
-          setPaper(null);
-          return;
+        if (found && m.fileExists(found.fileName)) {
+          const uri = m.uri(found.fileName);
+          setFile({ uri, folder: uri.slice(0, uri.lastIndexOf('/') + 1) });
+          setBroken(false);
+          setPage(startPage ?? found.lastPage ?? 1);
+          setPages(found.pageCount);
+          if (canRead(found, premium)) void m.opened(found.paper.id);
+        } else if (found) {
+          // The phone still knows the paper, but its file is gone.
+          setFile(null);
+          setBroken(true);
         }
-        const uri = m.uri(found.fileName);
-        setFileUri({ uri, folder: uri.slice(0, uri.lastIndexOf("/") + 1) });
         setPaper(found);
-        setPage(
-          Number.isInteger(startPage) && startPage >= 1
-            ? startPage
-            : (found.lastPage ?? 1),
-        );
-        setPages(found.pageCount);
-        void m.opened(found.paper.id);
       })
       .catch(() => live && setPaper(null));
     return () => {
       live = false;
     };
-    // The start page only matters when the paper opens.
+    // The start page only matters when the paper opens; `epoch` opens it again after its file was replaced.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, path]);
+  }, [id, path, premium, epoch]);
 
-  const readable = !!paper && !!fileUri && canRead(paper, premium);
-  const scan = useSmartScan(
-    readable ? path : null,
-    readable ? paper!.paper.id : null,
-    true,
-  );
-  const questions = scan.data?.questions ?? [];
-  const current =
-    asking && questions.some((q) => q.id === asking.id)
-      ? asking
-      : (questions[0] ?? null);
+  const readable = !!paper && !!file && !broken && canRead(paper, premium);
+  const list = usePaperQuestions(path, readable ? paper.paper : null);
+  const work = useWorkOf(id);
+  const { tick, stop, finish } = usePaperWork.getState();
+  const question = list.questions.find((q) => q.key === asking) ?? list.questions.find((q) => !work.ticks.includes(q.key)) ?? list.questions[0] ?? null;
 
-  // "Open on page N" from a question's details screen (this reader is underneath it).
+  // A broken file that has been fetched again.
+  const fileState = paper ? actions.stateOf(paper.paper) : null;
+  const refetched = useRef(false);
+  useEffect(() => {
+    if (fixing !== 'busy' || !fileState) return;
+    if (fileState.kind === 'downloading' || fileState.kind === 'waiting') refetched.current = true;
+    else if (refetched.current) {
+      refetched.current = false;
+      setFixing(fileState.kind === 'read' ? 'done' : 'no');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixing, fileState?.kind]);
+
+  // "Open on page N" from a question's own page (this reader is underneath it).
   useEffect(() => {
     if (!paper) return;
     return useReaderJump.subscribe((j, before) => {
       if (j.nonce === before.nonce || j.paperId !== paper.paper.id) return;
-      setMode("original");
+      setSheet(null);
       setTimeout(() => reader.current?.goTo(j.page), 50);
     });
   }, [paper]);
 
   // The page is saved a moment after the student stops turning pages.
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const onPage = (p: number, total: number) => {
-    setPage(p);
+  const onPage = (n: number, total: number) => {
+    setPage(n);
     setPages(total);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      if (paper)
-        void libraryManager().then((m) => m.savePage(paper.paper.id, p, total));
+      if (paper) void libraryManager().then((m) => m.savePage(paper.paper.id, n, total));
     }, 800);
   };
-  useEffect(
-    () => () => void (saveTimer.current && clearTimeout(saveTimer.current)),
-    [],
-  );
+  useEffect(() => () => void (saveTimer.current && clearTimeout(saveTimer.current)), []);
 
-  const back = () =>
-    router.canGoBack() ? router.back() : router.navigate("/paper-library");
-  const title = paper?.paper.title ?? "Past paper";
+  // The tools slide away with a tap. The page underneath is moved, never resized: a PDF that changes size draws itself again.
+  const calm = useReducedMotion();
+  const sitting = work.sitting;
+  const headUp = tools || !!sitting;
+  const head = useSharedValue(1);
+  const foot = useSharedValue(1);
+  useEffect(() => {
+    const go = (to: number) => (calm ? to : withTiming(to, { duration: 350, easing: Easing.out(Easing.cubic) }));
+    head.value = go(headUp ? 1 : 0);
+    foot.value = go(tools ? 1 : 0);
+  }, [calm, foot, head, headUp, tools]);
+  const headH = HEAD + (sitting ? 3 : 0);
+  const headStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (head.value - 1) * (headH + insets.top) }] }));
+  const pageStyle = useAnimatedStyle(() => ({ transform: [{ translateY: head.value * headH }] }));
+  const footStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - foot.value) * (toolsH + 10) }] }));
 
-  const goTo = () => {
-    const n = Number.parseInt(jump, 10);
-    if (!Number.isInteger(n) || n < 1 || (pages && n > pages)) {
-      Alert.alert(
-        "Go to page",
-        pages ? `Choose a page from 1 to ${pages}.` : "Choose a page number.",
-      );
-      return;
-    }
-    reader.current?.goTo(n);
-    setJump("");
-  };
-
-  const openPage = (n: number) => {
-    setMode("original");
-    setTimeout(() => reader.current?.goTo(n), 50);
-  };
-
-  const share = async () => {
-    if (!fileUri || !paper || paper.paper.access !== "free") return;
-    if (!(await Sharing.isAvailableAsync())) return;
-    await Sharing.shareAsync(fileUri.uri, {
-      mimeType: "application/pdf",
-      UTI: "com.adobe.pdf",
-      dialogTitle: paper.paper.title,
-    });
-  };
-
-  // "Extract all questions": a paper already scanned (or being scanned) opens straight away; otherwise explain first.
-  const onExtract = () => {
-    if (scan.doc) {
-      if (scan.doc.status === "failed") void scan.extract();
-      setMode("questions");
-      return;
-    }
-    setIntro(true);
-  };
-  const startScan = async () => {
-    await scan.extract();
-    setIntro(false);
-    setMode("questions");
-  };
-
-  const openQuestion = (q: ScanQuestion) =>
-    router.push({
-      pathname: "/smartscan-question",
-      params: {
-        id: String(q.id),
-        paper: paper?.paper.id ?? "",
-        from: "reader",
-      },
-    });
-
-  const pdfBody = () => {
-    if (kind === "none") {
-      return (
-        <View
-          style={{
-            flex: 1,
-            justifyContent: "center",
-            gap: 16,
-            paddingHorizontal: 16,
-          }}
-        >
-          <StateCard
-            image={images.offline}
-            title="Reading papers inside the app needs the full BoshPlus app. This test version (Expo Go on Android) cannot show PDFs. Questions and Ask AI still work."
-          />
-          {paper!.paper.access === "free" ? (
-            <TactileButton
-              label="Open with another app"
-              tone="outline"
-              onPress={share}
-            />
-          ) : null}
-        </View>
-      );
-    }
-    if (error) {
-      return (
-        <View
-          style={{ flex: 1, justifyContent: "center", paddingHorizontal: 16 }}
-        >
-          <StateCard
-            image={images.offline}
-            title="This PDF could not be opened. Delete it and download it again."
-            action="Back to the library"
-            onAction={() => router.navigate("/paper-library")}
-          />
-        </View>
-      );
-    }
-    return (
-      <PdfReader
-        ref={reader}
-        uri={fileUri!.uri}
-        folderUri={fileUri!.folder}
-        initialPage={
-          Number.isInteger(startPage) && startPage >= 1
-            ? startPage
-            : (paper!.lastPage ?? 1)
-        }
-        onPage={onPage}
-        onLoaded={setPages}
-        onError={setError}
-      />
-    );
-  };
-
-  const askBody = () => {
-    if (scan.problem && !scan.data)
-      return (
-        <ScanProblemState
-          scan={scan}
-          onRetry={scan.reload}
-          onPremium={() => router.push("/premium")}
-        />
-      );
-    if (!current) {
-      const working = !!scan.doc && isWorking(scan.doc.status);
-      return (
-        <ScanState
-          image={images.books}
-          title={
-            working
-              ? "Ollie is waiting for the questions"
-              : "Pick a question first"
-          }
-          body={
-            working
-              ? "Once SmartScan has read this paper, choose any question and ask Ollie to explain it, give a hint or check your answer."
-              : "Ask AI works on one question at a time. Extract the questions of this paper first."
-          }
-        >
-          <TactileButton
-            label={working ? "See the progress" : "Extract all questions"}
-            leadingIcon="document_scanner"
-            onPress={working ? () => setMode("questions") : onExtract}
-            fullWidth
-          />
-        </ScanState>
-      );
-    }
-    return (
-      <AskPanel
-        path={path}
-        question={current}
-        paper={scan.data!.paper}
-        onChangeQuestion={() => setPicker(true)}
-      />
-    );
-  };
-
-  const body = () => {
-    if (paper === undefined) return null;
-    if (paper === null || !fileUri) {
-      return (
-        <View
-          style={{ flex: 1, justifyContent: "center", paddingHorizontal: 16 }}
-        >
-          <StateCard
-            image={images.thinking}
-            title="This paper is not on your phone. Download it again from the library."
-            action="Open the library"
-            onAction={() => router.navigate("/paper-library")}
-          />
-        </View>
-      );
-    }
-    if (!canRead(paper, premium)) {
-      return (
-        <View
-          style={{ flex: 1, justifyContent: "center", paddingHorizontal: 16 }}
-        >
-          <StateCard
-            image={images.thinking}
-            title="This is a Premium paper and your Premium has ended. Your copy stays on this phone and opens again when Premium is back."
-            action="See Premium"
-            onAction={() => router.push("/premium")}
-          />
-        </View>
-      );
-    }
-    return (
-      <View style={{ flex: 1 }}>
-        {pdfBody()}
-        {mode !== "original" ? (
-          // Ask AI has a text box at the bottom: it rises with the keyboard.
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            keyboardVerticalOffset={insets.top + 110}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: p.bg,
-              paddingTop: 8,
-            }}
-          >
-            {mode === "questions" ? (
-              <QuestionsView
-                scan={scan}
-                onExtract={onExtract}
-                onOpen={openQuestion}
-                onPage={openPage}
-                onOriginal={() => setMode("original")}
-                onPremium={() => router.push("/premium")}
-              />
-            ) : (
-              askBody()
-            )}
-          </KeyboardAvoidingView>
-        ) : null}
-      </View>
-    );
-  };
-
-  const extractLabel = () => {
-    const d = scan.doc;
-    if (!d) return "Extract all questions";
-    if (isWorking(d.status))
-      return `Reading the questions · ${scanPercent(d)}%`;
-    if ((d.status === "ready" || d.status === "partial") && d.questions)
-      return `Open the ${d.questions} question${d.questions === 1 ? "" : "s"}`;
-    return "See what SmartScan found";
-  };
-
+  const back = () => (router.canGoBack() ? router.back() : router.navigate('/paper-library'));
+  const s = soft();
   const p = kp();
-  return (
-    <View style={{ flex: 1, backgroundColor: p.bg, paddingTop: insets.top }}>
-      <View style={{ gap: 10, paddingBottom: 8 }}>
-        <Hdr
-          inset={false}
-          onBack={back}
-          right={
-            <Row style={{ flex: 1 }}>
-              <Col f1 style={{ paddingLeft: 4 }}>
-                <T k="lbl" numberOfLines={1}>
-                  {title}
-                </T>
-                <T k="tag" color={p.sub} numberOfLines={1}>
-                  {paper ? paperLine(paper.paper) : "Past exam papers"}
-                  {readable && kind === "native" && pages
-                    ? ` · page ${page} of ${pages}`
-                    : ""}
-                </T>
-              </Col>
-              {readable ? (
-                <IconBtn
-                  icon="search"
-                  label="Search questions"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/smartscan-search",
-                      params: { paper: paper!.paper.id },
-                    })
-                  }
-                />
-              ) : null}
-            </Row>
-          }
-        />
-        {readable ? (
-          <View style={{ paddingHorizontal: 16 }}>
-            <ModeSwitch value={mode} onChange={setMode} />
-          </View>
-        ) : null}
+
+  if (paper === undefined) return <View style={{ flex: 1, backgroundColor: s.page }} />;
+  if (paper === null) {
+    return (
+      <View style={{ flex: 1, backgroundColor: s.page, paddingTop: insets.top }}>
+        <TitleRow title={t('book.title')} onBack={back} label={t('qr.back')} />
+        <View style={{ paddingHorizontal: 16 }}>
+          <SoftState image={images.thinking} title={t('read.missing')} body={t('read.missingBody')}>
+            <Btn tone="violet" label={t('book.toShelf')} onPress={() => router.navigate('/paper-library')} />
+          </SoftState>
+        </View>
       </View>
-      <View style={{ flex: 1 }}>{body()}</View>
-      {readable && mode === "original" ? (
-        <View
-          style={{
-            gap: 12,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
-            backgroundColor: p.card,
-            paddingHorizontal: 20,
-            paddingTop: 10,
-            paddingBottom: Math.max(insets.bottom, 12),
-            boxShadow: "0 -8px 24px rgba(20,20,43,0.10)",
-          }}
-        >
-          <View
-            style={{
-              alignSelf: "center",
-              width: 40,
-              height: 5,
-              borderRadius: 999,
-              backgroundColor: p.field,
-            }}
-          />
-          <Row gap={10}>
-            <Image
-              source={images.tutorAvatar}
-              contentFit="cover"
-              style={{ width: 44, height: 44, borderRadius: 22 }}
-              accessibilityIgnoresInvertColors
-            />
-            <Col f1>
-              <T k="tag" color={p.violetInk}>
-                Work on this paper
-              </T>
-              <T w="800" numberOfLines={1}>
-                Turn it into questions and ask Ollie about any of them
-              </T>
-            </Col>
-          </Row>
-          <Btn
-            tone="violet"
-            label={extractLabel()}
-            icon="auto_awesome"
-            onPress={onExtract}
-          />
-          {kind !== "none" && !error ? (
-            <Row gap={10}>
-              {kind === "native" ? (
-                <>
-                  <T k="lbl" accessibilityLiveRegion="polite">
-                    Page {page}
-                    {pages ? ` of ${pages}` : ""}
-                  </T>
-                  <Field
-                    value={jump}
-                    onChangeText={(v) =>
-                      setJump(v.replace(/[^0-9]/g, "").slice(0, 4))
-                    }
-                    onSubmitEditing={goTo}
-                    placeholder="Go to page"
-                    keyboardType="number-pad"
-                    returnKeyType="go"
-                    accessibilityLabel="Go to page"
-                    style={{
-                      flex: 1,
-                      height: 44,
-                      minHeight: 44,
-                      paddingVertical: 0,
-                    }}
-                  />
-                  <IconBtn
-                    solid
-                    icon="arrow_forward"
-                    label="Go"
-                    onPress={goTo}
-                  />
-                </>
-              ) : (
-                <T k="sm" color={p.sub} style={{ flex: 1 }}>
-                  Basic reader: page numbers and your place are kept in the full
-                  app.
-                </T>
-              )}
-              {paper!.paper.access === "free" ? (
-                <IconBtn
-                  solid
-                  icon="ios_share"
-                  label="Open with another app"
-                  onPress={share}
-                />
-              ) : null}
-            </Row>
-          ) : null}
+    );
+  }
+  if (!canRead(paper, premium)) {
+    const closed = actions.local.papers.filter((l) => !canRead(l, premium));
+    return (
+      <EndedPaper
+        closed={closed.length ? closed : [paper]}
+        open={actions.local.papers.length - closed.length}
+        onBack={back}
+        onPremium={() => router.push('/premium')}
+        onFree={() => router.navigate({ pathname: '/paper-library', params: { view: 'phone' } })}
+      />
+    );
+  }
+  if (broken || !file) {
+    return (
+      <DamagedPaper
+        paper={paper.paper}
+        state={fileState!}
+        fixed={fixing === 'done'}
+        onBack={back}
+        onAgain={() => {
+          setFixing('busy');
+          // Straight to a new download: the old copy's row, with its page, stays until the new file is in place.
+          void libraryManager()
+            .then((m) => m.retry(paper.paper, path))
+            .catch(() => {
+              setFixing('no');
+              Alert.alert(t('library.downloads'), t('library.downloadsBroken'));
+            });
+        }}
+        onOpen={() => {
+          setFixing('no');
+          setEpoch((n) => n + 1);
+        }}
+        onDelete={() => actions.askDelete(paper.paper)}
+      />
+    );
+  }
+
+  const free = paper.paper.access === 'free';
+  const share = () => void sharePaper(paper).catch(() => undefined);
+  const goTo = (n: number) => {
+    setSheet(null);
+    setPage(n);
+    reader.current?.goTo(n);
+  };
+  const ask = (q: WorkQuestion) => {
+    setAsking(q.key);
+    setSheet('ask');
+  };
+  const leaveTo = (go: () => void) => {
+    setSheet(null);
+    go();
+  };
+  const onFinish = () =>
+    leaveTo(() => {
+      finish(paper.paper.id);
+      router.push({ pathname: '/paper-done', params: { id: paper.paper.id, fresh: '1' } });
+    });
+  const onStop = () =>
+    Alert.alert(t('sit.stopTitle'), t('sit.stopBody'), [
+      { text: t('sit.keepGoing'), style: 'cancel' },
+      { text: t('sit.stop'), style: 'destructive', onPress: () => stop(paper.paper.id) },
+    ]);
+  const items: MenuItem[] = [
+    ...(free ? [{ icon: 'ios_share', label: t('book.share'), onPress: share }] : []),
+    { icon: 'search', label: t('read.searchIn'), onPress: () => router.push({ pathname: '/smartscan-search', params: { paper: paper.paper.id } }) },
+    { icon: 'flag', label: t('paperReport.title'), onPress: () => setReport({ source: 'official', ref: paper.paper.id, title: paper.paper.title, what: 'paper' }) },
+  ];
+  const n = ticked({ ...work, questions: list.questions });
+  const midway = !startPage && kind === 'native' && (paper.lastPage ?? 1) > 1;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: wood().back, overflow: 'hidden' }}>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: insets.top, bottom: kind === 'native' ? 0 : toolsH + headH - 24 }, pageStyle]}>
+        {kind === 'none' ? (
+          <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 16 }}>
+            <SoftState image={images.offline} title={t('read.noReader')} body={t('read.noReaderBody')}>
+              {free ? <Btn tone="lilac" label={t('book.share')} onPress={share} /> : null}
+            </SoftState>
+          </View>
+        ) : (
+          <PdfReader key={epoch} ref={reader} uri={file.uri} folderUri={file.folder} initialPage={startPage ?? paper.lastPage ?? 1} onPage={onPage} onLoaded={setPages} onError={() => setBroken(true)} onTap={() => setTools((on) => !on)} />
+        )}
+      </Animated.View>
+
+      {midway ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: toolsH + 18, alignItems: 'center' }}>
+          <StoppedHere />
         </View>
       ) : null}
-      <IntroSheet
-        visible={intro}
-        busy={scan.starting}
-        onStart={startScan}
-        onClose={() => setIntro(false)}
-      />
-      <Modal
-        visible={picker}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPicker(false)}
+
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top, backgroundColor: s.page }, headStyle]}>
+        {sitting ? (
+          <SittingBar sitting={sitting} onStop={onStop} onFinish={onFinish} />
+        ) : (
+          <Row gap={10} style={{ height: HEAD, paddingHorizontal: 16 }}>
+            <RoundBtn icon="close" label={t('read.close')} onPress={back} />
+            <Col f1 style={{ alignItems: 'center' }}>
+              <T size={16} lh={21} w="900" center numberOfLines={1} accessibilityRole="header">
+                {shortTitle(paper.paper)}
+              </T>
+              {kind === 'native' && pages ? (
+                <T size={14} lh={19} w="700" center color={p.sub} accessibilityLiveRegion="polite">
+                  {t('shelf.pageOf', { page, total: pages })}
+                </T>
+              ) : null}
+            </Col>
+            <RoundBtn icon="more_vert" label={t('book.more')} onPress={() => setSheet('menu')} />
+          </Row>
+        )}
+      </Animated.View>
+
+      <Animated.View
+        accessibilityElementsHidden={!tools}
+        importantForAccessibility={tools ? 'auto' : 'no-hide-descendants'}
+        onLayout={(e) => setToolsH(Math.round(e.nativeEvent.layout.height))}
+        style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 14) + 4, backgroundColor: s.page, borderTopLeftRadius: 24, borderTopRightRadius: 24 }, footStyle]}
       >
-        <Pressable
-          accessibilityLabel="Close"
-          onPress={() => setPicker(false)}
-          style={{
-            flex: 1,
-            justifyContent: "flex-end",
-            backgroundColor: p.scrim,
-          }}
-        >
-          <Pressable
-            accessibilityRole="none"
-            onPress={() => {}}
-            style={{
-              maxHeight: "75%",
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              backgroundColor: p.card,
-              paddingBottom: 24,
-              paddingTop: 10,
-              gap: 8,
-            }}
-          >
-            <View
-              style={{
-                alignSelf: "center",
-                width: 40,
-                height: 5,
-                borderRadius: 999,
-                backgroundColor: p.field,
-              }}
-            />
-            <T
-              k="h3"
-              style={{ paddingHorizontal: 20 }}
-              accessibilityRole="header"
-            >
-              Choose a question
-            </T>
-            <ScrollView
-              contentContainerStyle={{
-                gap: 8,
-                paddingHorizontal: 20,
-                paddingBottom: 4,
-              }}
-            >
-              {questions.map((q) => (
-                <KCard
-                  key={q.id}
-                  tight
-                  sel={q.id === current?.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: q.id === current?.id }}
-                  onPress={() => {
-                    setAsking(q);
-                    setPicker(false);
-                  }}
-                  style={{ gap: 4 }}
-                >
-                  <T k="lbl" color={p.violetInk}>
-                    {questionTitle(q, true)}
-                  </T>
-                  <T k="sm" numberOfLines={2}>
-                    {q.text}
-                  </T>
-                </KCard>
-              ))}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        {kind === 'native' && pages && pages > 1 ? <PageRow page={page} pages={pages} onGo={goTo} /> : null}
+        <Row gap={8} style={{ paddingHorizontal: 16, paddingTop: 10, alignItems: 'stretch' }}>
+          <Tool pic={<ArtIcon name="ui-done" size={24} />} label={t('read.questions')} sub={list.questions.length ? t('read.nDoneShort', { n, total: list.questions.length }) : t('read.tickThem')} onPress={() => setSheet('questions')} />
+          <Tool pic={<Image source={images.tutorAvatar} contentFit="cover" style={{ width: 24, height: 24, borderRadius: 12 }} accessible={false} accessibilityIgnoresInvertColors />} label="Ollie" sub={t('read.getHelp')} onPress={() => setSheet('ask')} />
+          <Tool pic={<ArtIcon name="ui-clock" size={24} />} label={t('read.timer')} sub={t(sitting ? 'read.on' : 'read.off')} onPress={() => (sitting ? onStop() : router.push({ pathname: '/paper-sit', params: { id: paper.paper.id, from: 'reader' } }))} />
+        </Row>
+        {kind === 'basic' ? (
+          <T size={14} lh={19} w="700" center color={p.sub} style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+            {t('read.basic')}
+          </T>
+        ) : null}
+      </Animated.View>
+
+      <QuestionsSheet
+        visible={sheet === 'questions'}
+        list={list}
+        work={work}
+        onTick={(key) => tick(paper.paper.id, key)}
+        onAsk={ask}
+        onPage={kind === 'native' ? goTo : undefined}
+        onFinish={onFinish}
+        onPremium={() => leaveTo(() => router.push('/premium'))}
+        onClose={() => setSheet(null)}
+      />
+      <AskSheet
+        visible={sheet === 'ask'}
+        path={path}
+        list={list}
+        question={question}
+        language={language}
+        onPick={(q) => setAsking(q.key)}
+        onTutor={(mode, text) => leaveTo(() => openTutorWith(`${t(`read.hand.${mode}` as StringKey, { paper: shortTitle(paper.paper) })}\n\n${question ? questionName(question, t) : ''}\n${text}`))}
+        onSee={(screen, scanId) =>
+          leaveTo(() =>
+            screen === 'question'
+              ? router.push({ pathname: '/smartscan-question', params: { id: String(scanId), paper: paper.paper.id, from: 'reader' } })
+              : router.push({ pathname: '/smartscan-ask', params: { id: String(scanId), action: screen } }),
+          )
+        }
+        onPremium={() => leaveTo(() => router.push('/premium'))}
+        onClose={() => setSheet(null)}
+      />
+      <PaperMenu visible={sheet === 'menu'} title={t('book.more')} items={items} onClose={() => setSheet(null)} />
+      <ReportSheet target={report} onClose={() => setReport(null)} />
     </View>
   );
 }

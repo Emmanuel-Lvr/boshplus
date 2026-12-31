@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { images } from '@/assets';
-import { PaperCard, QuestionCard, SelectionBar, SkeletonCards, StateCard } from '@/components/hnd/HndUi';
-import { PdfSheet, type SheetMode } from '@/components/hnd/PdfSheet';
-import { Btn, Chip, Col, Hdr, IconBtn, Note, Row, SearchBox, T, kp } from '@/components/kit';
+import { Chips, QuietLine, softField, softPage } from '@/components/exam-centre/ExamParts';
+import { PaperCard, QuestionCard, SkeletonCards, StateCard } from '@/components/hnd/HndUi';
+import { PickFoot } from '@/components/hnd/PickTray';
+import { Btn, Col, IconBtn, Row, SearchBox, T, kp } from '@/components/kit';
+import { SoftChip, TitleRow } from '@/components/kit/SoftParts';
 import { Screen } from '@/components/layout/Screen';
 import { hndApi, type HndFacets, type HndFilters, type HndQuestion, type PaperSummary } from '@/hnd/api';
-import { MAX_CHOSEN, paperCount, toChosen, useHndSelection } from '@/hnd/selection';
+import { MAX_CHOSEN, toChosen, useHndSelection } from '@/hnd/selection';
 import { t as tNow, useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 
@@ -40,10 +42,8 @@ export default function HndPapersScreen() {
   const [papers, setPapers] = useState<Loaded<PaperSummary>>({ key: '', items: [], next: null, error: null });
   const [found, setFound] = useState<Loaded<HndQuestion>>({ key: '', items: [], next: null, error: null });
   const [moreBusy, setMoreBusy] = useState(false);
-  const [sheet, setSheet] = useState<{ mode: SheetMode; n: number } | null>(null);
   const chosen = useHndSelection((s) => s.chosen);
   const toggle = useHndSelection((s) => s.toggle);
-  const clear = useHndSelection((s) => s.clear);
 
   const filters: HndFilters = useMemo(() => ({ subject, year }), [subject, year]);
   const paperKey = `${JSON.stringify(filters)}#${retry}`;
@@ -115,26 +115,10 @@ export default function HndPapersScreen() {
   const countLabel = searching ? t('hnd.found', { n: shown }) : shown === '1' ? t('papers.resultOne') : t('papers.results', { n: shown });
 
   return (
-    <Screen bottomPad={chosen.length ? 24 : 24} footer={chosen.length ? <SelectionBar count={chosen.length} papers={paperCount(chosen)} onClear={clear} onMake={() => setSheet({ mode: { kind: 'builder' }, n: Date.now() })} /> : undefined}>
-      <Hdr
-        inset={false}
-        onBack={() => (router.canGoBack() ? router.back() : router.navigate('/past-questions'))}
-        right={
-          <Col f1 style={{ paddingLeft: 4 }}>
-            <T k="h3" numberOfLines={1}>
-              {t('hnd.title')}
-            </T>
-            <T k="tag" color={p.sub} numberOfLines={1}>
-              {t('hnd.subtitle')}
-            </T>
-          </Col>
-        }
-      />
+    <Screen bottomPad={24} {...softPage()} footer={chosen.length ? <PickFoot count={chosen.length} onMake={() => router.push('/my-paper')} /> : undefined}>
+      <TitleRow title={t('pick.title')} onBack={() => (router.canGoBack() ? router.back() : router.navigate('/past-questions'))} label={t('qr.back')} />
       <View style={{ paddingHorizontal: 16, gap: 14 }}>
-        <Note icon="history_edu" iconColor={p.primary}>
-          {t('hnd.intro')}
-          {total ? `\n${total === 1 ? t('papers.countOne') : t('papers.count', { n: total })}${years.length ? ` · ${Math.min(...years)}–${Math.max(...years)}` : ''}` : ''}
-        </Note>
+        <QuietLine art="ui-typed">{`${t('hnd.intro')}${total ? ` ${total === 1 ? t('papers.countOne') : t('papers.count', { n: total })}${years.length ? `, ${Math.min(...years)}–${Math.max(...years)}` : ''}.` : ''}`}</QuietLine>
 
         <SearchBox
           value={query}
@@ -142,26 +126,24 @@ export default function HndPapersScreen() {
           placeholder={t('hnd.search')}
           accessibilityLabel={t('hnd.searchA11y')}
           returnKeyType="search"
+          style={softField()}
           right={query ? <IconBtn icon="close" label={t('papers.clearSearch')} onPress={() => setQuery('')} size={20} /> : undefined}
         />
 
         {facets ? (
           <Col gap={8}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              <Chip label={t('hnd.allSubjects')} on={!subject} onPress={() => setSubject(undefined)} />
+            <Chips>
+              <SoftChip label={t('hnd.allSubjects')} on={!subject} onPress={() => setSubject(undefined)} />
               {facets.subjects.map((s) => (
-                <Chip key={s.name} label={s.name} on={subject === s.name} onPress={() => setSubject(subject === s.name ? undefined : s.name)} />
+                <SoftChip key={s.name} label={s.name} on={subject === s.name} onPress={() => setSubject(subject === s.name ? undefined : s.name)} />
               ))}
-            </ScrollView>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: 'center' }}>
-              <T k="tag" color={p.sub}>
-                {t('library.year')}
-              </T>
-              <Chip label={t('library.allYears')} on={!year} onPress={() => setYear(undefined)} />
+            </Chips>
+            <Chips>
+              <SoftChip label={t('psearch.anyYear')} on={!year} onPress={() => setYear(undefined)} />
               {facets.years.map((y) => (
-                <Chip key={y} label={String(y)} on={year === y} onPress={() => setYear(year === y ? undefined : y)} />
+                <SoftChip key={y} label={String(y)} on={year === y} onPress={() => setYear(year === y ? undefined : y)} />
               ))}
-            </ScrollView>
+            </Chips>
           </Col>
         ) : null}
 
@@ -195,10 +177,9 @@ export default function HndPapersScreen() {
             ? found.items.map((q) => <QuestionCard key={q.id} q={q} checked={chosen.some((c) => c.id === q.id)} onToggle={() => tick(q)} source={`HND ${q.paper?.year ?? ''} · ${q.paper?.subject ?? t('hnd.paper')} · Q${q.number}`} />)
             : null}
 
-          {!loading && list.next ? <Btn tone="soft" sm label={moreBusy ? t('library.loading') : searching ? t('hnd.moreQuestions') : t('library.more')} disabled={moreBusy} onPress={more} /> : null}
+          {!loading && list.next ? <Btn tone="lilac" label={moreBusy ? t('library.loading') : searching ? t('hnd.moreQuestions') : t('library.more')} disabled={moreBusy} onPress={more} /> : null}
         </Col>
       </View>
-      {sheet ? <PdfSheet key={sheet.n} mode={sheet.mode} onClose={() => setSheet(null)} /> : null}
     </Screen>
   );
 }

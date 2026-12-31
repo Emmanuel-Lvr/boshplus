@@ -6,6 +6,7 @@ import { images } from '@/assets';
 import { kp, Ms, Row, T } from '@/components/kit';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { Pulse } from '@/components/ui/motion';
+import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import type { PlanItem } from '@/lib/tutor-blocks';
 
@@ -30,18 +31,19 @@ const SHIMMER_HEIGHT: Partial<Record<PlanItem['kind'], number>> = {
   terms: 70,
   recap: 160,
 };
-const DRAWING: Partial<Record<PlanItem['kind'], string>> = { diagram: 'Drawing', graph: 'Plotting', sim: 'Setting up', model3d: 'Building', quiz: 'Writing', code: 'Writing', chart: 'Drawing' };
+const DRAWING: Partial<Record<PlanItem['kind'], StringKey>> = { diagram: 'tc.part.draw', graph: 'tc.part.plot', sim: 'tc.part.setUp', model3d: 'tc.part.build', quiz: 'tc.part.write', code: 'tc.part.write', chart: 'tc.part.draw' };
 
 /** Where the next part of the lesson will appear: a soft shimmer the size of its kind, named. */
 export function PartShimmer({ item }: { item: PlanItem }) {
   const q = quiet();
+  const t = useT();
   return (
-    <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(150)} accessibilityLabel={`${item.label} is on its way`}>
+    <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(150)} accessibilityLabel={t('tc.part.soon', { part: item.label })}>
       <Pulse>
         <View style={{ height: SHIMMER_HEIGHT[item.kind] ?? 100, borderRadius: 18, borderWidth: 1.5, borderColor: q.line, backgroundColor: q.field, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <ArtIcon name="stage-preparing" size={34} />
           <T k="sm" w="700" color={q.accentInk}>
-            {`${DRAWING[item.kind] ?? 'Preparing'} ${item.label.toLowerCase()}…`}
+            {t(DRAWING[item.kind] ?? 'tc.part.prepare', { part: item.label.toLowerCase() })}
           </T>
         </View>
       </Pulse>
@@ -54,14 +56,15 @@ export function PartShimmer({ item }: { item: PlanItem }) {
 /** "About the diagram: galvanometer": the part of the lesson the next question is about. */
 export function QuotePin({ quote, onClear }: { quote: string; onClear: () => void }) {
   const q = quiet();
+  const t = useT();
   return (
     <Animated.View entering={FadeInUp.duration(180)} exiting={FadeOut.duration(120)} style={{ marginHorizontal: 16, marginBottom: 6 }}>
       <Row gap={8} style={{ paddingLeft: 10, paddingRight: 4, height: 38, borderRadius: 14, backgroundColor: q.accentSoft }}>
         <Ms name="subdirectory_arrow_right" size={18} color={q.accent} />
         <T k="sm" w="700" color={q.accentInk} numberOfLines={1} style={{ flex: 1 }}>
-          {`About ${quote}`}
+          {t('tc.pin.about', { quote })}
         </T>
-        <Pressable accessibilityRole="button" accessibilityLabel="Stop asking about this part" hitSlop={6} onPress={onClear} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('tc.pin.clear')} hitSlop={6} onPress={onClear} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
           <Ms name="close" size={18} color={q.accentInk} />
         </Pressable>
       </Row>
@@ -73,41 +76,42 @@ export interface ContextChip {
   icon: string;
   /** Its illustrated icon, drawn in place of the symbol. */
   art?: ArtName;
-  label: string;
-  /** Sent straight away… */
-  prompt?: string;
+  label: StringKey;
+  /** Sent straight away, in the student's language… */
+  prompt?: StringKey;
   /** …or put in the box to be finished by the student. */
-  prefill?: string;
+  prefill?: StringKey;
 }
 
 /** Before a chat: ways to start a question. Each one goes into the box for the student to finish. */
 export const START_CHIPS: ContextChip[] = [
-  { icon: 'draw', art: 'icon-explain', label: 'Explain visually', prefill: 'Explain visually, with a diagram: ' },
-  { icon: 'quiz', art: 'explore-quiz', label: 'Test my knowledge', prefill: 'Test my knowledge of ' },
-  { icon: 'schema', art: 'explore-science', label: 'Show me a diagram', prefill: 'Show me a labelled diagram of ' },
-  { icon: 'lightbulb', art: 'ask-similar', label: 'Give me an example', prefill: 'Give me a worked example of ' },
-  { icon: 'science', art: 'chemistry', label: 'Practical exercises', prefill: 'Give me practical exercises on ' },
+  { icon: 'draw', art: 'icon-explain', label: 'tc.chip.visual', prefill: 'tc.chip.visualFill' },
+  { icon: 'quiz', art: 'explore-quiz', label: 'tc.chip.test', prefill: 'tc.chip.testFill' },
+  { icon: 'schema', art: 'explore-science', label: 'tc.chip.diagram', prefill: 'tc.chip.diagramFill' },
+  { icon: 'lightbulb', art: 'ask-similar', label: 'tc.chip.example', prefill: 'tc.chip.exampleFill' },
+  { icon: 'science', art: 'chemistry', label: 'tc.chip.practical', prefill: 'tc.chip.practicalFill' },
 ];
 
 /** After an answer: the next step, sent as a real question to Ollie about what he just taught. */
 export const NEXT_CHIPS: ContextChip[] = [
-  { icon: 'child_care', art: 'ask-breakdown', label: 'Explain simpler', prompt: 'Explain that again more simply, with an everyday example.' },
-  { icon: 'quiz', art: 'ask-practise', label: 'Quiz me harder', prompt: 'Quiz me with a harder question on this. Wait for my answer.' },
-  { icon: 'lightbulb', art: 'ask-similar', label: 'Another example', prompt: 'Give me another worked example of this.' },
-  { icon: 'schema', art: 'explore-science', label: 'Draw it differently', prompt: 'Explain this again with a different diagram or picture.' },
-  { icon: 'science', art: 'chemistry', label: 'Practical exercise', prompt: 'Give me a practical exercise on this that I can try myself.' },
-  { icon: 'description', art: 'exam-practice', label: 'Past-paper question', prompt: 'Give me a past-paper style exam question on this, then wait for my answer.' },
+  { icon: 'child_care', art: 'ask-breakdown', label: 'tc.chip.simpler', prompt: 'tc.chip.simplerAsk' },
+  { icon: 'quiz', art: 'ask-practise', label: 'tc.chip.harder', prompt: 'tc.chip.harderAsk' },
+  { icon: 'lightbulb', art: 'ask-similar', label: 'tc.chip.another', prompt: 'tc.chip.anotherAsk' },
+  { icon: 'schema', art: 'explore-science', label: 'tc.chip.redraw', prompt: 'tc.chip.redrawAsk' },
+  { icon: 'science', art: 'chemistry', label: 'tc.chip.exercise', prompt: 'tc.chip.exerciseAsk' },
+  { icon: 'description', art: 'exam-practice', label: 'tc.chip.past', prompt: 'tc.chip.pastAsk' },
 ];
 
 export function ContextChips({ chips, onChip }: { chips: ContextChip[]; onChip: (chip: ContextChip) => void }) {
   const q = quiet();
+  const t = useT();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
       {chips.map((c, i) => (
         <Pressable
           key={c.label}
           accessibilityRole="button"
-          accessibilityLabel={c.label}
+          accessibilityLabel={t(c.label)}
           onPress={() => {
             haptic.tap();
             onChip(c);
@@ -116,7 +120,7 @@ export function ContextChips({ chips, onChip }: { chips: ContextChip[]; onChip: 
         >
           {c.art ? <ArtIcon name={c.art} size={24} /> : <Ms name={c.icon} size={16} color={toneAt(i).fg} />}
           <T k="sm" w="700" color={q.text} numberOfLines={1}>
-            {c.label}
+            {t(c.label)}
           </T>
         </Pressable>
       ))}
@@ -130,18 +134,19 @@ export function ContextChips({ chips, onChip }: { chips: ContextChip[]; onChip: 
 export function LimitCard({ total, onRevise, onPremium }: { total: number; onRevise: () => void; onPremium: () => void }) {
   const p = kp();
   const q = quiet();
+  const t = useT();
   return (
     <Animated.View entering={FadeInUp.duration(240)} accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 20, borderRadius: 22, borderWidth: 1.5, borderColor: q.line, backgroundColor: q.page }}>
       <Image source={images.locked} contentFit="contain" style={{ width: 96, height: 96 }} accessibilityIgnoresInvertColors />
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <T w="900" size={19} lh={25} center color={q.text}>{`That’s today’s ${total} questions`}</T>
+        <T w="900" size={19} lh={25} center color={q.text}>{t('tc.limit.title', { n: total })}</T>
         <T k="sm" color={p.sub} lh={19} center>
-          New questions open again at midnight. Everything you asked today stays open, quizzes too.
+          {t('tc.limit.body')}
         </T>
       </View>
       <View style={{ alignSelf: 'stretch', gap: 8 }}>
-        <TutorButton main label="Revise today’s cards" art="review-cards" onPress={onRevise} />
-        <TutorButton label="About Premium" art="premium" onPress={onPremium} />
+        <TutorButton main label={t('tc.limit.revise')} art="review-cards" onPress={onRevise} />
+        <TutorButton label={t('tc.limit.premium')} art="premium" onPress={onPremium} />
       </View>
     </Animated.View>
   );

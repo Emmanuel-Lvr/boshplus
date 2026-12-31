@@ -26,7 +26,8 @@ export interface Page<T> {
 
 export interface LibraryApi {
   facets(path: AcademicPath): Promise<LibraryFacets>;
-  papers(path: AcademicPath, filters: LibraryFilters, cursor?: string | null): Promise<Page<LibraryPaper>>;
+  /** `limit` papers at a time (20 when left out, at most 50). */
+  papers(path: AcademicPath, filters: LibraryFilters, cursor?: string | null, limit?: number): Promise<Page<LibraryPaper>>;
   check(path: AcademicPath, ids: string[]): Promise<PaperCheck[]>;
   link(path: AcademicPath, paperId: string): Promise<DownloadLink>;
 }
@@ -67,7 +68,7 @@ export function createLibraryApi(getToken: () => Promise<string | null> = curren
   }
   return {
     facets: (path) => call(`/api/papers?view=facets&${libraryQuery(path, {})}`),
-    papers: (path, filters, cursor) => call(`/api/papers?view=papers&${libraryQuery(path, filters)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
+    papers: (path, filters, cursor, limit) => call(`/api/papers?view=papers&${libraryQuery(path, filters)}${limit ? `&limit=${limit}` : ''}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
     check: async (path, ids) => (await call<{ items: PaperCheck[] }>(`/api/papers?view=check&${libraryQuery(path, {})}&ids=${ids.map(encodeURIComponent).join(',')}`)).items,
     link: (path, paperId) => call('/api/papers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path, paperId }) }),
   };

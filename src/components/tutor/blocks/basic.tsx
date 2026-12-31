@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { K, kp, Ms, Row, T, tint, type Tone } from '@/components/kit';
 import { LatexView } from '@/components/smartscan/LatexView';
+import { useT, type StringKey } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { latexToUnicode } from '@/lib/maths-text';
 import { playEvent } from '@/lib/sounds';
@@ -23,10 +24,11 @@ type Of<K extends TutorBlock['kind']> = Extract<TutorBlock, { kind: K }>;
 /** A formula drawn properly (KaTeX), with what each symbol means underneath. */
 export function EquationBlock({ block }: { block: Of<'equation'> }) {
   const p = kp();
+  const t = useT();
   return (
-    <BlockFrame label={block.label || 'Formula'} art="formulas">
+    <BlockFrame label={block.label || t('tc.bl.formula')} art="formulas">
       <View>
-        <LatexView text={`$$${block.latex}$$`} color={p.text} size={18} label={`Formula: ${latexToUnicode(block.latex)}`} />
+        <LatexView text={`$$${block.latex}$$`} color={p.text} size={18} label={t('tc.bl.formulaA11y', { formula: latexToUnicode(block.latex) })} />
       </View>
       {block.symbols?.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 }}>
@@ -79,10 +81,11 @@ function SymbolText({ symbol }: { symbol: string }) {
 /** A worked example that opens one step at a time, so the student can think before seeing the next line. */
 export function StepsBlock({ block }: { block: Of<'steps'> }) {
   const p = kp();
+  const t = useT();
   const [shown, setShown] = useState(1);
   const all = shown >= block.steps.length;
   return (
-    <BlockCard label="Worked example" art="ask-breakdown" right={<T k="tag" color={p.mute}>{`Step ${shown} of ${block.steps.length}`}</T>}>
+    <BlockCard label={t('tc.bl.worked')} art="ask-breakdown" right={<T k="tag" color={p.mute}>{t('tc.bl.step', { n: shown, total: block.steps.length })}</T>}>
       {block.title ? (
         <T k="h3" style={{ marginBottom: 10 }}>
           {blockText(block.title)}
@@ -117,14 +120,14 @@ export function StepsBlock({ block }: { block: Of<'steps'> }) {
         ))}
       </View>
       <Row gap={8} style={{ marginTop: 14 }}>
-        {!all ? <TutorButton small label="Show all" onPress={() => setShown(block.steps.length)} /> : null}
+        {!all ? <TutorButton small label={t('tc.bl.showAll')} onPress={() => setShown(block.steps.length)} /> : null}
         <TutorButton
           small
           flex
           main={!all}
           icon={all ? 'restart_alt' : undefined}
           trailing={all ? undefined : 'arrow_forward'}
-          label={all ? 'Start again' : 'Next step'}
+          label={all ? t('tc.an.restart') : t('tc.bl.next')}
           onPress={() => {
             haptic.tap();
             setShown(all ? 1 : shown + 1);
@@ -137,18 +140,19 @@ export function StepsBlock({ block }: { block: Of<'steps'> }) {
 
 /* ------------------------------------------------------------------ callout */
 
-const CALLOUT: Record<Of<'callout'>['tone'], { art: ArtName; tone: Tone; title: string }> = {
-  'real-life': { art: 'explore-world', tone: 'cyan', title: 'In real life' },
-  tip: { art: 'ui-hint', tone: 'gold', title: 'Tip' },
-  mistake: { art: 'mistakes', tone: 'rose', title: 'Common mistake' },
+const CALLOUT: Record<Of<'callout'>['tone'], { art: ArtName; tone: Tone; title: StringKey }> = {
+  'real-life': { art: 'explore-world', tone: 'cyan', title: 'tc.bl.realLife' },
+  tip: { art: 'ui-hint', tone: 'gold', title: 'tc.bl.tip' },
+  mistake: { art: 'mistakes', tone: 'rose', title: 'tc.bl.mistake' },
 };
 
 /** A short aside: where this shows up in real life, a tip, or a mistake examiners see often. */
 export function CalloutBlock({ block }: { block: Of<'callout'> }) {
   const look = CALLOUT[block.tone];
-  const t = tint(look.tone);
+  const t = useT();
+  const ink = tint(look.tone);
   return (
-    <Row top gap={12} style={{ padding: 12, borderRadius: 16, backgroundColor: t.bg }}>
+    <Row top gap={12} style={{ padding: 12, borderRadius: 16, backgroundColor: ink.bg }}>
       <View
         style={{
           width: 36,
@@ -162,7 +166,7 @@ export function CalloutBlock({ block }: { block: Of<'callout'> }) {
         <ArtIcon name={look.art} size={30} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <BlockLabel text={block.title ?? look.title} color={t.fg} />
+        <BlockLabel text={block.title ?? t(look.title)} color={ink.fg} />
         <T k="b" lh={21}>
           {blockText(block.text)}
         </T>
@@ -236,6 +240,7 @@ export function CardsBlock({
   onSave: (cards: { front: string; back: string }[]) => void;
 }) {
   const p = kp();
+  const t = useT();
   const calm = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -282,12 +287,12 @@ export function CardsBlock({
   return (
     <View style={{ gap: 10 }}>
       <Row between>
-        <BlockLabel text={`Revision cards · ${index + 1} of ${block.cards.length}`} art="review-cards" />
+        <BlockLabel text={t('tc.bl.cards', { n: index + 1, total: block.cards.length })} art="review-cards" />
         {state?.saved ? (
           <Row gap={4}>
             <Ms name="task_alt" size={16} color={p.mintInk} />
             <T k="tag" color={p.mintInk}>
-              SAVED TO REVISE
+              {t('tc.bl.savedToRevise')}
             </T>
           </Row>
         ) : null}
@@ -295,7 +300,7 @@ export function CardsBlock({
       <Arrive key={index}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={flipped ? `Answer: ${blockText(card.back)}. Tap to see the question.` : `Question: ${blockText(card.front)}. Tap to see the answer.`}
+          accessibilityLabel={flipped ? t('tc.bl.answerA11y', { text: blockText(card.back) }) : t('tc.bl.questionA11y', { text: blockText(card.front) })}
           onPress={() => {
             haptic.select();
             setFlipped((f) => !f);
@@ -314,7 +319,7 @@ export function CardsBlock({
             ]}
           >
             <T k="tag" color={p.violetInk}>
-              QUESTION
+              {t('tc.bl.question')}
             </T>
             <T k="h3" center>
               {blockText(card.front)}
@@ -322,7 +327,7 @@ export function CardsBlock({
             <Row gap={4}>
               <Ms name="touch_app" size={16} color={p.mute} />
               <T k="sm" color={p.mute}>
-                Tap to flip
+                {t('tc.bl.flip')}
               </T>
             </Row>
           </Animated.View>
@@ -338,7 +343,7 @@ export function CardsBlock({
             ]}
           >
             <T k="tag" color={p.mintInk}>
-              ANSWER
+              {t('tc.bl.answer')}
             </T>
             <T k="b" w="700" center>
               {blockText(card.back)}
@@ -348,17 +353,17 @@ export function CardsBlock({
       </Arrive>
       <Row gap={8}>
         <View style={{ flex: 1 }}>
-          <TutorButton small label="Again" icon="replay" onPress={next} />
+          <TutorButton small label={t('tc.bl.again')} icon="replay" onPress={next} />
         </View>
         <View style={{ flex: 1 }}>
-          <TutorButton small main label="Got it" icon="check" onPress={next} />
+          <TutorButton small main label={t('tc.bl.gotIt')} icon="check" onPress={next} />
         </View>
       </Row>
       {!state?.saved ? (
         <TutorButton
           small
           art="review-cards"
-          label={`Save ${block.cards.length === 1 ? 'this card' : `all ${block.cards.length} cards`} to Revise`}
+          label={block.cards.length === 1 ? t('tc.bl.saveOne') : t('tc.bl.saveMany', { n: block.cards.length })}
           onPress={() => {
             onSave(block.cards);
             onState({ saved: true });

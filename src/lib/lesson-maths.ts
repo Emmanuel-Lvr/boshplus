@@ -1,3 +1,4 @@
+import type { StringKey } from '@/i18n';
 import type { GraphFn, Model3D, SimulationName } from './tutor-blocks';
 
 /**
@@ -22,7 +23,7 @@ export function graphY(fn: GraphFn, a: number, b: number, c: number, x: number):
 
 export interface GraphSlider {
   key: 'a' | 'b' | 'c';
-  label: string;
+  label: StringKey;
   min: number;
   max: number;
   step: number;
@@ -33,33 +34,33 @@ export const GRAPH_SLIDERS: Record<GraphFn, GraphSlider[]> = {
   quadratic: [
     {
       key: 'a',
-      label: 'a (how steep, and which way up)',
+      label: 'tc.sl.steep',
       min: -5,
       max: 5,
       step: 0.5,
     },
-    { key: 'b', label: 'b', min: -10, max: 10, step: 1 },
+    { key: 'b', label: 'tc.sl.b', min: -10, max: 10, step: 1 },
     {
       key: 'c',
-      label: 'c (where it crosses the y-axis)',
+      label: 'tc.sl.crossY',
       min: -20,
       max: 20,
       step: 1,
     },
   ],
   linear: [
-    { key: 'a', label: 'Gradient m', min: -5, max: 5, step: 0.5 },
-    { key: 'b', label: 'Intercept c', min: -10, max: 10, step: 1 },
+    { key: 'a', label: 'tc.sl.gradient', min: -5, max: 5, step: 0.5 },
+    { key: 'b', label: 'tc.sl.intercept', min: -10, max: 10, step: 1 },
   ],
   sine: [
-    { key: 'a', label: 'Amplitude', min: 0.5, max: 5, step: 0.5 },
-    { key: 'b', label: 'Frequency', min: 0.5, max: 4, step: 0.5 },
-    { key: 'c', label: 'Shift up or down', min: -5, max: 5, step: 1 },
+    { key: 'a', label: 'tc.sl.amplitude', min: 0.5, max: 5, step: 0.5 },
+    { key: 'b', label: 'tc.sl.frequency', min: 0.5, max: 4, step: 0.5 },
+    { key: 'c', label: 'tc.sl.shift', min: -5, max: 5, step: 1 },
   ],
   exponential: [
-    { key: 'a', label: 'Start value a', min: 0.5, max: 5, step: 0.5 },
-    { key: 'b', label: 'Growth rate b', min: -1, max: 1, step: 0.1 },
-    { key: 'c', label: 'Shift up or down', min: -5, max: 5, step: 1 },
+    { key: 'a', label: 'tc.sl.startValue', min: 0.5, max: 5, step: 0.5 },
+    { key: 'b', label: 'tc.sl.growth', min: -1, max: 1, step: 0.1 },
+    { key: 'c', label: 'tc.sl.shift', min: -5, max: 5, step: 1 },
   ],
 };
 
@@ -125,7 +126,7 @@ export const nice = (n: number, places = 2): string => {
 
 export interface SimControl {
   key: string;
-  label: string;
+  label: StringKey;
   unit: string;
   min: number;
   max: number;
@@ -137,7 +138,7 @@ export const SIM_CONTROLS: Record<SimulationName, SimControl[]> = {
   transformer: [
     {
       key: 'np',
-      label: 'Primary turns Np',
+      label: 'tc.sl.np',
       unit: '',
       min: 10,
       max: 1000,
@@ -146,7 +147,7 @@ export const SIM_CONTROLS: Record<SimulationName, SimControl[]> = {
     },
     {
       key: 'ns',
-      label: 'Secondary turns Ns',
+      label: 'tc.sl.ns',
       unit: '',
       min: 10,
       max: 1000,
@@ -155,7 +156,7 @@ export const SIM_CONTROLS: Record<SimulationName, SimControl[]> = {
     },
     {
       key: 'vp',
-      label: 'Primary voltage Vp',
+      label: 'tc.sl.vp',
       unit: 'V',
       min: 1,
       max: 240,
@@ -166,7 +167,7 @@ export const SIM_CONTROLS: Record<SimulationName, SimControl[]> = {
   'ohms-law': [
     {
       key: 'v',
-      label: 'Voltage V',
+      label: 'tc.sl.voltage',
       unit: 'V',
       min: 0,
       max: 24,
@@ -175,7 +176,7 @@ export const SIM_CONTROLS: Record<SimulationName, SimControl[]> = {
     },
     {
       key: 'r',
-      label: 'Resistance R',
+      label: 'tc.sl.resistance',
       unit: 'Ω',
       min: 1,
       max: 100,
@@ -186,7 +187,7 @@ export const SIM_CONTROLS: Record<SimulationName, SimControl[]> = {
   pendulum: [
     {
       key: 'length',
-      label: 'Length L',
+      label: 'tc.sl.length',
       unit: 'm',
       min: 0.1,
       max: 2,
@@ -223,7 +224,7 @@ export const pendulumPeriod = (length: number) => 2 * Math.PI * Math.sqrt(length
 
 export type Vec3 = [number, number, number];
 export interface ModelPart {
-  name: string;
+  name: StringKey;
   /** Kit colour name, resolved by the view. */
   tone: 'core' | 'primary' | 'secondary' | 'north' | 'south' | 'coil' | 'field';
   /** Each line is a list of points joined in order. */
@@ -269,35 +270,35 @@ function arc(from: Vec3, to: Vec3, lift: Vec3, steps = 20): Vec3[] {
 export const MODEL_PARTS: Record<Model3D, ModelPart[]> = {
   transformer: [
     {
-      name: 'Iron core',
+      name: 'tc.pt.ironCore',
       tone: 'core',
       lines: [...box(-1.3, 1.3, -1.1, 1.1, -0.25, 0.25), ...box(-0.6, 0.6, -0.5, 0.5, -0.25, 0.25)],
     },
     {
-      name: 'Primary coil',
+      name: 'tc.pt.primaryCoil',
       tone: 'primary',
       lines: helix('y', [-0.95, 0], -0.75, 0.75, 0.45, 6),
     },
     {
-      name: 'Secondary coil',
+      name: 'tc.pt.secondaryCoil',
       tone: 'secondary',
       lines: helix('y', [0.95, 0], -0.85, 0.85, 0.45, 12),
     },
   ],
   'magnet-coil': [
     {
-      name: 'North pole',
+      name: 'tc.pt.north',
       tone: 'north',
       lines: box(-2.3, -1.45, -0.28, 0.28, -0.28, 0.28),
     },
     {
-      name: 'South pole',
+      name: 'tc.pt.south',
       tone: 'south',
       lines: box(-1.45, -0.6, -0.28, 0.28, -0.28, 0.28),
     },
-    { name: 'Coil', tone: 'coil', lines: helix('x', [0, 0], 0.2, 2.1, 0.6, 8) },
+    { name: 'tc.pt.coil', tone: 'coil', lines: helix('x', [0, 0], 0.2, 2.1, 0.6, 8) },
     {
-      name: 'Field lines',
+      name: 'tc.pt.field',
       tone: 'field',
       dashed: true,
       lines: [

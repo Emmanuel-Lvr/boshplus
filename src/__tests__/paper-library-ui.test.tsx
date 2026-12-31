@@ -6,6 +6,8 @@ import ReaderScreen from '@/app/paper-reader';
 import type { LibraryPaper } from '@/library/api';
 import type { LocalPaper, QueueItem } from '@/library/db';
 import { canRead, rowState } from '@/library/state';
+import { useShelfCache } from '@/library/useShelf';
+import { usePaperWork } from '@/library/work';
 import { usePremiumStore } from '@/premium/store';
 import { useAcademicStore } from '@/store/academic';
 import { useSettingsStore } from '@/store/settings';
@@ -15,9 +17,11 @@ import { useSettingsStore } from '@/store/settings';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mockPush = jest.fn();
-const mockParams: { id?: string } = {};
+let mockParams: { id?: string; view?: string; sheet?: string } = {};
+const mockSetParams = jest.fn();
+const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn(), navigate: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, setParams: mockSetParams, back: jest.fn(), replace: jest.fn(), navigate: mockNavigate, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -111,7 +115,10 @@ let tree: ReactTestRenderer | null = null;
 beforeEach(() => {
   jest.useFakeTimers();
   for (const f of [...Object.values(mockApi), ...Object.values(mockManager)]) (f as jest.Mock).mockClear();
-  mockPush.mockClear();
+  for (const f of [mockPush, mockSetParams, mockNavigate]) f.mockClear();
+  mockParams = {};
+  usePaperWork.setState({ papers: {} });
+  useShelfCache.setState({ path: null, specialty: null, items: [] });
   mockLocal = { ready: true, papers: [], queue: [], error: null };
   usePremiumStore.getState().reset();
   useAcademicStore.setState({ profile: { path: 'GCE_OL', subjects: ['ol-math'] }, epoch: 1 });
@@ -126,103 +133,153 @@ afterEach(() => {
   useSettingsStore.setState({ language: 'en' });
 });
 
-describe('the library screen', () => {
-  it('asks only for the student\'s path and lists the papers with "More papers"', async () => {
-    await act(async () => {
-      tree = create(<LibraryScreen />);
-    });
-    await flush();
-    expect(mockApi.facets).toHaveBeenCalledWith('GCE_OL');
+const pressLabel = async (label: string | RegExp) => {
+  const hit = tree!.root.findAll((n) => typeof n.props.onPress === 'function' && (typeof label === 'string' ? n.props.accessibilityLabel === label || n.props.label === label : label.test(n.props.accessibilityLabel ?? n.props.label ?? '')));
+  if (!hit.length) throw new Error(`nothing to press called "${label}"`);
+  await act(async () => hit[0].props.onPress());
+  await flush();
+};
+const show = async (el: React.ReactElement) => {
+  await act(async () => {
+    tree = create(el);
+  });
+  await flush();
+};
+
+describe('the shelf', () => {
+  it('asks only for the student\'s path and stands every paper on its subject\'s shelf', async () => {
+    await show(<LibraryScreen />);
     expect(mockApi.papers.mock.calls[0][0]).toBe('GCE_OL');
     const t = texts(tree!.root);
-    expect(t).toContain('SYNTHETIC pp_free_1');
-    expect(t).toContain('SYNTHETIC premium');
+    expect(t).toContain('Past papers');
+    expect(t).toContain('Mathematics');
+    expect(byLabel(tree!.root, 'SYNTHETIC pp_free_1, not on your phone').length).toBeGreaterThan(0);
+    expect(byLabel(tree!.root, 'SYNTHETIC premium, part of Premium').length).toBeGreaterThan(0);
+    // Four pages were asked for and there is still more: the count says what is saved, not a total it does not know.
+    expect(mockApi.papers).toHaveBeenCalledTimes(4);
+    expect(t).toContain('0 saved');
     expect(t).toContain('More papers');
   });
 
-  it('is in French when the app is in French, down to each paper\'s line and button', async () => {
+  it('counts the papers of a subject once the whole list is known', async () => {
+    mockApi.papers.mockResolvedValue({ items: [paper('pp_free_1'), paper('pp_free_2', { year: 2098 })], next: null });
+    mockLocal = { ready: true, papers: [local(paper('pp_free_1'))], queue: [], error: null };
+    await show(<LibraryScreen />);
+    expect(texts(tree!.root)).toContain('1 of 2');
+    expect(texts(tree!.root)).not.toContain('More papers');
+  });
+
+  it('is in French when the app is in French', async () => {
     useSettingsStore.setState({ language: 'fr' });
-    await act(async () => {
-      tree = create(<LibraryScreen />);
-    });
-    await flush();
+    await show(<LibraryScreen />);
     const t = texts(tree!.root);
-    for (const french of ['Anciennes épreuves', 'Bibliothèque', 'Sur ce téléphone', 'Toutes les matières', 'Année :', 'Les plus récentes d’abord', 'Plus d’épreuves', 'Premium']) expect(t).toContain(french);
-    expect(t.some((line) => line.includes('Mathematics 0570 · Épreuve 1 · June 2099'))).toBe(true);
-    expect(byLabel(tree!.root, 'Télécharger').length).toBeGreaterThan(0);
-    for (const english of ['Past exam papers', 'Library', 'On this phone', 'All subjects', 'Year:', 'Newest first', 'More papers']) expect(t).not.toContain(english);
+    for (const french of ['Anciennes épreuves', 'Toutes', 'Sur mon téléphone', 'Plus d’épreuves', '0 sur le téléphone']) expect(t).toContain(french);
+    for (const english of ['Past papers', 'All papers', 'On my phone', 'More papers']) expect(t).not.toContain(english);
   });
 
-  it('downloads a free paper, and sends a free student to Premium for a Premium one', async () => {
-    await act(async () => {
-      tree = create(<LibraryScreen />);
-    });
-    await flush();
-    await act(async () => byLabel(tree!.root, 'Download')[0].props.onPress());
-    await flush();
-    expect(mockManager.enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: 'pp_free_1' }), 'GCE_OL');
-    await act(async () => byLabel(tree!.root, 'Premium paper: see Premium')[0].props.onPress());
-    expect(mockPush).toHaveBeenCalledWith('/premium');
-    expect(mockManager.enqueue).toHaveBeenCalledTimes(1);
+  it('opens a paper\'s own page from its booklet', async () => {
+    await show(<LibraryScreen />);
+    await pressLabel(/^SYNTHETIC pp_free_1/);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/exam-paper', params: { id: 'pp_free_1' } });
   });
 
-  it('says so when offline and points to the downloads', async () => {
+  it('carries on with the paper being read, at its page', async () => {
+    mockLocal = { ready: true, papers: [local(paper('pp_free_1'), { lastOpenedAt: 5, lastPage: 3, pageCount: 8 })], queue: [], error: null };
+    await show(<LibraryScreen />);
+    await pressLabel(/^Carry on: Mathematics.2099. Page 3 of 8/);
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/paper-reader' }));
+  });
+
+  it('keeps the saved papers on the shelf with no connection, and says so', async () => {
     const { LibraryError } = jest.requireActual<typeof import('@/library/api')>('@/library/api');
     mockApi.papers.mockRejectedValue(new LibraryError(0, 'offline', 'Could not reach the server.'));
-    mockLocal = { ready: true, papers: [local(paper('pp_free_1'), { lastPage: 3, pageCount: 8 })], queue: [], error: null };
-    await act(async () => {
-      tree = create(<LibraryScreen />);
-    });
-    await flush();
-    expect(texts(tree!.root)).toContain('You are offline. Your downloaded papers are under "On this phone".');
-    await act(async () => tree!.root.findAll((n) => n.props.label === 'Open my downloads' && typeof n.props.onPress === 'function')[0].props.onPress());
-    await flush();
+    mockLocal = { ready: true, papers: [local(paper('pp_free_1'))], queue: [], error: null };
+    await show(<LibraryScreen />);
     const t = texts(tree!.root);
-    expect(t).toContain('On this phone · page 3 of 8');
+    expect(t).toContain('No internet');
+    expect(t).toContain('1 open');
+    expect(byLabel(tree!.root, 'SYNTHETIC pp_free_1, on your phone').length).toBeGreaterThan(0);
   });
 
-  it('is honest when the library has nothing for this path yet', async () => {
-    mockApi.facets.mockResolvedValue({ total: 0, subjects: [], years: [], kinds: [], languages: [] });
+  it('"On my phone" says where each paper is up to, and which are closed since Premium ended', async () => {
+    mockParams = { view: 'phone' };
+    mockLocal = {
+      ready: true,
+      papers: [local(paper('pp_free_1'), { lastOpenedAt: 5, lastPage: 3, pageCount: 8 }), local(paper('pp_free_2')), local(paper('pp_prem_1', { access: 'premium' }))],
+      queue: [],
+      error: null,
+    };
+    await show(<LibraryScreen />);
+    const t = texts(tree!.root).join('\n');
+    expect(t).toContain('On my phone, 3');
+    expect(t).toContain('3 of 8');
+    expect(t).toContain('Not opened yet');
+    expect(t).toContain('1 paper is closed until you renew');
+  });
+
+  it('is honest when the library has nothing for this path yet, and offers Ollie\'s papers', async () => {
     mockApi.papers.mockResolvedValue({ items: [], next: null });
-    await act(async () => {
-      tree = create(<LibraryScreen />);
-    });
-    await flush();
-    expect(texts(tree!.root).some((s) => s.startsWith('No GCE O/L papers in the library yet. A paper is added only after we have checked'))).toBe(true);
+    await show(<LibraryScreen />);
+    const t = texts(tree!.root);
+    expect(t).toContain('No GCE O/L papers yet');
+    expect(t.some((x) => x.startsWith('We add a paper only after we have checked'))).toBe(true);
+    await pressLabel(/Practise with Ollie/);
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/past-questions', params: { section: 'exams', source: 'ai' } });
   });
 });
 
 describe('the reader', () => {
-  it('keeps an expired Premium paper closed and offers Premium', async () => {
+  it('keeps an expired Premium paper closed, says nothing is lost and offers Premium', async () => {
     mockParams.id = 'pp_prem_1';
-    mockManager.local.mockResolvedValue(local(paper('pp_prem_1', { access: 'premium' })));
-    await act(async () => {
-      tree = create(<ReaderScreen />);
-    });
-    await flush();
+    const prem = local(paper('pp_prem_1', { access: 'premium' }));
+    mockManager.local.mockResolvedValue(prem);
+    mockLocal = { ready: true, papers: [prem, local(paper('pp_free_1'))], queue: [], error: null };
+    await show(<ReaderScreen />);
     expect(mockManager.local).toHaveBeenCalledWith('GCE_OL', 'pp_prem_1');
-    expect(texts(tree!.root).some((s) => s.startsWith('This is a Premium paper and your Premium has ended.'))).toBe(true);
+    expect(mockManager.opened).not.toHaveBeenCalled();
+    const t = texts(tree!.root).join('\n');
+    expect(t).toContain('Your Premium has ended');
+    expect(t).toContain('Your free paper still opens.');
+    expect(t).toContain('your place, your ticks and your stamps are kept');
+    await pressLabel('See Premium');
+    expect(mockPush).toHaveBeenCalledWith('/premium');
   });
 
-  it('opens a free paper at the saved page, with page controls, and lets it go to another app', async () => {
+  it('opens a free paper at the saved page, and lets it go to another app from the menu', async () => {
     mockParams.id = 'pp_free_1';
     mockManager.local.mockResolvedValue(local(paper('pp_free_1'), { lastPage: 5, pageCount: 8 }));
-    await act(async () => {
-      tree = create(<ReaderScreen />);
-    });
-    await flush();
+    await show(<ReaderScreen />);
     expect(texts(tree!.root)).toContain('Page 5 of 8');
     expect(mockManager.opened).toHaveBeenCalledWith('pp_free_1');
-    expect(byLabel(tree!.root, 'Open with another app').length).toBe(1);
+    await pressLabel('More');
+    expect(texts(tree!.root)).toContain('Open with another app');
+  });
+
+  it('does not let a Premium paper go to another app', async () => {
+    mockParams.id = 'pp_prem_1';
+    usePremiumStore.getState().setFromServer({ premium: true, source: 'manual', expiresAt: null });
+    mockManager.local.mockResolvedValue(local(paper('pp_prem_1', { access: 'premium' })));
+    await show(<ReaderScreen />);
+    await pressLabel('More');
+    expect(texts(tree!.root)).toContain('Search this paper’s questions');
+    expect(texts(tree!.root)).not.toContain('Open with another app');
+  });
+
+  it('gets a file again when it has gone from the phone, without losing the paper', async () => {
+    mockParams.id = 'pp_free_1';
+    mockManager.local.mockResolvedValue(local(paper('pp_free_1'), { lastPage: 5, pageCount: 8 }));
+    mockManager.fileExists.mockReturnValueOnce(false);
+    await show(<ReaderScreen />);
+    expect(texts(tree!.root)).toContain('This file is broken');
+    await pressLabel('Get it again');
+    expect(mockManager.retry).toHaveBeenCalled();
+    expect(mockManager.remove).not.toHaveBeenCalled();
   });
 
   it('says plainly when the paper is not on the phone', async () => {
     mockParams.id = 'pp_gone_1';
     mockManager.local.mockResolvedValue(null);
-    await act(async () => {
-      tree = create(<ReaderScreen />);
-    });
-    await flush();
-    expect(texts(tree!.root)).toContain('This paper is not on your phone. Download it again from the library.');
+    await show(<ReaderScreen />);
+    expect(texts(tree!.root)).toContain('This paper is not on your phone');
   });
 });

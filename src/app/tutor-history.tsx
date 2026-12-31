@@ -6,6 +6,7 @@ import { Hdr } from '@/components/kit';
 import { ChatList } from '@/components/tutor/ChatList';
 import { quiet } from '@/components/tutor/quiet';
 import { TutorButton } from '@/components/tutor/TutorButtons';
+import { useT } from '@/i18n';
 import { stopSpeaking } from '@/lib/speech';
 import { useAcademicProfile } from '@/store/academic';
 import { useTutorStore, type Chat } from '@/store/tutor';
@@ -16,6 +17,7 @@ const NO_CHATS: Chat[] = [];
 export default function TutorHistoryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const path = useAcademicProfile().path;
   const chats = useTutorStore((s) => s.chats[path]) ?? NO_CHATS;
   const activeId = useTutorStore((s) => s.activeChat[path]);
@@ -32,13 +34,13 @@ export default function TutorHistoryScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: quiet().page, paddingBottom: insets.bottom }}>
       <Hdr
-        title="Your chats"
+        title={t('tutor.history')}
         onBack={back}
-        backLabel="Back to the chat"
+        backLabel={t('tc.ls.back')}
         right={
           chats.length > 0 ? (
             <View style={{ marginRight: 10 }}>
-              <TutorButton main small icon="edit_square" label="New" accessibilityLabel="New chat" onPress={startNew} />
+              <TutorButton main small icon="edit_square" label={t('tc.ls.new')} accessibilityLabel={t('tutor.newChat')} onPress={startNew} />
             </View>
           ) : undefined
         }

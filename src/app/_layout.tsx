@@ -140,7 +140,13 @@ function AppTree({ scheme, ready }: { scheme: ReturnType<typeof useColorScheme>;
           {/* A streak milestone: closed with its own button only, never by a stray swipe. */}
           <Stack.Screen name="streak-celebration" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="paper-results" />
+          <Stack.Screen name="paper-fix" />
           <Stack.Screen name="paper-reader" />
+          {/* The past-paper shelf: search, the sealed booklet before a sitting, the stamp after it, and the student's own paper. */}
+          <Stack.Screen name="paper-search" options={{ animation: 'fade' }} />
+          <Stack.Screen name="paper-sit" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="paper-done" options={{ animation: 'fade' }} />
+          <Stack.Screen name="my-paper" />
           {/* SmartScan: one question in full, Ask AI on it, its diagram full screen, and search across scanned papers. */}
           <Stack.Screen name="smartscan-question" />
           <Stack.Screen name="smartscan-ask" options={{ animation: 'slide_from_bottom' }} />

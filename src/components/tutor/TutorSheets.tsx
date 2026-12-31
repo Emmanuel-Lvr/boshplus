@@ -11,6 +11,7 @@ import { Chip, Ms, Row, T, kp } from '@/components/kit';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { SheetIn } from '@/components/ui/motion';
 import { useSheetSound } from '@/hooks/use-sound';
+import { useT, type StringKey } from '@/i18n';
 import type { TutorLevel, TutorMode } from '@/store/tutor';
 
 import { quiet } from './quiet';
@@ -19,6 +20,7 @@ import { TutorButton } from './TutorButtons';
 
 function Sheet({ visible, title, onClose, children, avatar }: { visible: boolean; title: string; onClose: () => void; children: ReactNode; avatar?: boolean }) {
   useSheetSound(visible);
+  const t = useT();
   // The height cap comes from the screen: a percentage would be of the sheet's own wrapper, which is only as tall as
   // the sheet, so the bottom of it (the Done button) would fall outside the panel.
   const { height } = useWindowDimensions();
@@ -26,7 +28,7 @@ function Sheet({ visible, title, onClose, children, avatar }: { visible: boolean
   const q = quiet();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: kp().scrim }}>
+      <Pressable accessibilityLabel={t('tc.close')} onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: kp().scrim }}>
         <SheetIn>
           <Pressable accessibilityRole="none" onPress={() => {}} style={{ gap: 14, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: q.page, paddingHorizontal: 20, paddingTop: 10, maxHeight: height * 0.9, paddingBottom: Math.max(insets.bottom, 12) + 12 }}>
             <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: q.line }} />
@@ -39,7 +41,7 @@ function Sheet({ visible, title, onClose, children, avatar }: { visible: boolean
               <T w="900" size={20} lh={26} style={{ flex: 1 }} accessibilityRole="header" color={q.text}>
                 {title}
               </T>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={6} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: q.field }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('tc.close')} onPress={onClose} hitSlop={6} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: q.field }}>
                 <Ms name="close" size={20} color={q.sub} />
               </Pressable>
             </Row>
@@ -51,14 +53,14 @@ function Sheet({ visible, title, onClose, children, avatar }: { visible: boolean
   );
 }
 
-const MODES: { id: TutorMode; title: string; body: string; art: ArtName }[] = [
-  { id: 'guided', title: 'Guide me', body: 'A hint first, then you try a step.', art: 'mode-guided' },
-  { id: 'direct', title: 'Explain', body: 'The worked answer straight away.', art: 'mode-direct' },
+const MODES: { id: TutorMode; title: StringKey; body: StringKey; art: ArtName }[] = [
+  { id: 'guided', title: 'tc.mode.guide', body: 'tc.mode.guideBody', art: 'mode-guided' },
+  { id: 'direct', title: 'tc.mode.explain', body: 'tc.mode.explainBody', art: 'mode-direct' },
 ];
-const LEVELS: { id: TutorLevel; label: string; art: ArtName }[] = [
-  { id: 'simpler', label: 'Simpler', art: 'level-easy' },
-  { id: 'standard', label: 'My level', art: 'level-medium' },
-  { id: 'challenge', label: 'Challenge me', art: 'level-boss' },
+const LEVELS: { id: TutorLevel; label: StringKey; art: ArtName }[] = [
+  { id: 'simpler', label: 'tc.lv.simpler', art: 'level-easy' },
+  { id: 'standard', label: 'tc.sh.myLevel', art: 'level-medium' },
+  { id: 'challenge', label: 'tc.sh.challenge', art: 'level-boss' },
 ];
 
 function Section({ children }: { children: string }) {
@@ -107,6 +109,7 @@ export function SubjectSheet({
   onTeach: (next: { mode?: TutorMode; level?: TutorLevel }) => void;
 }) {
   const q = quiet();
+  const t = useT();
   const [picked, setPicked] = useState<string | undefined | null>(null);
   const close = () => {
     setPicked(null);
@@ -121,7 +124,7 @@ export function SubjectSheet({
     const s = id ? getSubject(id) : undefined;
     const on = id === current;
     const asking = picked !== null && picked === id;
-    const name = s?.name ?? 'All my subjects';
+    const name = s?.name ?? t('tc.sh.all');
     return (
       <View key={id ?? 'all'} style={{ gap: 8 }}>
         <Choice on={on || asking} label={name} onPress={() => choose(id)}>
@@ -136,78 +139,86 @@ export function SubjectSheet({
         {asking ? (
           <View style={{ gap: 8, padding: 12, borderRadius: 16, backgroundColor: q.field }}>
             <T k="sm" color={q.sub}>
-              This chat is about something else. How do you want to switch?
+              {t('tc.sh.switch')}
             </T>
-            <TutorButton main small icon="add_comment" label={`Start a new ${s?.name ?? ''} chat`.replace('  ', ' ')} onPress={() => (onChoose(id, true), close())} />
-            <TutorButton small label="Carry on this chat" onPress={() => (onChoose(id, false), setPicked(null))} />
+            <TutorButton main small icon="add_comment" label={s ? t('tc.sh.newIn', { subject: s.name }) : t('tc.sh.new')} onPress={() => (onChoose(id, true), close())} />
+            <TutorButton small label={t('tc.sh.carryOn')} onPress={() => (onChoose(id, false), setPicked(null))} />
           </View>
         ) : null}
       </View>
     );
   };
   return (
-    <Sheet visible={visible} title="Study with Ollie" onClose={close} avatar>
+    <Sheet visible={visible} title={t('tc.sh.title')} onClose={close} avatar>
       <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 4 }} keyboardShouldPersistTaps="handled">
         {/* Teaching style and level first: they are short, and a long subject list would push them out of sight. */}
-        <Section>HOW OLLIE TEACHES</Section>
+        <Section>{t('tc.sh.how')}</Section>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
           {MODES.map((m) => (
-            <Choice key={m.id} on={m.id === mode} label={`${m.title}. ${m.body}`} onPress={() => onTeach({ mode: m.id })} style={{ flex: 1 }}>
+            <Choice key={m.id} on={m.id === mode} label={`${t(m.title)}. ${t(m.body)}`} onPress={() => onTeach({ mode: m.id })} style={{ flex: 1 }}>
               <ArtIcon name={m.art} size={36} />
               <T w="800" size={15} lh={20} color={m.id === mode ? q.accentInk : q.text} style={{ marginTop: 6 }}>
-                {m.title}
+                {t(m.title)}
               </T>
               <T k="sm" lh={17} color={q.sub}>
-                {m.body}
+                {t(m.body)}
               </T>
             </Choice>
           ))}
         </View>
 
-        <Section>LEVEL</Section>
+        <Section>{t('tc.sh.level')}</Section>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
           {LEVELS.map((l) => (
-            <Choice key={l.id} on={l.id === level} label={l.label} onPress={() => onTeach({ level: l.id })} style={{ flex: 1 }}>
+            <Choice key={l.id} on={l.id === level} label={t(l.label)} onPress={() => onTeach({ level: l.id })} style={{ flex: 1 }}>
               <View style={{ alignItems: 'center', gap: 4 }}>
                 <ArtIcon name={l.art} size={32} />
                 <T k="sm" w="800" center color={l.id === level ? q.accentInk : q.text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {l.label}
+                  {t(l.label)}
                 </T>
               </View>
             </Choice>
           ))}
         </View>
 
-        <Section>SUBJECT</Section>
+        <Section>{t('tc.sh.subject')}</Section>
         {[undefined, ...subjects].map(row)}
         <T k="sm" color={q.mute}>
-          Only the subjects in your academic profile.
+          {t('tc.sh.only')}
         </T>
       </ScrollView>
-      <TutorButton main label="Done" onPress={close} />
+      <TutorButton main label={t('tc.sh.done')} onPress={close} />
     </Sheet>
   );
 }
 
-const REASONS = ['Too complicated', 'Not accurate', 'Not detailed enough', "Didn’t answer my question", 'Other'];
+/** What is kept with the answer stays in English, whatever the student reads. */
+const REASONS: { id: string; label: StringKey }[] = [
+  { id: 'Too complicated', label: 'tc.fb.complicated' },
+  { id: 'Not accurate', label: 'tc.fb.accurate' },
+  { id: 'Not detailed enough', label: 'tc.fb.detail' },
+  { id: 'Didn’t answer my question', label: 'tc.fb.offTopic' },
+  { id: 'Other', label: 'tc.fb.other' },
+];
 
 /** After "Not helpful": what went wrong (optional), and a better answer straight away. */
 export function FeedbackSheet({ visible, onClose, onSend }: { visible: boolean; onClose: () => void; onSend: (reason: string | undefined, simpler: boolean) => void }) {
+  const t = useT();
   const [reason, setReason] = useState<string | undefined>();
   const done = (simpler: boolean) => {
     onSend(reason, simpler);
     setReason(undefined);
   };
   return (
-    <Sheet visible={visible} title="Thanks. What went wrong?" onClose={() => done(false)}>
+    <Sheet visible={visible} title={t('tc.fb.title')} onClose={() => done(false)}>
       <Row gap={8} wrap>
         {REASONS.map((r) => {
-          const on = r === reason;
-          return <Chip key={r} label={r} on={on} onPress={() => setReason(on ? undefined : r)} />;
+          const on = r.id === reason;
+          return <Chip key={r.id} label={t(r.label)} on={on} onPress={() => setReason(on ? undefined : r.id)} />;
         })}
       </Row>
-      <TutorButton main label="Explain it more simply" art="ask-breakdown" onPress={() => done(true)} />
-      <TutorButton label="Send" onPress={() => done(false)} />
+      <TutorButton main label={t('tc.fb.simpler')} art="ask-breakdown" onPress={() => done(true)} />
+      <TutorButton label={t('tutor.send')} onPress={() => done(false)} />
     </Sheet>
   );
 }

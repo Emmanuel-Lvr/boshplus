@@ -4,9 +4,11 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ms, Row, T } from '@/components/kit';
 import { ArtIcon } from '@/components/ui/ArtIcon';
 import { Pulse } from '@/components/ui/motion';
+import { english, useT, type StringKey, type Translate } from '@/i18n';
 import { haptic } from '@/lib/haptics';
-import { blockAsText, diagramTitle, segmentsOf, type PlanItem, type TutorBlock } from '@/lib/tutor-blocks';
+import { blockAsText, segmentsOf, type PlanItem, type TutorBlock } from '@/lib/tutor-blocks';
 import type { BlockState } from '@/store/tutor';
+import { blockWords } from '@/tutor/words';
 
 import { AnswerView } from '../AnswerView';
 import { quiet } from '../quiet';
@@ -37,6 +39,7 @@ const NONE: BlockHandlers = {
 
 /** One block, drawn by the app from its checked data. If drawing it ever fails, its words are shown instead. */
 export function BlockView({ block, state, handlers = NONE }: { block: TutorBlock; state?: BlockState; handlers?: BlockHandlers }) {
+  const t = useT();
   const onState = (patch: BlockState) => handlers.onState(block.id, patch);
   let view;
   switch (block.kind) {
@@ -83,9 +86,9 @@ export function BlockView({ block, state, handlers = NONE }: { block: TutorBlock
       view = <RecapBlock block={block} state={state} onState={onState} onSave={handlers.onSaveCards} />;
       break;
   }
-  const about = aboutOf(block);
+  const about = aboutOf(block, t);
   return (
-    <BlockBoundary fallback={<RichText text={`I couldn’t draw this part, so here it is in words.\n\n${blockAsText(block)}`} />}>
+    <BlockBoundary fallback={<RichText text={`${t('tc.map.words')}\n\n${blockAsText(block, blockWords(t))}`} />}>
       {view}
       {about && handlers.onAsk ? <AskAbout about={about} onAsk={handlers.onAsk} /> : null}
     </BlockBoundary>
@@ -93,37 +96,39 @@ export function BlockView({ block, state, handlers = NONE }: { block: TutorBlock
 }
 
 /** What "Ask about this" calls a block, or nothing for parts that are not worth asking about on their own. */
-export function aboutOf(block: TutorBlock): { noun: string; quote: string } | null {
+export function aboutOf(block: TutorBlock, t: Translate = english): { ask: StringKey; quote: string } | null {
+  const named = (thing: string, title: string | undefined) => (title ? t('tc.its.named', { thing, title }) : thing);
   switch (block.kind) {
     case 'diagram':
-      return { noun: 'diagram', quote: `the diagram: ${(block.title ?? diagramTitle(block.name)).toLowerCase()}` };
+      return { ask: 'tc.ask.diagram', quote: named(t('tc.its.diagram'), (block.title ?? t(`tc.dg.${block.name}`)).toLowerCase()) };
     case 'equation':
-      return { noun: 'formula', quote: block.label ? block.label : 'the formula' };
+      return { ask: 'tc.ask.formula', quote: block.label ? block.label : t('tc.its.formula') };
     case 'steps':
-      return { noun: 'example', quote: block.title ? `the worked example: ${block.title}` : 'the worked example' };
+      return { ask: 'tc.ask.example', quote: named(t('tc.its.example'), block.title) };
     case 'graph':
-      return { noun: 'graph', quote: block.title ? `the graph: ${block.title}` : 'the graph' };
+      return { ask: 'tc.ask.graph', quote: named(t('tc.its.graph'), block.title) };
     case 'sim':
-      return { noun: 'simulation', quote: `the ${block.model.replace('-', ' ')} simulation` };
+      return { ask: 'tc.ask.simulation', quote: t('tc.its.simulation', { name: t(`tc.simName.${block.model}`) }) };
     case 'model3d':
-      return { noun: 'model', quote: `the 3D model${block.title ? `: ${block.title}` : ''}` };
+      return { ask: 'tc.ask.model', quote: named(t('tc.its.model'), block.title) };
     case 'table':
-      return { noun: 'table', quote: 'the table' };
+      return { ask: 'tc.ask.table', quote: t('tc.its.table') };
     case 'chart':
-      return { noun: 'chart', quote: block.title ? `the chart: ${block.title}` : 'the chart' };
+      return { ask: 'tc.ask.chart', quote: named(t('tc.its.chart'), block.title) };
     case 'code':
-      return { noun: 'code', quote: `the ${block.lang === 'python' ? 'Python' : 'JavaScript'} code` };
+      return { ask: 'tc.ask.code', quote: t('tc.its.code', { lang: block.lang === 'python' ? 'Python' : 'JavaScript' }) };
     default:
       return null;
   }
 }
 
-function AskAbout({ about, onAsk }: { about: { noun: string; quote: string }; onAsk: (quote: string) => void }) {
+function AskAbout({ about, onAsk }: { about: { ask: StringKey; quote: string }; onAsk: (quote: string) => void }) {
   const q = quiet();
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ask about this ${about.noun}`}
+      accessibilityLabel={t(about.ask)}
       hitSlop={6}
       onPress={() => {
         haptic.tap();
@@ -133,7 +138,7 @@ function AskAbout({ about, onAsk }: { about: { noun: string; quote: string }; on
     >
       <Ms name="forum" size={16} color={q.accent} />
       <T k="sm" w="700" color={q.accentInk}>
-        {`Ask about this ${about.noun}`}
+        {t(about.ask)}
       </T>
     </Pressable>
   );
@@ -224,7 +229,6 @@ const PLAN_ICON: Record<PlanItem['kind'], string> = {
 };
 
 export type LessonLevel = 'simpler' | 'standard' | 'challenge';
-const LEVEL_NAME: Record<LessonLevel, string> = { simpler: 'Simpler', standard: 'Standard', challenge: 'Challenge' };
 
 /** Which lines of the plan have arrived: drawn parts by the blocks received, explanations once anything after them has. */
 export function planTicks(plan: PlanItem[], blocks: number, final: boolean): boolean[] {
@@ -266,15 +270,16 @@ export function LessonMap({
   pinned?: boolean;
 }) {
   const q = quiet();
+  const t = useT();
   const ticks = planTicks(plan, blocks, final);
   const building = !final && !stopped;
   const next = building ? ticks.findIndex((d) => !d) : -1;
   const built = ticks.filter(Boolean).length;
-  const levelName = LEVEL_NAME[level ?? 'standard'];
-  const title = building ? (rebuilding ? `Rebuilding at ${levelName} level` : 'Building your lesson') : stopped ? 'Lesson stopped' : `Your lesson · ${levelName}`;
+  const levelName = t(`tc.lv.${level ?? 'standard'}`);
+  const title = building ? (rebuilding ? t('tc.map.rebuild', { level: levelName }) : t('tc.stage.building')) : stopped ? t('tc.map.stopped') : t('tc.map.yours', { level: levelName });
   // The slim pinned copy says where the lesson is ("Now: …"); the full one names every part below its bar.
-  const nowLine = building && next >= 0 ? `Now: ${plan[next].label}` : title;
-  const count = building && next >= 0 ? `Part ${next + 1} of ${plan.length}` : `${built} of ${plan.length}`;
+  const nowLine = building && next >= 0 ? t('tc.map.now', { part: plan[next].label }) : title;
+  const count = building && next >= 0 ? t('tc.map.part', { n: next + 1, total: plan.length }) : t('tc.map.count', { n: built, total: plan.length });
   const segments = (
     <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: pinned ? 16 : 12 }}>
       {plan.map((item, i) => {
@@ -299,7 +304,7 @@ export function LessonMap({
   );
   return (
     <View
-      accessibilityLabel={`${title}. ${built} of ${plan.length} parts: ${plan.map((x, i) => `${x.label}${ticks[i] ? ', ready' : ''}`).join('; ')}`}
+      accessibilityLabel={t('tc.map.a11y', { title, n: built, total: plan.length, parts: plan.map((x, i) => (ticks[i] ? t('tc.map.ready', { part: x.label }) : x.label)).join('; ') })}
       style={[
         { gap: 8, paddingVertical: 10, borderRadius: pinned ? 0 : 18, backgroundColor: pinned ? 'transparent' : q.page },
         pinned ? { paddingTop: 2, paddingBottom: 12 } : { borderWidth: 1.5, borderColor: q.line },
@@ -341,7 +346,7 @@ export function LessonMap({
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !ready || !onJump }}
-                accessibilityLabel={`${item.label}${ready ? '' : now ? ', on its way' : lost ? ', not written' : ', coming'}`}
+                accessibilityLabel={ready ? item.label : t(now ? 'tc.map.soon' : lost ? 'tc.map.lost' : 'tc.map.coming', { part: item.label })}
                 disabled={!ready || !onJump}
                 onPress={() => {
                   haptic.tap();

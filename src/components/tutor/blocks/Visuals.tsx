@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { K, kp, Ms, Row, T } from '@/components/kit';
 import { Ping } from '@/components/ui/motion';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import {
   GRAPH_SLIDERS,
@@ -39,6 +40,7 @@ const H = 200;
 /** y = f(x) drawn on the phone; with sliders the student changes a, b and c and watches the curve move. */
 export function GraphBlock({ block }: { block: Of<'graph'> }) {
   const p = kp();
+  const t = useT();
   const [v, setV] = useState({ a: block.a, b: block.b, c: block.c });
   const { points, x, y } = useMemo(() => graphSamples(block.fn, v.a, v.b, v.c), [block.fn, v.a, v.b, v.c]);
   const sx = (n: number) => ((n - x[0]) / (x[1] - x[0])) * W;
@@ -51,10 +53,10 @@ export function GraphBlock({ block }: { block: Of<'graph'> }) {
   const inView = (pt: { x: number; y: number }) => pt.x >= x[0] && pt.x <= x[1] && pt.y >= y[0] && pt.y <= y[1];
   const formula = `y = ${graphFormula({ fn: block.fn, ...v })}`;
   const ticks = [];
-  for (let t = Math.ceil(x[0]); t <= x[1]; t++) if (t) ticks.push(t);
+  for (let n = Math.ceil(x[0]); n <= x[1]; n++) if (n) ticks.push(n);
   return (
     <BlockCard
-      label="Graph"
+      label={t('tc.gr.title')}
       art="graph"
       right={
         <T k="sm" w="900" color={p.onTint}>
@@ -70,7 +72,7 @@ export function GraphBlock({ block }: { block: Of<'graph'> }) {
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`Graph of ${formula}${facts?.roots.length ? `. It crosses the x-axis at x = ${facts.roots.map((r) => nice(r)).join(' and ')}` : ''}`}
+        accessibilityLabel={facts?.roots.length ? t('tc.gr.a11yRoots', { formula, roots: facts.roots.map((r) => nice(r)).join(t('tc.mi.and')) }) : t('tc.gr.a11y', { formula })}
         style={{
           aspectRatio: W / H,
           borderRadius: 14,
@@ -79,8 +81,8 @@ export function GraphBlock({ block }: { block: Of<'graph'> }) {
         }}
       >
         <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
-          {ticks.map((t) => (
-            <Line key={t} x1={sx(t)} x2={sx(t)} y1={0} y2={H} stroke={p.line} strokeWidth={1} />
+          {ticks.map((n) => (
+            <Line key={n} x1={sx(n)} x2={sx(n)} y1={0} y2={H} stroke={p.line} strokeWidth={1} />
           ))}
           <Line x1={0} x2={W} y1={sy(0)} y2={sy(0)} stroke={p.mute} strokeWidth={1.5} />
           <Line x1={sx(0)} x2={sx(0)} y1={0} y2={H} stroke={p.mute} strokeWidth={1.5} />
@@ -94,8 +96,8 @@ export function GraphBlock({ block }: { block: Of<'graph'> }) {
       </View>
       {facts ? (
         <Row gap={14} wrap style={{ marginTop: 8 }}>
-          <Key color={K.rose} text={facts.roots.length ? `Roots: x = ${facts.roots.map((r) => nice(r)).join(', ')}` : 'No real roots'} />
-          {facts.vertex ? <Key color={K.gold} text={`Turning point (${nice(facts.vertex.x)}, ${nice(facts.vertex.y)})`} /> : null}
+          <Key color={K.rose} text={facts.roots.length ? t('tc.gr.roots', { roots: facts.roots.map((r) => nice(r)).join(', ') }) : t('tc.gr.noRoots')} />
+          {facts.vertex ? <Key color={K.gold} text={t('tc.gr.turn', { x: nice(facts.vertex.x), y: nice(facts.vertex.y) })} /> : null}
         </Row>
       ) : null}
       {block.sliders ? (
@@ -103,7 +105,7 @@ export function GraphBlock({ block }: { block: Of<'graph'> }) {
           {GRAPH_SLIDERS[block.fn].map((s) => {
             const range = sliderRange(s, block[s.key]);
             return (
-              <Slider key={s.key} label={s.label} value={v[s.key]} min={range.min} max={range.max} step={s.step} format={(n) => nice(n)} onChange={(n) => setV((old) => ({ ...old, [s.key]: n }))} />
+              <Slider key={s.key} label={t(s.label)} value={v[s.key]} min={range.min} max={range.max} step={s.step} format={(n) => nice(n)} onChange={(n) => setV((old) => ({ ...old, [s.key]: n }))} />
             );
           })}
         </View>
@@ -134,6 +136,7 @@ function Key({ color, text }: { color: string; text: string }) {
 
 /** A bar or line chart of the numbers Ollie gives. */
 export function ChartBlock({ block }: { block: Of<'chart'> }) {
+  const t = useT();
   const p = kp();
   const lo = Math.min(0, ...block.values);
   const hi = Math.max(0, ...block.values);
@@ -145,11 +148,11 @@ export function ChartBlock({ block }: { block: Of<'chart'> }) {
   const unit = block.unit ? ` ${block.unit}` : '';
   const line = block.values.map((v, i) => `${i ? 'L' : 'M'}${(slot * (i + 0.5)).toFixed(1)} ${sy(v).toFixed(1)}`).join(' ');
   return (
-    <BlockCard label={block.title ?? 'Chart'} art="icon-stats">
+    <BlockCard label={block.title ?? t('tc.gr.chart')} art="icon-stats">
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`${block.title ?? 'Chart'}: ${block.labels.map((l, i) => `${l} ${nice(block.values[i])}${unit}`).join(', ')}`}
+        accessibilityLabel={`${block.title ?? t('tc.gr.chart')}: ${block.labels.map((l, i) => `${l} ${nice(block.values[i])}${unit}`).join(', ')}`}
         style={{ aspectRatio: W / H }}
       >
         <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
@@ -182,7 +185,7 @@ export function ChartBlock({ block }: { block: Of<'chart'> }) {
       </View>
       {block.unit ? (
         <T k="sm" color={p.mute} center>
-          Values in {block.unit}
+          {t('tc.gr.values', { unit: block.unit })}
         </T>
       ) : null}
     </BlockCard>
@@ -194,20 +197,16 @@ export function ChartBlock({ block }: { block: Of<'chart'> }) {
 /** A small experiment with sliders, worked out on the phone with the real formula. */
 export function SimBlock({ block }: { block: Of<'sim'> }) {
   const [v, setV] = useState(() => simStart(block.model, block.start));
+  const t = useT();
   const controls = SIM_CONTROLS[block.model];
-  const title = {
-    transformer: 'Try it: transformer',
-    'ohms-law': "Try it: Ohm's law",
-    pendulum: 'Try it: pendulum',
-  }[block.model];
   return (
-    <BlockCard label={title} art="explore-science" right={<SimTag />}>
+    <BlockCard label={t(`tc.sim.${block.model}`)} art="explore-science" right={<SimTag />}>
       {block.model === 'transformer' ? <TransformerSim np={v.np} ns={v.ns} vp={v.vp} /> : block.model === 'ohms-law' ? <OhmSim v={v.v} r={v.r} /> : <PendulumSim length={v.length} />}
       <View style={{ gap: 6, marginTop: 10 }}>
         {controls.map((c) => (
           <Slider
             key={c.key}
-            label={c.label}
+            label={t(c.label)}
             value={v[c.key]}
             min={c.min}
             max={c.max}
@@ -222,11 +221,12 @@ export function SimBlock({ block }: { block: Of<'sim'> }) {
 }
 
 function SimTag() {
+  const t = useT();
   return (
     <Row gap={4}>
       <Ms name="tune" size={16} color={kp().mintInk} />
       <T k="tag" color={kp().mintInk}>
-        MOVE THE SLIDERS
+        {t('tc.sim.move')}
       </T>
     </Row>
   );
@@ -268,6 +268,7 @@ function coilPath(x0: number, x1: number, y0: number, y1: number, turns: number)
 
 function TransformerSim({ np, ns, vp }: { np: number; ns: number; vp: number }) {
   const p = kp();
+  const t = useT();
   const { vs, kind } = transformerOut(np, ns, vp);
   const glow = Math.max(0.12, Math.min(1, vs / 240));
   return (
@@ -276,7 +277,7 @@ function TransformerSim({ np, ns, vp }: { np: number; ns: number; vp: number }) 
         style={{ aspectRatio: W / 150 }}
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`Transformer with ${np} primary turns and ${ns} secondary turns. Output ${nice(vs)} volts, ${kind}.`}
+        accessibilityLabel={t('tc.sim.trA11y', { np, ns, vs: nice(vs), kind: t(`tc.sim.kind.${kind}`) })}
       >
         <Svg width="100%" height="100%" viewBox={`0 0 ${W} 150`}>
           <Path d="M90 20 H230 V130 H90 Z M120 50 V100 H200 V50 Z" fill={p.field} fillRule="evenodd" />
@@ -294,8 +295,8 @@ function TransformerSim({ np, ns, vp }: { np: number; ns: number; vp: number }) 
       </View>
       <Scope vp={vp} vs={vs} />
       <Row gap={8}>
-        <Readout label="Output Vs" value={`${nice(vs, 1)} V`} tone="gold" />
-        <Readout label="Type" value={kind === 'same' ? 'Equal' : kind === 'step-up' ? 'Step-up' : 'Step-down'} tone={kind === 'step-down' ? 'blue' : 'mint'} />
+        <Readout label={t('tc.sim.out')} value={`${nice(vs, 1)} V`} tone="gold" />
+        <Readout label={t('tc.sim.type')} value={t(kind === 'same' ? 'tc.sim.equal' : kind === 'step-up' ? 'tc.sim.up' : 'tc.sim.down')} tone={kind === 'step-down' ? 'blue' : 'mint'} />
       </Row>
       <T k="sm" color={p.sub} center>
         Vs = Vp × Ns ÷ Np = {nice(vp)} × {nice(ns)} ÷ {nice(np)} = {nice(vs, 1)} V
@@ -334,6 +335,7 @@ function useClock(playing: boolean): number {
 function Scope({ vp, vs }: { vp: number; vs: number }) {
   const calm = useReducedMotion();
   const [playing, setPlaying] = useState(true);
+  const say = useT();
   const t = useClock(playing && !calm);
   const big = Math.max(vp, vs, 1);
   const wave = (v: number) => {
@@ -344,7 +346,7 @@ function Scope({ vp, vs }: { vp: number; vs: number }) {
   };
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ borderRadius: 14, backgroundColor: '#1d1d33', overflow: 'hidden' }} accessible accessibilityRole="image" accessibilityLabel={`Oscilloscope: input ${nice(vp)} volts, output ${nice(vs, 1)} volts`}>
+      <View style={{ borderRadius: 14, backgroundColor: '#1d1d33', overflow: 'hidden' }} accessible accessibilityRole="image" accessibilityLabel={say('tc.sim.scopeA11y', { vp: nice(vp), vs: nice(vs, 1) })}>
         <Svg width="100%" height={80} viewBox="0 0 300 80" preserveAspectRatio="none">
           {[20, 40, 60].map((y) => (
             <Line key={y} x1={0} x2={300} y1={y} y2={y} stroke="#34345a" strokeWidth={y === 40 ? 1.2 : 0.8} />
@@ -357,7 +359,7 @@ function Scope({ vp, vs }: { vp: number; vs: number }) {
         {!calm ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={playing ? 'Pause the waves' : 'Play the waves'}
+            accessibilityLabel={playing ? say('tc.sim.pause') : say('tc.sim.play')}
             onPress={() => {
               haptic.tap();
               setPlaying((v) => !v);
@@ -367,8 +369,8 @@ function Scope({ vp, vs }: { vp: number; vs: number }) {
             <Ms name={playing ? 'pause' : 'play_arrow'} size={16} color={quiet().text} fill />
           </Pressable>
         ) : null}
-        <Key color={K.orange} text={`In ${nice(vp)} V`} />
-        <Key color="#7d8bff" text={`Out ${nice(vs, 1)} V`} />
+        <Key color={K.orange} text={say('tc.sim.in', { v: nice(vp) })} />
+        <Key color="#7d8bff" text={say('tc.sim.outV', { v: nice(vs, 1) })} />
       </Row>
     </View>
   );
@@ -377,6 +379,7 @@ function Scope({ vp, vs }: { vp: number; vs: number }) {
 function OhmSim({ v, r }: { v: number; r: number }) {
   const p = kp();
   const calm = useReducedMotion();
+  const t = useT();
   const { i, p: power } = ohmsLaw(v, r);
   // The needle: 0 A on the left, 2.4 A (24 V across 10 Ω) and more pinned on the right.
   const angle = useSharedValue(-60);
@@ -399,7 +402,7 @@ function OhmSim({ v, r }: { v: number; r: number }) {
         }}
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`Ammeter reading ${nice(i)} amps`}
+        accessibilityLabel={t('tc.sim.ammeter', { i: nice(i) })}
       >
         <Svg width={220} height={120} viewBox="0 0 220 120">
           <Path d="M20 110 A90 90 0 0 1 200 110" stroke={p.track} strokeWidth={14} fill="none" strokeLinecap="round" />
@@ -436,8 +439,8 @@ function OhmSim({ v, r }: { v: number; r: number }) {
         />
       </View>
       <Row gap={8}>
-        <Readout label="Current I" value={`${nice(i)} A`} tone="mint" />
-        <Readout label="Power P" value={`${nice(power, 1)} W`} tone="gold" />
+        <Readout label={t('tc.sim.current')} value={`${nice(i)} A`} tone="mint" />
+        <Readout label={t('tc.sim.power')} value={`${nice(power, 1)} W`} tone="gold" />
       </Row>
       <T k="sm" color={p.sub} center>
         I = V ÷ R = {nice(v)} ÷ {nice(r)} = {nice(i)} A
@@ -449,6 +452,7 @@ function OhmSim({ v, r }: { v: number; r: number }) {
 function PendulumSim({ length }: { length: number }) {
   const p = kp();
   const calm = useReducedMotion();
+  const t = useT();
   const period = pendulumPeriod(length);
   const swing = useSharedValue(0);
   useEffect(() => {
@@ -467,7 +471,7 @@ function PendulumSim({ length }: { length: number }) {
   }));
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ height: 160, alignItems: 'center' }} accessible accessibilityRole="image" accessibilityLabel={`Pendulum ${nice(length)} metres long, swinging once every ${nice(period)} seconds`}>
+      <View style={{ height: 160, alignItems: 'center' }} accessible accessibilityRole="image" accessibilityLabel={t('tc.sim.penA11y', { length: nice(length), period: nice(period) })}>
         <View
           style={{
             width: 120,
@@ -501,8 +505,8 @@ function PendulumSim({ length }: { length: number }) {
         </Animated.View>
       </View>
       <Row gap={8}>
-        <Readout label="Period T" value={`${nice(period)} s`} tone="mint" />
-        <Readout label="Swings a minute" value={nice(60 / period, 0)} />
+        <Readout label={t('tc.sim.period')} value={`${nice(period)} s`} tone="mint" />
+        <Readout label={t('tc.sim.swings')} value={nice(60 / period, 0)} />
       </Row>
       <T k="sm" color={p.sub} center>
         T = 2π √(L ÷ g) = 2π √({nice(length)} ÷ 9.81) = {nice(period)} s
@@ -517,6 +521,7 @@ function PendulumSim({ length }: { length: number }) {
 export function Model3DBlock({ block }: { block: Of<'model3d'> }) {
   const p = kp();
   const calm = useReducedMotion();
+  const t = useT();
   const parts = MODEL_PARTS[block.model];
   const [view, setView] = useState({ yaw: -0.6, pitch: 0.35 });
   const [touched, setTouched] = useState(false);
@@ -562,12 +567,12 @@ export function Model3DBlock({ block }: { block: Of<'model3d'> }) {
   return (
     <BlockCard
       art="explore-research"
-      label={block.title ?? (block.model === 'transformer' ? '3D: transformer' : '3D: magnet and coil')}
+      label={block.title ?? t(`tc.m3.${block.model}`)}
       right={
         <Row gap={4}>
           <Ms name="swipe" size={16} color={p.violetInk} />
           <T k="tag" color={p.violetInk}>
-            DRAG TO TURN
+            {t('tc.m3.drag')}
           </T>
         </Row>
       }
@@ -577,7 +582,7 @@ export function Model3DBlock({ block }: { block: Of<'model3d'> }) {
           <View
             accessible
             accessibilityRole="image"
-            accessibilityLabel={`3D model of a ${block.model === 'transformer' ? 'transformer' : 'magnet and coil'}: ${parts.map((x) => x.name).join(', ')}. Drag sideways to turn it.`}
+            accessibilityLabel={t(`tc.m3.a11y.${block.model}`, { parts: parts.map((x) => t(x.name)).join(', ') })}
             style={{
               aspectRatio: W / 220,
               borderRadius: 14,
@@ -612,7 +617,7 @@ export function Model3DBlock({ block }: { block: Of<'model3d'> }) {
       </GestureHandlerRootView>
       <Row gap={12} wrap style={{ marginTop: 8 }}>
         {parts.map((part) => (
-          <Key key={part.name} color={toneOf(part)} text={part.name} />
+          <Key key={part.name} color={toneOf(part)} text={t(part.name)} />
         ))}
       </Row>
     </BlockCard>

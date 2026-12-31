@@ -7,6 +7,7 @@ import { images } from '@/assets';
 import { kp, Pop, Row, T, type AnsState } from '@/components/kit';
 import { ArtIcon } from '@/components/ui/ArtIcon';
 import { useShake } from '@/components/ui/motion';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
 import type { TutorBlock } from '@/lib/tutor-blocks';
@@ -22,13 +23,14 @@ type Quiz = Extract<TutorBlock, { kind: 'quiz' }>;
 function Tile({ k, label, state, disabled, onPress }: { k: string; label: string; state: AnsState; disabled: boolean; onPress: () => void }) {
   const p = kp();
   const q = quiet();
+  const t = useT();
   const look = {
     idle: { bg: q.page, border: q.line, width: 1.5, fg: q.text },
     on: { bg: q.accentSoft, border: q.accent, width: 2, fg: q.accentInk },
     ok: { bg: p.mintBg, border: '#22c55e', width: 2, fg: p.mintInk },
     no: { bg: p.roseBg, border: '#ff4d6d', width: 2, fg: p.roseInk },
   }[state];
-  const verdict = state === 'ok' ? 'CORRECT ANSWER' : state === 'no' ? 'INCORRECT' : null;
+  const verdict = state === 'ok' ? t('tc.qz.correct') : state === 'no' ? t('tc.qz.incorrect') : null;
   return (
     <Pressable accessibilityRole="radio" accessibilityLabel={verdict ? `${label}. ${verdict.toLowerCase()}` : label} accessibilityState={{ selected: state !== 'idle', disabled }} disabled={disabled} onPress={onPress}>
       {({ pressed }) => (
@@ -62,6 +64,7 @@ function Tile({ k, label, state, disabled, onPress }: { k: string; label: string
  */
 export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; state?: BlockState; onState: (patch: BlockState) => void; onRight: () => number }) {
   const p = kp();
+  const t = useT();
   const answered = state?.right !== undefined;
   const [picked, setPicked] = useState<number | null>(answered ? (state?.picked ?? null) : null);
   const [checked, setChecked] = useState(answered);
@@ -102,7 +105,7 @@ export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; sta
 
   return (
     <BlockCard
-      label="Quick check"
+      label={t('tc.qz.title')}
       art="explore-quiz"
       right={
         earned ? (
@@ -153,14 +156,14 @@ export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; sta
             )}
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <T k="tag" color={right ? p.mintInk : quiet().accentInk}>
-                {right ? 'THAT’S IT' : shown ? 'LET ME SHOW YOU' : 'NOT QUITE · YOU’VE GOT THIS'}
+                {right ? t('tc.qz.right') : shown ? t('tc.qz.show') : t('tc.qz.notQuite')}
               </T>
               <T k="sm" lh={19}>
                 {right
-                  ? blockText(block.why) || 'Well done.'
+                  ? blockText(block.why) || t('tc.qz.well')
                   : shown
-                    ? `It’s ${'ABCDE'[block.answer]}: ${blockText(block.options[block.answer])}. ${blockText(block.why)}`.trim()
-                    : 'Look at the explanation again, then pick another answer.'}
+                    ? t('tc.qz.itIs', { letter: 'ABCDE'[block.answer], option: blockText(block.options[block.answer]), why: blockText(block.why) }).trim()
+                    : t('tc.qz.look')}
               </T>
             </View>
           </Row>
@@ -175,7 +178,7 @@ export function QuizBlock({ block, state, onState, onRight }: { block: Quiz; sta
       {/* Once Ollie has shown the answer there is nothing left to pick, so the button goes. */}
       {!right && !shown ? (
         <View style={{ marginTop: 12 }}>
-          <TutorButton main label={picked === null ? 'Pick an answer' : checked ? 'Pick another answer' : 'Check'} disabled={picked === null || checked} onPress={check} />
+          <TutorButton main label={picked === null ? t('tc.qz.pick') : checked ? t('tc.qz.pickOther') : t('tc.qz.check')} disabled={picked === null || checked} onPress={check} />
         </View>
       ) : null}
     </BlockCard>

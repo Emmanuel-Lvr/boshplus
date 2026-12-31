@@ -6,10 +6,12 @@ import { images } from '@/assets';
 import { Col, Ms, Row, T } from '@/components/kit';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
 import { SwapIn } from '@/components/ui/motion';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { plainMaths } from '@/lib/maths-text';
 import { answerAsText, repairLesson } from '@/lib/tutor-blocks';
 import type { ChatMessage } from '@/store/tutor';
+import { blockWords } from '@/tutor/words';
 
 import { LessonBody, LessonMap, planTargets, planTicks, type BlockHandlers, type LessonLevel } from './blocks/LessonBlocks';
 import { OllieRow } from './OllieRow';
@@ -19,10 +21,10 @@ import { TutorButton } from './TutorButtons';
 
 export type AnswerAction = 'up' | 'down' | 'again' | 'save' | 'continue' | 'restart';
 
-const LEVELS: { id: LessonLevel; label: string; art: ArtName }[] = [
-  { id: 'simpler', label: 'Simpler', art: 'level-easy' },
-  { id: 'standard', label: 'Standard', art: 'level-medium' },
-  { id: 'challenge', label: 'Challenge', art: 'level-boss' },
+const LEVELS: { id: LessonLevel; art: ArtName }[] = [
+  { id: 'simpler', art: 'level-easy' },
+  { id: 'standard', art: 'level-medium' },
+  { id: 'challenge', art: 'level-boss' },
 ];
 
 /** The pictures beside Ollie's suggested next questions, in turn. */
@@ -68,6 +70,7 @@ export function AnswerCard({
   onJumper?: (jump: (i: number) => number | undefined) => void;
 }) {
   const q = quiet();
+  const t = useT();
   const plan = message.blocks?.length ? message.plan : undefined;
   // Old answers can hold a block the app could not read when they were saved: read it now.
   const shown = useMemo(() => repairLesson(message.text, message.blocks), [message.text, message.blocks]);
@@ -126,53 +129,53 @@ export function AnswerCard({
 
       {latest && plan && !message.stopped && ticks.length > 0 && ticks.every(Boolean) ? (
         <SwapIn>
-          <View accessibilityRole="summary" accessibilityLabel={`Lesson done. All ${plan.length} parts.`} style={{ alignItems: 'center', gap: 4, paddingVertical: 14, borderRadius: 22, backgroundColor: q.accentSoft }}>
+          <View accessibilityRole="summary" accessibilityLabel={t('tc.an.doneA11y', { n: plan.length })} style={{ alignItems: 'center', gap: 4, paddingVertical: 14, borderRadius: 22, backgroundColor: q.accentSoft }}>
             <Image source={images.celebrate} contentFit="contain" style={{ width: 110, height: 110 }} accessibilityIgnoresInvertColors />
             <T w="900" size={20} lh={26} color={q.text}>
-              Lesson done!
+              {t('tc.an.done')}
             </T>
             <Row gap={6}>
               <ArtIcon name="stage-completed" size={22} />
-              <T k="sm" w="700" color={q.accentInk}>{`All ${plan.length} parts`}</T>
+              <T k="sm" w="700" color={q.accentInk}>{t('tc.an.parts', { n: plan.length })}</T>
             </Row>
           </View>
         </SwapIn>
       ) : null}
 
       {message.stopped ? (
-        <View style={{ gap: 12, padding: 14, borderRadius: 18, backgroundColor: q.field }} accessibilityLabel={plan ? `You stopped Ollie. ${kept} of ${plan.length} parts are kept.` : 'Answer stopped. What you see is kept.'}>
+        <View style={{ gap: 12, padding: 14, borderRadius: 18, backgroundColor: q.field }} accessibilityLabel={plan ? t('tc.an.stoppedParts', { k: kept, n: plan.length }) : t('tc.an.stoppedA11y')}>
           <Row gap={10}>
             <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: q.ink }}>
               <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: q.onInk }} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T w="800" size={15} color={q.text}>
-                Stopped. What’s here so far stays.
+                {t('tc.an.stopped')}
               </T>
               {plan ? (
                 <T k="sm" color={q.sub}>
-                  {`${kept} of ${plan.length} parts are kept.`}
+                  {t('tc.an.kept', { k: kept, n: plan.length })}
                 </T>
               ) : null}
             </View>
           </Row>
           {latest ? (
             <Row gap={8}>
-              <TutorButton main small flex label="Finish it" icon="play_arrow" onPress={() => onAction('continue')} />
-              <TutorButton small flex label="Start again" icon="restart_alt" onPress={() => onAction('restart')} />
+              <TutorButton main small flex label={t('tc.an.finish')} icon="play_arrow" onPress={() => onAction('continue')} />
+              <TutorButton small flex label={t('tc.an.restart')} icon="restart_alt" onPress={() => onAction('restart')} />
             </Row>
           ) : null}
         </View>
       ) : null}
 
       <ReplyActions
-        text={answerAsText(shown.text, shown.blocks)}
+        text={answerAsText(shown.text, shown.blocks, blockWords(t))}
         extra={
           <>
-            <IconButton icon="thumb_up" label={message.rating === 'up' ? 'Marked helpful' : 'Helpful'} active={message.rating === 'up'} tint={q.good} onPress={() => onAction('up')} />
-            <IconButton icon="thumb_down" label={message.rating === 'down' ? 'Marked not helpful' : 'Not helpful'} active={message.rating === 'down'} onPress={() => onAction('down')} />
-            {latest ? <IconButton icon="refresh" label="Answer again" onPress={() => onAction('again')} /> : null}
-            <IconButton icon={saved ? 'task_alt' : 'style'} label={saved ? 'Saved to revision cards' : saving ? 'Saving' : 'Save as a revision card'} active={saved} busy={saving} tint={q.good} onPress={() => (saving || saved ? undefined : onAction('save'))} />
+            <IconButton icon="thumb_up" label={message.rating === 'up' ? t('tc.an.helpfulOn') : t('tc.an.helpful')} active={message.rating === 'up'} tint={q.good} onPress={() => onAction('up')} />
+            <IconButton icon="thumb_down" label={message.rating === 'down' ? t('tc.an.notHelpfulOn') : t('tc.an.notHelpful')} active={message.rating === 'down'} onPress={() => onAction('down')} />
+            {latest ? <IconButton icon="refresh" label={t('tc.an.again')} onPress={() => onAction('again')} /> : null}
+            <IconButton icon={saved ? 'task_alt' : 'style'} label={saved ? t('tc.an.saved') : saving ? t('tc.an.saving') : t('tc.an.save')} active={saved} busy={saving} tint={q.good} onPress={() => (saving || saved ? undefined : onAction('save'))} />
           </>
         }
       />
@@ -180,7 +183,7 @@ export function AnswerCard({
       {latest && plan && !message.stopped && onLevel ? (
         <Col gap={8}>
           <T k="sm" w="700" color={q.sub}>
-            Too easy or too hard?
+            {t('tc.lv.ask')}
           </T>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', padding: 4, borderRadius: 16, backgroundColor: q.field }}>
             {LEVELS.map((l) => {
@@ -190,7 +193,7 @@ export function AnswerCard({
                   key={l.id}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={on ? `${l.label} level` : `Write this lesson again at ${l.label} level`}
+                  accessibilityLabel={t(on ? 'tc.lv.is' : 'tc.lv.again', { level: t(`tc.lv.${l.id}`) })}
                   onPress={() => {
                     if (on) return;
                     haptic.select();
@@ -200,7 +203,7 @@ export function AnswerCard({
                 >
                   <ArtIcon name={l.art} size={22} style={on ? undefined : { opacity: 0.7 }} />
                   <T k="sm" w={on ? '800' : '600'} color={on ? q.accentInk : q.sub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                    {l.label}
+                    {t(`tc.lv.${l.id}`)}
                   </T>
                 </Pressable>
               );
@@ -213,13 +216,13 @@ export function AnswerCard({
         <SwapIn>
           <Col gap={0}>
             <T k="tag" color={q.sub} style={{ marginBottom: 2 }}>
-              ASK NEXT
+              {t('tc.an.next')}
             </T>
             {message.followUps.slice(0, 3).map((f, i) => (
               <Pressable
                 key={f}
                 accessibilityRole="button"
-                accessibilityLabel={`Ask: ${plainMaths(f)}`}
+                accessibilityLabel={t('tc.an.ask', { question: plainMaths(f) })}
                 onPress={() => {
                   haptic.tap();
                   onAsk(f);

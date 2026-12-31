@@ -7,6 +7,7 @@ import { getSubject } from '@/academic/subjects';
 import { Col, Ms, Rise, Row, T } from '@/components/kit';
 import { AnimatedOllie } from '@/components/ollie/AnimatedOllie';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { useT, type StringKey } from '@/i18n';
 import { useMistakesStore } from '@/store/mistakes';
 import type { Chat, TutorMode } from '@/store/tutor';
 import { useTopicPractice } from '@/store/topicPractice';
@@ -17,17 +18,17 @@ import { quiet } from './quiet';
 import { TutorButton } from './TutorButtons';
 
 /** The two ways Ollie teaches (board "Professor Ollie"): explain it all, or hint and let the student think. */
-const MODES: { id: TutorMode; name: string; short: string; art: ArtName; note: string }[] = [
-  { id: 'direct', name: 'Explain', short: 'Start to finish', art: 'mode-direct', note: 'Ollie explains it clearly, start to finish.' },
-  { id: 'guided', name: 'Guide me', short: 'Hints, you think', art: 'mode-guided', note: 'Ollie gives hints and lets you do the thinking.' },
+const MODES: { id: TutorMode; name: StringKey; short: StringKey; art: ArtName; note: StringKey }[] = [
+  { id: 'direct', name: 'tc.mode.explain', short: 'tc.mode.explainShort', art: 'mode-direct', note: 'tc.mode.explainNote' },
+  { id: 'guided', name: 'tc.mode.guide', short: 'tc.mode.guideShort', art: 'mode-guided', note: 'tc.mode.guideNote' },
 ];
 
 /** Ways to start, each filling the message box so the student finishes the sentence. */
-const STARTS: { title: string; note: string; art: ArtName; text: (subject?: string) => string }[] = [
-  { title: 'Explain a topic', note: 'Any topic, your level', art: 'icon-explain', text: (s) => (s ? `Explain this ${s} topic: ` : 'Explain ') },
-  { title: 'Quiz me', note: '5 quick questions', art: 'explore-quiz', text: (s) => `Quiz me with 5 quick ${s ? `${s} ` : ''}questions on ` },
-  { title: 'Check my working', note: 'Type your steps', art: 'ask-solve', text: () => 'Check my working. The question: ' },
-  { title: 'Plan my week', note: 'Fit study around school', art: 'study-plan', text: () => 'Plan my study week around school. I am free ' },
+const STARTS: { title: StringKey; note: StringKey; art: ArtName; text: StringKey; /** With the chosen subject named in it. */ textIn?: StringKey }[] = [
+  { title: 'tc.go.topic', note: 'tc.go.topicNote', art: 'icon-explain', text: 'tc.go.topicFill', textIn: 'tc.go.topicFillIn' },
+  { title: 'tc.go.quiz', note: 'tc.go.quizNote', art: 'explore-quiz', text: 'tc.go.quizFill', textIn: 'tc.go.quizFillIn' },
+  { title: 'tc.go.check', note: 'tc.go.checkNote', art: 'ask-solve', text: 'tc.go.checkFill' },
+  { title: 'tc.go.week', note: 'tc.go.weekNote', art: 'study-plan', text: 'tc.go.weekFill' },
 ];
 
 /**
@@ -59,6 +60,7 @@ export function TutorHome({
   onOpenChat: (id: string) => void;
 }) {
   const q = quiet();
+  const t = useT();
   const name = useUserStore((s) => s.name);
   const streak = useStreak();
   const history = useTopicPractice((s) => s.history);
@@ -67,12 +69,12 @@ export function TutorHome({
   const [why, setWhy] = useState(true);
   const [dismissed, setDismissed] = useState(false);
   const topics = useMemo(() => Object.values(history), [history]);
-  const today = useMemo(() => mission(profile, topics, Object.values(mistakeItems)), [profile, topics, mistakeItems]);
+  const today = useMemo(() => mission(profile, topics, Object.values(mistakeItems), t), [profile, topics, mistakeItems, t]);
   const resume = useMemo(() => continueChat(chats), [chats]);
   const days = daysToExam(profile.examDate);
   const info = pathInfo(profile.path);
   const focus = subject ? getSubject(subject)?.name : undefined;
-  const countdown = days !== null ? `${days} ${days === 1 ? 'day' : 'days'} to your ${info.short} exam${streak > 0 ? ` · ${streak}-day streak` : ''}` : '';
+  const countdown = days !== null ? `${t(days === 1 ? 'tc.home.day' : 'tc.home.days', { n: days, exam: info.short })}${streak > 0 ? ` · ${t('tc.home.streak', { n: streak })}` : ''}` : '';
   const suggest = !!today && !dismissed;
 
   return (
@@ -80,32 +82,32 @@ export function TutorHome({
       {/* Ollie waves hello, the countdown under it: the start of a new chat. */}
       <Rise>
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <AnimatedOllie move={listening ? 'listening' : 'wave'} height={118} accessibilityLabel={listening ? undefined : 'Professor Ollie, your AI tutor'} />
+          <AnimatedOllie move={listening ? 'listening' : 'wave'} height={118} accessibilityLabel={listening ? undefined : t('tc.home.ollie')} />
           <T w="900" size={26} lh={32} center accessibilityRole="header" color={q.text} style={{ letterSpacing: -0.3 }}>
-            {greeting(new Date().getHours(), name)}
+            {greeting(new Date().getHours(), name, t)}
           </T>
           <Row gap={6} style={{ justifyContent: 'center' }}>
             {countdown ? <ArtIcon name="exam-countdown" size={22} /> : null}
             <T k="sm" w="600" center color={q.sub}>
-              {countdown || (focus ? `What shall we work on in ${focus}?` : 'What shall we work on?')}
+              {countdown || (focus ? t('tc.home.workIn', { subject: focus }) : t('tc.home.work'))}
             </T>
           </Row>
         </View>
       </Rise>
 
-      <View accessibilityRole="radiogroup" accessibilityLabel="How Ollie helps" style={{ flexDirection: 'row', gap: 10 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('tc.home.how')} style={{ flexDirection: 'row', gap: 10 }}>
         {MODES.map((m) => {
           const on = m.id === mode;
           return (
-            <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${m.name}. ${m.note}`} onPress={() => onMode(m.id)} style={{ flex: 1 }}>
+            <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${t(m.name)}. ${t(m.note)}`} onPress={() => onMode(m.id)} style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: on ? 11.5 : 12, borderRadius: 18, borderWidth: on ? 2 : 1.5, borderColor: on ? q.accent : q.line, backgroundColor: on ? q.accentSoft : q.page }}>
                 <ArtIcon name={m.art} size={36} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T w="800" size={15} lh={20} color={on ? q.accentInk : q.text} numberOfLines={1}>
-                    {m.name}
+                    {t(m.name)}
                   </T>
                   <T k="sm" color={q.sub} numberOfLines={1}>
-                    {m.short}
+                    {t(m.short)}
                   </T>
                 </View>
               </View>
@@ -122,16 +124,16 @@ export function TutorHome({
               <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                 <Row gap={6}>
                   <T k="tag" color={q.accent} style={{ flex: 1 }}>
-                    {today.source === 'start' ? 'A GOOD FIRST STEP' : "TODAY'S MISSION"}
+                    {today.source === 'start' ? t('tc.mi.first') : t('tc.mi.today')}
                   </T>
-                  <Pressable accessibilityRole="button" accessibilityLabel={why ? 'Hide the reason' : 'Why this?'} onPress={() => setWhy((v) => !v)} hitSlop={10}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={why ? t('tc.mi.hideWhy') : t('tc.mi.showWhy')} onPress={() => setWhy((v) => !v)} hitSlop={10}>
                     <T k="sm" w="700" color={q.sub}>
-                      {why ? 'Hide' : 'Why?'}
+                      {why ? t('tc.mi.hide') : t('tc.mi.why')}
                     </T>
                   </Pressable>
                 </Row>
                 <T w="800" size={17} lh={23} color={q.text}>
-                  {`Shall we work on ${today.title}?`}
+                  {t('tc.mi.ask', { title: today.title })}
                 </T>
                 {why ? (
                   <T k="sm" lh={18} color={q.sub}>
@@ -141,8 +143,8 @@ export function TutorHome({
               </View>
             </Row>
             <Row gap={8}>
-              <TutorButton main flex label="Let’s go" trailing="arrow_forward" accessibilityLabel="Study this topic" onPress={() => onAsk(today.prompt, today.subjectId)} />
-              <TutorButton label="Something else" icon="shuffle" onPress={() => setDismissed(true)} />
+              <TutorButton main flex label={t('tc.mi.go')} trailing="arrow_forward" accessibilityLabel={t('tc.mi.goA11y')} onPress={() => onAsk(today.prompt, today.subjectId)} />
+              <TutorButton label={t('tc.mi.other')} icon="shuffle" onPress={() => setDismissed(true)} />
             </Row>
           </View>
         </Rise>
@@ -150,16 +152,16 @@ export function TutorHome({
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {STARTS.map((st) => (
-          <Pressable key={st.title} accessibilityRole="button" accessibilityLabel={`${st.title}. ${st.note}`} onPress={() => onPrefill(st.text(focus))} style={{ width: '48.5%' }}>
+          <Pressable key={st.title} accessibilityRole="button" accessibilityLabel={`${t(st.title)}. ${t(st.note)}`} onPress={() => onPrefill(focus && st.textIn ? t(st.textIn, { subject: focus }) : t(st.text))} style={{ width: '48.5%' }}>
             {({ pressed }) => (
               <View style={{ gap: 6, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 18, backgroundColor: q.field, transform: [{ scale: pressed ? 0.97 : 1 }] }}>
                 <ArtIcon name={st.art} size={36} />
                 <View>
                   <T w="800" size={14} lh={19} color={q.text} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                    {st.title}
+                    {t(st.title)}
                   </T>
                   <T k="sm" color={q.sub} numberOfLines={1}>
-                    {st.note}
+                    {t(st.note)}
                   </T>
                 </View>
               </View>
@@ -169,14 +171,14 @@ export function TutorHome({
       </View>
 
       {resume ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Pick up where you left off: ${resume.title}`} onPress={() => onOpenChat(resume.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 2 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('tc.home.resumeA11y', { title: resume.title })} onPress={() => onOpenChat(resume.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 2 }}>
           <ArtIcon name="icon-saved" size={32} />
           <Col f1>
             <T k="sm" w="700" color={q.sub} numberOfLines={1}>
-              {`Pick up where you left off · ${ago(resume.updatedAt)}`}
+              {`${t('tc.home.resume')} · ${ago(resume.updatedAt, undefined, t)}`}
             </T>
             <T w="800" numberOfLines={1} color={q.text}>
-              {resume.title || 'Your last chat'}
+              {resume.title || t('tc.home.lastChat')}
             </T>
           </Col>
           <Ms name="chevron_right" size={22} color={q.mute} />

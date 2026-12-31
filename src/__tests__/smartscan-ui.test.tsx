@@ -9,6 +9,8 @@ import { AskPanel } from '@/components/smartscan/AskPanel';
 import { scanPercent } from '@/components/smartscan/ScanParts';
 import type { LibraryPaper } from '@/library/api';
 import type { LocalPaper } from '@/library/db';
+import { fromScan } from '@/library/usePaperQuestions';
+import { usePaperWork } from '@/library/work';
 import { usePremiumStore } from '@/premium/store';
 import { plainMath, splitMath, type AdminDocDetail, type ScanDoc, type ScanPaper, type ScanQuestion } from '@/smartscan/api';
 import { useScanFavourites } from '@/smartscan/favourites';
@@ -73,7 +75,11 @@ const mockManager = {
   opened: jest.fn(async () => undefined),
   savePage: jest.fn(async () => undefined),
 };
-jest.mock('@/library/runtime', () => ({ libraryManager: async () => mockManager }));
+jest.mock('@/library/runtime', () => ({
+  libraryManager: async () => mockManager,
+  useLocalLibrary: () => ({ ready: true, papers: [], queue: [], error: null }),
+  useLibraryLive: (select: (s: { version: number; progress: Record<string, unknown> }) => unknown) => select({ version: 0, progress: {} }),
+}));
 
 const PAPER: ScanPaper = { id: 'pp_al_acc_2099', title: 'SYNTHETIC Accounting 2099', subjectId: 'al-acc', subject: 'Accounting', year: 2099, paperNumber: '1', kind: 'question_paper', academicPath: 'GCE_AL', access: 'free' };
 const doc = (over: Partial<ScanDoc> = {}): ScanDoc => ({ id: 41, status: 'ready', step: null, pagesTotal: 8, pagesDone: 8, pagesFailed: [], pagesScanned: 2, questions: 3, held: 0, updatedAt: null, finishedAt: 'x', ...over });
@@ -84,6 +90,7 @@ const texts = (root: ReactTestInstance) =>
   root
     .findAll((n) => typeof n.props.children === 'string' || (Array.isArray(n.props.children) && n.props.children.every((c: unknown) => typeof c === 'string' || typeof c === 'number')))
     .map((n) => (Array.isArray(n.props.children) ? n.props.children.join('') : n.props.children));
+const textOf = (node: ReactTestInstance | string): string => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
 const has = (root: ReactTestInstance, s: string) => texts(root).some((t) => t.includes(s));
 const press = async (root: ReactTestInstance, label: string) => {
   const hit = root.findAll((n) => typeof n.props.onPress === 'function' && (n.props.accessibilityLabel === label || texts(n).some((t) => t === label)));
@@ -141,80 +148,98 @@ describe('maths in question text', () => {
 describe('the reader with SmartScan', () => {
   beforeEach(() => {
     mockParams = { id: 'pp_al_acc_2099' };
+    usePaperWork.setState({ papers: {} });
   });
+  const ready = (over: Partial<ScanDoc> = {}) => {
+    mockScan.status.mockResolvedValue({ doc: doc(over), paper: PAPER });
+    mockScan.questions.mockResolvedValue({ doc: doc(over), paper: PAPER, meta: {}, questions: QS });
+  };
 
-  it('offers to extract a paper that was never scanned, explains first, then shows progress', async () => {
+  it('offers to find the questions of a paper that was never scanned, then shows progress', async () => {
     mockScan.status.mockResolvedValue({ doc: null, paper: PAPER });
     mockScan.extract.mockResolvedValue({ doc: doc({ status: 'reading', pagesDone: 3, pagesFailed: [] }), paper: PAPER });
     const root = await render(<ReaderScreen />);
     expect(has(root, 'Page 2 of 8')).toBe(true);
-    await press(root, 'Extract all questions');
-    expect(has(root, 'Turn this paper into questions')).toBe(true);
+    await press(root, 'Questions. Tick them off');
+    expect(has(root, 'Let Ollie find the questions')).toBe(true);
     expect(mockScan.extract).not.toHaveBeenCalled();
-    const buttons = root.findAll((n) => typeof n.props.onPress === 'function' && texts(n).includes('Extract all questions'));
-    await act(async () => buttons[buttons.length - 1].props.onPress());
+    await press(root, 'Find the questions');
     await flush();
     expect(mockScan.extract).toHaveBeenCalledWith('GCE_AL', 'pp_al_acc_2099');
-    expect(has(root, 'Reading your paper')).toBe(true);
-    expect(has(root, 'Recognising scanned pages')).toBe(true);
+    expect(has(root, 'Ollie is reading the paper')).toBe(true);
     // It keeps following the scan by itself.
-    mockScan.status.mockResolvedValue({ doc: doc(), paper: PAPER });
-    mockScan.questions.mockResolvedValue({ doc: doc(), paper: PAPER, meta: { sections: [{ name: 'A', instructions: 'Answer all questions' }] }, questions: QS });
+    ready();
     await act(async () => {
       jest.advanceTimersByTime(4100);
     });
     await flush();
-    expect(has(root, '3 questions · 2 sections')).toBe(true);
+    expect(has(root, '0 of 3')).toBe(true);
   });
 
-  it('lists the questions with sections, parts, marks, diagrams and whether they were checked', async () => {
-    mockScan.status.mockResolvedValue({ doc: doc({ held: 2, pagesFailed: [7, 8] }), paper: PAPER });
-    mockScan.questions.mockResolvedValue({ doc: doc({ held: 2, pagesFailed: [7, 8] }), paper: PAPER, meta: { sections: [{ name: 'A', instructions: 'Answer all questions' }] }, questions: QS });
+  it('lists the questions to tick off, keeps the ticks, and says when some are missing', async () => {
+    ready({ held: 2, pagesFailed: [7, 8] });
     const root = await render(<ReaderScreen />);
-    expect(has(root, 'Open the 3 questions')).toBe(true);
-    await press(root, 'Questions');
-    expect(has(root, 'SECTION A · ANSWER ALL QUESTIONS')).toBe(true);
-    expect(has(root, 'SECTION B')).toBe(true);
-    expect(has(root, 'Checked by BoshPlus')).toBe(true);
-    expect(has(root, 'Not checked yet')).toBe(true);
-    expect(has(root, 'a trial balance and a balance sheet;')).toBe(true);
-    expect(has(root, 'Marks not shown')).toBe(true);
-    expect(has(root, 'Figure 2 · page 3')).toBe(true);
-    expect(has(root, "We couldn’t read pages 7 and 8")).toBe(true);
-    expect(has(root, '2 more questions are waiting for a check')).toBe(true);
-    await press(root, 'Section B · 1');
-    expect(has(root, 'SYNTHETIC question 1.')).toBe(false);
-    await press(root, 'Question 7, Marks not shown. Open the details');
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/smartscan-question', params: { id: '3', paper: 'pp_al_acc_2099', from: 'reader' } });
+    await press(root, 'Questions. 0 of 3 done');
+    expect(textOf(root)).toContain('3. Distinguish between: (a) a trial balance and a balance sheet;');
+    expect(has(root, '4 marks, page 2')).toBe(true);
+    expect(has(root, 'Some questions could not be read, so they are missing here.')).toBe(true);
+    await press(root, 'Question 3 done');
+    expect(has(root, '1 of 3')).toBe(true);
+    expect(usePaperWork.getState().papers['pp_al_acc_2099'].ticks).toHaveLength(1);
+    await press(root, 'Finish this paper');
+    expect(usePaperWork.getState().papers['pp_al_acc_2099'].doneAt).toBeTruthy();
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/paper-done', params: { id: 'pp_al_acc_2099', fresh: '1' } });
+  });
+
+  it('gives hints one at a time on the question chosen', async () => {
+    ready();
+    mockScan.ask.mockResolvedValueOnce('SYNTHETIC first hint').mockResolvedValueOnce('SYNTHETIC second hint');
+    const root = await render(<ReaderScreen />);
+    await press(root, 'Questions. 0 of 3 done');
+    await press(root, 'Ask Ollie about Question 7');
+    await press(root, 'A hint. Just a small push');
+    await flush();
+    expect(mockScan.ask).toHaveBeenCalledWith('GCE_AL', 3, { mode: 'hint', step: 1, language: 'en' });
+    expect(has(root, 'SYNTHETIC first hint')).toBe(true);
+    expect(has(root, 'Hint 1 of 3')).toBe(true);
+    await press(root, 'Another hint');
+    await flush();
+    expect(mockScan.ask).toHaveBeenLastCalledWith('GCE_AL', 3, { mode: 'hint', step: 2, language: 'en' });
+    expect(has(root, 'SYNTHETIC second hint')).toBe(true);
   });
 
   it('says plainly when a PDF has no questions', async () => {
     mockScan.status.mockResolvedValue({ doc: doc({ status: 'empty', questions: 0 }), paper: { ...PAPER, kind: 'marking_scheme' } });
     mockScan.questions.mockResolvedValue({ doc: doc({ status: 'empty', questions: 0 }), paper: { ...PAPER, kind: 'marking_scheme' }, meta: {}, questions: [] });
     const root = await render(<ReaderScreen />);
-    await press(root, 'Questions');
-    expect(has(root, 'No questions in this PDF')).toBe(true);
-    expect(has(root, 'This is a marking guide')).toBe(true);
+    await press(root, 'Questions. Tick them off');
+    expect(has(root, 'No questions to list')).toBe(true);
   });
 
-  it('works offline for the PDF and says what SmartScan needs', async () => {
+  it('works offline for the PDF, and keeps a list it has had before', async () => {
     const { SmartScanError } = jest.requireActual<typeof import('@/smartscan/api')>('@/smartscan/api');
     mockScan.status.mockRejectedValue(new SmartScanError(0, 'offline', 'Could not reach BoshPlus.'));
     const root = await render(<ReaderScreen />);
     expect(has(root, 'Page 2 of 8')).toBe(true);
-    await press(root, 'Questions');
-    expect(has(root, 'SmartScan needs a connection')).toBe(true);
+    await press(root, 'Questions. Tick them off');
+    expect(has(root, 'This needs internet')).toBe(true);
+    await act(async () => usePaperWork.getState().setQuestions('pp_al_acc_2099', fromScan(QS)));
+    await flush();
+    expect(has(root, 'This needs internet')).toBe(false);
+    expect(has(root, '0 of 3')).toBe(true);
   });
 
   it('turns to a page when a question asks for it', async () => {
-    mockScan.status.mockResolvedValue({ doc: doc(), paper: PAPER });
-    mockScan.questions.mockResolvedValue({ doc: doc(), paper: PAPER, meta: {}, questions: QS });
+    ready();
     const root = await render(<ReaderScreen />);
-    await press(root, 'Questions');
+    await press(root, 'Questions. 0 of 3 done');
+    expect(has(root, 'Finish this paper')).toBe(true);
     await act(async () => useReaderJump.getState().jump('pp_al_acc_2099', 3));
     await flush();
-    expect(has(root, 'SECTION A')).toBe(false);
-    expect(has(root, 'Open the 3 questions')).toBe(true);
+    await act(async () => {
+      jest.advanceTimersByTime(600);
+    });
+    expect(has(root, 'Finish this paper')).toBe(false);
   });
 });
 

@@ -27,6 +27,8 @@ interface Props {
   onPage?: (page: number, pageCount: number) => void;
   onLoaded?: (pageCount: number) => void;
   onError?: (message: string) => void;
+  /** One tap on the page (the full reader only). */
+  onTap?: () => void;
 }
 
 let cached: ComponentType<any> | null | undefined;
@@ -49,7 +51,7 @@ export function readerKind(): 'native' | 'basic' | 'none' {
   return Platform.OS === 'ios' ? 'basic' : 'none';
 }
 
-export const PdfReader = forwardRef<PdfReaderHandle, Props>(function PdfReader({ uri, folderUri, initialPage, onPage, onLoaded, onError }, ref) {
+export const PdfReader = forwardRef<PdfReaderHandle, Props>(function PdfReader({ uri, folderUri, initialPage, onPage, onLoaded, onError, onTap }, ref) {
   const pdf = useRef<{ setPage?: (n: number) => void } | null>(null);
   useImperativeHandle(ref, () => ({ goTo: (page) => pdf.current?.setPage?.(page) }), []);
   const Pdf = nativePdf();
@@ -67,6 +69,7 @@ export const PdfReader = forwardRef<PdfReaderHandle, Props>(function PdfReader({
         spacing={8}
         onLoadComplete={(pages: number) => onLoaded?.(pages)}
         onPageChanged={(page: number, pages: number) => onPage?.(page, pages)}
+        onPageSingleTap={() => onTap?.()}
         onError={(e: unknown) => onError?.(String((e as { message?: string })?.message ?? e))}
         style={{ flex: 1, backgroundColor: '#ecebf5' }}
       />

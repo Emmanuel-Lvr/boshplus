@@ -1,5 +1,8 @@
 import { File } from 'expo-file-system';
 
+import { t } from '@/i18n';
+import { serverSaid } from '@/tutor/words';
+
 import { postJson } from './api';
 import { TutorError } from './tutor';
 
@@ -10,7 +13,7 @@ export async function transcribeVoiceNote(uri: string): Promise<string> {
   try {
     audio = await file.base64();
   } catch {
-    throw new TutorError('server', 'I could not read that recording. Please try again.');
+    throw new TutorError('server', t('tc.er.voiceRead'));
   } finally {
     // The recording is only needed for this request.
     try {
@@ -25,7 +28,7 @@ export async function transcribeVoiceNote(uri: string): Promise<string> {
     // The server gives a voice note about 25 s at most (two models, see src/server/transcribe.ts); more means no connection.
     response = await postJson('/api/transcribe', { audio, mimeType: 'audio/mp4' }, { timeoutMs: 45_000 });
   } catch {
-    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', t('tc.er.offline'));
   }
   let data: { text?: string; error?: string; message?: string } = {};
   try {
@@ -34,5 +37,5 @@ export async function transcribeVoiceNote(uri: string): Promise<string> {
     // Not JSON: handled below as a server error.
   }
   if (response.ok && typeof data.text === 'string') return data.text;
-  throw new TutorError('server', data.message ?? 'Something went wrong. Please try again.');
+  throw new TutorError('server', serverSaid(data.message));
 }
