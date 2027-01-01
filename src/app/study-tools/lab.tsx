@@ -1,279 +1,208 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { Easing, useAnimatedProps, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
 
 import { images } from '@/assets';
-import { Bar, Bob, Btn, Col, Grid, Hero, Ico, K, KCard, KPill, LinkBtn, List, Note, Rise, Row, RowI, Sect, T, kp, type Tone } from '@/components/kit';
-import { Stars, useLab, useStreak } from '@/components/studytools/lab';
-import { ToolScreen } from '@/components/studytools/parts';
-import { BADGE_ART } from '@/studytools/game/badge-art';
-import { labRankArt } from '@/studytools/game/rank-art';
-import { haptic } from '@/lib/haptics';
-import {
-  badgeProgress,
-  BADGES,
-  BADGE_XP,
-  CHEST_XP,
-  collections,
-  DISCOVERY_TOTAL,
-  MAX_TRIAL_XP,
-  questCount,
-  questsFinished,
-  RANKS,
-  trialStars,
-  TRIAL_LENGTH,
-  type BadgeDef,
-  type Collection,
-  type QuestDef,
-} from '@/studytools/game/lab';
-import { useLabStore } from '@/studytools/game/store';
+import { Col, Grid, Row, T, kp } from '@/components/kit';
+import { soft } from '@/components/kit/soft';
+import { useLab } from '@/components/studytools/lab';
+import { QuestChest } from '@/components/tools/Chest';
+import { QuestCard } from '@/components/tools/Quests';
+import { Head, LinkRow, Quiet, ToolPage, toolInk } from '@/components/tools/ToolKit';
 import { ArtIcon, type ArtName } from '@/components/ui/ArtIcon';
+import { useT } from '@/i18n';
+import { haptic } from '@/lib/haptics';
+import { BADGE_ART } from '@/studytools/game/badge-art';
+import { badgeHint, badgeProgress, BADGES, badgeTitle, CHEST_XP, collections, MAX_TRIAL_XP, questsFinished, rankName, RANKS, TRIAL_LENGTH, type BadgeDef, type Collection } from '@/studytools/game/lab';
+import { labRankArt } from '@/studytools/game/rank-art';
+import { useLabStore } from '@/studytools/game/store';
 
-/** Each daily quest shows the picture of the tool it sends the student to. */
-/** The collection rows' pictures: the tool each collection is found in. */
-const COLLECTION_ART: Record<string, ArtName | undefined> = { tools: 'study-tools', elements: 'periodic-table', formulas: 'formulas', units: 'unit-converter' };
-const QUEST_ART: Record<string, ArtName | undefined> = { trial: 'daily-trial', calc: 'calculator', element: 'periodic-table', convert: 'unit-converter', formula: 'formulas', balance: 'chemistry', molar: 'chemistry', plot: 'graph', solve: 'code' };
+const COLLECTION_ART: Record<Collection['id'], ArtName> = { tools: 'study-tools', elements: 'periodic-table', formulas: 'formulas', units: 'unit-converter' };
+const ORDER: readonly Collection['id'][] = ['elements', 'formulas', 'units', 'tools'];
+/** Badges shown before "See all". */
+const FIRST_BADGES = 6;
 
-const COLLECTION_TONE: Record<Collection['id'], Tone> = { tools: 'blue', elements: 'pink', formulas: 'gold', units: 'cyan' };
-const COLLECTION_BAR: Record<Collection['id'], 'blue' | 'gold' | 'mint' | 'violet' | 'orange' | 'rose'> = { tools: 'blue', elements: 'rose', formulas: 'gold', units: 'mint' };
+const RING = 2 * Math.PI * 56;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-function QuestRow({ quest, count, last, onOpen }: { quest: QuestDef; count: number; last: boolean; onOpen: () => void }) {
-  const p = kp();
-  const done = count >= quest.target;
+/** The rank's picture inside a gold ring that fills to how far the next rank is. */
+function RankRing({ pct, art }: { pct: number; art: number | undefined }) {
+  const calm = useReducedMotion();
+  const to = Math.max(0, Math.min(1, pct / 100));
+  const v = useSharedValue(calm ? to : 0);
+  useEffect(() => {
+    v.value = calm ? to : withDelay(200, withTiming(to, { duration: 1000, easing: Easing.out(Easing.cubic) }));
+  }, [calm, to, v]);
+  const props = useAnimatedProps(() => ({ strokeDashoffset: RING * (1 - v.value) }));
   return (
-    <RowI
-      last={last}
+    <View style={{ width: 124, height: 124, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={124} height={124} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={62} cy={62} r={56} fill="none" stroke="#6a3be8" strokeWidth={9} />
+        {to > 0 ? <AnimatedCircle cx={62} cy={62} r={56} fill="none" stroke="#FFC93C" strokeWidth={9} strokeLinecap="round" strokeDasharray={`${RING} ${RING}`} animatedProps={props} /> : null}
+      </Svg>
+      <Image source={art ?? images.mascotAvatar} contentFit="contain" style={{ width: 92, height: 92 }} accessible={false} accessibilityIgnoresInvertColors />
+    </View>
+  );
+}
+
+/** A collection: its picture, how many of how many, a bar. Opens the tool it is found in. */
+function CollectionCard({ item, onPress }: { item: Collection; onPress: () => void }) {
+  const t = useT();
+  const p = kp();
+  const s = soft();
+  const title = t(`tl.col.${item.id}`);
+  const count = t('tl.nOf', { n: item.have, total: item.total });
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}: ${count}`}
       onPress={() => {
         haptic.tap();
-        onOpen();
+        onPress();
       }}
-      accessibilityRole="button"
-      accessibilityLabel={`${quest.title}, ${count} of ${quest.target}${done ? ', done' : ''}`}
+      style={{ flex: 1, marginBottom: 4 }}
     >
-      {done ? <Ico size="sm" icon="check" fill="mint" /> : QUEST_ART[quest.id] ? <ArtIcon name={QUEST_ART[quest.id]!} size={40} /> : <Ico size="sm" icon={quest.icon} tone="gold" iconFill={false} />}
-      <Col gap={4} f1>
-        <T k="b" w="800" numberOfLines={1}>
-          {quest.title}
-        </T>
-        {done ? (
-          <T k="sm" color={p.sub}>
-            Done
+      {({ pressed }) => (
+        <View style={[{ borderRadius: 20, padding: 12, gap: 6, backgroundColor: p.card }, pressed ? { transform: [{ translateY: 4 }] } : { boxShadow: `0 4px 0 0 ${s.lip}` }]}>
+          <Row gap={8} style={{ minHeight: 40 }}>
+            <ArtIcon name={COLLECTION_ART[item.id]} size={34} />
+            <T size={15} lh={19} w="900" numberOfLines={2} style={{ flex: 1 }}>
+              {title}
+            </T>
+          </Row>
+          <T size={14} lh={19} w="700" color={p.sub}>
+            {count}
           </T>
-        ) : (
-          <Bar thin tone="gold" value={(count / quest.target) * 100} />
-        )}
-      </Col>
-      <T k="lbl" color={done ? p.mintInk : p.sub}>
-        {count}/{quest.target}
-      </T>
-    </RowI>
+          <View style={{ height: 10, borderRadius: 5, backgroundColor: s.track, overflow: 'hidden' }}>
+            <View style={{ height: 10, borderRadius: 5, backgroundColor: '#7c4dff', width: `${item.have === 0 ? 0 : Math.max(6, (100 * item.have) / item.total)}%` }} />
+          </View>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
-
-function BadgeTile({ badge, have, unlocked }: { badge: BadgeDef; have: number; unlocked: boolean }) {
+function BadgeTile({ badge, have, earned }: { badge: BadgeDef; have: number; earned: boolean }) {
+  const t = useT();
   const p = kp();
+  const title = badgeTitle(badge, t);
+  const hint = badgeHint(badge, t);
+  const art = BADGE_ART[badge.id];
   return (
-    <KCard tight lock={!unlocked} style={{ alignItems: 'center', gap: 6 }}>
-      <View accessible accessibilityLabel={unlocked ? `${badge.title}, earned. ${badge.hint}.` : `${badge.title}, locked. ${badge.hint}. ${have} of ${badge.need}.`} style={{ alignItems: 'center', gap: 6 }}>
-        {BADGE_ART[badge.id] ? (
-          <Image source={unlocked ? BADGE_ART[badge.id]!.on : BADGE_ART[badge.id]!.off} contentFit="contain" style={{ width: 56, height: 56 }} accessible={false} accessibilityIgnoresInvertColors />
-        ) : unlocked ? (
-          <Ico round icon={badge.icon} fill="gold" />
-        ) : (
-          <Ico round icon="lock" tone="grey" iconFill={false} />
-        )}
-        <T k="lbl" center numberOfLines={2} color={unlocked ? p.text : p.mute}>
-          {badge.title}
-        </T>
-        <T k="tag" center numberOfLines={2} color={unlocked ? p.mintInk : p.mute} style={unlocked ? undefined : { textTransform: 'none', letterSpacing: 0 }}>
-          {unlocked ? 'Earned' : `${have}/${badge.need} · ${badge.hint}`}
-        </T>
-      </View>
-    </KCard>
+    <View accessible accessibilityLabel={earned ? t('tl.lab.badgeOn', { title, hint }) : t('tl.lab.badgeOff', { title, hint, n: have, total: badge.need })} style={{ flex: 1, alignItems: 'center', gap: 4, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 6, backgroundColor: p.card, marginBottom: 4, boxShadow: `0 4px 0 0 ${soft().lip}` }}>
+      {art ? <Image source={earned ? art.on : art.off} contentFit="contain" style={{ width: 58, height: 58 }} accessible={false} accessibilityIgnoresInvertColors /> : <ArtIcon name="ui-trophy" size={52} />}
+      <T size={14} lh={18} w="900" center numberOfLines={2}>
+        {title}
+      </T>
+      <T size={13} lh={17} w="700" center color={p.sub} numberOfLines={3}>
+        {earned ? t('tl.lab.earned') : `${hint} (${have}/${badge.need})`}
+      </T>
+    </View>
   );
 }
 
-/** The student's whole Lab: rank, Daily Trial, today's quests and chest, collections, badges. */
+/** The student's whole Lab: rank, today's quests and their chest, everything discovered, badges. */
 export default function LabScreen() {
   const router = useRouter();
-  const p = kp();
+  const t = useT();
+  const c = toolInk();
   const { state, day, quests, rank, allDone } = useLab();
-  const streak = useStreak();
   const openChest = useLabStore((s) => s.openChest);
   const opened = day.chestOpened;
-  const finished = questsFinished(day, quests);
   const unlocked = BADGES.filter((b) => state.badges[b.id] !== undefined).length;
   const toNext = rank.next ? Math.max(0, rank.next.at - rank.have) : 0;
-  const art = labRankArt(rank.rank.name);
-  const nextArt = rank.next ? labRankArt(rank.next.name) : undefined;
+  const name = rankName(rank.index, t);
   // Earned first, then the closest to being earned.
   const badges = [...BADGES].sort((a, b) => {
     const ea = state.badges[a.id] !== undefined ? 1 : 0;
     const eb = state.badges[b.id] !== undefined ? 1 : 0;
     return eb - ea || badgeProgress(state, b) / b.need - badgeProgress(state, a) / a.need;
   });
-  const [allBadges, setAllBadges] = useState(false);
-  const shownBadges = allBadges ? badges : badges.slice(0, 6);
+  const [all, setAll] = useState(false);
+  const cards = collections(state);
+  const chestState = opened ? 'open' : allDone ? 'ready' : 'shut';
+  const chestTitle = opened ? t('tl.lab.chestGot', { n: CHEST_XP }) : allDone ? t('tl.lab.chestReady') : t('tl.lab.chest');
+  const chestNote = opened ? t('tl.lab.chestTomorrow') : allDone ? t('tl.lab.chestTap') : t('tl.lab.chestFinish', { n: quests.length });
 
   return (
-    <ToolScreen title="Your Lab" subtitle="Rank, quests and badges" fallback="/study-tools">
-      <Col gap={16} style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <Rise>
-          <Hero style={{ gap: 12 }}>
-            <Row gap={14}>
-              <Bob>
-                <Image source={art ?? images.mascot} contentFit="contain" style={{ width: 88, height: 88 }} accessibilityLabel={`Rank picture: ${rank.rank.name}`} />
-              </Bob>
-              <Col gap={2} f1>
-                <T k="tag" color={K.gold}>
-                  Lab rank {rank.index + 1} of {RANKS.length}
-                </T>
-                <T k="h1" color="#fff" numberOfLines={1} accessibilityRole="header">
-                  {rank.rank.name}
-                </T>
-                <T k="sm" color="#c9ceff">
-                  {rank.next ? `${toNext} more ${toNext === 1 ? 'discovery' : 'discoveries'} to reach ${rank.next.name}` : 'You reached the top rank. Professor!'}
-                </T>
-              </Col>
-              {nextArt ? <Image source={nextArt} contentFit="contain" style={{ width: 44, height: 44, opacity: 0.55 }} accessibilityLabel={`Next rank: ${rank.next?.name}`} /> : null}
-            </Row>
-            <Bar thick tone="gold" value={rank.pct} track="rgba(255,255,255,0.18)" accessibilityLabel={`${rank.pct}% of the way to the next rank`} />
-            <Grid cols={3}>
-              {[
-                [`${rank.have}`, 'Discoveries'],
-                [`${streak}`, 'Day streak'],
-                [`${unlocked} of ${BADGES.length}`, 'Badges'],
-              ].map(([value, label]) => (
-                <View key={label} accessible accessibilityLabel={`${value} ${label}`} style={{ alignItems: 'center' }}>
-                  <T k="num" color="#fff">
-                    {value}
+    <ToolPage title={t('tl.lab.title')}>
+      <Col gap={22}>
+        <View style={{ borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#7c4dff', marginBottom: 5, boxShadow: '0 5px 0 0 #5a2fd6' }}>
+          <RankRing pct={rank.next ? rank.pct : 100} art={labRankArt(rank.rank.name)} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={15} lh={20} w="800" color="#ffffff">
+              {t('tl.lab.rankOf', { n: rank.index + 1, total: RANKS.length })}
+            </T>
+            <T size={27} lh={33} w="900" color="#ffffff" accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {name}
+            </T>
+            <T size={15} lh={21} w="700" color="#ffffff" style={{ marginTop: 4 }}>
+              {rank.next ? t(toNext === 1 ? 'tl.lab.toNextOne' : 'tl.lab.toNext', { n: toNext, rank: rankName(rank.index + 1, t) }) : t('tl.lab.top')}
+            </T>
+          </View>
+        </View>
+
+        <Col gap={14}>
+          <Col gap={8}>
+            <Head title={t('tl.wall.quests')} right={t('tl.nOf', { n: questsFinished(day, quests), total: quests.length })} />
+            <QuestCard day={day} quests={quests} onOpen={(q) => router.push(q.href)} />
+          </Col>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={allDone && !opened ? t('tl.lab.chestOpen') : `${chestTitle}. ${chestNote}`}
+            accessibilityState={{ disabled: !allDone || opened }}
+            disabled={!allDone || opened}
+            onPress={() => openChest()}
+            style={{ marginBottom: 4 }}
+          >
+            {({ pressed }) => (
+              <View style={[{ borderRadius: 20, paddingVertical: 8, paddingLeft: 8, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.goldBg }, pressed ? { transform: [{ translateY: 4 }] } : { boxShadow: `0 4px 0 0 ${c.goldLip}` }]}>
+                <QuestChest state={chestState} />
+                <View accessibilityLiveRegion="polite" style={{ flex: 1, minWidth: 0 }}>
+                  <T size={17} lh={22} w="900" color={c.goldInk}>
+                    {chestTitle}
                   </T>
-                  <T k="tag" color="#c9ceff">
-                    {label}
+                  <T size={14} lh={19} w="700" color={c.goldInk}>
+                    {chestNote}
                   </T>
                 </View>
-              ))}
-            </Grid>
-          </Hero>
-        </Rise>
-
-        <KCard borderColor={K.gold} lipColor="#E0A800" style={{ gap: 12 }}>
-          <Row gap={12}>
-            <ArtIcon name="daily-trial" size={56} />
-            <Col gap={2} f1>
-              <T k="h3">Daily Trial</T>
-              {day.trialDone ? (
-                <Row gap={6}>
-                  <Stars count={trialStars(day.trialScore)} size={16} />
-                  <T k="sm" color={p.sub}>
-                    {day.trialScore}/{TRIAL_LENGTH} today · best {state.bestTrial}/{TRIAL_LENGTH}
-                  </T>
-                </Row>
-              ) : (
-                <T k="sm" color={p.sub}>
-                  {TRIAL_LENGTH} quick questions. The first one each day pays XP and keeps your streak going.
-                </T>
-              )}
-            </Col>
-          </Row>
-          <Btn tone={day.trialDone ? 'soft' : 'gold'} label={day.trialDone ? 'Practise again (no XP)' : `Play today’s trial (up to +${MAX_TRIAL_XP} XP)`} onPress={() => router.push('/study-tools/trial')} />
-        </KCard>
-
-        <Col gap={10}>
-          <Sect title="Today’s Quests" right={<KPill upper tone={finished === quests.length ? 'mint' : 'gold'} label={`${finished} of ${quests.length} done`} />} />
-          <List>
-            {quests.map((q, i) => (
-              <QuestRow key={q.id} quest={q} count={questCount(day, q)} last={i === quests.length - 1} onOpen={() => router.push(q.href)} />
-            ))}
-          </List>
-        </Col>
-
-        <KCard borderColor={allDone && !opened ? K.gold : undefined} lipColor={allDone && !opened ? '#E0A800' : undefined} bg={allDone && !opened ? p.goldBg : undefined}>
-          <Row gap={12}>
-            <Wiggle on={allDone && !opened}>
-              <Image source={images.chest} contentFit="contain" style={{ width: 80, height: 80, opacity: allDone || opened ? 1 : 0.6 }} accessibilityIgnoresInvertColors />
-            </Wiggle>
-            <Col gap={6} f1>
-              <T k="h3">{opened ? 'Chest opened' : allDone ? 'Your chest is ready!' : 'Quest Chest'}</T>
-              <T k="sm" color={p.sub}>
-                {opened ? `You got +${CHEST_XP} XP today. New quests tomorrow.` : allDone ? `Open it for +${CHEST_XP} XP.` : `Finish all ${quests.length} quests today and the chest opens. +${CHEST_XP} XP.`}
-              </T>
-              {opened ? null : allDone ? (
-                <Btn sm tone="gold" icon="redeem" label="Open" onPress={() => openChest()} style={{ alignSelf: 'flex-start', paddingHorizontal: 18 }} />
-              ) : (
-                <Btn sm tone="off" icon="lock" label="Open" disabled style={{ alignSelf: 'flex-start', paddingHorizontal: 18 }} />
-              )}
-            </Col>
-          </Row>
-        </KCard>
-
-        <Col gap={10}>
-          <Sect title="Collections" />
-          <Grid cols={2}>
-            {collections(state).map((c) => (
-              <KCard
-                key={c.id}
-                tight
-                style={{ gap: 8 }}
-                onPress={() => {
-                  haptic.tap();
-                  router.push(c.href);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`${c.title}: ${c.have} of ${c.total}`}
-              >
-                <Row between>
-                  {COLLECTION_ART[c.id] ? <ArtIcon name={COLLECTION_ART[c.id]!} size={36} /> : <Ico size="sm" icon={c.icon} tone={COLLECTION_TONE[c.id]} />}
-                  <T k="lbl">
-                    {c.have} / {c.total}
-                  </T>
-                </Row>
-                <T k="b" w="800" numberOfLines={1}>
-                  {c.title}
-                </T>
-                <Bar thin tone={COLLECTION_BAR[c.id]} value={(c.have / c.total) * 100} />
-              </KCard>
-            ))}
-          </Grid>
-        </Col>
-
-        <Col gap={10}>
-          <Sect
-            title="Badges"
-            right={
-              <T k="tag" color={p.sub}>
-                {unlocked} of {BADGES.length}
-              </T>
-            }
+              </View>
+            )}
+          </Pressable>
+          <LinkRow
+            art="daily-trial"
+            title={t('tl.wall.trial')}
+            note={day.trialDone ? t('tl.wall.trialDone', { n: day.trialScore, total: TRIAL_LENGTH }) : t('tl.wall.trialNote', { n: TRIAL_LENGTH, xp: MAX_TRIAL_XP })}
+            onPress={() => router.push('/study-tools/trial')}
           />
-          <Grid cols={3}>
-            {shownBadges.map((b) => (
-              <BadgeTile key={b.id} badge={b} have={badgeProgress(state, b)} unlocked={state.badges[b.id] !== undefined} />
-            ))}
-          </Grid>
-          {badges.length > 6 ? <LinkBtn center label={allBadges ? 'Show fewer' : `See all ${badges.length} badges`} trailingIcon={allBadges ? 'expand_less' : 'expand_more'} onPress={() => setAllBadges((v) => !v)} /> : null}
         </Col>
 
-        <Note icon="info">{`A discovery is anything new you open in a tool: an element, a formula, a unit type, a tool. Each one counts once. Each badge gives +${BADGE_XP} XP, once.`}</Note>
-        <T k="sm" color={p.mute} center>
-          {rank.have} of {DISCOVERY_TOTAL} discoveries · {state.totals.trial} trials played · {state.perfectTrials} flawless
-        </T>
-      </Col>
-    </ToolScreen>
-  );
-}
+        <Col gap={8}>
+          <Head title={t('tl.lab.discoveries')} right={String(rank.have)} />
+          <Grid cols={2} gap={12}>
+            {ORDER.map((id) => {
+              const item = cards.find((x) => x.id === id)!;
+              return <CollectionCard key={id} item={item} onPress={() => router.push(item.href)} />;
+            })}
+          </Grid>
+          <T size={14} lh={20} w="700" color={kp().sub}>
+            {t('tl.lab.discoveriesNote')}
+          </T>
+        </Col>
 
-/** A gentle rocking while the chest is ready to open (still when the phone asks for less motion). */
-function Wiggle({ on, children }: { on: boolean; children: ReactNode }) {
-  const calm = useReducedMotion();
-  const turn = useSharedValue(0);
-  useEffect(() => {
-    if (on && !calm) turn.value = withRepeat(withSequence(withTiming(-8, { duration: 450 }), withTiming(8, { duration: 900 }), withTiming(0, { duration: 450 })), -1, false);
-    else turn.value = 0;
-  }, [on, calm, turn]);
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
-  return <Animated.View style={style}>{children}</Animated.View>;
+        <Col gap={8}>
+          <Head title={t('tl.lab.badges')} right={t('tl.nOf', { n: unlocked, total: BADGES.length })} />
+          <Grid cols={2} gap={12}>
+            {(all ? badges : badges.slice(0, FIRST_BADGES)).map((b) => (
+              <BadgeTile key={b.id} badge={b} have={Math.min(b.need, badgeProgress(state, b))} earned={state.badges[b.id] !== undefined} />
+            ))}
+          </Grid>
+          {badges.length > FIRST_BADGES ? <Quiet label={all ? t('tl.lab.fewer') : t('tl.lab.allBadges', { n: badges.length })} icon={all ? 'expand_less' : 'expand_more'} onPress={() => setAll((v) => !v)} /> : null}
+        </Col>
+      </Col>
+    </ToolPage>
+  );
 }

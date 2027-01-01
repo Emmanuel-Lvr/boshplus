@@ -1,3 +1,6 @@
+import type { Language } from '@/store/settings';
+
+import { PREDICT_FR } from '../fr/code';
 import { seeded, shuffled, type Random } from '../game/random';
 
 import { CHALLENGES, type Challenge, type ChallengeLanguage } from './challenges';
@@ -24,6 +27,8 @@ export interface PredictQuestion {
   /** Index into `options`. */
   answer: number;
   explanation: string;
+  /** The letters a slice takes out of a word, drawn as boxes with the answer. */
+  slice?: { word: string; from: number; to: number };
 }
 
 interface Authored {
@@ -70,6 +75,8 @@ const asOptions = (output: string, wrong: string[], rng: Random): { options: str
   return { options, answer: options.indexOf(output) };
 };
 
+const SLICES: Record<string, PredictQuestion['slice']> = { 'py-slice': { word: 'computer', from: 0, to: 3 }, 'js-slice': { word: 'javascript', from: 0, to: 4 } };
+
 export const AUTHORED_QUESTIONS: readonly PredictQuestion[] = AUTHORED.map((q) => ({
   id: q.id,
   language: q.language,
@@ -77,6 +84,7 @@ export const AUTHORED_QUESTIONS: readonly PredictQuestion[] = AUTHORED.map((q) =
   code: q.code,
   ...asOptions(q.output, q.wrong, seeded(`predict:${q.id}`)),
   explanation: q.explanation,
+  ...(SLICES[q.id] ? { slice: SLICES[q.id] } : {}),
 }));
 
 /** The raw authored data (so a test can run each program for real). */
@@ -162,6 +170,22 @@ export function deriveQuestions(c: Challenge): PredictQuestion[] {
     });
   }
   return out;
+}
+
+const OPTIONS_FR: Record<string, string> = { 'An error message': 'Un message d’erreur', 'Nothing is printed': 'Rien ne s’affiche' };
+
+/** A question in the student's language. What the code prints is left exactly as it prints it. */
+export function questionIn(q: PredictQuestion, lang: Language): PredictQuestion {
+  if (lang !== 'fr') return q;
+  const call = /^What does (.+) show\?$/.exec(q.prompt);
+  const worked = /^(.+) works out to (.+): follow the code with those values\.$/s.exec(q.explanation);
+  const rows = /^The query returns these rows for this data: (.+)$/s.exec(q.explanation);
+  return {
+    ...q,
+    prompt: call ? `Que montre ${call[1]} ?` : q.language === 'sql' ? 'Que renvoie cette requête pour les données ci-dessus ?' : 'Qu’affiche ce programme ?',
+    options: q.options.map((o) => OPTIONS_FR[o] ?? o),
+    explanation: PREDICT_FR[q.id] ?? (worked ? `${worked[1]} donne ${worked[2]} : suis le code avec ces valeurs.` : rows ? `Pour ces données, la requête renvoie : ${rows[1]}` : q.explanation),
+  };
 }
 
 /** Every question: the hand-written ones, then those made from each challenge. */

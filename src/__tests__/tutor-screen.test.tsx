@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import TutorScreen from '@/app/tutor';
+import { STRINGS } from '@/i18n/strings';
 import { useAcademicStore } from '@/store/academic';
 import { useSavedCards } from '@/store/savedCards';
 import { useSettingsStore } from '@/store/settings';
@@ -243,5 +244,26 @@ describe('the redesigned lesson screen', () => {
     await flush();
     expect(mockStream.mock.calls.at(-1)?.[3]).toMatchObject({ level: 'simpler' });
     expect(threadOf(useTutorStore.getState(), 'GCE_AL').map((m) => m.text)).toEqual(['Teach me induction', 'Simpler idea.']);
+  });
+});
+
+describe('in French', () => {
+  /** Every word on the screen, and every label a screen reader says. */
+  const said = (root: ReactTestInstance) => root.findAll(() => true).flatMap((n) => [n.props.accessibilityLabel, n.props.placeholder, n.props.children].flat()).filter((v): v is string => typeof v === 'string');
+  const english = (root: ReactTestInstance) => {
+    const ids = (Object.keys(STRINGS.en) as (keyof typeof STRINGS.en)[]).filter((k) => k.startsWith('tc.') && STRINGS.en[k] !== STRINGS.fr[k]);
+    const words = new Set<string>(ids.map((k) => STRINGS.en[k]));
+    return said(root).filter((w) => words.has(w));
+  };
+
+  it('leaves no English label on the home, or around an answer', async () => {
+    useSettingsStore.setState({ language: 'fr' });
+    mockStream.mockResolvedValue({ reply: 'La règle : $nx^{n-1}$.', followUps: ['Pourquoi ?'], stopped: false });
+    const root = await render();
+    expect(english(root)).toEqual([]);
+    await press(root, STRINGS.fr['tc.mi.goA11y']);
+    await flush();
+    expect(has(root, 'KATEX:')).toBe(true);
+    expect(english(root)).toEqual([]);
   });
 });

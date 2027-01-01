@@ -3,38 +3,40 @@ import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { images } from '@/assets';
-import { QuestionCard, SelectionBar, SkeletonCards, StateCard } from '@/components/hnd/HndUi';
+import { RowCard, SoftRow, softPage } from '@/components/exam-centre/ExamParts';
+import { QuestionCard, SkeletonCards, StateCard } from '@/components/hnd/HndUi';
 import { PdfSheet, type SheetMode } from '@/components/hnd/PdfSheet';
-import { Btn, Col, Hdr, KCard, KPill, Ms, Note, Row, T, kp } from '@/components/kit';
+import { PickFoot } from '@/components/hnd/PickTray';
+import { Col, KPill, Row, T, kp } from '@/components/kit';
+import { RoundBtn, SoftCard, TopRow } from '@/components/kit/SoftParts';
+import { SmallCover } from '@/components/library/Booklet';
+import { ArtIcon } from '@/components/ui/ArtIcon';
+import { coverOf } from '@/library/shelf';
 import { Screen } from '@/components/layout/Screen';
 import { hndApi, type HndPaperDetail, type HndQuestion } from '@/hnd/api';
-import { MAX_CHOSEN, paperCount, toChosen, useHndSelection } from '@/hnd/selection';
+import { MAX_CHOSEN, toChosen, useHndSelection } from '@/hnd/selection';
 import { t as tNow, useT, type Translate } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { usePremium } from '@/premium/store';
 
 /**
- * One HND paper (Stitch "Paper Detail"): an exam-cover card, the download button, then every section and question
- * with a tick box for the student's own revision PDF. A hidden tab, so the app's tab bar stays (Papers).
- * Left out of the Stitch design on purpose: "Verified Syllabus Archive", "MINESUP / DDE", "Official Re-typeset Paper",
- * the share/info buttons and the made-up instructions; everything shown here comes from the paper itself.
+ * One typed HND paper (canvas "BoshPlus Past Papers redesign", board "Choosing typed questions"): what the paper says about
+ * itself, then every section and question, chosen with a tap for the student's own paper. A hidden tab, so the tab bar stays.
+ * Everything shown here comes from the paper itself.
  */
 
-function Spec({ label, value, icon }: { label: string; value: string | null; icon?: string }) {
+function Spec({ label, value }: { label: string; value: string | null }) {
   const p = kp();
   if (!value) return null;
   return (
-    <View style={{ flexBasis: '46%', flexGrow: 1, minWidth: 0 }}>
-      <T k="tag" color={p.sub}>
+    <Row gap={10} top>
+      <T size={14} lh={20} w="700" color={p.sub} style={{ width: 104 }}>
         {label}
       </T>
-      <Row gap={4}>
-        {icon ? <Ms name={icon} size={15} color={icon === 'star' ? p.goldInk : p.primary} /> : null}
-        <T k="sm" w="700" numberOfLines={2} style={{ flex: 1 }}>
-          {value}
-        </T>
-      </Row>
-    </View>
+      <T size={14} lh={20} w="800" style={{ flex: 1 }}>
+        {value}
+      </T>
+    </Row>
   );
 }
 
@@ -63,7 +65,6 @@ export default function HndPaperScreen() {
   const [sheet, setSheet] = useState<{ mode: SheetMode; n: number } | null>(null);
   const chosen = useHndSelection((s) => s.chosen);
   const toggle = useHndSelection((s) => s.toggle);
-  const clear = useHndSelection((s) => s.clear);
 
   const key = `${id}#${retry}`;
   useEffect(() => {
@@ -89,21 +90,22 @@ export default function HndPaperScreen() {
 
   const kitp = kp();
   return (
-    <Screen bottomPad={24} footer={chosen.length ? <SelectionBar count={chosen.length} papers={paperCount(chosen)} onClear={clear} onMake={() => setSheet({ mode: { kind: 'builder' }, n: Date.now() })} /> : undefined}>
-      <Hdr
-        inset={false}
-        onBack={() => (router.canGoBack() ? router.back() : router.navigate('/hnd-papers'))}
-        right={
-          <Col f1 style={{ paddingLeft: 4 }}>
-            <T k="h3" numberOfLines={1}>
-              {p ? `HND ${p.year ?? ''} · ${p.subject ?? t('hnd.paper')}` : t('hnd.paperTitle')}
-            </T>
-            <T k="tag" color={kitp.sub} numberOfLines={1}>
-              {p?.specialty ?? t('hnd.subtitle')}
-            </T>
-          </Col>
-        }
-      />
+    <Screen
+      bottomPad={24}
+      {...softPage()}
+      footer={
+        chosen.length ? (
+          <PickFoot count={chosen.length} onMake={() => router.push('/my-paper')} />
+        ) : undefined
+      }
+    >
+      <TopRow>
+        <RoundBtn icon="arrow_back" label={t('qr.back')} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/hnd-papers'))} />
+        <T k="h3" size={20} lh={26} w="900" center style={{ flex: 1 }}>
+          {t('pick.title')}
+        </T>
+        <RoundBtn icon="search" label={t('hnd.searchA11y')} onPress={() => router.push('/hnd-papers')} />
+      </TopRow>
       <View style={{ paddingHorizontal: 16, gap: 14 }}>
         {/* Opened without a paper (a stale link): say so rather than loading forever. */}
         {!id ? <StateCard image={images.search} title={t('hnd.notFound')} action={t('hnd.seeAll')} onAction={() => router.navigate('/hnd-papers')} /> : null}
@@ -112,46 +114,38 @@ export default function HndPaperScreen() {
 
         {p && d ? (
           <>
-            <KCard style={{ gap: 12 }}>
-              <Col gap={4} style={{ alignItems: 'center' }}>
-                {p.authority ? (
-                  <T k="tag" center color={kitp.sub} numberOfLines={3}>
-                    {p.authority}
-                  </T>
-                ) : null}
-                <T k="h3" center>
-                  {p.title ?? t('hnd.examTitle')}
+            <Row gap={14}>
+              <SmallCover colour={coverOf(p.subject)} foot={p.year ? String(p.year) : ''} subject={p.subject} />
+              <Col f1 gap={3}>
+                <T size={19} lh={24} w="900" accessibilityRole="header">
+                  {[p.subject ?? t('hnd.paper'), p.year].filter(Boolean).join(' ')}
                 </T>
-                {sessionLine(p, t) ? (
-                  <T k="lbl" color={kitp.primary}>
-                    {sessionLine(p, t)}
-                  </T>
-                ) : null}
+                <T size={14} lh={19} w="700" color={kitp.sub}>
+                  {t('pick.word')}
+                </T>
               </Col>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 12, borderRadius: 16, backgroundColor: kitp.halo }}>
-                <Spec label={t('hnd.spec.specialty')} value={p.specialty} />
-                <Spec label={t('hnd.spec.paper')} value={[p.subject, p.subjectCode ? `(${p.subjectCode})` : null].filter(Boolean).join(' ') || null} />
-                <Spec label={t('hnd.spec.time')} value={p.duration} icon="schedule" />
-                <Spec label={t('hnd.spec.credit')} value={p.credit} icon="star" />
-              </View>
+            </Row>
+            <SoftCard style={{ gap: 8, paddingVertical: 14 }}>
+              <Spec label={t('hnd.spec.paper')} value={[p.subject, p.subjectCode ? `(${p.subjectCode})` : null].filter(Boolean).join(' ') || null} />
+              <Spec label={t('hnd.spec.specialty')} value={p.specialty} />
+              <Spec label={t('pick.session')} value={sessionLine(p, t)} />
+              <Spec label={t('hnd.spec.time')} value={p.duration} />
+              <Spec label={t('hnd.spec.credit')} value={p.credit} />
               {p.instructions.length ? (
-                <Note icon="campaign" iconColor={kitp.violetInk} style={{ backgroundColor: kitp.violetBg }}>
-                  <T k="sm" color={kitp.violetInk}>
-                    <T k="sm" w="900" color={kitp.violetInk}>
-                      {t('hnd.instructions')}{' '}
-                    </T>
-                    {p.instructions.join(' ')}
+                <T size={14} lh={20} w="700" color={kitp.sub}>
+                  <T size={14} lh={20} w="900">
+                    {t('hnd.instructions')}{' '}
                   </T>
-                </Note>
-              ) : null}
-              <Col gap={6}>
-                <Btn icon="download" label={t('hnd.downloadOriginal')} onPress={() => setSheet({ mode: { kind: 'original', examId: p.id, title: `HND ${p.year ?? ''} ${p.subject ?? t('hnd.paper')}`.trim() }, n: Date.now() })} />
-                <T k="sm" center color={kitp.sub}>
-                  {premium ? '' : `${t('profile.premium')} · `}
-                  {t('hnd.retypeset')}
+                  {p.instructions.join(' ')}
                 </T>
-              </Col>
-            </KCard>
+              ) : null}
+            </SoftCard>
+            <RowCard>
+              <SoftRow first pic={<ArtIcon name={premium ? 'premium-download' : 'ui-crown'} size={40} />} title={t('pick.whole')} sub={premium ? t('pick.wholeBody') : t('pick.wholePremium')} onPress={() => setSheet({ mode: { kind: 'original', examId: p.id, title: `HND ${p.year ?? ''} ${p.subject ?? t('hnd.paper')}`.trim() }, n: Date.now() })} />
+            </RowCard>
+            <T size={17} lh={22} w="900" accessibilityRole="header" style={{ marginTop: 4 }}>
+              {t('pick.tap')}
+            </T>
 
             {d.questions.map((q, i) => {
               const startsSection = q.sectionId && d.questions.findIndex((x) => x.sectionId === q.sectionId) === i;

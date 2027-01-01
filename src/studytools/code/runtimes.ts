@@ -47,15 +47,25 @@ export const RUNTIME_PACKS: Record<PackEngine, RuntimePack> = Object.fromEntries
 
 export const packBytes = (engine: PackEngine): number => RUNTIME_PACKS[engine].files.reduce((n, f) => n + f.size, 0);
 
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+let pairTable: string[] | null = null;
+/** Every pair of base64 letters, so 12 bits are written at a time: Python is 12 MB, and the page cannot answer the keyboard meanwhile. */
+const letterPairs = (): string[] => (pairTable ??= Array.from({ length: 4096 }, (_, i) => LETTERS[i >> 6] + LETTERS[i & 63]));
+
 /** Standard base64 of some bytes (the bridge to the web view carries text, not binary). */
 export function toBase64(bytes: Uint8Array): string {
-  const table = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const parts: string[] = [];
-  for (let i = 0; i < bytes.length; i += 3) {
-    const a = bytes[i];
-    const b = i + 1 < bytes.length ? bytes[i + 1] : 0;
-    const c = i + 2 < bytes.length ? bytes[i + 2] : 0;
-    parts.push(table[a >> 2] + table[((a & 3) << 4) | (b >> 4)] + (i + 1 < bytes.length ? table[((b & 15) << 2) | (c >> 6)] : '=') + (i + 2 < bytes.length ? table[c & 63] : '='));
+  const pairs = letterPairs();
+  const whole = bytes.length - (bytes.length % 3);
+  const parts: string[] = new Array(whole / 3);
+  let k = 0;
+  for (let i = 0; i < whole; i += 3) {
+    const v = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+    parts[k++] = pairs[v >> 12] + pairs[v & 4095];
+  }
+  if (whole < bytes.length) {
+    const two = whole + 1 < bytes.length;
+    const v = (bytes[whole] << 16) | ((two ? bytes[whole + 1] : 0) << 8);
+    parts.push(pairs[v >> 12] + (two ? pairs[v & 4095][0] + '=' : '=='));
   }
   return parts.join('');
 }

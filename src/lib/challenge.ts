@@ -20,6 +20,8 @@ export interface ChallengeRequest {
   topic: string;
   /** Titles of tasks the student already has. */
   avoid: string[];
+  /** The words of the task in French (the code stays in English). */
+  french?: boolean;
 }
 
 /** Asks the server for one new challenge. Throws a `TutorError` (offline or server) with words a student can read. */

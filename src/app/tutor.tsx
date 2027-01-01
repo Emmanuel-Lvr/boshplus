@@ -39,6 +39,7 @@ import { useOnline } from '@/lessons/online';
 import { makeCard, streamTutor, TutorError, TutorStreamError, type TutorStatus } from '@/lib/tutor';
 import { answerAsText, type PlanItem, type TutorBlock } from '@/lib/tutor-blocks';
 import { useStudyTimer } from '@/lib/useStudyTimer';
+import { blockWords } from '@/tutor/words';
 import { usePremium } from '@/premium/store';
 import { useAcademicProfile } from '@/store/academic';
 import { useSavedCards } from '@/store/savedCards';
@@ -51,12 +52,6 @@ import { colors, FONT_SCALE_CAP } from '@/theme';
 const NO_CHATS: Chat[] = [];
 /** From this width the chat list sits beside the conversation (tablets, landscape). */
 const WIDE = 900;
-
-const STATUS_LABEL: Record<TutorStatus, string> = {
-  reading: 'Reading your question…',
-  syllabus: 'Using your syllabus…',
-  writing: 'Writing an answer…',
-};
 
 /** The student's own message; a long one (a scanned question, a set of mistakes) collapses to a few lines. */
 function UserText({ text }: { text: string }) {
@@ -82,33 +77,34 @@ function UserText({ text }: { text: string }) {
 /** A request that did not finish: what went wrong, in words, and what the student can do. */
 function Problem({ text, offline, latest, waiting, kept, onRetry, onEdit }: { text: string; offline: boolean; latest: boolean; waiting: boolean; kept: boolean; onRetry: () => void; onEdit: () => void }) {
   const q = quiet();
+  const t = useT();
   return (
     <View accessibilityLiveRegion="polite" style={{ alignSelf: 'stretch', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 20, borderRadius: 22, borderWidth: 1.5, borderColor: q.line, backgroundColor: q.page }}>
       <Image source={offline ? images.offline : images.oops} contentFit="contain" style={{ width: 96, height: 96 }} accessibilityIgnoresInvertColors />
       <View className="items-center gap-1">
         <Text variant="headline-sm" weight="900" className="text-center" style={{ color: q.text }}>
-          {offline ? "You’re offline" : "Ollie couldn’t finish that"}
+          {offline ? t('tc.pb.offline') : t('tc.pb.failed')}
         </Text>
         <Text variant="body-sm" className="text-center" style={{ color: q.sub }}>
           {offline
             ? waiting
-              ? 'I’ll send your question when you’re back. Past lessons, diagrams and quizzes still open.'
-              : 'Check your connection and try again. Your question is kept.'
-            : `${text || 'Something went wrong while I was writing.'}${kept ? ' What I’d built so far is still here.' : ' Your question is kept.'}`}
+              ? t('tc.pb.waiting')
+              : t('tc.pb.check')
+            : `${text || t('tc.pb.writing')} ${kept ? t('tc.pb.lessonKept') : t('tc.pb.questionKept')}`}
         </Text>
       </View>
       {offline && waiting && latest ? (
         <View className="flex-row items-center gap-2 rounded-full px-3 py-1.5" style={{ backgroundColor: q.accentSoft }} accessibilityLiveRegion="polite">
           <Icon name="schedule_send" size={16} color={q.accent} />
           <Text variant="label-md" weight="800" style={{ color: q.accentInk }}>
-            1 question waiting to send
+            {t('tc.pb.queued')}
           </Text>
         </View>
       ) : null}
       {latest ? (
         <View className="flex-row gap-2 self-stretch">
-          <TutorButton main flex label="Try again" icon="refresh" onPress={onRetry} />
-          <TutorButton flex label="Edit question" icon="edit" onPress={onEdit} />
+          <TutorButton main flex label={t('tutor.retry')} icon="refresh" onPress={onRetry} />
+          <TutorButton flex label={t('tc.pb.edit')} icon="edit" onPress={onEdit} />
         </View>
       ) : null}
     </View>
@@ -121,7 +117,8 @@ function Problem({ text, offline, latest, waiting, kept, onRetry, onEdit }: { te
  */
 function Stages({ status, seen, planned, exam }: { status: TutorStatus; seen: TutorStatus[]; planned: boolean; exam: string }) {
   const q = quiet();
-  const name: Record<string, string> = { reading: 'Reading your question', syllabus: `Checking your ${exam} syllabus`, planning: 'Planning your lesson', writing: planned ? 'Building your lesson' : 'Writing it for you' };
+  const t = useT();
+  const name: Record<string, string> = { reading: t('tc.stage.reading'), syllabus: t('tc.stage.syllabus', { exam }), planning: t('tc.stage.planning'), writing: planned ? t('tc.stage.building') : t('tc.stage.writing') };
   const ids: string[] = ['reading', ...(status === 'syllabus' || seen.includes('syllabus') ? ['syllabus'] : []), ...(planned ? ['planning'] : []), 'writing'];
   const stateOf = (id: string): 'done' | 'now' | 'next' => {
     if (id === 'planning') return 'done';
@@ -129,7 +126,7 @@ function Stages({ status, seen, planned, exam }: { status: TutorStatus; seen: Tu
     return seen.includes(id as TutorStatus) ? 'done' : 'next';
   };
   return (
-    <View className="flex-row items-end gap-3.5" accessibilityLiveRegion="polite" accessibilityLabel={STATUS_LABEL[status]}>
+    <View className="flex-row items-end gap-3.5" accessibilityLiveRegion="polite" accessibilityLabel={t(`tc.st.${status}`)}>
       <AnimatedOllie move="thinking" height={104} />
       <View className="min-w-0 flex-1 gap-2.5 pb-1.5">
         {ids.map((id) => {
@@ -192,6 +189,7 @@ function Streaming({
   const bodyY = useRef(0);
   const parts = useRef<Record<number, number>>({});
   const next = nextPart(plan, blocks.length);
+  const t = useT();
   // The pinned copy of the map jumps through this: plan line → where its part sits in this view.
   useEffect(() => {
     onJumper((i) => {
@@ -202,7 +200,7 @@ function Streaming({
   });
   return (
     <Animated.View entering={FadeIn.duration(200)} className={`min-w-0 shrink gap-2.5 ${blocks.length || plan || !text ? 'self-stretch' : 'self-start'}`} style={{ maxWidth: '96%' }}>
-      {text || blocks.length ? <OllieRow status={plan ? 'Building your lesson' : 'Writing'} /> : <Stages status={status} seen={seen} planned={!!plan} exam={exam} />}
+      {text || blocks.length ? <OllieRow status={plan ? t('tc.stage.building') : t('tc.row.writing')} /> : <Stages status={status} seen={seen} planned={!!plan} exam={exam} />}
       {plan ? (
         <View onLayout={(e: LayoutChangeEvent) => onMapLayout(e.nativeEvent.layout.y, e.nativeEvent.layout.height)}>
           <LessonMap plan={plan} blocks={blocks.length} final={false} level={level} rebuilding={rebuilding} />
@@ -407,7 +405,7 @@ export default function TutorScreen() {
       const offline = e instanceof TutorError && e.code === 'offline';
       if (offline) setWaiting(true);
       playEvent('action.failed');
-      store.add(profile.path, { role: 'assistant', text: offline ? 'offline' : e instanceof TutorError ? e.message : 'Something went wrong. Please try again.', error: true });
+      store.add(profile.path, { role: 'assistant', text: offline ? 'offline' : e instanceof TutorError ? e.message : t('tc.er.server'), error: true });
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -446,7 +444,7 @@ export default function TutorScreen() {
   const send = async (override?: string) => {
     let text = (override ?? input).trim();
     // "Ask about this": the question names the part of the lesson it is about.
-    if (override === undefined && quote && text) text = `About ${quote} in your lesson: ${text}`;
+    if (override === undefined && quote && text) text = t('tc.send.about', { quote, text });
     if (!text || busy || sending.current) return;
     if (left <= 0) {
       playEvent('content.locked');
@@ -518,10 +516,10 @@ export default function TutorScreen() {
   /** The chips above the box: start a question, or take the next step after an answer. */
   const onChip = (chip: ContextChip) => {
     if (chip.prompt) {
-      void send(chip.prompt);
+      void send(t(chip.prompt));
       return;
     }
-    setInput(chip.prefill ?? '');
+    setInput(chip.prefill ? t(chip.prefill) : '');
     inputRef.current?.focus();
   };
 
@@ -599,13 +597,13 @@ export default function TutorScreen() {
     savingCard.current = true;
     setSaving(id);
     try {
-      const card = await makeCard(profile, question, answerAsText(answer.text, answer.blocks));
+      const card = await makeCard(profile, question, answerAsText(answer.text, answer.blocks, blockWords(t)));
       useSavedCards.getState().add(profile.path, { ...card, subjectId: options.subject, subjectName, chatId: activeChatId ?? undefined });
       setSavedIds((s) => ({ ...s, [id]: true }));
       haptic.success();
       track('tutor_card_saved', { kind: card.kind });
     } catch (e) {
-      Alert.alert("Couldn’t save the card", e instanceof TutorError ? e.message : 'Please try again.');
+      Alert.alert(t('tc.cardFailed'), e instanceof TutorError ? e.message : t('tc.tryAgain'));
     } finally {
       savingCard.current = false;
       setSaving(null);
@@ -654,7 +652,7 @@ export default function TutorScreen() {
         void saveCard(id);
         return;
       case 'continue':
-        void send('Please carry on from where you stopped.');
+        void send(t('tc.send.carryOn'));
         return;
       case 'restart':
         if (busy) return;
@@ -667,11 +665,12 @@ export default function TutorScreen() {
   const recording = voice.state === 'recording';
   const transcribing = voice.state === 'transcribing';
   const exam = pathInfo(profile.path).label;
-  const styleLine = `${subjectName ?? 'All subjects'} · ${mode === 'direct' ? 'Direct' : 'Guided'}`;
+  const styleName = mode === 'direct' ? t('tc.head.direct') : t('tc.head.guided');
+  const styleLine = `${subjectName ?? t('library.allSubjects')} · ${styleName}`;
   // What Ollie is doing, in the header: his pose, the ring round him and the line under his name.
   const lastMessage = thread.at(-1);
   const mood: TutorMood = recording ? 'listening' : live ? (live.blocks.length || live.plan || live.text ? 'building' : 'thinking') : lastMessage?.error ? 'oops' : 'idle';
-  const status = live ? (!live.text && !live.blocks.length && !live.plan ? 'Thinking…' : live.plan || live.blocks.length ? 'Building your lesson…' : 'Writing…') : undefined;
+  const status = live ? (!live.text && !live.blocks.length && !live.plan ? t('tc.head.thinking') : live.plan || live.blocks.length ? t('tc.head.building') : t('tc.head.writing')) : undefined;
   // The chips above the box: ways to start on the home, the next step after a finished answer.
   const chips = busy || quote || recording || transcribing || input.trim() || limitHit ? null : thread.length === 0 ? START_CHIPS : lastMessage?.role === 'assistant' && !lastMessage.error ? NEXT_CHIPS : null;
   // The lesson whose map is pinned under the header (the one being written, or one being read).
@@ -712,7 +711,7 @@ export default function TutorScreen() {
           status={status}
           mood={mood}
           onSubtitlePress={() => setSheet('subject')}
-          subtitleLabel={`Professor Ollie. Subject: ${subjectName ?? 'all subjects'}. Teaching style: ${mode === 'direct' ? 'Direct' : 'Guided'}${level !== 'standard' ? `, ${level === 'simpler' ? 'Simpler' : 'Challenge'}` : ''}. Change`}
+          subtitleLabel={t('tc.head.change', { subject: subjectName ?? t('tc.head.allSmall'), style: `${styleName}${level !== 'standard' ? `, ${t(`tc.lv.${level}`)}` : ''}` })}
           hasHistory={!wide && chats.length > 0}
           canStartNew={thread.length > 0}
           showAvatar={thread.length > 0}
@@ -733,7 +732,7 @@ export default function TutorScreen() {
                 {t('tutor.listeningNow')}
               </Text>
               <Text variant="body-sm" className="text-center" style={{ color: quiet().sub }}>
-                Ask your question out loud. Tap the tick when you are done.
+                {t('tc.sayAloud')}
               </Text>
             </Animated.View>
           ) : null}
@@ -741,7 +740,7 @@ export default function TutorScreen() {
             <View className="mb-1 flex-row items-center gap-2 px-space-md" accessibilityLiveRegion="polite">
               <Icon name="graphic_eq" size={18} color={quiet().sub} />
               <Text variant="label-md" weight="700" style={{ color: quiet().sub }}>
-                Turning your voice into text…
+                {t('tc.toText')}
               </Text>
             </View>
           ) : null}
@@ -769,7 +768,7 @@ export default function TutorScreen() {
                 <RecordingBar getLevel={voice.getLevel} onCancel={voice.cancel} onDone={voice.toggle} />
               ) : (
                 <>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Scan a question" onPress={() => router.push('/scanner')} className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: quiet().page, boxShadow: '0 1px 2px rgba(20,20,43,0.08)' }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('tc.scan')} onPress={() => router.push('/scanner')} className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: quiet().page, boxShadow: '0 1px 2px rgba(20,20,43,0.08)' }}>
                     <ArtIcon name="ask-scan" size={26} />
                   </Pressable>
                   <MicButton state={voice.state} onPress={voice.toggle} onCancel={voice.cancel} />
@@ -779,11 +778,11 @@ export default function TutorScreen() {
                     value={input}
                     onChangeText={setInput}
                     multiline
-                    placeholder={transcribing ? t('tutor.transcribing') : quote ? 'Ask your question…' : thread.length ? 'Ask a follow-up…' : 'Ask Ollie anything about your studies…'}
+                    placeholder={transcribing ? t('tutor.transcribing') : quote ? t('tc.ph.quote') : thread.length ? t('tc.ph.follow') : t('tc.ph.first')}
                     placeholderTextColor={quiet().mute}
                     className="min-w-0 flex-1 px-1"
                     style={{ color: quiet().text, fontFamily: 'NunitoSans_500Medium', fontSize: 16, lineHeight: 21, maxHeight: 112, paddingTop: 9, paddingBottom: 9 }}
-                    accessibilityLabel="Your question"
+                    accessibilityLabel={t('tc.yourQuestion')}
                   />
                   <Pressable
                     accessibilityRole="button"
@@ -801,7 +800,7 @@ export default function TutorScreen() {
             </View>
             {thread.length === 0 && !recording ? (
               <Text variant="body-sm" className="pt-2 text-center" style={{ color: quiet().sub, fontSize: 11, lineHeight: 15 }}>
-                Ollie can make mistakes. Check important answers with your notes.
+                {t('tc.mistakes')}
               </Text>
             ) : null}
           </View>
@@ -920,11 +919,11 @@ export default function TutorScreen() {
         <View className="border-r border-surface-container-high bg-surface-container-low px-4 pt-12" style={{ width: 340 }}>
           <View className="mb-3 flex-row items-center gap-2">
             <Text variant="headline-sm" weight="900" className="flex-1 text-on-surface" accessibilityRole="header">
-              Your chats
+              {t('tutor.history')}
             </Text>
             {chats.length > 0 ? (
               <TactileButton
-                label="New chat"
+                label={t('tutor.newChat')}
                 leadingIcon="add"
                 size="sm"
                 onPress={() => {
@@ -967,7 +966,7 @@ export default function TutorScreen() {
           if (feedbackFor) useTutorStore.getState().rate(profile.path, feedbackFor, 'down', reason);
           track('tutor_feedback', { rating: 'down', reason: reason ?? 'none' });
           setFeedbackFor(null);
-          if (simpler) void send('That was not quite right for me. Explain it again more simply, with an everyday example.');
+          if (simpler) void send(t('tc.send.simpler'));
         }}
       />
     </View>

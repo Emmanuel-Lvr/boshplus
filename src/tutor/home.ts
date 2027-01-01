@@ -1,5 +1,6 @@
 import { getSubject } from '@/academic/subjects';
 import type { AcademicProfile } from '@/academic/types';
+import { english, type Translate } from '@/i18n';
 import type { TopicRecord } from '@/lib/topic-practice';
 import type { Mistake } from '@/store/mistakes';
 import type { Chat } from '@/store/tutor';
@@ -10,8 +11,8 @@ import type { Chat } from '@/store/tutor';
  * a starting point, and "continue" is left out.
  */
 
-export function greeting(hour: number, name: string): string {
-  const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+export function greeting(hour: number, name: string, t: Translate = english): string {
+  const part = t(hour < 12 ? 'tc.hi.morning' : hour < 18 ? 'tc.hi.afternoon' : 'tc.hi.evening');
   const first = name.trim().split(/\s+/)[0];
   return first && first !== 'Student' ? `${part}, ${first}` : part;
 }
@@ -45,18 +46,18 @@ const mine = (profile: AcademicProfile) => new Set(profile.subjects);
  * Today's mission: the weakest topic practised (best score under 70%, latest first among equals), else the subject with
  * the most unfixed mistakes, else a first look at the student's first subject.
  */
-export function mission(profile: AcademicProfile, topics: readonly TopicRecord[], mistakes: readonly Mistake[]): Mission | null {
+export function mission(profile: AcademicProfile, topics: readonly TopicRecord[], mistakes: readonly Mistake[], t: Translate = english): Mission | null {
   const subjects = mine(profile);
   const weak = topics
-    .filter((t) => subjects.has(t.subjectId) && t.total > 0 && t.best / t.total < 0.7)
+    .filter((r) => subjects.has(r.subjectId) && r.total > 0 && r.best / r.total < 0.7)
     .sort((a, b) => a.best / a.total - b.best / b.total || b.at - a.at)[0];
   if (weak) {
     return {
       title: weak.title,
       subjectId: weak.subjectId,
       subjectName: weak.subjectName,
-      reason: `Your best score on it so far is ${weak.best} out of ${weak.total}. A short explanation and a fresh try usually fixes that.`,
-      prompt: `Teach me ${weak.title} (${weak.subjectName}) step by step, then give me one question to try. My best score on it is ${weak.best}/${weak.total}.`,
+      reason: t('tc.mi.topicWhy', { best: weak.best, total: weak.total }),
+      prompt: t('tc.mi.topicAsk', { title: weak.title, subject: weak.subjectName, best: weak.best, total: weak.total }),
       source: 'topic',
     };
   }
@@ -67,11 +68,13 @@ export function mission(profile: AcademicProfile, topics: readonly TopicRecord[]
     const name = getSubject(most[0])?.name ?? most[0];
     const labels = [...new Set(mistakes.filter((m) => m.subjectId === most[0]).map((m) => m.label).filter(Boolean))].slice(0, 2);
     return {
-      title: `Your ${name} mistakes`,
+      title: t('tc.mi.wrong', { subject: name }),
       subjectId: most[0],
       subjectName: name,
-      reason: `${most[1]} ${name} question${most[1] === 1 ? ' is' : 's are'} still waiting to be put right${labels.length ? `, from ${labels.join(' and ')}` : ''}.`,
-      prompt: `Help me with the ${name} topics I keep getting wrong${labels.length ? ` (${labels.join(', ')})` : ''}: explain the key idea, then give me one question to try.`,
+      reason: labels.length
+        ? t(most[1] === 1 ? 'tc.mi.wrongWhyOneFrom' : 'tc.mi.wrongWhyFrom', { n: most[1], subject: name, topics: labels.join(t('tc.mi.and')) })
+        : t(most[1] === 1 ? 'tc.mi.wrongWhyOne' : 'tc.mi.wrongWhy', { n: most[1], subject: name }),
+      prompt: t('tc.mi.wrongAsk', { subject: name, topics: labels.length ? ` (${labels.join(', ')})` : '' }),
       source: 'mistakes',
     };
   }
@@ -79,11 +82,11 @@ export function mission(profile: AcademicProfile, topics: readonly TopicRecord[]
   if (!first) return null;
   const name = getSubject(first)?.name ?? first;
   return {
-    title: `Get started with ${name}`,
+    title: t('tc.mi.start', { subject: name }),
     subjectId: first,
     subjectName: name,
-    reason: "You haven’t practised yet, so here is a good first step: the big ideas of the subject and how it is examined.",
-    prompt: `Give me an overview of ${name}: the main topics, what the exam usually asks, and where I should start.`,
+    reason: t('tc.mi.startWhy'),
+    prompt: t('tc.mi.startAsk', { subject: name }),
     source: 'start',
   };
 }
@@ -95,13 +98,13 @@ export function continueChat(chats: readonly Chat[], now: number = Date.now()): 
 }
 
 /** "today", "yesterday", "3 days ago". */
-export function ago(at: number, now: number = Date.now()): string {
-  const day = (t: number) => {
-    const d = new Date(t);
+export function ago(at: number, now: number = Date.now(), t: Translate = english): string {
+  const day = (ms: number) => {
+    const d = new Date(ms);
     return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   };
   const days = Math.round((day(now) - day(at)) / 86_400_000);
-  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+  return days <= 0 ? t('tc.day.today') : days === 1 ? t('tc.day.yesterday') : t('tc.day.ago', { n: days });
 }
 
 export interface SubjectCard {

@@ -27,6 +27,7 @@ import { useDailyQuestion } from '@/store/dailyQuestion';
 import { useHomeMoments } from '@/store/homeMoments';
 import { usePremiumStore } from '@/premium/store';
 import { wipeLibrary } from '@/library/runtime';
+import { usePaperWork } from '@/library/work';
 import { isAvatarId } from '@/avatars';
 import { useSettingsStore } from '@/store/settings';
 import { KEEP_CHATS, useTutorStore, type Chat } from '@/store/tutor';
@@ -375,6 +376,8 @@ export function wipeLocalAccountData(): void {
   useSeenStore.getState().reset();
   // Downloaded past papers (Premium ones among them) belong to the account too.
   wipeLibrary();
+  // And what they did with each paper: ticks, hard questions, times and stamps.
+  usePaperWork.getState().reset();
   // What they kept from Explore (saved books and papers, trivia scores), their starred SmartScan questions, the questions they
   // photographed and the revision cards they saved from Ollie's answers.
   useEduStore.setState({ books: [], papers: [], quizzes: [] });

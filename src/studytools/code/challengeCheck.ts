@@ -1,5 +1,5 @@
 import type { Challenge, ChallengeTest } from './challenges';
-import { prepareCpp } from './cppCheck';
+import { prepareCpp, type Unsupported } from './cppCheck';
 import { describeError, hintFor, type RunError, type RunResult, type TableResult } from './runner';
 
 /** What one test found, in words a student can act on. */
@@ -14,6 +14,10 @@ export interface TestOutcome {
   problem?: string;
   /** A tip for that problem, when there is one. */
   tip?: string;
+  /** The same trouble as data, for a screen that words it in the student's language: the error, the function that is not there, or a feature that can't run here. */
+  error?: RunError;
+  missing?: string;
+  unsupported?: Unsupported;
 }
 
 export interface CheckReport {
@@ -65,13 +69,13 @@ export function programFor(challenge: Challenge, test: ChallengeTest, code: stri
 /** What the function was supposed to be called, for a "your code needs a ..." tip: the name before the first "(" in a test. */
 const wantedName = (t: ChallengeTest): string | undefined => (t.expr ? /^([A-Za-z_]\w*)\(/.exec(t.expr)?.[1] : undefined);
 
-function problemFor(challenge: Challenge, test: ChallengeTest, error: RunError): { problem: string; tip?: string } {
+function problemFor(challenge: Challenge, test: ChallengeTest, error: RunError): { problem: string; tip?: string; missing?: string } {
   const name = wantedName(test);
   const missing =
     name !== undefined &&
     ((challenge.language === 'python' && error.name === 'NameError' && error.message.includes(`'${name}'`)) ||
       (challenge.language === 'javascript' && error.name === 'ReferenceError' && error.message.includes(name)));
-  if (missing) return { problem: `Your code does not define ${name}.`, tip: `The task needs a function called ${name}. Check the spelling and that its line starts with ${challenge.language === 'python' ? 'def' : 'function'}.` };
+  if (missing) return { missing: name, problem: `Your code does not define ${name}.`, tip: `The task needs a function called ${name}. Check the spelling and that its line starts with ${challenge.language === 'python' ? 'def' : 'function'}.` };
   return { problem: describeError(error), tip: hintFor(error, challenge.language) ?? undefined };
 }
 
@@ -95,7 +99,7 @@ export async function checkChallenge(
       // The same translation the editor applies (new / delete / nullptr), and the same plain-words refusal for what it cannot run.
       const prepared = prepareCpp(program.code);
       if (prepared.problem) {
-        outcomes.push({ label: testLabel(test), expected: test.expected, got: '', passed: false, problem: prepared.problem.message });
+        outcomes.push({ label: testLabel(test), expected: test.expected, got: '', passed: false, problem: prepared.problem.message, unsupported: prepared.problem });
         continue;
       }
       program = { ...program, code: prepared.code };
@@ -108,8 +112,8 @@ export async function checkChallenge(
     } else {
       // A line number past the end of the student's code belongs to the line that prints the test, which they never see.
       const error = result.error && { ...result.error, line: result.error.line && result.error.line <= codeLines ? result.error.line : undefined };
-      const { problem, tip } = error ? problemFor(challenge, test, error) : { problem: 'The program did not finish.', tip: undefined };
-      outcomes.push({ label: testLabel(test), expected: test.expected, got: normalizeOutput(got), passed: false, problem, tip });
+      const { problem, tip, missing } = error ? problemFor(challenge, test, error) : { problem: 'The program did not finish.', tip: undefined, missing: undefined };
+      outcomes.push({ label: testLabel(test), expected: test.expected, got: normalizeOutput(got), passed: false, problem, tip, error: error || undefined, missing });
     }
     if (result.timedOut) {
       stoppedEarly = true;

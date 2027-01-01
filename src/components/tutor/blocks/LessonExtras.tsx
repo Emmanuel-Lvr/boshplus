@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { Row, T } from '@/components/kit';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
 import type { TutorBlock } from '@/lib/tutor-blocks';
@@ -17,19 +18,20 @@ type Of<K extends TutorBlock['kind']> = Extract<TutorBlock, { kind: K }>;
 /** The lesson's key words as chips; tapping one opens what it means, tapping it again closes it. */
 export function TermsBlock({ block }: { block: Of<'terms'> }) {
   const q = quiet();
+  const t = useT();
   const [open, setOpen] = useState(-1);
   const term = open >= 0 ? block.terms[open] : undefined;
   return (
-    <BlockFrame label="Key words · tap one" art="icon-terms">
+    <BlockFrame label={t('tc.bl.words')} art="icon-terms">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {block.terms.map((t, i) => {
+        {block.terms.map((w, i) => {
           const on = open === i;
           return (
             <Pressable
-              key={t.term}
+              key={w.term}
               accessibilityRole="button"
               accessibilityState={{ expanded: on }}
-              accessibilityLabel={`${blockText(t.term)}. ${on ? 'Close' : 'What it means'}`}
+              accessibilityLabel={t(on ? 'tc.bl.wordClose' : 'tc.bl.wordOpen', { word: blockText(w.term) })}
               onPress={() => {
                 haptic.select();
                 setOpen(on ? -1 : i);
@@ -37,7 +39,7 @@ export function TermsBlock({ block }: { block: Of<'terms'> }) {
               style={{ paddingHorizontal: 12, height: 34, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? q.accentSoft : q.page, borderWidth: 1, borderColor: on ? q.accent : q.line }}
             >
               <T k="sm" w="700" color={on ? q.accentInk : q.text} numberOfLines={1}>
-                {blockText(t.term)}
+                {blockText(w.term)}
               </T>
             </Pressable>
           );
@@ -46,7 +48,7 @@ export function TermsBlock({ block }: { block: Of<'terms'> }) {
       {term ? (
         <Animated.View key={open} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 14, backgroundColor: q.field }}>
           <T k="sm" lh={20}>
-            <T k="sm" w="900">{`${blockText(term.term)}: `}</T>
+            <T k="sm" w="900">{`${t('tc.its.named', { thing: blockText(term.term), title: '' }).trimEnd()} `}</T>
             {blockText(term.meaning)}
           </T>
         </Animated.View>
@@ -61,11 +63,12 @@ export function TermsBlock({ block }: { block: Of<'terms'> }) {
  */
 export function RecapBlock({ block, state, onState, onSave }: { block: Of<'recap'>; state?: BlockState; onState: (patch: BlockState) => void; onSave: (cards: { front: string; back: string }[]) => void }) {
   const q = quiet();
+  const t = useT();
   const saved = !!state?.saved;
   const n = block.points.length;
   return (
     <View style={{ gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 18, borderWidth: 1.5, borderColor: q.line, backgroundColor: q.page }}>
-      <BlockLabel art="review-cards" text={block.title ? blockText(block.title) : `${n} ${n === 1 ? 'thing' : 'things'} to remember`} />
+      <BlockLabel art="review-cards" text={block.title ? blockText(block.title) : t(n === 1 ? 'tc.bl.recapOne' : 'tc.bl.recap', { n })} />
       <View style={{ gap: 10 }}>
         {block.points.map((x, i) => (
           <Arrive key={i} delay={i * 90}>
@@ -88,12 +91,12 @@ export function RecapBlock({ block, state, onState, onSave }: { block: Of<'recap
         main={!saved}
         disabled={saved}
         icon={saved ? 'check_circle' : 'style'}
-        label={saved ? `Saved ${n} cards to Revise` : `Save as ${n} flashcards`}
-        accessibilityLabel={saved ? `Saved ${n} cards to Revise` : `Save as ${n} revision cards`}
+        label={t(saved ? 'tc.bl.recapSaved' : 'tc.bl.recapSave', { n })}
+        accessibilityLabel={t(saved ? 'tc.bl.recapSaved' : 'tc.bl.recapSaveA11y', { n })}
         onPress={() => {
           haptic.success();
           playEvent('task.check');
-          onSave(block.points.map((x) => ({ front: x.question ? blockText(x.question) : `Remember: ${blockText(x.point).slice(0, 80)}…`, back: blockText(x.point) })));
+          onSave(block.points.map((x) => ({ front: x.question ? blockText(x.question) : t('tc.bl.remember', { text: blockText(x.point).slice(0, 80) }), back: blockText(x.point) })));
           onState({ saved: true });
         }}
       />

@@ -4,7 +4,7 @@ import { hasKey, pickProvider, TutorServerError } from '@/server/tutor-providers
 
 /**
  * POST /api/challenge
- *   { language: 'python' | 'javascript' | 'cpp' | 'sql', level: 1 | 2 | 3, topic: <id from the fixed list>, avoid?: string[] }
+ *   { language: 'python' | 'javascript' | 'cpp' | 'sql', level: 1 | 2 | 3, topic: <id from the fixed list>, avoid?: string[], french?: true }
  *     -> { challenge }
  *
  * Writes one coding challenge. The app runs the worked answer against the tests before it shows the task, so what is
@@ -15,7 +15,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 const LANGUAGES: ChallengeLanguage[] = ['python', 'javascript', 'cpp', 'sql'];
 
 export async function POST(request: Request) {
-  let body: { language?: unknown; level?: unknown; topic?: unknown; avoid?: unknown };
+  let body: { language?: unknown; level?: unknown; topic?: unknown; avoid?: unknown; french?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
   const avoid = Array.isArray(body.avoid) ? body.avoid.filter((a): a is string => typeof a === 'string').slice(0, 30) : [];
   try {
-    const challenge = await writeChallenge({ language, level, topic: topicId, avoid }, provider);
+    const challenge = await writeChallenge({ language, level, topic: topicId, avoid, french: body.french === true }, provider);
     return json({ challenge: { ...challenge, topicName: topic.name } });
   } catch (error) {
     if (error instanceof TutorServerError) return json({ error: error.code, message: error.message }, error.status);

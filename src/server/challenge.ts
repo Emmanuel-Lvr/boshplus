@@ -28,6 +28,8 @@ export interface ChallengeRequest {
   topic: string;
   /** Titles of tasks the student already has, so the writer makes a different one. */
   avoid: string[];
+  /** The words of the task in French (the code stays in English). */
+  french?: boolean;
 }
 
 /** The topics a student can ask for, by id. The words are ours. */
@@ -108,6 +110,7 @@ export function challengePrompts(req: ChallengeRequest): { system: string; user:
     LEVEL_TEXT[req.level],
     'Write the "solution" first, work out every "expected" value by hand from that solution, and make sure each one is exactly what the solution prints. A single wrong expected value ruins the challenge.',
     '"brief": two or three plain sentences saying exactly what to write, naming the function and its parameters. "hint": one sentence that nudges without giving the answer away. Never use emoji.',
+    ...(req.french ? ['Write "title", "brief", "hint" and every test "label" in simple, correct French, speaking to the student as "tu". Keep the code itself, its names and its comments in English, as in the exam.'] : []),
   ];
   let format: string;
   if (req.language === 'sql') {

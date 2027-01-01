@@ -10,6 +10,7 @@ import { Screen } from '@/components/layout/Screen';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useKeyboardHeight } from '@/hooks/use-keyboard-height';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
 import { toPlainText, parseMarkup, type MathNode } from '@/studytools/formulas/markup';
@@ -224,6 +225,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
 
 /** Copies text and shows "Copied" for a moment. */
 export function useCopy(): { copied: boolean; copy: (text: string) => void } {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -233,33 +235,13 @@ export function useCopy(): { copied: boolean; copy: (text: string) => void } {
         haptic.success();
         playEvent('clipboard.copy');
         setCopied(true);
-        AccessibilityInfo.announceForAccessibility('Copied');
+        AccessibilityInfo.announceForAccessibility(t('tl.code.copied'));
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setCopied(false), 1500);
       })
       .catch(() => {});
-  }, []);
+  }, [t]);
   return { copied, copy };
-}
-
-export function CopyButton({ text, label = 'Copy', disabled }: { text: string; label?: string; disabled?: boolean }) {
-  const { copied, copy } = useCopy();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={copied ? 'Copied' : label}
-      disabled={disabled || text === ''}
-      onPress={() => copy(text)}
-      hitSlop={4}
-      className="min-h-[40px] flex-row items-center gap-1.5 rounded-full bg-surface-container px-3"
-      style={{ opacity: disabled || text === '' ? 0.4 : 1 }}
-    >
-      <Icon name={copied ? 'check' : 'content_copy'} size={18} color={copied ? colors.secondary : colors['on-surface-variant']} />
-      <Text variant="label-md" weight="700" className="text-on-surface-variant">
-        {copied ? 'Copied' : label}
-      </Text>
-    </Pressable>
-  );
 }
 
 /** "Nothing found" / "nothing here yet": Ollie peering through a magnifying glass (or `art`, e.g. Ollie offline), a title and a line. */

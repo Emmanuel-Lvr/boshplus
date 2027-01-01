@@ -361,7 +361,7 @@ describe('the unit conversion quiz', () => {
       quiz.forEach((q) => {
         expect(q.options).toHaveLength(4);
         expect(new Set(q.options).size).toBe(4);
-        expect(q.explain).toContain('The rule:');
+        expect(q.explain).toContain('How to do it:');
       });
     }
     expect(buildUnitQuiz('a')).toEqual(buildUnitQuiz('a'));

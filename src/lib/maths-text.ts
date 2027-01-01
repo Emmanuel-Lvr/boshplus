@@ -31,7 +31,8 @@ const script = (s: string, map: Record<string, string>, fallbackPrefix: string):
 
 /** Converts one piece of LaTeX (without the dollar signs) to Unicode text. */
 export function latexToUnicode(input: string): string {
-  let s = input;
+  // Braces the author wrote as part of the maths (a set: \{1, 2\}) are kept; the others only group, and go.
+  let s = input.replace(/\\(?:left|right)?\\?([{}])/g, (_, b: string) => (b === '{' ? '\uE000' : '\uE001'));
   // Innermost-first braces: \frac{a}{b}, \sqrt{x}, \text{...}
   for (let guard = 0; guard < 6; guard++) {
     const before = s;
@@ -51,6 +52,8 @@ export function latexToUnicode(input: string): string {
     .replace(/\\([A-Za-z]+)/g, (m: string, name: string) => SYMBOLS[name] ?? m)
     .replace(/\\[,;:! ]/g, ' ')
     .replace(/[{}]/g, '')
+    .replace(/\uE000/g, '{')
+    .replace(/\uE001/g, '}')
     .replace(/\s+/g, ' ')
     .trim();
   return s;

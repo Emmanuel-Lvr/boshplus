@@ -7,6 +7,7 @@ import { useCodeRunner } from '@/components/code/useCodeRunner';
 import { Ms, Row, T } from '@/components/kit';
 import { MONO_FONT } from '@/components/ui/CodeBlock';
 import { parseTrace, tracedPython, type TraceStep } from '@/lib/code-trace';
+import { useT } from '@/i18n';
 import { haptic } from '@/lib/haptics';
 import { playEvent } from '@/lib/sounds';
 import type { TutorBlock } from '@/lib/tutor-blocks';
@@ -24,6 +25,7 @@ const BAR = '#3d3d5c';
  * which is only started the first time the student taps Run. Nothing runs by itself.
  */
 export function CodeRunBlock({ block }: { block: Code }) {
+  const t = useT();
   const [wanted, setWanted] = useState(false);
   const runner = useCodeRunner(block.lang, wanted);
   const [lines, setLines] = useState<OutputLine[] | null>(null);
@@ -44,8 +46,7 @@ export function CodeRunBlock({ block }: { block: Code }) {
     try {
       const result = await runner.run({ code: mode === 'step' ? tracedPython(block.source) : block.source, stdin: '' });
       if (mode === 'step') {
-        const t = parseTrace(result.lines);
-        setTrace(t);
+        setTrace(parseTrace(result.lines));
         setAt(0);
         setLines(null);
       } else {
@@ -54,10 +55,10 @@ export function CodeRunBlock({ block }: { block: Code }) {
       }
       setRuns((n) => n + 1);
       if (result.error) setError(`${result.error.name}: ${result.error.message}`);
-      else if (result.timedOut) setError('Stopped: it ran for too long.');
+      else if (result.timedOut) setError(t('tc.cd.tooLong'));
       playEvent(result.ok ? 'task.check' : 'action.failed');
     } catch {
-      setError('The code could not run. Try again.');
+      setError(t('tc.cd.failed'));
     } finally {
       setRunning(false);
     }
@@ -69,7 +70,7 @@ export function CodeRunBlock({ block }: { block: Code }) {
     if (pending.current && runner.status === 'failed') {
       pending.current = null;
       setRunning(false);
-      setError(runner.message || 'The code runner could not start. Check your connection the first time.');
+      setError(runner.message || t('tc.cd.noRunner'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runner.status, wanted]);
@@ -113,7 +114,7 @@ export function CodeRunBlock({ block }: { block: Code }) {
         <Row gap={6}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={copied ? 'Copied' : 'Copy the code'}
+            accessibilityLabel={copied ? t('tutor.copied') : t('tc.cd.copy')}
             onPress={() => {
               void Clipboard.setStringAsync(block.source);
               setCopied(true);
@@ -134,19 +135,19 @@ export function CodeRunBlock({ block }: { block: Code }) {
           {block.lang === 'python' ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Run it one line at a time"
+              accessibilityLabel={t('tc.cd.byLine')}
               onPress={() => start('step')}
               style={{ height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: BAR, flexDirection: 'row', alignItems: 'center', gap: 4 }}
             >
               <Ms name="step_into" size={18} color={INK} />
               <T k="lbl" w="900" color={INK}>
-                Step
+                {t('tc.cd.step')}
               </T>
             </Pressable>
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={running ? 'Running' : 'Run the code'}
+            accessibilityLabel={running ? t('tc.cd.running') : t('tc.cd.runA11y')}
             onPress={run}
             style={{
               height: 40,
@@ -161,7 +162,7 @@ export function CodeRunBlock({ block }: { block: Code }) {
           >
             {running ? <ActivityIndicator size="small" color="#052e16" /> : <Ms name="play_arrow" size={20} color="#052e16" fill />}
             <T k="lbl" w="900" color="#052e16">
-              Run
+              {t('tc.cd.run')}
             </T>
           </Pressable>
         </Row>
@@ -187,7 +188,7 @@ export function CodeRunBlock({ block }: { block: Code }) {
           }}
         >
           <T k="tag" color="#9a9cb5">
-            OUTPUT
+            {t('tc.cd.output')}
           </T>
           {(lines ?? []).slice(0, 40).map((l, i) => (
             <Arrive key={`${runs}-${i}`} delay={Math.min(i, 10) * 120}>
@@ -198,7 +199,7 @@ export function CodeRunBlock({ block }: { block: Code }) {
           ))}
           {lines && !lines.length && !error ? (
             <T size={13} lh={20} color="#9a9cb5" style={{ fontFamily: MONO_FONT }}>
-              (nothing printed)
+              {t('tc.cd.nothing')}
             </T>
           ) : null}
           {error ? (
@@ -214,14 +215,15 @@ export function CodeRunBlock({ block }: { block: Code }) {
 
 /** The step-by-step panel: which line runs next, the variables now, what has been printed so far, and Back / Next. */
 function Stepper({ step, index, total, cut, error, onMove, onClose }: { step: TraceStep; index: number; total: number; cut: boolean; error: string | null; onMove: (i: number) => void; onClose: () => void }) {
+  const t = useT();
   const done = step.line === 0;
   return (
     <View accessibilityLiveRegion="polite" style={{ borderTopWidth: 1, borderTopColor: BAR, paddingHorizontal: 14, paddingVertical: 10, gap: 8 }}>
       <Row between>
         <T k="tag" color="#c9ceff">
-          {done ? `FINISHED · ${total - 1} STEPS` : `STEP ${index + 1} OF ${total - 1} · NEXT: LINE ${step.line}${step.fn ? ` IN ${step.fn}()` : ''}`}
+          {done ? t('tc.cd.finished', { n: total - 1 }) : t(step.fn ? 'tc.cd.atIn' : 'tc.cd.at', { n: index + 1, total: total - 1, line: step.line, fn: step.fn ?? '' })}
         </T>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close the steps" hitSlop={8} onPress={onClose}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('tc.cd.close')} hitSlop={8} onPress={onClose}>
           <Ms name="close" size={18} color="#9a9cb5" />
         </Pressable>
       </Row>
@@ -235,12 +237,12 @@ function Stepper({ step, index, total, cut, error, onMove, onClose }: { step: Tr
         </View>
       ) : (
         <T k="sm" color="#9a9cb5">
-          No variables yet.
+          {t('tc.cd.noVars')}
         </T>
       )}
       <View style={{ gap: 1 }}>
         <T k="tag" color="#9a9cb5">
-          PRINTED SO FAR
+          {t('tc.cd.printed')}
         </T>
         {step.out.length ? (
           step.out.slice(-8).map((l, i) => (
@@ -250,7 +252,7 @@ function Stepper({ step, index, total, cut, error, onMove, onClose }: { step: Tr
           ))
         ) : (
           <T size={13} lh={20} color="#9a9cb5" style={{ fontFamily: MONO_FONT }}>
-            (nothing yet)
+            {t('tc.cd.nothingYet')}
           </T>
         )}
         {done && error ? (
@@ -260,13 +262,13 @@ function Stepper({ step, index, total, cut, error, onMove, onClose }: { step: Tr
         ) : null}
         {done && cut ? (
           <T k="sm" color="#9a9cb5">
-            Only the first steps are shown.
+            {t('tc.cd.cut')}
           </T>
         ) : null}
       </View>
       <Row gap={8}>
-        <StepButton icon="skip_previous" label="Back" disabled={index === 0} onPress={() => onMove(index - 1)} />
-        <StepButton icon="skip_next" label={done ? 'Start again' : 'Next line'} primary onPress={() => onMove(done ? 0 : index + 1)} />
+        <StepButton icon="skip_previous" label={t('tc.cd.back')} disabled={index === 0} onPress={() => onMove(index - 1)} />
+        <StepButton icon="skip_next" label={done ? t('tc.an.restart') : t('tc.cd.nextLine')} primary onPress={() => onMove(done ? 0 : index + 1)} />
       </Row>
     </View>
   );

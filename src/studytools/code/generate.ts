@@ -1,4 +1,5 @@
 import type { ChallengeCandidate, ChallengeRequest } from '@/lib/challenge';
+import { TutorError } from '@/lib/tutor';
 
 import { checkChallenge } from './challengeCheck';
 import type { Challenge } from './challenges';
@@ -15,7 +16,7 @@ export type MakeStatus = 'writing' | 'checking';
 
 export type MakeResult =
   | { ok: true; challenge: Challenge; tries: number }
-  | { ok: false; reason: 'unsound' | 'error'; message: string };
+  | { ok: false; reason: 'unsound' | 'offline' | 'error'; message: string };
 
 export interface MakeOptions {
   request: ChallengeRequest;
@@ -73,7 +74,7 @@ export async function makeChallenge(options: MakeOptions): Promise<MakeResult> {
       candidate = await fetchCandidate({ ...request, avoid: request.avoid });
     } catch (error) {
       // Offline, over a limit, or the server said no: asking again straight away would only fail the same way.
-      return { ok: false, reason: 'error', message: error instanceof Error ? error.message : lastMessage };
+      return { ok: false, reason: error instanceof TutorError && error.code === 'offline' ? 'offline' : 'error', message: error instanceof Error ? error.message : lastMessage };
     }
     if (candidateProblem(candidate, request.language) !== null) {
       unsound = true;

@@ -1,10 +1,12 @@
 import { fetch as streamFetch } from 'expo/fetch';
 
 import type { AcademicProfile } from '@/academic';
+import { t } from '@/i18n';
 import { apiHeaders, postJson, serverUrl } from '@/lib/api';
 import type { LearningSnapshot } from '@/lib/learning-snapshot';
 import { answerAsText, checkBlocks, type PlanItem, type TutorBlock } from '@/lib/tutor-blocks';
 import type { ChatMessage } from '@/store/tutor';
+import { serverSaid } from '@/tutor/words';
 
 export type TutorErrorCode = 'not_configured' | 'rate_limited' | 'offline' | 'unavailable' | 'server';
 
@@ -39,7 +41,7 @@ export async function askTutor(
   try {
     response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects, specialization: profile.specialization, examDate: profile.examDate }, messages, language, mode: options.mode, focus: options.focus });
   } catch {
-    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', t('tc.er.offline'));
   }
   let data: { reply?: string; followUps?: unknown; error?: string; message?: string } = {};
   try {
@@ -52,7 +54,7 @@ export async function askTutor(
     return { reply: data.reply, followUps };
   }
   const code = (['not_configured', 'rate_limited', 'unavailable'] as const).find((c) => c === data.error) ?? 'server';
-  throw new TutorError(code, data.message ?? 'Something went wrong. Please try again.');
+  throw new TutorError(code, serverSaid(data.message));
 }
 
 /**
@@ -163,7 +165,7 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
     });
   } catch {
     if (options.signal?.aborted) return { reply: '', followUps: [], stopped: true, blocks: [] };
-    throw new TutorStreamError('offline', "I can’t reach my books. Check your internet connection and try again.", '');
+    throw new TutorStreamError('offline', t('tc.er.offline'), '');
   }
   if (!response.ok || !response.body) {
     let data: { error?: string; message?: string } = {};
@@ -173,7 +175,7 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
       // Not JSON: a server error.
     }
     const code = (['not_configured', 'rate_limited', 'unavailable'] as const).find((c) => c === data.error) ?? 'server';
-    throw new TutorStreamError(code, data.message ?? 'Something went wrong. Please try again.', '');
+    throw new TutorStreamError(code, serverSaid(data.message), '');
   }
   const reader = response.body.getReader();
   cancelRead = () => void Promise.resolve(reader.cancel?.()).catch(() => {});
@@ -219,18 +221,18 @@ export async function streamTutor(profile: AcademicProfile, thread: ChatMessage[
           return { reply: event.reply, followUps, stopped: false, blocks: finalBlocks, plan: finalPlan?.length ? finalPlan : undefined };
         } else if (event.type === 'error') {
           const code = (['not_configured', 'rate_limited', 'unavailable'] as const).find((c) => c === event.error) ?? 'server';
-          throw new TutorStreamError(code, event.message ?? 'Something went wrong. Please try again.', soFar, blocks);
+          throw new TutorStreamError(code, serverSaid(event.message), soFar, blocks);
         }
       }
     }
   } catch (error) {
     if (options.signal?.aborted) return { reply: soFar, followUps: [], stopped: true, blocks, plan };
     if (error instanceof TutorStreamError) throw error;
-    throw new TutorStreamError('offline', 'The connection dropped before Ollie finished.', soFar, blocks);
+    throw new TutorStreamError('offline', t('tc.er.dropped'), soFar, blocks);
   }
   if (options.signal?.aborted) return { reply: soFar, followUps: [], stopped: true, blocks, plan };
   // The stream ended without its last line: keep what arrived, and say so.
-  throw new TutorStreamError('server', 'The answer was cut off before Ollie finished.', soFar, blocks);
+  throw new TutorStreamError('server', t('tc.er.cut'), soFar, blocks);
   }
 }
 
@@ -258,10 +260,10 @@ export async function makeCard(profile: AcademicProfile, question: string, answe
   try {
     response = await postJson('/api/tutor', { profile: { path: profile.path, subjects: profile.subjects }, cardFrom: { question, answer } }, { timeoutMs: 60_000 });
   } catch {
-    throw new TutorError('offline', "I can’t reach my books. Check your internet connection and try again.");
+    throw new TutorError('offline', t('tc.er.offline'));
   }
   const data = (await response.json().catch(() => ({}))) as { card?: CardDraft; error?: string; message?: string };
   if (response.ok && data.card) return data.card;
   const code = (['not_configured', 'rate_limited', 'unavailable'] as const).find((c) => c === data.error) ?? 'server';
-  throw new TutorError(code, data.message ?? 'The card could not be made. Please try again.');
+  throw new TutorError(code, serverSaid(data.message, 'tc.er.card'));
 }

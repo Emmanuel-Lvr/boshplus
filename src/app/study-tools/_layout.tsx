@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
 import { LabToastHost } from '@/components/studytools/lab';
-import { colors } from '@/theme';
+import { soft } from '@/components/kit/soft';
 
 /**
  * The Study Tools: one stack inside the app's own, so Back from any tool returns to the toolbox and then to Profile. The Lab's
@@ -11,7 +11,7 @@ import { colors } from '@/theme';
 export default function StudyToolsLayout() {
   return (
     <View style={{ flex: 1 }}>
-      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: colors.surface } }} />
+      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: soft().page } }} />
       <LabToastHost />
     </View>
   );

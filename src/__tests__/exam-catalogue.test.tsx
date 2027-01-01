@@ -235,7 +235,7 @@ describe('an official paper’s page', () => {
     mockParams.id = 'p1';
     const r = await render(<ExamPaperScreen />);
     const text = textOf(r.root);
-    expect(text).toContain('Official past paper');
+    expect(text).toContain('Official');
     expect(text).toContain('We checked this paper before we added it.');
     expect(text).toContain('This is a corrected copy (version 2).');
     expect(text).toContain('Free for everyone');
@@ -248,14 +248,14 @@ describe('an official paper’s page', () => {
     rememberPaper(official('p2', { access: 'premium' }));
     mockParams.id = 'p2';
     const r = await render(<ExamPaperScreen />);
-    expect(textOf(r.root)).toContain('Included with Premium');
-    press(r, (n) => n.props.accessibilityRole === 'button' && /Premium/.test(textOf(n)) && !/Included/.test(textOf(n)));
+    expect(textOf(r.root)).toContain('Opens with Premium');
+    press(r, (n) => n.props.accessibilityRole === 'button' && textOf(n) === 'See Premium');
     expect(mockPush).toHaveBeenCalledWith('/premium');
   });
 
   it('says so when an old link points at a paper it cannot find', async () => {
     mockParams.id = 'gone';
     const r = await render(<ExamPaperScreen />);
-    expect(textOf(r.root)).toContain('This paper is not on this phone.');
+    expect(textOf(r.root)).toContain('This paper is not on your phone');
   });
 });

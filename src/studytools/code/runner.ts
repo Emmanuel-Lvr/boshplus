@@ -1,3 +1,5 @@
+import type { Language } from '@/store/settings';
+
 import type { CodeFile } from './examples';
 
 /**
@@ -206,48 +208,49 @@ export function describeError(error: RunError): string {
  * A hint for a common mistake, written once here and shown without any network call. It is a lookup, not a tutor: the
  * message says what the error means in plain words, and the Ask Ollie button hands the full text to the real tutor.
  */
-export function hintFor(error: RunError | undefined, language: 'python' | 'javascript' | 'c' | 'cpp' | 'sql'): string | null {
+export function hintFor(error: RunError | undefined, language: 'python' | 'javascript' | 'c' | 'cpp' | 'sql', lang: Language = 'en'): string | null {
+  const say = (en: string, fr: string): string => (lang === 'fr' ? fr : en);
   if (!error) return null;
   if (language === 'sql') {
     const m = error.message;
-    if (/syntax error/i.test(m)) return 'SQLite could not read that. Look at the word it names: a keyword may be misspelt, or a comma, bracket or quote is missing near it.';
-    if (/no such table/i.test(m)) return 'That table does not exist yet in this run. Each run starts with an empty database, so CREATE TABLE and INSERT your rows above the SELECT.';
-    if (/no such column/i.test(m)) return 'That column is not in the table. Check its spelling against the CREATE TABLE.';
-    if (/already exists/i.test(m)) return 'That table is created twice. Remove one CREATE TABLE, or use CREATE TABLE IF NOT EXISTS.';
-    if (/UNIQUE constraint|PRIMARY KEY/i.test(m)) return 'Two rows have the same value in a column that must be unique, such as the id.';
-    if (/NOT NULL constraint/i.test(m)) return 'A column that must have a value was left empty in an INSERT.';
-    if (/values for \d+ columns|has \d+ columns/i.test(m)) return 'The number of values in the INSERT does not match the number of columns.';
+    if (/syntax error/i.test(m)) return say('SQLite could not read that. Look at the word it names: a keyword may be misspelt, or a comma, bracket or quote is missing near it.', 'SQLite n’a pas pu lire cela. Regarde le mot qu’il cite : un mot-clé est peut-être mal écrit, ou il manque une virgule, une parenthèse ou une apostrophe tout près.');
+    if (/no such table/i.test(m)) return say('That table does not exist yet in this run. Each run starts with an empty database, so CREATE TABLE and INSERT your rows above the SELECT.', 'Cette table n’existe pas encore dans cet essai. Chaque essai commence avec une base vide : mets CREATE TABLE et tes INSERT au-dessus du SELECT.');
+    if (/no such column/i.test(m)) return say('That column is not in the table. Check its spelling against the CREATE TABLE.', 'Cette colonne n’est pas dans la table. Compare son nom avec celui du CREATE TABLE.');
+    if (/already exists/i.test(m)) return say('That table is created twice. Remove one CREATE TABLE, or use CREATE TABLE IF NOT EXISTS.', 'Cette table est créée deux fois. Enlève un CREATE TABLE, ou écris CREATE TABLE IF NOT EXISTS.');
+    if (/UNIQUE constraint|PRIMARY KEY/i.test(m)) return say('Two rows have the same value in a column that must be unique, such as the id.', 'Deux lignes ont la même valeur dans une colonne qui doit être unique, comme id.');
+    if (/NOT NULL constraint/i.test(m)) return say('A column that must have a value was left empty in an INSERT.', 'Une colonne obligatoire est restée vide dans un INSERT.');
+    if (/values for \d+ columns|has \d+ columns/i.test(m)) return say('The number of values in the INSERT does not match the number of columns.', 'Le nombre de valeurs de l’INSERT ne correspond pas au nombre de colonnes.');
     return null;
   }
   if (language === 'c' || language === 'cpp') {
     const m = error.message;
-    if (error.name === 'SyntaxError') return 'The code could not be read. Look at the line shown and the one above it for a missing semicolon ; or a bracket or quote that is not closed.';
-    if (/cannot find library/i.test(m)) return 'That header is not available here. You can use stdio.h, stdlib.h, string.h, math.h, ctype.h, time.h, and iostream, cmath and cstdio for C++.';
-    if (/struct .* is not defined|type .* is not defined/i.test(m)) return 'Structs and classes are not available yet in this playground. Try the same idea with plain variables and arrays.';
-    if (/variable .* does not exist/i.test(m)) return 'You used a name that has not been declared. Check the spelling, and declare it before using it, for example: int total = 0;';
-    if (/function .* does not exist|no .* function|not defined/i.test(m)) return 'That function was not found. Check its spelling, and that it is written above main() or declared before it.';
+    if (error.name === 'SyntaxError') return say('The code could not be read. Look at the line shown and the one above it for a missing semicolon ; or a bracket or quote that is not closed.', 'Le code n’a pas pu être lu. Regarde la ligne indiquée et celle du dessus : il manque peut-être un point-virgule ; ou une parenthèse ou un guillemet n’est pas fermé.');
+    if (/cannot find library/i.test(m)) return say('That header is not available here. You can use stdio.h, stdlib.h, string.h, math.h, ctype.h, time.h, and iostream, cmath and cstdio for C++.', 'Cet en-tête n’est pas disponible ici. Tu peux utiliser stdio.h, stdlib.h, string.h, math.h, ctype.h, time.h, et iostream, cmath et cstdio pour C++.');
+    if (/struct .* is not defined|type .* is not defined/i.test(m)) return say('Structs and classes are not available yet in this playground. Try the same idea with plain variables and arrays.', 'Les structs et les classes ne sont pas encore disponibles ici. Essaie la même idée avec des variables et des tableaux.');
+    if (/variable .* does not exist/i.test(m)) return say('You used a name that has not been declared. Check the spelling, and declare it before using it, for example: int total = 0;', 'Tu as utilisé un nom qui n’a pas été déclaré. Vérifie son orthographe, et déclare-le avant de l’utiliser, par exemple : int total = 0;');
+    if (/function .* does not exist|no .* function|not defined/i.test(m)) return say('That function was not found. Check its spelling, and that it is written above main() or declared before it.', 'Cette fonction est introuvable. Vérifie son orthographe, et qu’elle est écrite au-dessus de main() ou déclarée avant.');
     return null;
   }
   const n = error.name;
   const m = error.message;
   if (language === 'python') {
-    if (n === 'SyntaxError') return 'Python could not read this line. Check for a missing colon, bracket or quote on the line shown and the one above it.';
-    if (n === 'IndentationError' || n === 'TabError') return 'Indentation matters in Python. Lines inside an if, for or def must be indented by the same amount.';
-    if (n === 'NameError') return 'You used a name Python has not seen. Check the spelling, and that you created the variable before using it.';
-    if (n === 'ZeroDivisionError') return 'You divided by zero. Check the value of the divisor first, for example with an if.';
-    if (n === 'TypeError') return 'Two values of different types were mixed. input() gives text, so wrap it in int() or float() before doing sums.';
-    if (n === 'ValueError') return 'A value was the right type but not acceptable, for example int("abc"). Check what was typed in.';
-    if (n === 'IndexError') return 'You asked for a position past the end of the list. Remember the first item is index 0 and the last is len(list) - 1.';
-    if (n === 'KeyError') return 'That key is not in the dictionary. Check the spelling of the key.';
-    if (n === 'EOFError') return 'The program asked for input that was not there. Add the lines it reads to the STDIN tab.';
-    if (n === 'AttributeError') return 'That object does not have what you asked for. Check the spelling and the type of the thing before the dot.';
-    if (n === 'AssertionError') return 'An assert failed: the value was not what the check expected.';
+    if (n === 'SyntaxError') return say('Python could not read this line. Check for a missing colon, bracket or quote on the line shown and the one above it.', 'Python n’a pas pu lire cette ligne. Cherche un deux-points, une parenthèse ou un guillemet oublié sur cette ligne et sur celle du dessus.');
+    if (n === 'IndentationError' || n === 'TabError') return say('Indentation matters in Python. Lines inside an if, for or def must be indented by the same amount.', 'Le décalage compte en Python. Les lignes à l’intérieur d’un if, d’un for ou d’un def doivent être décalées du même nombre d’espaces.');
+    if (n === 'NameError') return say('You used a name Python has not seen. Check the spelling, and that you created the variable before using it.', 'Tu as utilisé un nom que Python ne connaît pas. Vérifie son orthographe, et que tu as créé la variable avant de l’utiliser.');
+    if (n === 'ZeroDivisionError') return say('You divided by zero. Check the value of the divisor first, for example with an if.', 'Tu as divisé par zéro. Vérifie d’abord la valeur du diviseur, par exemple avec un if.');
+    if (n === 'TypeError') return say('Two values of different types were mixed. input() gives text, so wrap it in int() or float() before doing sums.', 'Deux valeurs de types différents ont été mélangées. input() donne du texte : mets-le dans int() ou float() avant de calculer.');
+    if (n === 'ValueError') return say('A value was the right type but not acceptable, for example int("abc"). Check what was typed in.', 'La valeur est du bon type mais ne convient pas, par exemple int("abc"). Vérifie ce qui a été tapé.');
+    if (n === 'IndexError') return say('You asked for a position past the end of the list. Remember the first item is index 0 and the last is len(list) - 1.', 'Tu as demandé une position après la fin de la liste. Le premier élément est à la position 0 et le dernier à len(liste) - 1.');
+    if (n === 'KeyError') return say('That key is not in the dictionary. Check the spelling of the key.', 'Cette clé n’est pas dans le dictionnaire. Vérifie son orthographe.');
+    if (n === 'EOFError') return say('The program asked a question and found no answer. Add one answer on each line under your code.', 'Le programme a posé une question sans réponse. Ajoute une réponse par ligne sous le code.');
+    if (n === 'AttributeError') return say('That object does not have what you asked for. Check the spelling and the type of the thing before the dot.', 'Cet objet n’a pas ce que tu demandes. Vérifie l’orthographe, et le type de ce qui est avant le point.');
+    if (n === 'AssertionError') return say('An assert failed: the value was not what the check expected.', 'Un assert a échoué : la valeur n’est pas celle attendue.');
     return null;
   }
-  if (n === 'SyntaxError') return 'JavaScript could not read the code. Look for a missing bracket, brace or quote.';
-  if (n === 'ReferenceError') return /not defined/.test(m) ? 'You used a name that does not exist yet. Check the spelling, and declare it with let or const first.' : null;
-  if (n === 'TypeError') return 'A value was not the type the code expected, often undefined or null. Check what the variable holds before using it.';
-  if (n === 'RangeError') return 'A value was out of range, for example a function calling itself forever.';
+  if (n === 'SyntaxError') return say('JavaScript could not read the code. Look for a missing bracket, brace or quote.', 'JavaScript n’a pas pu lire le code. Cherche une parenthèse, une accolade ou un guillemet oublié.');
+  if (n === 'ReferenceError') return /not defined/.test(m) ? say('You used a name that does not exist yet. Check the spelling, and declare it with let or const first.', 'Tu as utilisé un nom qui n’existe pas encore. Vérifie son orthographe, et déclare-le d’abord avec let ou const.') : null;
+  if (n === 'TypeError') return say('A value was not the type the code expected, often undefined or null. Check what the variable holds before using it.', 'Une valeur n’est pas du type attendu, souvent undefined ou null. Vérifie ce que contient la variable avant de l’utiliser.');
+  if (n === 'RangeError') return say('A value was out of range, for example a function calling itself forever.', 'Une valeur est hors limites, par exemple une fonction qui s’appelle elle-même sans fin.');
   return null;
 }
 

@@ -67,12 +67,12 @@ export function ReplyActions({ text, extra }: { text: string; extra?: ReactNode 
         <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 4, paddingVertical: 4, borderRadius: 999, backgroundColor: quiet().accentSoft }}>
           <ArtIcon name="icon-read-aloud" size={24} />
           <Text variant="label-md" weight="800" style={{ color: quiet().accentInk }}>
-            {voice === 'loading' ? 'Getting ready…' : 'Reading aloud'}
+            {voice === 'loading' ? t('tc.an.voiceSoon') : t('tc.an.voice')}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('tutor.stopListening')} hitSlop={6} onPress={stopVoice} style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: quiet().ink }}>
             <View style={{ width: 8, height: 8, borderRadius: 1.5, backgroundColor: quiet().onInk }} />
             <Text variant="label-sm" weight="800" style={{ color: quiet().onInk }}>
-              Stop
+              {t('tutor.stopListening')}
             </Text>
           </Pressable>
         </View>

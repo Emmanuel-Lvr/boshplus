@@ -28,14 +28,20 @@ export function packReady(engine: PackEngine): boolean {
 }
 
 export interface PackProgress {
-  /** Bytes of the files that are finished. */
+  /** Bytes on the phone so far. */
   done: number;
   total: number;
   /** The file being fetched. */
   file: string;
 }
 
-const running = new Map<PackEngine, Promise<boolean>>();
+interface Fetching {
+  job: Promise<boolean>;
+  /** Everyone waiting for it: a second screen sees the same download move. */
+  listeners: Set<(p: PackProgress) => void>;
+  stop: AbortController;
+}
+const running = new Map<PackEngine, Fetching>();
 
 /**
  * Makes sure every file of a language is on the phone, fetching the ones that are not. Resolves true when it is all there and
@@ -43,7 +49,13 @@ const running = new Map<PackEngine, Promise<boolean>>();
  */
 export function ensurePack(engine: PackEngine, onProgress?: (p: PackProgress) => void): Promise<boolean> {
   const existing = running.get(engine);
-  if (existing) return existing;
+  if (existing) {
+    if (onProgress) existing.listeners.add(onProgress);
+    return existing.job;
+  }
+  const listeners = new Set(onProgress ? [onProgress] : []);
+  const tell = (p: PackProgress) => listeners.forEach((l) => l(p));
+  const stop = new AbortController();
   const job = (async () => {
     const pack = RUNTIME_PACKS[engine];
     try {
@@ -52,11 +64,12 @@ export function ensurePack(engine: PackEngine, onProgress?: (p: PackProgress) =>
       const total = pack.files.reduce((n, f) => n + f.size, 0);
       let done = 0;
       for (const f of pack.files) {
-        onProgress?.({ done, total, file: f.name });
+        tell({ done, total, file: f.name });
         const target = fileOf(pack, f.name);
         if (!(target.exists && target.size === f.size)) {
           if (target.exists) target.delete();
-          const saved = await File.downloadFileAsync(f.url, dir);
+          const finished = done;
+          const saved = await File.downloadFileAsync(f.url, dir, { signal: stop.signal, onProgress: ({ bytesWritten }) => tell({ done: finished + Math.min(f.size, bytesWritten), total, file: f.name }) });
           // The download is named after the end of its address, which is the file's own name.
           const got = saved.uri === target.uri ? target : new File(saved.uri);
           if (!got.exists || got.size !== f.size) {
@@ -70,16 +83,19 @@ export function ensurePack(engine: PackEngine, onProgress?: (p: PackProgress) =>
         }
         done += f.size;
       }
-      onProgress?.({ done, total, file: '' });
+      tell({ done, total, file: '' });
       return packReady(engine);
     } catch (error) {
-      console.warn('[runtime] could not fetch', engine, error instanceof Error ? error.message : error);
+      if (!stop.signal.aborted) console.warn('[runtime] could not fetch', engine, error instanceof Error ? error.message : error);
       return false;
     }
   })().finally(() => running.delete(engine));
-  running.set(engine, job);
+  running.set(engine, { job, listeners, stop });
   return job;
 }
+
+/** Stops a download the student changed their mind about. Files that are already whole are kept for the next time. */
+export const cancelPack = (engine: PackEngine): void => running.get(engine)?.stop.abort();
 
 /** What the web side asks for: the file's size, and (when `length` > 0) that many bytes from `offset`, as base64. */
 export interface RuntimeChunk {

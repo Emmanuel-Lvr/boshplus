@@ -105,7 +105,7 @@ const SpeechBubble = memo(function SpeechBubble({ maxWidth, onNudge, onShowing }
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={text}
-          accessibilityHint="Opens it with Professor Ollie"
+          accessibilityHint={t('tc.fab.nudge')}
           onPress={() => {
             setNudge(null);
             onNudge(nudge);
@@ -142,6 +142,7 @@ const SpeechBubble = memo(function SpeechBubble({ maxWidth, onNudge, onShowing }
  * hops, squishes when pressed, speaks up with a useful tip when it has one, and opens the AI Tutor when tapped.
  */
 export const FloatingMrOli = memo(function FloatingMrOli() {
+  const t = useT();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
@@ -229,8 +230,8 @@ export const FloatingMrOli = memo(function FloatingMrOli() {
         <SpeechBubble maxWidth={Math.min(220, width - side * 2 - mascotWidth - 24)} onNudge={onNudge} onShowing={setTalking} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Professor Ollie, your AI tutor"
-          accessibilityHint="Opens the AI tutor"
+          accessibilityLabel={t('tc.home.ollie')}
+          accessibilityHint={t('tc.fab.hint')}
           hitSlop={8}
           onPressIn={() => {
             press.value = withTiming(0.88, { duration: 90 });
